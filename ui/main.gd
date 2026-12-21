@@ -143,6 +143,8 @@ func save_now() -> String:
 
 
 func show_view(name: String) -> void:
+	if name == "workbench":
+		_slow_down()
 	view = "workbench" if name == "room" and room == null else name
 	if room != null:
 		room.visible = view == "room"
@@ -157,6 +159,7 @@ func show_view(name: String) -> void:
 
 ## The shop opens over the right third of the room and of the workbench.
 func open_shop(type: String = "") -> void:
+	_slow_down()
 	shop.show_type(type)
 	_open_side("shop")
 
@@ -182,6 +185,12 @@ func close_side() -> void:
 func tell(text: String, is_important: bool = false) -> void:
 	if toast != null:
 		toast.call("show_event", text, is_important)
+
+
+## At 100x, ten days go by in each second. A person who builds or buys needs more time.
+func _slow_down() -> void:
+	if clock.index > NORMAL_SPEED:
+		set_speed(NORMAL_SPEED)
 
 
 func set_speed(index: int) -> void:

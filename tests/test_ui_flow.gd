@@ -920,3 +920,18 @@ func test_serve_card_says_when_more_machines_do_not_help() -> void:
 	main.open_machine(main.state.machines[0].id)
 	check(main.machine_panel.serve_text().contains("already"), main.machine_panel.serve_text())
 	_close(main)
+
+
+func test_workbench_and_shop_return_a_fast_clock_to_normal() -> void:
+	var main: Main = _open()
+	main.set_speed(6)
+	main.show_view("workbench")
+	equal(main.clock.speed(), 1.0, "a person builds at 1x")
+	main.set_speed(5)
+	main.open_shop()
+	equal(main.clock.speed(), 1.0, "a person buys at 1x")
+	main.set_speed(0)
+	main.show_view("room")
+	main.show_view("workbench")
+	equal(main.clock.speed(), 0.0, "a pause stays")
+	_close(main)
