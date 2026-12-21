@@ -4,7 +4,7 @@ extends TestCase
 
 func test_training_hours() -> void:
 	near(ModelMath.train_hours(0.1, 2.0, 1.32), 252.5, 0.1, "small model on a GTX 1060 class card")
-	near(ModelMath.train_hours(1.0, 20.0, 33.04), 1008.9, 0.1, "larger model on an RTX 2060 class card")
+	near(ModelMath.train_hours(1.0, 20.0, 33.04), 1008.9, 0.1, "larger model on an RTX 4090 class card")
 
 
 func test_memory_for_training_and_serving() -> void:
