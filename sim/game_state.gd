@@ -11,11 +11,15 @@ signal changed
 ## `breaker_tripped`: `watts`, `limit`.
 ## `supply_overload`: `machine`, `watts`, `capacity`.
 ## `training_done`: `name`, `quality`, `model_id`.
+## `first_dollar`: `name` of the model.
+## `cash_negative`: `cash`. It comes again only after the cash was above zero.
 signal happened(event: Dictionary)
 
 const START_CASH: float = 1000.0
 ## The part of the price that the player gets back.
 const SELL_SHARE: float = 0.6
+const PRICE_MIN: float = 1.0
+const PRICE_MAX: float = 1000.0
 ## 1 January 2020, 00:00 UTC.
 const START_UNIX: int = 1577836800
 const MONTHS: Array[String] = [
@@ -35,7 +39,19 @@ var breaker_on: bool = true
 ## The models that are ready.
 var models: Array[AiModel] = []
 var runs: Array[TrainingRun] = []
+## The model that is on sale, or 0.
+var live_model_id: int = 0
+## Dollars for each user and month.
+var price: float = 8.0
+var users: float = 0.0
+## The money of the last hour. A command changes it at once, for the hour that comes.
+var income_per_hour: float = 0.0
+var cost_per_hour: float = 0.0
+## All income from users since the start.
+var earned: float = 0.0
 
+## False after `cash_negative`, until the cash is above zero.
+var _can_warn: bool = true
 ## The events of the current command or hour.
 var _events: Array[Dictionary] = []
 var _next_id: int = 1
@@ -94,7 +110,7 @@ func buy(part_id: String) -> String:
 	var problem: String = buy_problem(part_id)
 	if not problem.is_empty():
 		return problem
-	cash -= catalog.find(part_id).price
+	_add_cash(-catalog.find(part_id).price)
 	inventory.append(part_id)
 	return _done()
 
@@ -106,7 +122,7 @@ func sell_part(part_id: String) -> String:
 	if not inventory.has(part_id):
 		return "You do not own a free %s." % part.name
 	inventory.erase(part_id)
-	cash += part.price * SELL_SHARE
+	_add_cash(part.price * SELL_SHARE)
 	return _done()
 
 
@@ -155,7 +171,7 @@ func sell_machine(machine_id: int) -> String:
 	if machine.job != Machine.Job.IDLE:
 		return "%s is busy. You must stop it before you sell it." % machine.name
 	machines.erase(machine)
-	cash += machine.build.price() * SELL_SHARE
+	_add_cash(machine.build.price() * SELL_SHARE)
 	return _done()
 
 
@@ -201,6 +217,58 @@ func start_training(machine_id: int, name: String, params_b: float, tokens_b: fl
 	return _done()
 
 
+## Why this machine cannot serve, or an empty text.
+func serve_problem(machine_id: int) -> String:
+	var problem: String = _job_problem(machine_id)
+	if not problem.is_empty():
+		return problem
+	var model: AiModel = live_model()
+	if model == null:
+		return "You must release a model first."
+	return _fit_problem(model, find_machine(machine_id))
+
+
+## If the power supply is too small, the command succeeds, but the machine turns off at once
+## with the event `supply_overload`.
+func serve(machine_id: int) -> String:
+	var problem: String = serve_problem(machine_id)
+	if not problem.is_empty():
+		return problem
+	_start_job(find_machine(machine_id), Machine.Job.SERVE)
+	return _done()
+
+
+## Why this model cannot go on sale, or an empty text.
+func release_problem(model_id: int) -> String:
+	var model: AiModel = find_model(model_id)
+	if model == null:
+		return "There is no model with the number %d." % model_id
+	if model_id == live_model_id:
+		return "%s is already released." % model.name
+	for machine: Machine in machines:
+		if machine.job == Machine.Job.SERVE:
+			var problem: String = _fit_problem(model, machine)
+			if not problem.is_empty():
+				return problem + " You must stop this machine first."
+	return ""
+
+
+## Puts a model on sale in place of the old one. The machines that serve continue.
+func release(model_id: int) -> String:
+	var problem: String = release_problem(model_id)
+	if not problem.is_empty():
+		return problem
+	live_model_id = model_id
+	return _done()
+
+
+func set_price(value: float) -> String:
+	if not (is_finite(value) and value >= PRICE_MIN and value <= PRICE_MAX):
+		return "The price must be a number from %d to %d dollars." % [PRICE_MIN, PRICE_MAX]
+	price = value
+	return _done()
+
+
 ## Ends the job of a machine. A run that is not complete gives no model.
 func stop(machine_id: int) -> String:
 	var machine: Machine = find_machine(machine_id)
@@ -225,9 +293,46 @@ func reset_breaker() -> String:
 ## Moves the game by one hour.
 func step_hour() -> void:
 	_step_power()
+	# A run that ends in this hour used its power for the full hour.
+	var watts: float = power_watts()
 	_step_training()
+	users = Market.next_users(users, minf(target_users(), capacity()))
+	_step_money(watts)
 	hour += 1
-	_done()
+	_send()
+
+
+## The model that is on sale, or null.
+func live_model() -> AiModel:
+	return find_model(live_model_id)
+
+
+## The users that want the model at this price.
+func target_users() -> float:
+	var model: AiModel = live_model()
+	return 0.0 if model == null else Market.target_users(model.quality, price)
+
+
+## The users that the machines can serve now.
+func capacity() -> float:
+	var model: AiModel = live_model()
+	if model == null:
+		return 0.0
+	var bandwidth: float = 0.0
+	for machine: Machine in machines:
+		if machine.is_on and machine.job == Machine.Job.SERVE:
+			bandwidth += machine.bandwidth_gbs
+	return Market.capacity(bandwidth, model.params_b)
+
+
+## The users that pay now. A user pays only if a machine has room and the price is acceptable.
+func paying_users() -> float:
+	return minf(users, minf(target_users(), capacity()))
+
+
+## The profit for each real second at 1x, at each speed of the clock.
+func net_per_second() -> float:
+	return (income_per_hour - cost_per_hour) * SimClock.HOURS_PER_SECOND
 
 
 ## The watts that all machines draw now.
@@ -271,6 +376,30 @@ func _step_training() -> void:
 			_finish_run(run, machine)
 
 
+func _step_money(watts: float) -> void:
+	_set_rates(watts)
+	var had_dollar: bool = earned >= 1.0
+	earned += income_per_hour
+	if earned >= 1.0 and not had_dollar:
+		_events.append({"type": "first_dollar", "name": live_model().name})
+	_add_cash(income_per_hour - cost_per_hour)
+
+
+func _set_rates(watts: float) -> void:
+	income_per_hour = Market.income(paying_users(), price)
+	cost_per_hour = Market.electricity(watts)
+
+
+func _add_cash(amount: float) -> void:
+	_can_warn = _can_warn or cash > 0.0
+	cash += amount
+	if cash > 0.0:
+		_can_warn = true
+	elif cash < 0.0 and _can_warn:
+		_can_warn = false
+		_events.append({"type": "cash_negative", "cash": floori(cash)})
+
+
 func _finish_run(run: TrainingRun, machine: Machine) -> void:
 	var model: AiModel = run.model
 	model.quality = ModelMath.quality(run.final_loss())
@@ -293,6 +422,14 @@ func _job_problem(machine_id: int) -> String:
 		return "%s has no graphics card, so it cannot train or serve a model." % machine.name
 	if not breaker_on:
 		return "The breaker is off. Reset it first."
+	return ""
+
+
+## Why the machine cannot hold the model to serve it, or an empty text.
+func _fit_problem(model: AiModel, machine: Machine) -> String:
+	var needed: float = ModelMath.serve_memory_gb(model.params_b)
+	if needed > machine.memory_gb:
+		return _memory_text(model.name, "serve", needed, machine)
 	return ""
 
 
@@ -325,8 +462,15 @@ static func _memory_text(model_name: String, work: String, needed: float,
 		model_name, ceilf(needed * 10.0 - 0.0001) / 10.0, work, machine.name, machine.memory_gb]
 
 
-## Sends the signals of a command or an hour.
+## The end of each command that succeeds.
 func _done() -> String:
+	_set_rates(power_watts())
+	_send()
+	return ""
+
+
+## Sends the signals of a command or an hour.
+func _send() -> void:
 	# A listener can send a command, which has events of its own.
 	var events: Array[Dictionary] = _events
 	_events = []
@@ -335,7 +479,6 @@ func _done() -> String:
 	for event: Dictionary in events:
 		happened.emit(event)
 	changed.emit()
-	return ""
 
 
 func _take_id() -> int:

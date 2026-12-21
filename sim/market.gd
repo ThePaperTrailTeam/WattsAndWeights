@@ -1,0 +1,44 @@
+class_name Market
+extends RefCounted
+## Users, capacity, and money. All functions are static.
+
+const HOURS_PER_MONTH: float = 720.0
+const DOLLARS_PER_KWH: float = 0.15
+## Each day, the users close 5 percent of a gap above them, or 20 percent of a gap below them.
+## These are the same shares for one hour.
+const RISE_PER_HOUR: float = 1.0 - pow(0.95, 1.0 / 24.0)
+const FALL_PER_HOUR: float = 1.0 - pow(0.8, 1.0 / 24.0)
+## Fewer users than this while the users fall means that nobody is left.
+const NOBODY: float = 0.01
+
+
+## The users that a model gets if the machines can serve all of them.
+static func target_users(quality: float, price: float) -> float:
+	if not price > 0.0:
+		return 0.0
+	return 40.0 * pow(quality / 10.0, 2.0) * (8.0 / price)
+
+
+## The users that machines with this memory bandwidth can serve.
+static func capacity(bandwidth_gbs: float, params_b: float) -> float:
+	if not params_b > 0.0:
+		return 0.0
+	return bandwidth_gbs / (2.0 * params_b) * 0.5
+
+
+## The users after one hour.
+static func next_users(users: float, goal: float) -> float:
+	if goal >= users:
+		return users + (goal - users) * RISE_PER_HOUR
+	var next: float = users + (goal - users) * FALL_PER_HOUR
+	return 0.0 if next < NOBODY else next
+
+
+## The income of one hour.
+static func income(paying_users: float, price: float) -> float:
+	return paying_users * price / HOURS_PER_MONTH
+
+
+## The electricity cost of one hour.
+static func electricity(watts: float) -> float:
+	return watts / 1000.0 * DOLLARS_PER_KWH

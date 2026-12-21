@@ -273,6 +273,258 @@ func test_a_weak_supply_does_not_trip_the_breaker() -> void:
 	equal(_events.size(), 1, "one event")
 
 
+func test_market_formulas() -> void:
+	near(Market.target_users(10.0, 8.0), 40.0, 0.0001, "quality 10 at 8 dollars")
+	near(Market.target_users(20.0, 8.0), 160.0, 0.0001, "two times the quality")
+	near(Market.target_users(10.0, 4.0), 80.0, 0.0001, "half the price")
+	equal(Market.target_users(0.0, 8.0), 0.0, "no quality")
+	near(Market.capacity(192.0, 0.1), 480.0, 0.0001, "one card")
+	equal(Market.capacity(192.0, 0.0), 0.0, "no model")
+
+
+func test_serve_needs_a_released_model() -> void:
+	var s: GameState = _state()
+	var m: Machine = _add(s)
+	var reason: String = s.serve(m.id)
+	check(reason.to_lower().contains("release"), "says what to do: " + reason)
+	equal(s.serve_problem(m.id), reason, "the screen gets the same reason")
+	check(s.release(1) != "", "unknown model")
+	var model: AiModel = _model(s, 0.1, 10.0)
+	equal(s.live_model_id, 0, "a new model is not released")
+	equal(s.release(model.id), "", "release")
+	equal(s.live_model(), model, "live model")
+	check(s.release(model.id) != "", "already released")
+	equal(s.serve(m.id), "", "serve")
+	equal(m.job, Machine.Job.SERVE, "job")
+	check(s.serve(m.id) != "", "busy")
+	check(s.start_training(m.id, "Other", 0.1, 2.0) != "", "busy")
+	check(s.serve(99) != "", "unknown machine")
+
+
+func test_serve_refuses_a_machine_that_cannot_hold_the_model() -> void:
+	var s: GameState = _state()
+	s.release(_model(s, 3.1, 50.0).id)
+	var reason: String = s.serve(_add(s).id)
+	check(reason.contains("6.2") and reason.contains("6.0"), "both numbers: " + reason)
+	check(s.serve(_add(s, {"gpu": null}).id).contains("card"), "no card")
+
+
+func test_release_is_refused_if_a_serving_machine_is_too_small() -> void:
+	var s: GameState = _serving(10.0)
+	_add(s)
+	var small: AiModel = s.live_model()
+	var big: AiModel = _model(s, 3.1, 50.0)
+	var reason: String = s.release(big.id)
+	check(reason.contains("Rig 1"), "names the machine: " + reason)
+	check(not reason.contains("Rig 2"), "not the machine that does not serve")
+	equal(s.live_model(), small, "the old model stays")
+	s.stop(s.machines[0].id)
+	equal(s.release(big.id), "", "no machine serves now")
+
+
+func test_a_serving_machine_with_a_weak_supply_turns_off() -> void:
+	var s: GameState = _state()
+	s.release(_model(s, 0.1, 10.0).id)
+	var weak: Machine = _add(s, {"psu": {"capacity_w": 200}})
+	equal(s.serve(weak.id), "", "serve")
+	equal(weak.job, Machine.Job.IDLE, "job")
+	equal(_events[0]["type"], "supply_overload", "event")
+
+
+func test_users_rise_5_percent_of_the_gap_each_day() -> void:
+	var s: GameState = _serving(10.0)
+	_steps(s, 24)
+	near(s.users, 2.0, 0.0001, "one day")
+	_steps(s, 24 * 200)
+	near(s.users, 40.0, 0.01, "200 days")
+	check(s.users <= 40.0, "not above the target")
+
+
+func test_users_fall_20_percent_of_the_gap_each_day() -> void:
+	var s: GameState = _serving(10.0)
+	s.users = 40.0
+	s.stop(s.machines[0].id)
+	_steps(s, 24)
+	near(s.users, 32.0, 0.0001, "one day")
+	equal(s.income_per_hour, 0.0, "no income while nothing serves")
+	_steps(s, 24 * 200)
+	equal(s.users, 0.0, "at the end there are no users")
+
+
+func test_users_do_not_stay_above_the_capacity() -> void:
+	var s: GameState = _serving(50.0)
+	near(s.target_users(), 1000.0, 0.0001, "target")
+	near(s.capacity(), 480.0, 0.0001, "capacity")
+	_steps(s, 24 * 300)
+	check(s.users <= 480.0, "users %s" % s.users)
+	s.users = 700.0
+	s.step_hour()
+	near(s.income_per_hour, 480.0 * 8.0 / 720.0, 0.0001, "only the capacity pays")
+	_steps(s, 24 * 30)
+	near(s.users, 480.0, 1.0, "back to the capacity")
+
+
+func test_machines_that_serve_add_their_capacity() -> void:
+	var s: GameState = _serving(50.0)
+	s.serve(_add(s).id)
+	near(s.capacity(), 960.0, 0.0001, "two machines")
+
+
+func test_a_lower_price_gives_more_users() -> void:
+	var low: GameState = _serving(10.0)
+	var high: GameState = _serving(10.0)
+	equal(low.set_price(4.0), "", "low price")
+	equal(high.set_price(16.0), "", "high price")
+	_steps(low, 24 * 100)
+	_steps(high, 24 * 100)
+	check(low.users > high.users * 3.0, "%s and %s users" % [low.users, high.users])
+
+
+func test_set_price_refuses_bad_values() -> void:
+	var s: GameState = _state()
+	s.set_price(12.5)
+	_changed = 0
+	for bad: float in [0.0, -5.0, NAN, INF, -INF, 0.99, 1001.0]:
+		check(s.set_price(bad) != "", "price %s" % bad)
+		equal(s.price, 12.5, "old price after %s" % bad)
+	equal(_changed, 0, "no signal")
+	equal(s.set_price(1.0), "", "lowest")
+	equal(s.set_price(1000.0), "", "highest")
+
+
+## The users leave slowly. Without this rule, one day at 1,000 dollars pays more than a year.
+func test_a_sudden_high_price_does_not_pay() -> void:
+	var s: GameState = _serving(10.0)
+	s.users = 40.0
+	s.step_hour()
+	var normal: float = s.income_per_hour
+	near(normal, 40.0 * 8.0 / 720.0, 0.0001, "normal income")
+	s.set_price(1000.0)
+	s.step_hour()
+	check(s.income_per_hour <= normal + 0.0001, "income %s" % s.income_per_hour)
+	near(s.paying_users(), 0.32, 0.0001, "users that accept the price")
+
+
+func test_money_of_one_hour() -> void:
+	var s: GameState = _serving(10.0)
+	s.users = 40.0
+	s.step_hour()
+	near(s.cost_per_hour, 0.275 * 0.15, 0.000001, "electricity")
+	near(s.cash, 1000.0 + s.income_per_hour - s.cost_per_hour, 0.0001, "cash")
+	near(s.net_per_second(), (s.income_per_hour - s.cost_per_hour) * 2.4, 0.0001, "at 1x")
+
+
+## The player works during a pause, so the numbers must not wait for the next hour.
+func test_the_rates_follow_a_command_at_once() -> void:
+	var s: GameState = _serving(10.0)
+	near(s.cost_per_hour, 0.275 * 0.15, 0.000001, "busy")
+	s.stop(s.machines[0].id)
+	near(s.cost_per_hour, 0.275 * 0.15 * 0.15, 0.000001, "idle")
+
+
+func test_a_tripped_breaker_pays_and_costs_nothing() -> void:
+	var s: GameState = _serving(10.0)
+	s.users = 40.0
+	_add(s, {"gpu": {"watts": 4000}, "psu": {"capacity_w": 9000}}).job = Machine.Job.TRAIN
+	s.step_hour()
+	check(not s.breaker_on, "tripped")
+	equal(s.income_per_hour, 0.0, "income")
+	equal(s.cost_per_hour, 0.0, "cost")
+	equal(s.cash, 1000.0, "cash")
+	check(s.users < 40.0, "users leave")
+	check(s.serve(_add(s).id).contains("breaker"), "no start without power")
+
+
+func test_the_first_dollar_comes_one_time() -> void:
+	var s: GameState = _serving(10.0)
+	var earned: float = 0.0
+	while earned < 1.0 and s.hour < 1000:
+		equal(_events.size(), 0, "no event before one dollar")
+		s.step_hour()
+		earned += s.income_per_hour
+	equal(_events, [{
+		"type": "first_dollar", "hour": s.hour, "name": "Model",
+	}] as Array[Dictionary], "the event")
+	_steps(s, 1000)
+	equal(_events.size(), 1, "one time")
+
+
+func test_the_game_continues_with_negative_cash() -> void:
+	var s: GameState = _state()
+	s.catalog.add(TestParts.make("gpu", {"id": "cheap", "price": 1, "launch": "2019-01-01"}))
+	_add(s)
+	s.cash = 0.01
+	_steps(s, 1000)
+	equal(s.hour, 1000, "1,000 hours")
+	check(s.cash < 0.0, "negative cash")
+	equal(_events.size(), 1, "one event")
+	equal(_events[0]["type"], "cash_negative", "type")
+	equal(_events[0]["cash"], -1, "a whole number below zero")
+	check(s.buy("cheap") != "", "no purchase")
+
+
+func test_negative_cash_can_come_again_after_it_was_above_zero() -> void:
+	var s: GameState = _state()
+	_add(s)
+	s.catalog.add(TestParts.make("gpu", {"id": "junk", "price": 0.1, "launch": "2019-01-01"}))
+	s.cash = 0.01
+	_steps(s, 24)
+	s.inventory.append("junk")
+	s.sell_part("junk")
+	check(s.cash < 0.0, "still negative")
+	_steps(s, 24)
+	equal(_events.size(), 1, "no second event while the cash stays below zero")
+	s.sell_machine(s.machines[0].id)
+	check(s.cash > 0.0, "above zero")
+	_add(s)
+	s.cash = 0.0
+	_steps(s, 24)
+	equal(_events.size(), 2, "a second event")
+
+
+func test_first_model_pays() -> void:
+	var s: GameState = _state()
+	# 235 W under load, as a real PC with a GTX 1060.
+	var none: Dictionary = {"watts": 0}
+	var m: Machine = _add(s, {
+		"cpu": {"watts": 65}, "gpu": {"watts": 120}, "cooler": none, "memory": none,
+		"storage": none, "motherboard": none,
+	})
+	equal(m.load_watts, 235.0, "watts")
+	s.start_training(m.id, "First", 0.1, 2.0)
+	_steps(s, 253)
+	equal(s.release(s.models[0].id), "", "release")
+	equal(s.serve(m.id), "", "serve")
+	var before: float = s.cash
+	var electricity: float = 0.0
+	for i: int in 24 * 60:
+		s.step_hour()
+		electricity += s.cost_per_hour
+	var income: float = s.cash - before + electricity
+	check(income > electricity * 2.0, "income %s, electricity %s" % [income, electricity])
+
+
+## One machine that serves a model of 0.1 billion parameters. Its capacity is 480 users.
+func _serving(quality: float) -> GameState:
+	var s: GameState = _state()
+	var m: Machine = _add(s)
+	s.release(_model(s, 0.1, quality).id)
+	equal(s.serve(m.id), "", "serve")
+	return s
+
+
+## Adds a model that is ready.
+func _model(s: GameState, params_b: float, quality: float) -> AiModel:
+	var model: AiModel = AiModel.new()
+	model.id = 1000 + s.models.size()
+	model.name = "Model"
+	model.params_b = params_b
+	model.tokens_b = 2.0
+	model.quality = quality
+	s.models.append(model)
+	return model
+
+
 ## `count` busy machines, each with one card of 450 W.
 func _strong(count: int) -> GameState:
 	var s: GameState = _state()
