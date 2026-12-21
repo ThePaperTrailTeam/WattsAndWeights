@@ -69,6 +69,47 @@ const PAPER_LOW: Color = Color("b9ae98")
 const INK: Color = Color("23201c")
 const GLASS: Color = Color("9fd8ff")
 
+# The room, in full light. The light of the room makes these colors darker.
+const BRICK: Color = Color("a85c45")
+const BRICK_HIGH: Color = Color("bd7153")
+const BRICK_LOW: Color = Color("8c4937")
+const MORTAR: Color = Color("5e4c42")
+const CONCRETE: Color = Color("a29b92")
+const CONCRETE_LOW: Color = Color("7b756d")
+const CONCRETE_LINE: Color = Color("5f5a54")
+const WOOD: Color = Color("b98654")
+const WOOD_HIGH: Color = Color("d8a972")
+const WOOD_LOW: Color = Color("86592f")
+const BOARD_WALL: Color = Color("a8855a")
+const DOOR: Color = Color("93a097")
+const DOOR_LOW: Color = Color("6c7a72")
+const CARTON: Color = Color("be9a6c")
+const CARTON_LOW: Color = Color("94744c")
+const RUBBER: Color = Color("262320")
+const MOWER: Color = Color("66a44f")
+const MOWER_LOW: Color = Color("3f6f33")
+const ENAMEL: Color = Color("2f5d50")
+
+# The sky in the window.
+const SKY_NIGHT_TOP: Color = Color("080c26")
+const SKY_NIGHT_LOW: Color = Color("1b2750")
+const SKY_DAY_TOP: Color = Color("4c98de")
+const SKY_DAY_LOW: Color = Color("c4e6f6")
+const SKY_DUSK_TOP: Color = Color("3d3a7a")
+const SKY_DUSK_LOW: Color = Color("f59c5c")
+const MOON: Color = Color("f3f1dd")
+const SUN: Color = Color("fff4c8")
+
+# The light of the room. A surface in full light shows its own color.
+const LIGHT_LAMP: Color = Color("ffd49a")
+const LIGHT_MOON: Color = Color("6f8ad6")
+const LIGHT_SUN: Color = Color("fff0d2")
+const LIGHT_SCREEN: Color = Color("7fe0c8")
+## The light in the room at night, by day, and at night with the breaker off.
+const SHADE_NIGHT: Color = Color("2d3246")
+const SHADE_DAY: Color = Color("9c9a92")
+const SHADE_OFF: Color = Color("0d0f18")
+
 ## One trim color for each part. The id of the part selects it.
 ## No trim is red, because red means full load or a refused part.
 const TRIMS: Array[Color] = [
