@@ -21,6 +21,8 @@ const MAX_MONEY: float = 1e15
 const START_CASH: float = 1000.0
 ## The part of the price that the player gets back.
 const SELL_SHARE: float = 0.6
+## The places on the shelves of the garage.
+const MAX_MACHINES: int = 8
 const PRICE_MIN: float = 1.0
 const PRICE_MAX: float = 1000.0
 ## 1 January 2020, 00:00 UTC.
@@ -184,6 +186,8 @@ func sell_part(part_id: String) -> String:
 
 ## Why these parts do not make a machine, or an empty text.
 func assemble_problem(build: PcBuild) -> String:
+	if machines.size() >= MAX_MACHINES:
+		return "The garage is full. It has places for %d machines." % MAX_MACHINES
 	for issue: BuildIssue in build.issues():
 		if issue.blocks:
 			return issue.message
@@ -614,6 +618,8 @@ static func _model_from_dict(d: Dictionary, read: Reader) -> AiModel:
 
 ## True if the parts of a loaded state agree. The step depends on each of these rules.
 func _is_consistent() -> bool:
+	if machines.size() > MAX_MACHINES:
+		return false
 	var ids: Dictionary[int, bool] = {}
 	for machine: Machine in machines:
 		ids[machine.id] = true

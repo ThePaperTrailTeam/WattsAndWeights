@@ -208,6 +208,22 @@ func test_a_busy_machine_cannot_be_taken_apart() -> void:
 	check(s.take_apart(99) != "", "unknown machine")
 
 
+func test_the_garage_holds_eight_machines() -> void:
+	var s: GameState = _state()
+	s.cash = 100000.0
+	for i: int in 8:
+		_buy_all(s)
+		equal(s.assemble(_build(s), "Rig %d" % i), "", "machine %d" % (i + 1))
+	_buy_all(s)
+	var reason: String = s.assemble(_build(s), "Rig 9")
+	check(reason.contains("8"), "names the limit: " + reason)
+	equal(s.assemble_problem(_build(s)), reason, "the screen gets the same reason")
+	equal(s.machines.size(), 8, "eight machines")
+	equal(s.inventory.size(), 8, "the parts stay")
+	s.take_apart(s.machines[0].id)
+	equal(s.assemble(_build(s), "Rig 9"), "", "a free place")
+
+
 func test_an_unknown_machine_cannot_be_sold() -> void:
 	check(_state().sell_machine(99) != "", "refused")
 

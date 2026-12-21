@@ -261,6 +261,19 @@ func test_bad_values() -> void:
 	equal(GameState.from_dict(s.to_dict(), Catalog.new()), null, "no part is known")
 
 
+func test_a_save_with_too_many_machines_is_not_valid() -> void:
+	var s: GameState = _game()
+	for i: int in 8:
+		_add(s)
+	var d: Dictionary = s.to_dict()
+	check(GameState.from_dict(d, s.catalog) != null, "eight machines")
+	var more: Dictionary = d["machines"][0].duplicate(true)
+	more["id"] = d["next_id"]
+	d["next_id"] += 1
+	d["machines"].append(more)
+	equal(GameState.from_dict(d, s.catalog), null, "nine machines")
+
+
 ## Saves hour 1, then hour 2.
 func _two_saves() -> GameState:
 	var s: GameState = _game()

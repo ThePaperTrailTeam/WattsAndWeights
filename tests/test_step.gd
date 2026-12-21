@@ -91,7 +91,7 @@ func test_reset_trips_again_if_nothing_changes() -> void:
 
 
 func test_a_machine_that_is_made_without_power_is_off() -> void:
-	var s: GameState = _strong(8)
+	var s: GameState = _strong(7)
 	s.step_hour()
 	var m: Machine = _add(s)
 	check(not m.is_on, "off")
