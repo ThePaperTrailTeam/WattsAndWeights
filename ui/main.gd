@@ -147,6 +147,8 @@ func save_now() -> String:
 func show_view(name: String) -> void:
 	if name != view:
 		_clear_old_cards()
+		# The finished PC stands in the garage now, so the workbench is free.
+		workbench.start_new_build()
 	if name == "workbench":
 		_slow_down()
 	view = "workbench" if name == "room" and room == null else name

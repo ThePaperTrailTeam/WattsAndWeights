@@ -946,3 +946,14 @@ func test_old_event_cards_go_away_with_the_screen() -> void:
 	equal((main.toast as EventToast).card_count(), 1, "one card stays")
 	equal((main.toast as EventToast).card(0).fact, "New.", "the new card")
 	_close(main)
+
+
+func test_workbench_is_free_when_the_player_comes_back() -> void:
+	var main: Main = _open_bench()
+	_put_all(main, ORDER)
+	main.workbench.finish_button.pressed.emit()
+	check(main.workbench.hint_label.text.contains("ready"), "the finished PC shows")
+	main.show_view("room")
+	main.show_view("workbench")
+	check(main.workbench.hint_label.text.contains("case"), "a new build can start")
+	_close(main)

@@ -180,7 +180,7 @@ func take(part_id: String) -> bool:
 		put_back()
 	if free_count(part_id) <= 0:
 		return false
-	_start_new_build()
+	start_new_build()
 	hide_message()
 	hand = _state.catalog.find(part_id)
 	_show_hand()
@@ -372,8 +372,8 @@ func _reset_build() -> void:
 	_kit_places.clear()
 
 
-## A new build starts when the player takes a part after a finished PC.
-func _start_new_build() -> void:
+## Removes the picture of a finished PC. A build that is not complete stays.
+func start_new_build() -> void:
 	if _done != null:
 		_reset_build()
 		_show_all()
@@ -914,7 +914,7 @@ func _make_summary() -> void:
 	_room_button.pressed.connect(func() -> void: room_wanted.emit())
 	summary.footer.add_child(_room_button)
 	_again_button = UiKit.button("Build another PC")
-	_again_button.pressed.connect(_start_new_build)
+	_again_button.pressed.connect(start_new_build)
 	summary.footer.add_child(_again_button)
 
 
