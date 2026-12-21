@@ -20,22 +20,23 @@ var heat_label: Label
 var date_label: Label
 var room_button: Button
 var bench_button: Button
+var models_button: Button
 var shop_button: Button
 var speed_buttons: Array[Button] = []
 
 var _state: GameState
 var _power_bar: Gauge
-## The styles of the speed buttons.
+## The styles of the buttons in the bar.
 var _narrow_boxes: Dictionary[String, StyleBox] = {}
 var _shown_cash: float = 0.0
 
 
 func _init() -> void:
 	theme_type_variation = "Bar"
-	var line: HBoxContainer = UiKit.row(Palette.S24)
+	var line: HBoxContainer = UiKit.row(Palette.S16)
 	add_child(line)
 
-	var views: HBoxContainer = UiKit.row(Palette.S4)
+	var views: HBoxContainer = UiKit.row(2)
 	views.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	line.add_child(views)
 	room_button = _view_button("Garage", "room", "See the garage and its machines")
@@ -44,13 +45,16 @@ func _init() -> void:
 	bench_button = _view_button("Workbench", "workbench", "Build a PC from your parts")
 	bench_button.pressed.connect(func() -> void: view_chosen.emit("workbench"))
 	views.add_child(bench_button)
+	models_button = _view_button("Models", "model", "Release your models, and talk to them")
+	models_button.pressed.connect(func() -> void: view_chosen.emit("models"))
+	views.add_child(models_button)
 	shop_button = _view_button("Shop", "shop", "Buy and sell parts")
 	shop_button.pressed.connect(func() -> void: shop_pressed.emit())
 	views.add_child(shop_button)
 
 	line.add_child(UiKit.spring())
 	cash_label = _value(line, "Cash", "cash", 92.0)
-	rate_label = _value(line, "Profit / s", "chart", 78.0)
+	rate_label = _value(line, "$ / s", "chart", 62.0)
 	power_label = _value(line, "Power", "power", 124.0)
 	heat_label = _value(line, "Room", "temperature", 62.0)
 	date_label = _value(line, "Date", "date", 92.0)
@@ -110,6 +114,7 @@ func refresh() -> void:
 func show_place(view: String, is_shop_open: bool) -> void:
 	room_button.set_pressed_no_signal(view == "room")
 	bench_button.set_pressed_no_signal(view == "workbench")
+	models_button.set_pressed_no_signal(view == "models")
 	shop_button.set_pressed_no_signal(is_shop_open)
 
 
@@ -162,6 +167,7 @@ func _view_button(text: String, icon: String, tooltip: String) -> Button:
 	var made: Button = UiKit.button(text, icon, "FlatButton")
 	made.toggle_mode = true
 	made.tooltip_text = tooltip
+	_narrow(made)
 	return made
 
 
@@ -203,7 +209,7 @@ func _speeds() -> Control:
 	return strip
 
 
-## Seven buttons stand side by side, so they have less space at their sides.
+## Many buttons stand side by side, so they have less space at their sides.
 func _narrow(target: Button) -> void:
 	var source: Theme = ThemeBuilder.build() if _narrow_boxes.is_empty() else null
 	for state: String in ["normal", "hover", "pressed", "disabled"]:

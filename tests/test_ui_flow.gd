@@ -559,8 +559,7 @@ func test_training_form_shows_memory_time_cost_and_quality() -> void:
 	form.size_slider.value = 0.1
 	form.tokens_slider.value = 2.0
 	form.refresh()
-	check(form.memory_label.text.contains("1.92") and form.memory_label.text.contains("6"),
-			"memory: %s" % form.memory_label.text)
+	equal(form.memory_label.text, "2 of 6 GB", "1.92 GB, rounded up as in the messages")
 	check(form.time_label.text.contains("10.5 days"), "252.5 hours: %s" % form.time_label.text)
 	check(form.real_label.text.contains("1 min 45 s"), "at 1x: %s" % form.real_label.text)
 	# 275 W for 252.5 hours at 0.15 dollars.
@@ -629,3 +628,128 @@ func test_times_as_text() -> void:
 	equal(UiKit.real_time(252.0), "1 min 45 s", "minutes")
 	equal(UiKit.real_time(24.0), "10 s", "seconds")
 	equal(UiKit.real_time(24.0 * 365.0), "1 h 0 min", "hours")
+
+
+# ---------------------------------------------------------------- the models and the chat
+
+const CHAT: String = '{"questions":[{"id":"who","text":"Who are you?","answers":{"0":["one two three four five six"],"80":["the best of the best"]}}]}'
+
+
+func _add_model(main: Main, name: String, quality: float, params_b: float = 0.1) -> AiModel:
+	var model: AiModel = AiModel.new()
+	# The state gives each id one time.
+	model.id = main.state._take_id()
+	model.name = name
+	model.params_b = params_b
+	model.tokens_b = 2.0
+	model.quality = quality
+	main.state.models.append(model)
+	main.state.changed.emit()
+	main.advance(0.0)
+	return model
+
+
+func test_models_screen_starts_empty() -> void:
+	var main: Main = _open()
+	main.top_bar.models_button.pressed.emit()
+	equal(main.view, "models", "the screen is open")
+	check(main.models.visible and not main.room.visible, "it takes the place of the room")
+	check(main.models.empty_label.is_visible_in_tree() or main.models.empty_card.visible,
+			"the empty screen says what to do")
+	_close(main)
+
+
+func test_player_releases_and_serves_a_model() -> void:
+	var main: Main = _open_machine()
+	var model: AiModel = _add_model(main, "Kevin", 10.0)
+	main.show_view("models")
+	equal(main.models.selected_id, model.id, "the only model is selected")
+	main.models.release_button.pressed.emit()
+	main.advance(0.0)
+	equal(main.state.live_model_id, model.id, "the model is on sale")
+	check(main.models.step_card.visible, "the next step shows")
+	check(main.models.step_label.text.contains("serve"), "it says serve: %s" % main.models.step_label.text)
+	main.models.serve_button.pressed.emit()
+	main.advance(0.0)
+	equal(main.state.machines[0].job, Machine.Job.SERVE, "the machine serves")
+	check(not main.models.step_card.visible, "the step is complete")
+	for hour: int in 48:
+		main.state.step_hour()
+	main.advance(0.0)
+	check(main.models.users_label.text != "0", "users: %s" % main.models.users_label.text)
+	for label: Label in [main.models.users_label, main.models.target_label,
+			main.models.capacity_label, main.models.income_label]:
+		check(not label.tooltip_text.is_empty(), "%s has a tooltip" % label.text)
+	_close(main)
+
+
+func test_next_step_with_no_free_machine() -> void:
+	var main: Main = _open_machine()
+	var model: AiModel = _add_model(main, "Kevin", 10.0)
+	main.state.release(model.id)
+	main.machine_panel.form.start_button.pressed.emit()
+	main.show_view("models")
+	main.advance(0.0)
+	check(main.models.step_card.visible, "nobody serves the model")
+	check(not main.models.serve_button.visible, "no machine is free")
+	check(main.models.step_label.text.contains("busy"), "why: %s" % main.models.step_label.text)
+	_close(main)
+
+
+func test_price_field() -> void:
+	var main: Main = _open()
+	main.state.release(_add_model(main, "Kevin", 10.0).id)
+	main.show_view("models")
+	main.models.enter_price("12.5")
+	equal(main.state.price, 12.5, "a good price")
+	check(not main.models.price_error.visible, "no error")
+	for bad: String in ["", "free", "0", "-5", "1001", "nan", "8,50"]:
+		main.models.enter_price(bad)
+		equal(main.state.price, 12.5, "%s does not change the price" % bad)
+		check(main.models.price_error.visible, "%s shows the reason" % bad)
+		equal(main.models.price_field.text, "12.50", "the field shows the old price")
+	main.models.enter_price("$9")
+	equal(main.state.price, 9.0, "a dollar sign is no problem")
+	check(not main.models.price_error.visible, "the reason goes away")
+	_close(main)
+
+
+func test_price_hint_has_words_and_no_fair_price() -> void:
+	var fair: float = 8.0
+	var words: Dictionary[String, bool] = {}
+	for price: float in [2.0, 6.0, 8.0, 12.0, 40.0]:
+		var text: String = ModelPanel.price_words(price, fair)
+		words[text] = true
+		for digit: int in 10:
+			check(not text.contains(str(digit)), "no number in: %s" % text)
+	equal(words.size(), 5, "five different hints")
+	check(ModelPanel.price_words(12.0, fair).contains("high"), "high")
+	check(ModelPanel.price_words(6.0, fair).contains("low"), "low")
+
+
+func test_chat_answers_word_by_word() -> void:
+	var main: Main = _open()
+	main.models.chat.book = ChatBook.from_text(CHAT)
+	_add_model(main, "Kevin", 0.0)
+	main.show_view("models")
+	var chat: ChatBox = main.models.chat
+	chat.ask("who")
+	equal(chat.answer_text(), "", "no word at the start")
+	chat.advance(1.05 / ChatBox.words_per_second(0.0))
+	equal(chat.answer_text(), "one", "one word")
+	chat.advance(100.0)
+	equal(chat.answer_text(), "one two three four five six", "the full answer")
+	check(ChatBox.words_per_second(90.0) > ChatBox.words_per_second(10.0) * 2.0, "better is faster")
+	_close(main)
+
+
+func test_chat_memory_is_in_the_state() -> void:
+	var main: Main = _open()
+	main.models.chat.book = ChatBook.from_text(CHAT)
+	_add_model(main, "Kevin", 0.0)
+	main.show_view("models")
+	main.models.chat.ask("who")
+	check(main.state.text_memory.has("chat"), "the state keeps the answers")
+	main.state.happened.emit({"type": "breaker_tripped", "hour": 0})
+	check(main.state.text_memory.has("chat"), "an event does not remove them")
+	_close(main)

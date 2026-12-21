@@ -138,7 +138,9 @@ func refresh() -> void:
 
 func _show_memory(machine: Machine, size: float) -> void:
 	var need: float = ModelMath.train_memory_gb(size)
-	memory_label.text = "%s of %s GB" % [UiKit.number(need), UiKit.number(machine.memory_gb)]
+	# The messages of the game round the need up in the same way.
+	memory_label.text = "%s of %s GB" % [
+		UiKit.number(ceilf(need * 10.0 - 0.0001) / 10.0, 1), UiKit.number(machine.memory_gb)]
 	UiKit.tint(memory_label, Palette.TEXT if need <= machine.memory_gb else Palette.BAD)
 	UiKit.tip(memory_label, "%.2f billion parameters x %s GB = %s GB\nThe cards of %s have %s GB." % [
 		size, UiKit.number(ModelMath.train_memory_gb(1.0)), UiKit.number(need), machine.name,

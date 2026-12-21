@@ -6,6 +6,7 @@ extends Control
 const BAR_HEIGHT: float = 56.0
 const PARTS_FOLDER: String = "res://data/parts"
 const TEXT_FILE: String = "res://data/text/events.json"
+const CHAT_FILE: String = "res://data/text/chat.json"
 const ROOM_SCENE: String = "res://ui/room/room_view.tscn"
 const TOAST_SCRIPT: String = "res://ui/hud/event_toast.gd"
 ## The index of 1x in `SimClock.SPEEDS`.
@@ -27,7 +28,7 @@ var deck: TextDeck
 var state: GameState
 var clock: SimClock = SimClock.new()
 var store: SaveStore
-## The name of the open screen: `room` or `workbench`.
+## The name of the open screen: `room`, `workbench`, or `models`.
 var view: String = ""
 
 var top_bar: TopBar
@@ -36,6 +37,7 @@ var room: Control
 ## The cards of the events. Null if the script is absent.
 var toast: Control
 var workbench: Workbench
+var models: ModelPanel
 var shop: ShopPanel
 var machine_panel: MachinePanel
 ## The open panel on the right third: `shop`, `machine`, or an empty text.
@@ -87,6 +89,9 @@ func play(new_state: GameState) -> void:
 	state.happened.connect(_on_happened)
 	top_bar.bind(state)
 	workbench.bind(state)
+	models.bind(state)
+	var memory: Variant = state.text_memory.get("chat")
+	models.chat.book.restore(memory if memory is Dictionary else {})
 	shop.bind(state)
 	machine_panel.bind(state)
 	close_side()
@@ -117,6 +122,8 @@ func show_view(name: String) -> void:
 	if side == "machine" and view != "room":
 		close_side()
 	workbench.refresh()
+	models.visible = view == "models"
+	models.refresh()
 	_show_place()
 
 
@@ -225,6 +232,7 @@ func _make_screens() -> void:
 	add_child(_place)
 	_make_room()
 	_make_workbench()
+	_make_models()
 	_make_shop()
 	_make_machine_panel()
 	_make_toast()
@@ -258,6 +266,19 @@ func _make_workbench() -> void:
 	_fill(workbench)
 
 
+func _make_models() -> void:
+	models = ModelPanel.new()
+	models.chat.book = ChatBook.from_text(FileAccess.get_file_as_string(CHAT_FILE))
+	for problem: String in models.chat.book.errors:
+		push_warning(problem)
+	models.chat.answered.connect(_remember_texts)
+	models.room_wanted.connect(show_view.bind("room"))
+	models.machine_wanted.connect(func(id: int) -> void:
+		show_view("room")
+		open_machine(id))
+	_fill(models)
+
+
 func _make_shop() -> void:
 	shop = ShopPanel.new()
 	shop.on_bench = workbench.on_bench
@@ -270,6 +291,7 @@ func _make_machine_panel() -> void:
 	machine_panel = MachinePanel.new()
 	machine_panel.close_pressed.connect(close_side)
 	machine_panel.told.connect(tell)
+	machine_panel.models_wanted.connect(show_view.bind("models"))
 	_place.add_child(machine_panel)
 	_place_side()
 
@@ -334,6 +356,8 @@ func _refresh() -> void:
 	top_bar.refresh()
 	if view == "workbench":
 		workbench.refresh()
+	if view == "models":
+		models.refresh()
 	if side == "shop":
 		shop.refresh()
 	if side == "machine":
@@ -358,7 +382,7 @@ func _on_happened(event: Dictionary) -> void:
 	var type: String = event["type"]
 	var is_important: bool = IMPORTANT.has(type)
 	var text: String = deck.draw(type, event, _text_rng)
-	state.text_memory = deck.to_dict()
+	_remember_texts()
 	if not text.is_empty():
 		tell(text, is_important)
 	if is_important and clock.index > NORMAL_SPEED:
@@ -367,6 +391,12 @@ func _on_happened(event: Dictionary) -> void:
 		# The game continues at 1x or slower, because `select` keeps the last speed.
 		clock.select(0)
 	_sync_clock()
+
+
+## The state keeps the texts that the player saw, so that a save has them.
+func _remember_texts() -> void:
+	state.text_memory = deck.to_dict()
+	state.text_memory["chat"] = models.chat.book.to_dict()
 
 
 func _on_finished(build: PcBuild, name: String) -> void:
