@@ -5,9 +5,10 @@ extends RefCounted
 ## Then each control, popup, and tooltip has the style of the game.
 ##
 ## Type variations (set `theme_type_variation` on the control):
-## - Label: TitleLabel, HeadLabel, DimLabel, SmallLabel, CapsLabel, NumberLabel, BigNumberLabel
+## - Label: TitleLabel, HeadLabel, DimLabel, SmallLabel, CapsLabel, NumberLabel, BigNumberLabel,
+##   TagLabel, TinyLabel
 ## - Button: PrimaryButton, DangerButton, FlatButton
-## - PanelContainer: Card, Well, Bar, Toast, Backdrop
+## - PanelContainer: Card, Well, Bar, Toast, Tag, Backdrop
 
 const REGULAR: FontFile = preload("res://ui/theme/fonts/Inter-Regular.ttf")
 const SEMIBOLD: FontFile = preload("res://ui/theme/fonts/Inter-SemiBold.ttf")
@@ -83,6 +84,9 @@ static func _labels(theme: Theme) -> void:
 	_label(theme, "SmallLabel", regular(), Palette.FONT_SMALL, Palette.TEXT_DIM)
 	_label(theme, "NumberLabel", mono(), Palette.FONT_BODY, Palette.TEXT)
 	_label(theme, "BigNumberLabel", mono(), Palette.FONT_TITLE, Palette.AMBER_HIGH)
+	# The two lines of the tag of a machine in the room.
+	_label(theme, "TagLabel", semibold(), Palette.FONT_SMALL, Palette.TEXT)
+	_label(theme, "TinyLabel", regular(), Palette.FONT_SMALL - 1, Palette.TEXT_DIM)
 	# A small head above a group. Set `uppercase` on the label.
 	var caps: FontVariation = FontVariation.new()
 	caps.base_font = semibold()
@@ -361,6 +365,9 @@ static func _panels(theme: Theme) -> void:
 	toast.shadow_size = 12
 	toast.shadow_offset = Vector2(0, 4)
 	_surface(theme, "Toast", _pad(toast, Palette.S16, Palette.S12))
+	# The small tag of one thing in the room.
+	var tag: StyleBoxFlat = _flat(Palette.PANEL, Palette.LINE_HIGH, Palette.CORNER_SMALL)
+	_surface(theme, "Tag", _pad(tag, 6, 2))
 
 	# The surface behind a full screen.
 	var backdrop: StyleBoxFlat = _flat(Palette.BG, Palette.BG, 0)
