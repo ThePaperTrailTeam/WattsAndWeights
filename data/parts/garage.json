@@ -1,0 +1,187 @@
+[
+	{
+		"id": "ryzen_5_1600",
+		"type": "cpu",
+		"name": "Ryzen 5 1600",
+		"maker": "AMD",
+		"launch": "2017-04-11",
+		"price": 105,
+		"watts": 65,
+		"source": "https://www.amd.com/en/support/downloads/drivers.html/processors/ryzen/ryzen-1000-series/amd-ryzen-5-1600.html",
+		"specs": {
+			"socket": "AM4",
+			"cores": 6
+		}
+	},
+	{
+		"id": "ryzen_5_3600",
+		"type": "cpu",
+		"name": "Ryzen 5 3600",
+		"maker": "AMD",
+		"launch": "2019-07-07",
+		"price": 180,
+		"watts": 65,
+		"source": "https://www.amd.com/en/support/downloads/drivers.html/processors/ryzen/ryzen-3000-series/amd-ryzen-5-3600.html",
+		"specs": {
+			"socket": "AM4",
+			"cores": 6
+		}
+	},
+	{
+		"id": "b450_tomahawk_max",
+		"type": "motherboard",
+		"name": "B450 TOMAHAWK MAX",
+		"maker": "MSI",
+		"launch": "2019-07-24",
+		"price": 115,
+		"watts": 0,
+		"source": "https://www.msi.com/Motherboard/B450-TOMAHAWK-MAX/Specification",
+		"specs": {
+			"socket": "AM4",
+			"ddr": 4,
+			"form": "ATX",
+			"pcie_slots": 2,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "hyper_212_black",
+		"type": "cooler",
+		"name": "Hyper 212 Black Edition",
+		"maker": "Cooler Master",
+		"launch": "2018-10-11",
+		"price": 35,
+		"watts": 0.96,
+		"source": "https://www.coolermaster.com/en-global/products/hyper-212-black-edition.html",
+		"specs": {
+			"sockets": ["AM4", "AM3+", "AM3", "AM2+", "AM2", "FM2+", "FM2", "FM1", "LGA2066", "LGA2011-v3", "LGA2011", "LGA1366", "LGA1156", "LGA1155", "LGA1151", "LGA1150"],
+			"height_mm": 158.8
+		}
+	},
+	{
+		"id": "vengeance_lpx_16gb_3200",
+		"type": "memory",
+		"name": "Vengeance LPX 16 GB (2 x 8 GB) DDR4-3200",
+		"maker": "Corsair",
+		"launch": "2014-08-14",
+		"price": 75,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/memory/cmk16gx4m2b3200c16/vengeance-lpx-16gb-2-x-8gb-ddr4-dram-3200mhz-c16-memory-kit-black-cmk16gx4m2b3200c16",
+		"specs": {
+			"ddr": 4,
+			"size_gb": 16,
+			"sticks": 2
+		}
+	},
+	{
+		"id": "samsung_860_evo_500gb",
+		"type": "storage",
+		"name": "860 EVO 500 GB",
+		"maker": "Samsung",
+		"launch": "2018-01-23",
+		"price": 80,
+		"watts": 2.5,
+		"source": "https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_SSD_860_EVO_Data_Sheet_Rev1.pdf",
+		"specs": {
+			"size_gb": 500
+		}
+	},
+	{
+		"id": "corsair_cx450",
+		"type": "psu",
+		"name": "CX450",
+		"maker": "Corsair",
+		"launch": "2017-03-14",
+		"price": 50,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/psu/cp-9020120-na/cx-series-cx450-450-watt-80-plus-bronze-certified-atx-psu-cp-9020120-na",
+		"specs": {
+			"capacity_w": 450
+		}
+	},
+	{
+		"id": "corsair_rm750x",
+		"type": "psu",
+		"name": "RM750x",
+		"maker": "Corsair",
+		"launch": "2018-04-14",
+		"price": 120,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/psu/cp-9020179-na/rm750x-750-watt-80-plus-gold-certified-fully-modular-psu-cp-9020179-na",
+		"specs": {
+			"capacity_w": 750
+		}
+	},
+	{
+		"id": "meshify_c",
+		"type": "case",
+		"name": "Meshify C",
+		"maker": "Fractal Design",
+		"launch": "2017-08-09",
+		"price": 90,
+		"watts": 0,
+		"source": "https://www.fractal-design.com/products/cases/meshify/meshify-c/black/",
+		"specs": {
+			"forms": ["ATX", "mATX", "ITX"],
+			"gpu_max_mm": 315,
+			"cooler_max_mm": 170
+		}
+	},
+	{
+		"id": "gtx_1060_6gb",
+		"type": "gpu",
+		"name": "GeForce GTX 1060 6GB",
+		"maker": "NVIDIA",
+		"launch": "2016-07-19",
+		"price": 120,
+		"watts": 120,
+		"source": "https://www.nvidia.com/content/nvidiaGDC/zz/en_ZZ/geforce/products/10series/geforce-gtx-1060.html",
+		"specs": {
+			"vram_gb": 6,
+			"tflops": 4.37,
+			"bandwidth_gbs": 192,
+			"length_mm": 249.5,
+			"slots": 2,
+			"efficiency": 0.3,
+			"fans": 1
+		}
+	},
+	{
+		"id": "rtx_2060",
+		"type": "gpu",
+		"name": "GeForce RTX 2060",
+		"maker": "NVIDIA",
+		"launch": "2019-01-15",
+		"price": 300,
+		"watts": 160,
+		"source": "https://www.nvidia.com/content/nvidiaGDC/zz/en_ZZ/geforce/graphics-cards/rtx-2060.html",
+		"specs": {
+			"vram_gb": 6,
+			"tflops": 6.45,
+			"bandwidth_gbs": 336,
+			"length_mm": 228.6,
+			"slots": 2,
+			"efficiency": 0.35,
+			"fans": 2
+		}
+	},
+	{
+		"id": "gtx_1080_ti",
+		"type": "gpu",
+		"name": "GeForce GTX 1080 Ti",
+		"maker": "NVIDIA",
+		"launch": "2017-03-10",
+		"price": 450,
+		"watts": 250,
+		"source": "https://www.nvidia.com/content/nvidiaGDC/zz/en_ZZ/geforce/products/10series/geforce-gtx-1080-ti.html",
+		"specs": {
+			"vram_gb": 11,
+			"tflops": 11.34,
+			"bandwidth_gbs": 484,
+			"length_mm": 266.7,
+			"slots": 2,
+			"efficiency": 0.3,
+			"fans": 1
+		}
+	}
+]

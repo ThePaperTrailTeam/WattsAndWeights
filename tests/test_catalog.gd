@@ -162,6 +162,14 @@ func test_load_dir_reports_a_folder_with_no_data() -> void:
 	equal(Catalog.load_dir(folder.get_current_dir()).errors.size(), 1, "empty folder")
 
 
+## This test does not look at one value, because the author changes the values.
+func test_shipped_data_is_valid() -> void:
+	var c: Catalog = Catalog.load_dir("res://data/parts")
+	equal(c.errors, PackedStringArray(), "errors")
+	for type: String in _specs():
+		check(not c.of_type(type).is_empty(), "no part of type " + type)
+
+
 func _refused(d: Dictionary, message: String) -> void:
 	var c: Catalog = _read([d])
 	equal(c.errors.size(), 1, message)
