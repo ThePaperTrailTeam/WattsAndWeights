@@ -14,6 +14,7 @@ const ORDER: Array[String] = [
 
 ## The main scene with one test part of each type and no file from the player.
 func _open(extra: Array[Part] = []) -> Main:
+	_wipe()
 	var catalog: Catalog = Catalog.new()
 	for type: String in ORDER:
 		catalog.add(TestParts.make(type, {"launch": "2019-01-31"}))
@@ -26,6 +27,20 @@ func _open(extra: Array[Part] = []) -> Main:
 	main.save_folder = SAVES
 	main.start()
 	return main
+
+
+## Ends a test. The main scene can write a save, so the folder goes away.
+func _close(main: Main) -> void:
+	main.free()
+	_wipe()
+
+
+func _wipe() -> void:
+	if not DirAccess.dir_exists_absolute(SAVES):
+		return
+	for file: String in DirAccess.get_files_at(SAVES):
+		DirAccess.remove_absolute(SAVES.path_join(file))
+	DirAccess.remove_absolute(SAVES)
 
 
 ## Puts a machine in the garage with no screen. The card can use many watts.
@@ -65,7 +80,7 @@ func test_time_moves_the_simulation() -> void:
 	main.clock.select(0)
 	main.advance(0.25)
 	equal(main.state.hour, hour, "a pause stops the time")
-	main.free()
+	_close(main)
 
 
 func test_keys_select_a_speed() -> void:
@@ -83,14 +98,14 @@ func test_keys_select_a_speed() -> void:
 	for step: int in 9:
 		main.handle_key(_key(KEY_MINUS), false)
 	equal(main.clock.speed(), 0.5, "minus does not pause")
-	main.free()
+	_close(main)
 
 
 func test_keys_do_nothing_while_the_player_writes() -> void:
 	var main: Main = _open()
 	check(not main.handle_key(_key(KEY_SPACE), true), "Space goes to the text field")
 	equal(main.clock.speed(), 1.0, "the speed does not change")
-	main.free()
+	_close(main)
 
 
 func test_speed_buttons_select_a_speed() -> void:
@@ -99,7 +114,7 @@ func test_speed_buttons_select_a_speed() -> void:
 	main.top_bar.speed_buttons[5].pressed.emit()
 	equal(main.clock.speed(), 30.0, "the button for 30x")
 	check(main.top_bar.speed_buttons[5].button_pressed, "the button shows the speed")
-	main.free()
+	_close(main)
 
 
 func test_top_bar_shows_the_state() -> void:
@@ -118,7 +133,7 @@ func test_top_bar_shows_the_state() -> void:
 			main.top_bar.cash_label, main.top_bar.rate_label, main.top_bar.power_label,
 			main.top_bar.heat_label, main.top_bar.date_label]:
 		check(not label.tooltip_text.is_empty(), "%s has a tooltip" % label.text)
-	main.free()
+	_close(main)
 
 
 # ---------------------------------------------------------------- events
@@ -135,7 +150,7 @@ func test_breaker_trip_pauses_and_the_next_start_is_slow() -> void:
 	main.clock.toggle_pause()
 	equal(main.clock.speed(), 1.0, "the game continues at 1x")
 	check(not main.state.text_memory.is_empty(), "the state keeps the memory of the texts")
-	main.free()
+	_close(main)
 
 
 func test_important_event_returns_to_normal_speed() -> void:
@@ -146,7 +161,7 @@ func test_important_event_returns_to_normal_speed() -> void:
 	main.advance(0.25)
 	check(main.state.cash < 0.0, "the electricity makes the cash negative")
 	equal(main.clock.speed(), 1.0, "the speed is 1x")
-	main.free()
+	_close(main)
 
 
 func test_texts_do_not_change_the_simulation() -> void:
@@ -154,12 +169,12 @@ func test_texts_do_not_change_the_simulation() -> void:
 	var before: int = main.state.rng.state
 	main.state.happened.emit({"type": "breaker_tripped", "hour": 0})
 	equal(main.state.rng.state, before, "the texts have their own random numbers")
-	main.free()
+	_close(main)
 
 
 func test_main_does_not_write_a_save_at_the_start() -> void:
 	var main: Main = _open()
-	main.free()
+	_close(main)
 	check(not DirAccess.dir_exists_absolute(SAVES), "the test folder does not exist")
 
 
@@ -169,7 +184,7 @@ func test_shipped_parts_open() -> void:
 	main.start()
 	equal(main.catalog.errors.size(), 0, "the part files are good")
 	equal(main.deck.errors.size(), 0, "the text file is good")
-	main.free()
+	_close(main)
 
 
 # ---------------------------------------------------------------- the shop
@@ -193,7 +208,7 @@ func test_shop_shows_the_chosen_type() -> void:
 	equal(main.shop.shown_ids().size(), ORDER.size() + 1, "all parts")
 	main.shop.show_type("gpu")
 	equal(main.shop.shown_ids(), ["gpu_2", "gpu"] as Array[String], "cards, the cheap one first")
-	main.free()
+	_close(main)
 
 
 func test_shop_buys_and_sells() -> void:
@@ -210,7 +225,7 @@ func test_shop_buys_and_sells() -> void:
 	main.advance(0.0)
 	equal(main.state.cash, 960.0, "60 percent comes back")
 	check(not main.shop.card("gpu").sell_button.visible, "there is nothing to sell")
-	main.free()
+	_close(main)
 
 
 func test_shop_shows_why_a_purchase_is_not_possible() -> void:
@@ -221,7 +236,7 @@ func test_shop_shows_why_a_purchase_is_not_possible() -> void:
 		equal(main.shop.card(id).reason_label.text, main.state.buy_problem(id), id)
 		check(main.shop.card(id).reason_label.visible, "the reason of %s shows" % id)
 	check(not main.shop.card("gpu").reason_label.visible, "no reason for a part that is possible")
-	main.free()
+	_close(main)
 
 
 func test_shop_shows_all_details() -> void:
@@ -232,7 +247,7 @@ func test_shop_shows_all_details() -> void:
 	equal(main.state.inventory, ["gpu"] as Array[String], "the page can buy the part")
 	main.shop.close_details()
 	equal(main.shop.details_id, "", "the list is back")
-	main.free()
+	_close(main)
 
 
 func test_shop_opens_over_a_screen() -> void:
@@ -245,7 +260,7 @@ func test_shop_opens_over_a_screen() -> void:
 	equal(main.view, view, "the screen below stays")
 	main.shop.close_button.pressed.emit()
 	check(not main.shop.visible, "closed")
-	main.free()
+	_close(main)
 
 
 func test_numbers_as_text() -> void:
@@ -302,7 +317,7 @@ func test_player_builds_a_pc() -> void:
 	equal(main.state.machines[0].build.all_parts().size(), 8, "its parts")
 	equal(main.state.inventory.size(), 0, "the parts left the inventory")
 	equal(main.workbench.build.all_parts().size(), 0, "the workbench is free")
-	main.free()
+	_close(main)
 
 
 func test_case_comes_first() -> void:
@@ -315,7 +330,7 @@ func test_case_comes_first() -> void:
 	_put_all(main, ["case"])
 	reason = _put(main, "cpu", "cpu")
 	check(reason.contains("motherboard"), "the board comes before the processor: %s" % reason)
-	main.free()
+	_close(main)
 
 
 func test_refused_part_returns_with_the_message_of_the_issue() -> void:
@@ -330,7 +345,7 @@ func test_refused_part_returns_with_the_message_of_the_issue() -> void:
 	equal(main.workbench.free_count("wrong"), 1, "the part is in the inventory")
 	_put_all(main, ["cpu"])
 	check(not main.workbench.message_box.visible, "a good part removes the message")
-	main.free()
+	_close(main)
 
 
 func test_only_slots_that_fit_glow() -> void:
@@ -347,7 +362,7 @@ func test_only_slots_that_fit_glow() -> void:
 	main.workbench.take("wrong")
 	check(main.workbench.glowing().is_empty(), "a wrong part has no slot")
 	main.workbench.put_back()
-	main.free()
+	_close(main)
 
 
 func test_missing_parts_show_as_outlines() -> void:
@@ -358,7 +373,7 @@ func test_missing_parts_show_as_outlines() -> void:
 		check(slot != null and slot.part == null, "%s has an outline" % type)
 		if slot != null:
 			equal(slot.title, PartFacts.NAMES[type], "the name of the outline")
-	main.free()
+	_close(main)
 
 
 func test_part_comes_out_again() -> void:
@@ -373,14 +388,14 @@ func test_part_comes_out_again() -> void:
 	equal(main.workbench.build.parts_in("case").size(), 1, "the case is on the bench")
 	main.workbench.clear_build()
 	equal(main.workbench.free_count("case"), 1, "all parts come out together")
-	main.free()
+	_close(main)
 
 
 func test_covered_processor_stays() -> void:
 	var main: Main = _open_bench()
 	_put_all(main, ["case", "motherboard", "cpu", "cooler"])
 	check(main.workbench.take_out("cpu", 0).contains("cooler"), "the cooler is on top of it")
-	main.free()
+	_close(main)
 
 
 func test_card_stays_in_the_slot_that_the_player_chose() -> void:
@@ -395,7 +410,7 @@ func test_card_stays_in_the_slot_that_the_player_chose() -> void:
 	equal(main.workbench.hand.id, "gpu", "it is the correct card")
 	main.workbench.put_back()
 	equal(main.workbench.find_slot("gpu", 0).part.id, "gpu_2", "the upper card stays")
-	main.free()
+	_close(main)
 
 
 func test_new_part_replaces_the_old_part() -> void:
@@ -404,7 +419,7 @@ func test_new_part_replaces_the_old_part() -> void:
 	equal(_put(main, "fast", "cpu"), "", "the new processor")
 	equal(main.workbench.build.parts_in("cpu")[0].id, "fast", "it is in the socket")
 	equal(main.workbench.free_count("cpu"), 1, "the old one is in the inventory")
-	main.free()
+	_close(main)
 
 
 func test_part_on_the_workbench_is_not_for_sale() -> void:
@@ -416,7 +431,7 @@ func test_part_on_the_workbench_is_not_for_sale() -> void:
 	main.state.sell_part("case")
 	main.advance(0.0)
 	equal(main.workbench.build.all_parts().size(), 0, "a part that is gone leaves the build")
-	main.free()
+	_close(main)
 
 
 func test_finish_needs_all_parts() -> void:
@@ -426,7 +441,7 @@ func test_finish_needs_all_parts() -> void:
 	check(not main.workbench.finish_button.tooltip_text.is_empty(), "the button says why")
 	_put_all(main, ["cpu", "cooler", "memory", "storage", "psu"])
 	check(not main.workbench.finish_button.disabled, "a PC with no card can start")
-	main.free()
+	_close(main)
 
 
 func test_name_suggestion_is_free() -> void:
@@ -441,7 +456,7 @@ func test_name_suggestion_is_free() -> void:
 	main.state.changed.emit()
 	main.advance(0.0)
 	equal(main.workbench.name_field.text, "Kevin", "the name of the player stays")
-	main.free()
+	_close(main)
 
 
 func test_summary_shows_what_the_pc_can_do() -> void:
@@ -457,7 +472,7 @@ func test_summary_shows_what_the_pc_can_do() -> void:
 			values.price_label, values.power_label, values.speed_label, values.memory_label,
 			values.model_label]:
 		check(not label.tooltip_text.is_empty(), "%s has a tooltip" % label.text)
-	main.free()
+	_close(main)
 
 
 func test_memory_uses_free_slots() -> void:
@@ -467,4 +482,150 @@ func test_memory_uses_free_slots() -> void:
 	equal(main.workbench.build.parts_in("memory").size(), 2, "both kits")
 	equal(main.workbench.take_out("memory", 0), "", "the first kit comes out")
 	equal(main.workbench.hand.id, "memory", "it is the correct kit")
-	main.free()
+	_close(main)
+
+
+# ---------------------------------------------------------------- the machine panel
+
+## A garage with one PC, and the panel of this PC.
+func _open_machine(card: Dictionary = {}) -> Main:
+	var main: Main = _open()
+	var build: PcBuild = PcBuild.new()
+	for type: String in ORDER:
+		main.state.buy(type)
+		build.place(TestParts.make(type, card if type == "gpu" else {}))
+	equal(main.state.assemble(build, "Rig 1"), "", "assemble")
+	main.show_view("room")
+	main.room.emit_signal("machine_selected", main.state.machines[0].id)
+	main.advance(0.0)
+	return main
+
+
+func test_click_on_a_machine_opens_its_panel() -> void:
+	var main: Main = _open_machine()
+	check(main.machine_panel.visible, "the panel is open")
+	equal(main.machine_panel.title_label.text, "Rig 1", "the name of the machine")
+	main.open_shop()
+	check(main.shop.visible and not main.machine_panel.visible, "the shop takes its place")
+	main.open_machine(main.state.machines[0].id)
+	check(main.machine_panel.visible and not main.shop.visible, "the panel takes its place")
+	check(main.go_back(), "Esc closes something")
+	check(not main.machine_panel.visible, "the panel is closed")
+	equal(main.room.get("selected_machine_id"), 0, "no machine is selected")
+	_close(main)
+
+
+func test_player_trains_a_model() -> void:
+	var main: Main = _open_machine()
+	var form: TrainForm = main.machine_panel.form
+	equal(main.state.training_problem(main.state.machines[0].id, form.name_field.text,
+			form.size_slider.value, form.tokens_slider.value), "", "the first values are possible")
+	var hours: float = ModelMath.train_hours(
+			form.size_slider.value, form.tokens_slider.value, main.state.machines[0].speed_tflops)
+	near(hours / SimClock.HOURS_PER_SECOND, 120.0, 30.0, "about two minutes at 1x")
+	check(not form.name_field.text.is_empty(), "a name is there")
+	form.name_field.text = "Kevin"
+	form.start_button.pressed.emit()
+	main.advance(0.0)
+	equal(main.state.runs.size(), 1, "one run")
+	equal(main.state.runs[0].model.name, "Kevin", "the name of the model")
+	check(main.machine_panel.chart.is_visible_in_tree() or main.machine_panel.run_card.visible,
+			"the panel shows the run")
+	main.state.runs[0].done_hours = main.state.runs[0].total_hours * 0.5
+	main.state.changed.emit()
+	main.advance(0.0)
+	check(main.machine_panel.progress_label.text.contains("50"), "the progress")
+	near(main.machine_panel.chart.progress, 0.5, 0.001, "the chart follows the run")
+	_close(main)
+
+
+func test_training_form_shows_the_reason() -> void:
+	var main: Main = _open_machine()
+	var form: TrainForm = main.machine_panel.form
+	form.size_slider.value = 1.0
+	form.refresh()
+	check(form.start_button.disabled, "a model of 1 billion does not fit in 6 GB")
+	check(form.reason_label.text.contains("19.2"), "the reason: %s" % form.reason_label.text)
+	form.size_slider.value = 0.1
+	form.name_field.text = " "
+	form.refresh()
+	check(form.start_button.disabled, "a model needs a name")
+	_close(main)
+
+
+func test_training_form_shows_memory_time_cost_and_quality() -> void:
+	var main: Main = _open_machine()
+	var form: TrainForm = main.machine_panel.form
+	form.size_slider.value = 0.1
+	form.tokens_slider.value = 2.0
+	form.refresh()
+	check(form.memory_label.text.contains("1.92") and form.memory_label.text.contains("6"),
+			"memory: %s" % form.memory_label.text)
+	check(form.time_label.text.contains("10.5 days"), "252.5 hours: %s" % form.time_label.text)
+	check(form.real_label.text.contains("1 min 45 s"), "at 1x: %s" % form.real_label.text)
+	# 275 W for 252.5 hours at 0.15 dollars.
+	equal(form.cost_label.text, "$10.42", "electricity")
+	check(form.quality_label.text.contains(" to "), "a range: %s" % form.quality_label.text)
+	for label: Label in [form.memory_label, form.time_label, form.real_label, form.cost_label,
+			form.quality_label]:
+		check(not label.tooltip_text.is_empty(), "%s has a tooltip" % label.text)
+	_close(main)
+
+
+func test_expected_quality_holds_the_real_quality() -> void:
+	for pair: Vector2 in [Vector2(0.1, 1.0), Vector2(0.1, 2.0), Vector2(0.31, 20.0), Vector2(1.0, 50.0)]:
+		var real: float = ModelMath.quality(ModelMath.loss(pair.x, pair.y, 1.0))
+		var guess: Vector2i = TrainForm.quality_range(pair.x, pair.y)
+		check(float(guess.x) <= real and real <= float(guess.y), "%s holds %.1f" % [guess, real])
+		check(guess.y > guess.x, "%s is a range" % guess)
+
+
+func test_stop_a_run_asks_first() -> void:
+	var main: Main = _open_machine()
+	main.machine_panel.form.start_button.pressed.emit()
+	main.advance(0.0)
+	main.machine_panel.stop_button.pressed.emit()
+	equal(main.state.runs.size(), 1, "the run continues until the answer")
+	main.machine_panel.ask.yes_button.pressed.emit()
+	equal(main.state.runs.size(), 0, "the run ended")
+	_close(main)
+
+
+func test_sell_and_take_apart_ask_first() -> void:
+	var main: Main = _open_machine()
+	var cash: float = main.state.cash
+	main.machine_panel.sell_button.pressed.emit()
+	equal(main.state.machines.size(), 1, "the machine stays until the answer")
+	check(main.machine_panel.ask.is_asking(), "a question")
+	main.machine_panel.ask.no_button.pressed.emit()
+	check(not main.machine_panel.ask.is_asking(), "the question is gone")
+	main.machine_panel.sell_button.pressed.emit()
+	main.machine_panel.ask.yes_button.pressed.emit()
+	main.advance(0.0)
+	equal(main.state.machines.size(), 0, "the machine is sold")
+	near(main.state.cash - cash, 480.0, 0.01, "60 percent of 800 dollars")
+	check(not main.machine_panel.visible, "the panel of a machine that is gone closes")
+	_close(main)
+	main = _open_machine()
+	main.machine_panel.apart_button.pressed.emit()
+	main.machine_panel.ask.yes_button.pressed.emit()
+	equal(main.state.inventory.size(), 8, "all parts are back")
+	_close(main)
+
+
+func test_busy_machine_cannot_be_sold() -> void:
+	var main: Main = _open_machine()
+	main.machine_panel.form.start_button.pressed.emit()
+	main.advance(0.0)
+	check(main.machine_panel.sell_button.disabled, "sell")
+	check(main.machine_panel.apart_button.disabled, "take apart")
+	check(not main.machine_panel.sell_button.tooltip_text.is_empty(), "the reason")
+	_close(main)
+
+
+func test_times_as_text() -> void:
+	equal(UiKit.game_time(252.5), "10.5 days", "days")
+	equal(UiKit.game_time(30.0), "30 hours", "hours")
+	equal(UiKit.real_time(252.0), "1 min 45 s", "minutes")
+	equal(UiKit.real_time(24.0), "10 s", "seconds")
+	equal(UiKit.real_time(24.0 * 365.0), "1 h 0 min", "hours")

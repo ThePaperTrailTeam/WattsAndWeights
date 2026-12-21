@@ -10,8 +10,8 @@ const ROOM_SCENE: String = "res://ui/room/room_view.tscn"
 const TOAST_SCRIPT: String = "res://ui/hud/event_toast.gd"
 ## The index of 1x in `SimClock.SPEEDS`.
 const NORMAL_SPEED: int = 2
-## The seconds in which the shop moves in.
-const SHOP_TIME: float = 0.25
+## The seconds in which a panel at the side moves in.
+const SIDE_TIME: float = 0.25
 ## An event of these types returns a higher speed to 1x.
 const IMPORTANT: Array[String] = [
 	"breaker_tripped", "supply_overload", "training_done", "first_dollar", "cash_negative",
@@ -37,18 +37,22 @@ var room: Control
 var toast: Control
 var workbench: Workbench
 var shop: ShopPanel
-var is_shop_open: bool = false
+var machine_panel: MachinePanel
+## The open panel on the right third: `shop`, `machine`, or an empty text.
+var side: String = ""
 
 ## The texts have their own random numbers, so a text never changes the simulation.
 var _text_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _place: Control
 var _is_changed: bool = false
-## The part of the shop that shows, from 0 to 1.
-var _shop_share: float = 0.0:
+## The part of the side panel that shows, from 0 to 1.
+var _side_share: float = 0.0:
 	set(value):
-		_shop_share = value
-		_place_shop()
-var _shop_tween: Tween
+		_side_share = value
+		_place_side()
+var _side_tween: Tween
+## The panel that shows or moves out.
+var _side_panel: Control
 
 
 func _ready() -> void:
@@ -84,6 +88,8 @@ func play(new_state: GameState) -> void:
 	top_bar.bind(state)
 	workbench.bind(state)
 	shop.bind(state)
+	machine_panel.bind(state)
+	close_side()
 	if room != null:
 		room.call("bind", state)
 	show_view("workbench" if room == null else "room")
@@ -108,20 +114,39 @@ func show_view(name: String) -> void:
 	if room != null:
 		room.visible = view == "room"
 	workbench.visible = view == "workbench"
+	if side == "machine" and view != "room":
+		close_side()
 	workbench.refresh()
 	_show_place()
 
 
 ## The shop opens over the right third of the room and of the workbench.
 func open_shop(type: String = "") -> void:
-	is_shop_open = true
 	shop.show_type(type)
-	_move_shop(1.0)
+	_open_side("shop")
 
 
-func close_shop() -> void:
-	is_shop_open = false
-	_move_shop(0.0)
+## The panel of a machine opens in the place of the shop.
+func open_machine(machine_id: int) -> void:
+	if state.find_machine(machine_id) == null:
+		return
+	if room != null:
+		room.set("selected_machine_id", machine_id)
+	machine_panel.show_machine(machine_id)
+	_open_side("machine")
+
+
+func close_side() -> void:
+	side = ""
+	if room != null:
+		room.set("selected_machine_id", 0)
+	_move_side(0.0)
+
+
+## A short text in the cards of the events.
+func tell(text: String, is_important: bool = false) -> void:
+	if toast != null:
+		toast.call("show_event", text, is_important)
 
 
 func set_speed(index: int) -> void:
@@ -156,12 +181,15 @@ func handle_key(event: InputEventKey, is_writing: bool) -> bool:
 
 ## True if Esc closed something.
 func go_back() -> bool:
-	if not is_shop_open:
-		return false
-	if shop.details_id.is_empty():
-		close_shop()
-	else:
+	if side == "machine" and machine_panel.ask.is_asking():
+		machine_panel.ask.close()
+		return true
+	if side == "shop" and not shop.details_id.is_empty():
 		shop.close_details()
+		return true
+	if side.is_empty():
+		return false
+	close_side()
 	return true
 
 
@@ -198,6 +226,7 @@ func _make_screens() -> void:
 	_make_room()
 	_make_workbench()
 	_make_shop()
+	_make_machine_panel()
 	_make_toast()
 	top_bar = TopBar.new()
 	top_bar.clock = clock
@@ -206,7 +235,7 @@ func _make_screens() -> void:
 	top_bar.view_chosen.connect(show_view)
 	top_bar.speed_chosen.connect(set_speed)
 	top_bar.shop_pressed.connect(
-			func() -> void: close_shop() if is_shop_open else open_shop(shop.type))
+			func() -> void: close_side() if side == "shop" else open_shop(shop.type))
 	add_child(top_bar)
 
 
@@ -217,6 +246,7 @@ func _make_room() -> void:
 	_fill(room)
 	room.connect("bench_selected", show_view.bind("workbench"))
 	room.connect("breaker_selected", _on_breaker_selected)
+	room.connect("machine_selected", open_machine)
 
 
 func _make_workbench() -> void:
@@ -231,31 +261,54 @@ func _make_workbench() -> void:
 func _make_shop() -> void:
 	shop = ShopPanel.new()
 	shop.on_bench = workbench.on_bench
-	shop.close_pressed.connect(close_shop)
+	shop.close_pressed.connect(close_side)
 	_place.add_child(shop)
-	_place.resized.connect(_place_shop)
-	_place_shop()
+	_place.resized.connect(_place_side)
 
 
-func _move_shop(share: float) -> void:
+func _make_machine_panel() -> void:
+	machine_panel = MachinePanel.new()
+	machine_panel.close_pressed.connect(close_side)
+	machine_panel.told.connect(tell)
+	_place.add_child(machine_panel)
+	_place_side()
+
+
+## Two panels use the same place, so one of them goes away when the other one opens.
+func _open_side(name: String) -> void:
+	side = name
+	if name != "machine" and room != null:
+		room.set("selected_machine_id", 0)
+	_side_panel = shop if name == "shop" else machine_panel
+	_place_side()
+	_move_side(1.0)
+
+
+func _move_side(share: float) -> void:
 	_show_place()
-	if _shop_tween != null:
-		_shop_tween.kill()
+	if _side_tween != null:
+		_side_tween.kill()
 	if not is_inside_tree():
-		_shop_share = share
+		_side_share = share
 		return
-	_shop_tween = create_tween()
-	_shop_tween.tween_property(self, "_shop_share", share, SHOP_TIME) \
+	_side_tween = create_tween()
+	_side_tween.tween_property(self, "_side_share", share, SIDE_TIME) \
 			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
-func _place_shop() -> void:
+func _place_side() -> void:
 	var width: float = roundf(_place.size.x / 3.0)
-	shop.visible = _shop_share > 0.0
-	shop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shop.offset_left = _place.size.x - width * _shop_share
-	shop.offset_right = shop.offset_left + width - _place.size.x
-	workbench.cover_right = width * _shop_share
+	for panel: Control in [shop, machine_panel]:
+		if panel == null:
+			continue
+		panel.visible = panel == _side_panel and _side_share > 0.0
+		panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		panel.offset_left = _place.size.x - width * _side_share
+		panel.offset_right = panel.offset_left + width - _place.size.x
+	workbench.cover_right = width * _side_share
+	if toast != null:
+		# The cards of the events stay in the middle of the free part.
+		toast.offset_right = -width * _side_share
 
 
 func _make_toast() -> void:
@@ -274,15 +327,20 @@ func _fill(screen: Control) -> void:
 
 func _show_place() -> void:
 	top_bar.room_button.disabled = room == null
-	top_bar.show_place(view, is_shop_open)
+	top_bar.show_place(view, side == "shop")
 
 
 func _refresh() -> void:
 	top_bar.refresh()
 	if view == "workbench":
 		workbench.refresh()
-	if is_shop_open:
+	if side == "shop":
 		shop.refresh()
+	if side == "machine":
+		if state.find_machine(machine_panel.machine_id) == null:
+			close_side()
+		else:
+			machine_panel.refresh()
 
 
 ## Each change of the speed ends here, so that the bar and the room agree with the clock.
@@ -301,8 +359,8 @@ func _on_happened(event: Dictionary) -> void:
 	var is_important: bool = IMPORTANT.has(type)
 	var text: String = deck.draw(type, event, _text_rng)
 	state.text_memory = deck.to_dict()
-	if toast != null and not text.is_empty():
-		toast.call("show_event", text, is_important)
+	if not text.is_empty():
+		tell(text, is_important)
 	if is_important and clock.index > NORMAL_SPEED:
 		clock.select(NORMAL_SPEED)
 	if type == "breaker_tripped":
@@ -314,7 +372,7 @@ func _on_happened(event: Dictionary) -> void:
 func _on_finished(build: PcBuild, name: String) -> void:
 	var problem: String = state.assemble(build, name)
 	if problem.is_empty():
-		close_shop()
+		close_side()
 		workbench.show_finished()
 		if room != null:
 			room.set("selected_machine_id", state.machines[-1].id)

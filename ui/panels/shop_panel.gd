@@ -43,7 +43,7 @@ func _init() -> void:
 	body.add_child(_list_page)
 	_list_page.add_child(_make_filters())
 	_list = UiKit.column(Palette.S8)
-	_scroll = _make_scroll(_list)
+	_scroll = UiKit.scroll(_list)
 	_list_page.add_child(_scroll)
 
 	_details_page = UiKit.column(Palette.S12)
@@ -98,7 +98,7 @@ func show_details(part_id: String) -> void:
 	back.pressed.connect(close_details)
 	_details_page.add_child(back)
 	var body: VBoxContainer = UiKit.column(Palette.S12)
-	_details_page.add_child(_make_scroll(body))
+	_details_page.add_child(UiKit.scroll(body))
 	details = ShopCard.make(part, true)
 	_connect_card(details)
 	body.add_child(details)
@@ -181,16 +181,3 @@ func _make_table(part: Part) -> Control:
 		line.add_child(value)
 	return well
 
-
-## The content keeps a distance from the scroll bar.
-func _make_scroll(content: Control) -> ScrollContainer:
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	var margin: MarginContainer = MarginContainer.new()
-	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	margin.add_theme_constant_override("margin_right", Palette.S8)
-	margin.add_theme_constant_override("margin_bottom", Palette.S8)
-	margin.add_child(content)
-	scroll.add_child(margin)
-	return scroll

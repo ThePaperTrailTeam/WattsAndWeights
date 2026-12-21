@@ -1,0 +1,232 @@
+class_name TrainForm
+extends VBoxContainer
+## The choices before a training run: the name, the size, and the tokens. It shows the
+## memory, the time, the cost, and the expected quality before the start.
+
+signal started
+
+const SIZE_MIN: float = 0.1
+const SIZE_MAX: float = 1.0
+const TOKENS_MIN: float = 1.0
+const TOKENS_MAX: float = 50.0
+const TOKENS_STEP: float = 0.5
+## The first run takes about two minutes at 1x. A later run can take five minutes.
+const FIRST_HOURS: float = 288.0
+const LATER_HOURS: float = 720.0
+## A model with this many tokens for each parameter gets the most from its training time.
+const TOKENS_FOR_SIZE: float = 20.0
+## The expected quality is this much below or above the real one.
+const GUESS: float = 0.15
+const NAMES: Array[String] = [
+	"Kevin 0.1", "Parrot Mini", "Clever Toaster", "Lawnmower LM", "Mostly Harmless",
+	"Garage Genius", "Autocomplete Pro", "Brenda Large (Small)", "Definitely Awake",
+	"Seven Words", "The Intern", "Prophet of Shelf 2", "Confident Bob", "Warm Regards",
+	"Probably Fine", "Kevin 0.2 Final", "Kevin 0.2 Final 2",
+]
+
+var name_field: LineEdit
+var size_slider: HSlider
+var tokens_slider: HSlider
+var memory_label: Label
+var time_label: Label
+var real_label: Label
+var cost_label: Label
+var quality_label: Label
+var warning_label: Label
+var reason_label: Label
+var start_button: Button
+
+var _state: GameState
+var _machine_id: int = 0
+var _size_label: Label
+var _tokens_label: Label
+var _next_name: int = 0
+
+
+func _init() -> void:
+	add_theme_constant_override("separation", Palette.S8)
+	var name_row: HBoxContainer = UiKit.row()
+	add_child(name_row)
+	name_field = LineEdit.new()
+	name_field.max_length = 24
+	name_field.placeholder_text = "Name of the model"
+	name_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_field.text_changed.connect(func(_text: String) -> void: refresh())
+	name_row.add_child(name_field)
+	var other: Button = UiKit.button("Other name")
+	other.tooltip_text = "Suggest a different name"
+	other.pressed.connect(func() -> void:
+		_suggest_name()
+		refresh())
+	name_row.add_child(other)
+
+	_size_label = _slider_head("Size", "A larger model is better, but it needs more memory and time.")
+	size_slider = _slider(SIZE_MIN, SIZE_MAX, 0.01)
+	_tokens_label = _slider_head(
+			"Training text", "More text makes a better model, but the run takes longer.")
+	tokens_slider = _slider(TOKENS_MIN, TOKENS_MAX, TOKENS_STEP)
+
+	var well: PanelContainer = UiKit.panel("Well")
+	add_child(well)
+	var values: VBoxContainer = UiKit.column(Palette.S4)
+	well.add_child(values)
+	memory_label = _value(values, "Memory")
+	time_label = _value(values, "Game time")
+	real_label = _value(values, "You wait at 1x")
+	cost_label = _value(values, "Electricity")
+	quality_label = _value(values, "Expected quality")
+
+	warning_label = _note()
+	reason_label = _note()
+	start_button = UiKit.button("Start training", "", "PrimaryButton")
+	start_button.pressed.connect(_start)
+	add_child(start_button)
+
+
+## Shows this machine with good first values.
+func show_machine(state: GameState, machine_id: int) -> void:
+	_state = state
+	_machine_id = machine_id
+	var machine: Machine = state.find_machine(machine_id)
+	var hours: float = FIRST_HOURS if state.models.is_empty() else LATER_HOURS
+	var start: Vector2 = first_values(machine, hours)
+	size_slider.set_value_no_signal(start.x)
+	tokens_slider.set_value_no_signal(start.y)
+	_suggest_name()
+	refresh()
+
+
+## The size and the tokens that give a good model on this machine in about `hours`.
+static func first_values(machine: Machine, hours: float) -> Vector2:
+	var one: float = ModelMath.train_hours(1.0, 1.0, machine.speed_tflops)
+	if not is_finite(one):
+		return Vector2(SIZE_MIN, TOKENS_MIN)
+	var room: float = machine.memory_gb / ModelMath.train_memory_gb(1.0)
+	var size: float = minf(sqrt(hours / (one * TOKENS_FOR_SIZE)), room)
+	size = clampf(floorf(size * 100.0 + 0.0001) / 100.0, SIZE_MIN, SIZE_MAX)
+	var tokens: float = floorf(hours / (one * size) / TOKENS_STEP) * TOKENS_STEP
+	return Vector2(size, clampf(tokens, TOKENS_MIN, TOKENS_MAX))
+
+
+## The quality that a person can expect, as whole numbers from low to high.
+static func quality_range(params_b: float, tokens_b: float) -> Vector2i:
+	var real: float = ModelMath.quality(ModelMath.loss(params_b, tokens_b, 1.0))
+	return Vector2i(
+			floori(real * (1.0 - GUESS)), mini(ceili(real * (1.0 + GUESS)) + 1, 100))
+
+
+func refresh() -> void:
+	var machine: Machine = null if _state == null else _state.find_machine(_machine_id)
+	if machine == null:
+		return
+	var size: float = size_slider.value
+	var tokens: float = tokens_slider.value
+	_size_label.text = "%.2f billion parameters" % size
+	_tokens_label.text = "%.1f billion tokens" % tokens
+	_show_memory(machine, size)
+	_show_time(machine, size, tokens)
+	var guess: Vector2i = quality_range(size, tokens)
+	quality_label.text = "%d to %d of 100" % [guess.x, guess.y]
+	UiKit.tip(quality_label, "A guess from the size and the text of the model.\n"
+			+ "The run shows the exact quality at its end.")
+	var problem: String = _state.training_problem(_machine_id, name_field.text, size, tokens)
+	reason_label.text = problem
+	reason_label.visible = not problem.is_empty()
+	start_button.disabled = not problem.is_empty()
+	start_button.tooltip_text = problem
+
+
+func _show_memory(machine: Machine, size: float) -> void:
+	var need: float = ModelMath.train_memory_gb(size)
+	memory_label.text = "%s of %s GB" % [UiKit.number(need), UiKit.number(machine.memory_gb)]
+	UiKit.tint(memory_label, Palette.TEXT if need <= machine.memory_gb else Palette.BAD)
+	UiKit.tip(memory_label, "%.2f billion parameters x %s GB = %s GB\nThe cards of %s have %s GB." % [
+		size, UiKit.number(ModelMath.train_memory_gb(1.0)), UiKit.number(need), machine.name,
+		UiKit.number(machine.memory_gb)])
+
+
+## The heat of the room makes a run slower, so the time uses the watts of the room in work.
+func _show_time(machine: Machine, size: float, tokens: float) -> void:
+	var watts: float = _state.power_watts() - machine.watts() + machine.load_watts
+	var heat: float = RoomPower.heat_factor(RoomPower.temperature(watts))
+	var hours: float = ModelMath.train_hours(size, tokens, machine.speed_tflops) / heat
+	time_label.text = UiKit.game_time(hours)
+	var help: String = "6 x %.2f billion x %.1f billion operations\n/ %s TFLOPS = %s" % [
+		size, tokens, UiKit.number(machine.speed_tflops), UiKit.game_time(hours * heat)]
+	if heat < 1.0:
+		help += "\nThe room is hot, so the cards run at %d percent: %s" % [
+			roundi(heat * 100.0), UiKit.game_time(hours)]
+	UiKit.tip(time_label, help)
+	real_label.text = UiKit.real_time(hours)
+	UiKit.tip(real_label, "One game day is 10 seconds at 1x.\nAt 10x: %s. At 100x: %s." % [
+		UiKit.real_time(hours, 10.0), UiKit.real_time(hours, 100.0)])
+	var cost: float = Market.electricity(machine.load_watts) * hours
+	cost_label.text = UiKit.money(cost)
+	UiKit.tip(cost_label, "%d W x %d hours x $%.2f for each kWh = %s" % [
+		roundi(machine.load_watts), roundi(hours), Market.DOLLARS_PER_KWH, UiKit.money(cost)])
+	var warning: String = ""
+	if machine.load_watts > machine.supply_watts:
+		warning = "The power supply gives %d W, but this PC needs %d W at work. It turns off." % [
+			roundi(machine.supply_watts), roundi(machine.load_watts)]
+	elif watts > RoomPower.LIMIT_W:
+		warning = "The garage then needs %s W. The breaker trips above %s W." % [
+			UiKit.count(roundi(watts)), UiKit.count(roundi(RoomPower.LIMIT_W))]
+	warning_label.text = warning
+	warning_label.visible = not warning.is_empty()
+
+
+func _start() -> void:
+	if _state.start_training(
+			_machine_id, name_field.text, size_slider.value, tokens_slider.value).is_empty():
+		started.emit()
+
+
+## The next name of the list that no model has.
+func _suggest_name() -> void:
+	var used: Array[String] = []
+	for model: AiModel in _state.models:
+		used.append(model.name)
+	for run: TrainingRun in _state.runs:
+		used.append(run.model.name)
+	for step: int in NAMES.size():
+		var name: String = NAMES[_next_name % NAMES.size()]
+		_next_name += 1
+		if not used.has(name) and name != name_field.text:
+			name_field.text = name
+			return
+	name_field.text = "Model %d" % (used.size() + 1)
+
+
+func _slider_head(name: String, help: String) -> Label:
+	var line: HBoxContainer = UiKit.row()
+	add_child(line)
+	line.add_child(UiKit.label(name, "", help))
+	line.add_child(UiKit.spring())
+	var value: Label = UiKit.label("", "NumberLabel", help)
+	line.add_child(value)
+	return value
+
+
+func _slider(low: float, high: float, step: float) -> HSlider:
+	var made: HSlider = HSlider.new()
+	made.min_value = low
+	made.max_value = high
+	made.step = step
+	made.custom_minimum_size.y = 20.0
+	made.value_changed.connect(func(_value: float) -> void: refresh())
+	add_child(made)
+	return made
+
+
+func _value(parent: Container, name: String) -> Label:
+	var line: HBoxContainer = UiKit.value_row(name)
+	parent.add_child(line)
+	return line.get_child(-1) as Label
+
+
+func _note() -> Label:
+	var made: Label = UiKit.paragraph("", "SmallLabel")
+	UiKit.tint(made, Palette.WARN)
+	made.visible = false
+	add_child(made)
+	return made

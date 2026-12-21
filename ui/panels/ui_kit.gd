@@ -80,6 +80,31 @@ static func tint(target: Label, color: Color) -> void:
 		target.add_theme_color_override("font_color", color)
 
 
+## A list that scrolls down. The content keeps a distance from the scroll bar.
+static func scroll(content: Control) -> ScrollContainer:
+	var made: ScrollContainer = ScrollContainer.new()
+	made.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	made.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	made.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var margin: MarginContainer = MarginContainer.new()
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	margin.add_theme_constant_override("margin_right", Palette.S8)
+	margin.add_theme_constant_override("margin_bottom", Palette.S8)
+	margin.add_child(content)
+	made.add_child(margin)
+	return made
+
+
+## A name on the left side and a number on the right side. The number is the last child.
+static func value_row(name: String) -> HBoxContainer:
+	var line: HBoxContainer = row()
+	line.add_child(label(name, "DimLabel"))
+	line.add_child(spring())
+	line.add_child(label("", "NumberLabel"))
+	return line
+
+
 static func clear(parent: Node) -> void:
 	for child: Node in parent.get_children():
 		parent.remove_child(child)
@@ -122,3 +147,25 @@ static func count(value: int) -> String:
 static func number(value: float, decimals: int = 2) -> String:
 	var text: String = String.num(value, decimals)
 	return text.trim_suffix(".0")
+
+
+## Game hours as days, such as `10.5 days`. Less than two days show as hours.
+static func game_time(hours: float) -> String:
+	if not is_finite(hours):
+		return "never"
+	if hours < 48.0:
+		return "%d hours" % ceili(hours)
+	return "%s days" % count(roundi(hours / 24.0)) if hours >= 2400.0 \
+			else "%.1f days" % (hours / 24.0)
+
+
+## The time that a person waits at 1x for these game hours, such as `1 min 45 s`.
+static func real_time(hours: float, speed: float = 1.0) -> String:
+	if not is_finite(hours) or speed <= 0.0:
+		return "never"
+	var seconds: int = roundi(hours / SimClock.HOURS_PER_SECOND / speed)
+	if seconds < 60:
+		return "%d s" % seconds
+	if seconds < 3600:
+		return "%d min %d s" % [seconds / 60, seconds % 60]
+	return "%d h %d min" % [seconds / 3600, seconds % 3600 / 60]
