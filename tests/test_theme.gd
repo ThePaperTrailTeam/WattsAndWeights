@@ -166,3 +166,134 @@ func test_an_icon_is_not_smaller_than_its_side() -> void:
 	icon.side = 24
 	equal(icon.get_minimum_size(), Vector2(24.0, 24.0), "smallest size")
 	icon.free()
+
+
+# ---------------------------------------------------------------- part pictures
+
+const PART_TYPES: Array[String] = [
+	"case", "motherboard", "cpu", "cooler", "memory", "storage", "gpu", "psu",
+]
+
+
+func test_a_longer_card_has_a_longer_picture() -> void:
+	var short: Vector2 = PartView.size_mm(_part("gpu", {"length_mm": 229, "fans": 2}))
+	var long: Vector2 = PartView.size_mm(_part("gpu", {"length_mm": 267, "fans": 1}))
+	equal(short.x, 229.0, "the length of the short card in millimeters")
+	equal(long.x, 267.0, "the length of the long card in millimeters")
+	equal(short.y, long.y, "the height does not change")
+
+
+func test_the_specifications_set_the_size_of_each_picture() -> void:
+	var two: Vector2 = PartView.size_mm(_part("memory", {"sticks": 2}))
+	var four: Vector2 = PartView.size_mm(_part("memory", {"sticks": 4}))
+	check(four.y > two.y and four.x == two.x, "more sticks make a higher picture")
+	var low: Vector2 = PartView.size_mm(_part("cooler", {"height_mm": 120}))
+	var high: Vector2 = PartView.size_mm(_part("cooler", {"height_mm": 160}))
+	equal(high.y - low.y, 40.0, "the height of a cooler in millimeters")
+	var small: Vector2 = PartView.size_mm(_part("psu", {"capacity_w": 450}))
+	var large: Vector2 = PartView.size_mm(_part("psu", {"capacity_w": 1200}))
+	check(large.x > small.x, "more capacity makes a longer power supply")
+	var atx: Vector2 = PartView.size_mm(_part("motherboard", {"form": "ATX"}))
+	var itx: Vector2 = PartView.size_mm(_part("motherboard", {"form": "ITX"}))
+	check(itx.x < atx.x and itx.y < atx.y, "a small board has a small picture")
+	var tight: Vector2 = PartView.size_mm(_part("case", {"forms": ["ATX"], "gpu_max_mm": 300}))
+	var roomy: Vector2 = PartView.size_mm(_part("case", {"forms": ["ATX"], "gpu_max_mm": 400}))
+	equal(roomy.x - tight.x, 100.0, "the room for a card in millimeters")
+
+
+func test_a_part_with_no_specifications_has_a_size() -> void:
+	for type: String in PART_TYPES + (["no_such_type"] as Array[String]):
+		var real: Vector2 = PartView.size_mm(_part(type, {}))
+		check(real.x >= 30.0 and real.y >= 30.0 and real.is_finite(), type)
+	check(PartView.size_mm(null).x > 0.0, "no part")
+
+
+func test_the_scale_sets_the_smallest_size_of_the_control() -> void:
+	var view: PartView = PartView.new()
+	view.part = _part("gpu", {"length_mm": 250, "fans": 2})
+	equal(view.get_minimum_size(), Vector2.ZERO, "with no scale, the picture fits the control")
+	view.px_per_mm = 0.5
+	var pad: Vector2 = Vector2(PartView.PAD, PartView.PAD) * 2.0
+	equal(view.get_minimum_size(), Vector2(125.0, 60.0) + pad, "half scale")
+	view.px_per_mm = 0.25
+	equal(view.get_minimum_size(), Vector2(62.5, 30.0) + pad, "the scale of the room")
+	view.selected = true
+	view.refused = true
+	view.powered = true
+	equal(view.get_minimum_size(), Vector2(62.5, 30.0) + pad, "a state does not change the size")
+	view.free()
+
+
+func test_the_values_stay_in_their_range() -> void:
+	var view: PartView = PartView.new()
+	view.fan_speed = 3.0
+	view.load = -1.0
+	view.px_per_mm = -2.0
+	equal(view.fan_speed, 1.0, "fan speed")
+	equal(view.load, 0.0, "load")
+	equal(view.px_per_mm, 0.0, "scale")
+	view.free()
+
+
+func test_a_part_with_no_power_stops_its_work() -> void:
+	var view: PartView = PartView.new()
+	view.part = _part("gpu", {"length_mm": 250, "fans": 2})
+	view.fan_speed = 1.0
+	view._process(10.0)
+	check(not view.is_processing(), "a fan with no power does not turn")
+	view.powered = true
+	view._process(10.0)
+	check(view.is_processing(), "a fan with power turns")
+	view.powered = false
+	view._process(10.0)
+	check(not view.is_processing(), "the fan stops after the power goes off")
+	view.free()
+
+
+func test_a_case_has_a_place_for_each_part_that_goes_into_it() -> void:
+	var case: Part = _part("case", {"forms": ["ATX", "ITX"], "gpu_max_mm": 315})
+	var bounds: Rect2 = Rect2(Vector2.ZERO, PartView.size_mm(case))
+	var slots: Dictionary[String, Rect2] = PartView.slots_mm(case)
+	for name: String in ["motherboard", "psu", "storage"]:
+		check(slots.has(name), name)
+		if slots.has(name):
+			check(bounds.encloses(slots[name]), "%s is in the case" % name)
+	equal(
+			slots["motherboard"].size, PartView.size_mm(_part("motherboard", {"form": "ATX"})),
+			"the largest board fits")
+	check(
+			not slots["psu"].intersects(slots["storage"]),
+			"the power supply and the drive do not overlap")
+	check(
+			not slots["psu"].intersects(slots["motherboard"]),
+			"the power supply and the board do not overlap")
+
+
+func test_a_motherboard_has_a_place_for_each_part_that_goes_onto_it() -> void:
+	var board: Part = _part("motherboard", {"form": "ATX", "pcie_slots": 2, "memory_slots": 4})
+	var bounds: Rect2 = Rect2(Vector2.ZERO, PartView.size_mm(board))
+	var slots: Dictionary[String, Rect2] = PartView.slots_mm(board)
+	for name: String in ["cpu", "cooler", "memory", "gpu_0", "gpu_1"]:
+		check(slots.has(name), name)
+	check(not slots.has("gpu_2"), "no third slot")
+	check(bounds.encloses(slots["cpu"]), "the processor is on the board")
+	check(bounds.encloses(slots["memory"]), "the memory is on the board")
+	check(
+			not slots["cpu"].intersects(slots["memory"]),
+			"the processor and the memory do not overlap")
+	equal(
+			slots["cooler"].get_center(), slots["cpu"].get_center(),
+			"the cooler is on the processor")
+	# A card is two slots high, so the second card starts below the first card.
+	check(
+			slots["gpu_1"].position.y - slots["gpu_0"].position.y >= 40.0,
+			"two cards do not overlap")
+	check(PartView.slots_mm(_part("gpu", {})).is_empty(), "a card has no place for a part")
+
+
+func _part(type: String, specs: Dictionary) -> Part:
+	return Part.from_dict({
+		"id": "test_" + type, "type": type, "name": "Test", "maker": "Maker",
+		"launch": "2020-01-01", "source": "https://example.com", "price": 100, "watts": 150,
+		"specs": specs,
+	})
