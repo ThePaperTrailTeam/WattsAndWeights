@@ -9,6 +9,8 @@ signal changed
 ## Comes before `changed`, when the state is complete. A listener can send a command.
 ## An event has `type`, `hour`, and the values for its text:
 ## `breaker_tripped`: `watts`, `limit`.
+## `supply_overload`: `machine`, `watts`, `capacity`.
+## `training_done`: `name`, `quality`, `model_id`.
 signal happened(event: Dictionary)
 
 const START_CASH: float = 1000.0
@@ -30,6 +32,9 @@ var inventory: Array[String] = []
 var machines: Array[Machine] = []
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var breaker_on: bool = true
+## The models that are ready.
+var models: Array[AiModel] = []
+var runs: Array[TrainingRun] = []
 
 ## The events of the current command or hour.
 var _events: Array[Dictionary] = []
@@ -53,6 +58,22 @@ func find_machine(machine_id: int) -> Machine:
 	for machine: Machine in machines:
 		if machine.id == machine_id:
 			return machine
+	return null
+
+
+## Null if no model that is ready has this id.
+func find_model(model_id: int) -> AiModel:
+	for model: AiModel in models:
+		if model.id == model_id:
+			return model
+	return null
+
+
+## The run on this machine, or null.
+func find_run(machine_id: int) -> TrainingRun:
+	for run: TrainingRun in runs:
+		if run.machine_id == machine_id:
+			return run
 	return null
 
 
@@ -138,6 +159,59 @@ func sell_machine(machine_id: int) -> String:
 	return _done()
 
 
+## Why this run cannot start, or an empty text.
+func training_problem(machine_id: int, name: String, params_b: float, tokens_b: float) -> String:
+	var problem: String = _job_problem(machine_id)
+	if not problem.is_empty():
+		return problem
+	if name.strip_edges().is_empty():
+		return "Give the model a name."
+	if not (is_finite(params_b) and params_b > 0.0):
+		return "The size of the model must be a number above zero."
+	if not (is_finite(tokens_b) and tokens_b > 0.0):
+		return "The number of tokens must be above zero."
+	var machine: Machine = find_machine(machine_id)
+	var needed: float = ModelMath.train_memory_gb(params_b)
+	if needed > machine.memory_gb:
+		return _memory_text(name.strip_edges(), "train", needed, machine)
+	var hours: float = ModelMath.train_hours(params_b, tokens_b, machine.speed_tflops)
+	if not (is_finite(hours) and hours > 0.0):
+		return "This run is too long or too short to calculate."
+	return ""
+
+
+## If the power supply is too small, the command succeeds, but the machine turns off at once
+## with the event `supply_overload`, and there is no run.
+func start_training(machine_id: int, name: String, params_b: float, tokens_b: float) -> String:
+	var problem: String = training_problem(machine_id, name, params_b, tokens_b)
+	if not problem.is_empty():
+		return problem
+	var machine: Machine = find_machine(machine_id)
+	var model: AiModel = AiModel.new()
+	model.id = _take_id()
+	model.name = name.strip_edges()
+	model.params_b = params_b
+	model.tokens_b = tokens_b
+	var run: TrainingRun = TrainingRun.new()
+	run.model = model
+	run.machine_id = machine_id
+	run.total_hours = ModelMath.train_hours(params_b, tokens_b, machine.speed_tflops)
+	runs.append(run)
+	_start_job(machine, Machine.Job.TRAIN)
+	return _done()
+
+
+## Ends the job of a machine. A run that is not complete gives no model.
+func stop(machine_id: int) -> String:
+	var machine: Machine = find_machine(machine_id)
+	if machine == null:
+		return _no_machine(machine_id)
+	if machine.job == Machine.Job.IDLE:
+		return "%s has no job to stop." % machine.name
+	_end_job(machine)
+	return _done()
+
+
 ## Turns the power on again. Each machine keeps the job that it had.
 func reset_breaker() -> String:
 	if breaker_on:
@@ -151,6 +225,7 @@ func reset_breaker() -> String:
 ## Moves the game by one hour.
 func step_hour() -> void:
 	_step_power()
+	_step_training()
 	hour += 1
 	_done()
 
@@ -169,6 +244,8 @@ func temperature() -> float:
 
 
 func _step_power() -> void:
+	for machine: Machine in machines:
+		_check_supply(machine)
 	var watts: float = power_watts()
 	if watts <= RoomPower.LIMIT_W:
 		return
@@ -178,6 +255,74 @@ func _step_power() -> void:
 	_events.append({
 		"type": "breaker_tripped", "watts": ceili(watts), "limit": floori(RoomPower.LIMIT_W),
 	})
+
+
+func _step_training() -> void:
+	if runs.is_empty():
+		return
+	var work: float = RoomPower.heat_factor(temperature())
+	# A run that ends leaves the list, so the loop reads a copy.
+	for run: TrainingRun in runs.duplicate():
+		var machine: Machine = find_machine(run.machine_id)
+		if not machine.is_on:
+			continue
+		run.done_hours += work
+		if run.done_hours >= run.total_hours:
+			_finish_run(run, machine)
+
+
+func _finish_run(run: TrainingRun, machine: Machine) -> void:
+	var model: AiModel = run.model
+	model.quality = ModelMath.quality(run.final_loss())
+	models.append(model)
+	_end_job(machine)
+	_events.append({
+		"type": "training_done", "name": model.name, "quality": roundi(model.quality),
+		"model_id": model.id,
+	})
+
+
+## Why this machine cannot start a job, or an empty text.
+func _job_problem(machine_id: int) -> String:
+	var machine: Machine = find_machine(machine_id)
+	if machine == null:
+		return _no_machine(machine_id)
+	if machine.job != Machine.Job.IDLE:
+		return "%s is busy. You must stop it first." % machine.name
+	if not machine.has_card():
+		return "%s has no graphics card, so it cannot train or serve a model." % machine.name
+	if not breaker_on:
+		return "The breaker is off. Reset it first."
+	return ""
+
+
+func _start_job(machine: Machine, job: Machine.Job) -> void:
+	machine.is_on = true
+	machine.job = job
+	_check_supply(machine)
+
+
+func _end_job(machine: Machine) -> void:
+	machine.job = Machine.Job.IDLE
+	runs.erase(find_run(machine.id))
+
+
+func _check_supply(machine: Machine) -> void:
+	if not machine.is_overloaded():
+		return
+	_end_job(machine)
+	machine.is_on = false
+	_events.append({
+		"type": "supply_overload", "machine": machine.name,
+		"watts": ceili(machine.load_watts), "capacity": floori(machine.supply_watts),
+	})
+
+
+## The need is rounded up, so it never looks equal to the memory of the machine.
+static func _memory_text(model_name: String, work: String, needed: float,
+		machine: Machine) -> String:
+	return "%s needs %.1f GB to %s, but %s has %.1f GB." % [
+		model_name, ceilf(needed * 10.0 - 0.0001) / 10.0, work, machine.name, machine.memory_gb]
 
 
 ## Sends the signals of a command or an hour.

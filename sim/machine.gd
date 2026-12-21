@@ -32,6 +32,11 @@ func has_card() -> bool:
 	return speed_tflops > 0.0
 
 
+## True if the power supply cannot hold the machine under load.
+func is_overloaded() -> bool:
+	return job != Job.IDLE and is_on and load_watts > supply_watts
+
+
 ## The watts that the machine draws now.
 func watts() -> float:
 	if not is_on:
