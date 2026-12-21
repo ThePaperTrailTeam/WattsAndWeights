@@ -8,7 +8,7 @@ extends RefCounted
 ## - Label: TitleLabel, HeadLabel, DimLabel, SmallLabel, CapsLabel, NumberLabel, BigNumberLabel,
 ##   TagLabel, TinyLabel
 ## - Button: PrimaryButton, DangerButton, FlatButton
-## - PanelContainer: Card, Well, Bar, Toast, Tag, Backdrop
+## - PanelContainer: Card, Well, Bar, Toast, ToastStrong, Tag, Backdrop
 
 const REGULAR: FontFile = preload("res://ui/theme/fonts/Inter-Regular.ttf")
 const SEMIBOLD: FontFile = preload("res://ui/theme/fonts/Inter-SemiBold.ttf")
@@ -365,6 +365,12 @@ static func _panels(theme: Theme) -> void:
 	toast.shadow_size = 12
 	toast.shadow_offset = Vector2(0, 4)
 	_surface(theme, "Toast", _pad(toast, Palette.S16, Palette.S12))
+	# A message about an important event.
+	var strong: StyleBoxFlat = toast.duplicate() as StyleBoxFlat
+	strong.border_color = Palette.AMBER
+	strong.set_border_width_all(2)
+	_surface(theme, "ToastStrong", strong)
+
 	# The small tag of one thing in the room.
 	var tag: StyleBoxFlat = _flat(Palette.PANEL, Palette.LINE_HIGH, Palette.CORNER_SMALL)
 	_surface(theme, "Tag", _pad(tag, 6, 2))

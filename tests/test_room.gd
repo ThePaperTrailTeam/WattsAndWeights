@@ -325,6 +325,78 @@ func test_the_window_follows_the_hour_but_not_faster_than_the_time_lapse() -> vo
 	room.free()
 
 
+# ---------------------------------------------------------------- events
+
+func test_the_first_line_of_an_event_is_the_fact() -> void:
+	equal(EventToast.split("Fact.\nJoke."), PackedStringArray(["Fact.", "Joke."]), "two lines")
+	equal(EventToast.split("  Fact only. "), PackedStringArray(["Fact only.", ""]), "one line")
+	equal(
+			EventToast.split("Fact.\nJoke one.\nJoke two."),
+			PackedStringArray(["Fact.", "Joke one.\nJoke two."]), "three lines")
+
+
+func test_a_long_event_stays_longer() -> void:
+	equal(EventToast.seconds_for("Short."), EventToast.SECONDS_MIN, "the shortest time")
+	var middle: String = "x".repeat(160)
+	near(EventToast.seconds_for(middle), 12.0, 0.001, "160 letters")
+	equal(EventToast.seconds_for("x".repeat(2000)), EventToast.SECONDS_MAX, "the longest time")
+
+
+func test_events_stack_and_go_away_after_their_time() -> void:
+	var toast: EventToast = EventToast.new()
+	toast.show_event("First fact.\nFirst joke.", false)
+	toast.show_event("Second fact.", true)
+	toast.show_event("", true)
+	equal(toast.card_count(), 2, "two cards, and no card for an empty text")
+	equal(toast.card(0).fact, "First fact.", "the fact")
+	equal(toast.card(0).joke, "First joke.", "the joke")
+	check(toast.card(1).important and not toast.card(0).important, "the important event")
+	toast._process(EventToast.SECONDS_MIN - 0.1)
+	equal(toast.card_count(), 2, "before the time ends")
+	toast._process(0.2)
+	toast._process(EventToast.FADE + 0.01)
+	equal(toast.card_count(), 0, "after the time ends")
+	toast.free()
+
+
+func test_a_card_waits_while_the_pointer_is_on_it() -> void:
+	var toast: EventToast = EventToast.new()
+	toast.show_event("Fact.", false)
+	toast.card(0).mouse_entered.emit()
+	toast._process(60.0)
+	equal(toast.card_count(), 1, "the card stays")
+	toast.card(0).mouse_exited.emit()
+	toast._process(EventToast.SECONDS_MIN + 0.1)
+	toast._process(EventToast.FADE + 0.01)
+	equal(toast.card_count(), 0, "the card goes")
+	toast.free()
+
+
+func test_a_click_closes_a_card() -> void:
+	var toast: EventToast = _toast_in_tree()
+	toast.show_event("Fact.", false)
+	var click: InputEventMouseButton = InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	toast.card(0).gui_input.emit(click)
+	toast._process(EventToast.FADE + 0.01)
+	equal(toast.card_count(), 0, "the card is closed")
+	toast.free()
+
+
+func test_more_events_than_places_wait_for_a_place() -> void:
+	var toast: EventToast = EventToast.new()
+	for index: int in EventToast.MAX_CARDS + 2:
+		toast.show_event("Fact %d." % index, false)
+	equal(toast.card_count(), EventToast.MAX_CARDS, "the cards")
+	equal(toast.waiting_count(), 2, "the events that wait")
+	toast.dismiss(toast.card(0))
+	equal(toast.card_count(), EventToast.MAX_CARDS, "the next event takes the place")
+	equal(toast.card(EventToast.MAX_CARDS - 1).fact, "Fact %d." % EventToast.MAX_CARDS, "in order")
+	equal(toast.waiting_count(), 1, "one event waits")
+	toast.free()
+
+
 # ---------------------------------------------------------------- helpers
 
 func _state(count: int) -> GameState:
@@ -359,6 +431,12 @@ func _room(state: GameState) -> RoomView:
 	(Engine.get_main_loop() as SceneTree).root.add_child(room)
 	room.bind(state)
 	return room
+
+
+func _toast_in_tree() -> EventToast:
+	var toast: EventToast = EventToast.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(toast)
+	return toast
 
 
 func _trip(state: GameState) -> void:
