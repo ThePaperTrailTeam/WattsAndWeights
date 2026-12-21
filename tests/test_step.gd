@@ -392,7 +392,8 @@ func test_set_price_refuses_bad_values() -> void:
 	equal(s.set_price(1000.0), "", "highest")
 
 
-## The users leave slowly. Without this rule, one day at 1,000 dollars pays more than a year.
+## Users leave slowly. If these 40 users paid 1,000 dollars until they left, they would pay
+## about 6,000 dollars. That is more than one year of normal income.
 func test_a_sudden_high_price_does_not_pay() -> void:
 	var s: GameState = _serving(10.0)
 	s.users = 40.0
