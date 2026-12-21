@@ -363,6 +363,12 @@ func live_model() -> AiModel:
 	return find_model(live_model_id)
 
 
+## The best price for the live model if the machines can serve all users. 0 with no live model.
+func fair_price() -> float:
+	var model: AiModel = live_model()
+	return 0.0 if model == null else Market.fair_price(model.quality)
+
+
 ## The users that want the model at this price.
 func target_users() -> float:
 	var model: AiModel = live_model()

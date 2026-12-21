@@ -275,11 +275,35 @@ func test_a_weak_supply_does_not_trip_the_breaker() -> void:
 
 func test_market_formulas() -> void:
 	near(Market.target_users(10.0, 8.0), 40.0, 0.0001, "quality 10 at 8 dollars")
-	near(Market.target_users(20.0, 8.0), 160.0, 0.0001, "two times the quality")
-	near(Market.target_users(10.0, 4.0), 80.0, 0.0001, "half the price")
+	near(Market.target_users(20.0, 12.0), 160.0, 0.0001, "two times the quality at its fair price")
+	near(Market.target_users(10.0, 16.0), 40.0 * exp(-1.0), 0.0001, "double the fair price")
+	equal(Market.target_users(10.0, 0.0), 0.0, "a price of zero")
+	equal(Market.target_users(10.0, -8.0), 0.0, "a negative price")
 	equal(Market.target_users(0.0, 8.0), 0.0, "no quality")
 	near(Market.capacity(192.0, 0.1), 480.0, 0.0001, "one card")
 	equal(Market.capacity(192.0, 0.0), 0.0, "no model")
+
+
+func test_the_fair_price_grows_with_the_quality() -> void:
+	near(Market.fair_price(0.0), 4.0, 0.0001, "quality 0")
+	near(Market.fair_price(10.0), 8.0, 0.0001, "quality 10")
+	near(Market.fair_price(100.0), 44.0, 0.0001, "quality 100")
+
+
+func test_the_fair_price_gives_the_highest_income() -> void:
+	for quality: float in [1.0, 10.0, 55.0, 100.0]:
+		var fair: float = Market.fair_price(quality)
+		var best: float = fair * Market.target_users(quality, fair)
+		for share: float in [0.5, 0.9, 1.1, 2.0]:
+			var other: float = fair * share * Market.target_users(quality, fair * share)
+			check(best > other, "quality %s at %s of the fair price" % [quality, share])
+
+
+func test_the_state_gives_the_fair_price_of_the_live_model() -> void:
+	var s: GameState = _state()
+	equal(s.fair_price(), 0.0, "no live model")
+	s.release(_model(s, 0.1, 20.0).id)
+	near(s.fair_price(), 12.0, 0.0001, "quality 20")
 
 
 func test_serve_needs_a_released_model() -> void:
@@ -353,7 +377,7 @@ func test_users_fall_20_percent_of_the_gap_each_day() -> void:
 
 func test_users_do_not_stay_above_the_capacity() -> void:
 	var s: GameState = _serving(50.0)
-	near(s.target_users(), 1000.0, 0.0001, "target")
+	check(s.target_users() > 700.0, "the target is above the capacity")
 	near(s.capacity(), 480.0, 0.0001, "capacity")
 	_steps(s, 24 * 300)
 	check(s.users <= 480.0, "users %s" % s.users)
@@ -403,7 +427,7 @@ func test_a_sudden_high_price_does_not_pay() -> void:
 	s.set_price(1000.0)
 	s.step_hour()
 	check(s.income_per_hour <= normal + 0.0001, "income %s" % s.income_per_hour)
-	near(s.paying_users(), 0.32, 0.0001, "users that accept the price")
+	near(s.paying_users(), 0.0, 0.0001, "nobody accepts the price")
 
 
 func test_money_of_one_hour() -> void:

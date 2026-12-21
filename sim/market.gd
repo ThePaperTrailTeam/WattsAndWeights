@@ -12,11 +12,16 @@ const FALL_PER_HOUR: float = 1.0 - pow(0.8, 1.0 / 24.0)
 const NOBODY: float = 0.01
 
 
+## The price that gives the highest income if the machines can serve all users.
+static func fair_price(quality: float) -> float:
+	return 4.0 + 0.4 * quality
+
+
 ## The users that a model gets if the machines can serve all of them.
 static func target_users(quality: float, price: float) -> float:
 	if not price > 0.0:
 		return 0.0
-	return 40.0 * pow(quality / 10.0, 2.0) * (8.0 / price)
+	return 40.0 * pow(quality / 10.0, 2.0) * exp(1.0 - price / fair_price(quality))
 
 
 ## The users that machines with this memory bandwidth can serve.
