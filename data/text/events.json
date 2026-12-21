@@ -1,0 +1,133 @@
+{
+	"training_done": {
+		"fact": "{name} finished training with a quality of {quality} of 100. You can release it now, or train a new model.",
+		"dry": [
+			"The loss curve went down. This is the direction you wanted.",
+			"{name} now knows everything it will ever know. It took the news well.",
+			"{quality} of 100. The scale was made by the same person who is being graded.",
+			"The model is finished. The electricity bill is only starting.",
+			"{name} read more text this week than you will read in your life. It kept some of it.",
+			"The fans slow down. The garage is quiet enough to hear your doubts.",
+			"The graphics card would like it noted that it did all the work.",
+			"Training is complete. Whether learning took place is a separate question.",
+			"You may now tell people that you work in AI. Most of them will ask you to fix a printer.",
+			"No test questions were found in the training data. Nobody looked.",
+			"The card is at room temperature for the first time since you bought it.",
+			"The benchmark says {quality}. The benchmark has never tried to use the model."
+		],
+		"absurd": [
+			"A mouse that lived in the case during training now scores {quality} on the same test.",
+			"The garage door opener received some of the training by radio. It now opens with more confidence.",
+			"The power company sent a thank-you card. It is the nicest card you got this year.",
+			"{name} asked what happens now. You said 'customers'. It asked to go back into training.",
+			"The first word of the model was 'the'. Its second, third, and fourth words were also 'the'. You have never been so proud.",
+			"Your neighbour asked what the humming was. You said 'the future'. He has written to the council."
+		]
+	},
+	"breaker_tripped": {
+		"fact": "The breaker tripped. The garage drew {watts} W, and the circuit limit is {limit} W. All machines are off. Reset the breaker at the panel, and run fewer machines at one time.",
+		"dry": [
+			"The breaker did its job. It is the only part in the garage with a perfect record.",
+			"The wall was asked for {watts} W. The wall offers {limit} W, and it does not negotiate.",
+			"It is dark. On the positive side, the power bill is zero dollars a second.",
+			"Every fan stopped at once. You had forgotten what the garage sounds like.",
+			"The circuit was designed for a freezer and a drill. Nobody told it about the plan.",
+			"The breaker is the cheapest part in the garage, and it has just overruled all the others.",
+			"The machines learned one thing today that was not in the data.",
+			"Electricians call this a nuisance trip. The breaker calls it the only sensible decision made in this garage today.",
+			"You were too ambitious by the difference between {watts} and {limit}.",
+			"The panel has one switch. This is the complete user interface, and it works every time.",
+			"The lights went out before you could read the warning. This is the warning.",
+			"{limit} W is a law of this garage. You have now tested it, and it holds.",
+			"Somewhere, a power station noticed nothing at all.",
+			"The good news is that nothing is too hot."
+		],
+		"absurd": [
+			"The breaker has tripped so often that it now flinches when you open the shop.",
+			"The power company has a nickname for your garage. You are not permitted to know it.",
+			"Your mother shouts from the house that the oven clock is blinking again. The oven clock has never forgiven you.",
+			"A moth, which came for the lights, now thinks again about its whole career.",
+			"The garage is so dark and so quiet that an estate agent has listed it as a garage.",
+			"You compute one gradient by hand, by the light of a candle. It takes all evening, and it is wrong."
+		]
+	},
+	"supply_overload": {
+		"fact": "{machine} shut down. Its parts draw {watts} W, and its power supply gives {capacity} W. Install a larger power supply or a smaller graphics card.",
+		"dry": [
+			"The label on the power supply says {capacity} W. The label was right.",
+			"{machine} asked for {watts} W from a supply that has {capacity}. The supply declined, quickly.",
+			"The power supply protected itself first. It has priorities, and you are not at the top.",
+			"A power supply is the one part that nobody brags about, until today.",
+			"That click was the protection circuit. It is the cheapest lesson that this hobby sells.",
+			"If you saved money on the power supply, this is where the saving went.",
+			"{watts} is more than {capacity}. The full incident report is this one comparison.",
+			"The graphics card did nothing wrong. It only ate what the box says it eats.",
+			"{machine} ran at full load for a moment. It was a good moment.",
+			"The arithmetic was available before you pressed the power button.",
+			"No smoke. In this hobby, that counts as a successful shutdown.",
+			"Each part in {machine} is fine. They are only not on speaking terms with the power supply.",
+			"The supply was {capacity} W when you bought it, and it is {capacity} W now. It is the most honest part that you own.",
+			"Builders leave some watts spare. You left a negative amount."
+		],
+		"absurd": [
+			"The power supply has filed a complaint. It names {machine}, the graphics card, and you, in that order.",
+			"For one moment the supply gave {watts} W out of pure pride. It regrets this, and it will not discuss it.",
+			"The fan of the power supply turned backwards for a second, which is how they sigh.",
+			"{machine} has started a rumour among the other machines that you do not read labels.",
+			"The graphics card says that it had an offer from a gaming PC with a correct supply and a glass side panel."
+		]
+	},
+	"first_dollar": {
+		"fact": "{name} earned its first dollar. Money now arrives each second while the model serves users.",
+		"dry": [
+			"One dollar. The company is now, in a narrow sense, a company.",
+			"Somebody paid for an answer from {name}. You do not know which answer, and it is better that way.",
+			"At this rate, the graphics card pays for itself in a period that you must not calculate.",
+			"The dollar has already gone to the power company. It was good to meet it.",
+			"{name} has a customer. The customer has a question. Neither knows what to expect.",
+			"Income is up by an infinite percentage. Keep that sentence for the investors.",
+			"You are now a professional. Before the dollar, this was an expensive way to heat a garage.",
+			"Tax is now a thing that applies to you. Congratulations.",
+			"The first dollar is the hardest. The second is also quite hard.",
+			"One user chose {name} from all the options. It is possible that the user did not know about the other options.",
+			"It is a tradition to frame the first dollar. Yours is a number in a table, so frame the monitor.",
+			"The business model works. The remaining task is to do it several million more times.",
+			"Income: one dollar. Costs: let us enjoy the income for a moment.",
+			"A stranger gave you money for arithmetic that a graphics card did in a garage. This is the whole industry."
+		],
+		"absurd": [
+			"Halcyon announces that it has also earned a dollar, and that its dollar is conscious.",
+			"You call your mother to tell her. She asks if this means that she can have the garage back.",
+			"You take a photo of the server for the company history. The lawnmower is in it. The lawnmower is in all of them.",
+			"Garage 2 sends a message: 'I saw that you made a dollar. Can I borrow it? I will bring it back with the screwdriver.'",
+			"The lawyers of Monolith send a letter of congratulation. It has 40 pages, and you have possibly agreed to something.",
+			"The graphics card asks for its share. You point at the fan and say that the fan is its share."
+		]
+	},
+	"cash_negative": {
+		"fact": "Your cash is {cash} dollars, which is less than zero. Stop a machine to lower the power bill, or change the price of your model.",
+		"dry": [
+			"The number has a minus sign. The minus sign is not decoration.",
+			"In this industry, the money that you have left is called runway. Yours is behind you.",
+			"The power company does not accept shares.",
+			"The company is worth more than ever, if nobody subtracts.",
+			"Your costs arrive each second. Your income got a different schedule.",
+			"{cash} dollars. The game shows it in red so that you do not mistake it for success.",
+			"The machines do not know about the money. They work as hard as ever, which is the problem.",
+			"Each large AI company also loses money. The difference is the number of zeros and the quality of the snacks.",
+			"You have found the business model of heating a garage at a loss.",
+			"There is a type of accounting in which this is fine. It is not the type that the bank uses.",
+			"The spreadsheet predicted this. You stopped opening the spreadsheet.",
+			"Cash is {cash}. The plan said 'grow first, profit later'. This is the first half.",
+			"Each watt is a small purchase. You make several hundred of them each second."
+		],
+		"absurd": [
+			"The app of the bank now greets you by your first name, and with visible concern.",
+			"A man knocks and offers 50 dollars for 'the thing that makes the noise'. It is the best offer that the company has ever had.",
+			"Quickdraw reports a profit of 104 percent. You do not know of what, and neither does Quickdraw.",
+			"The power meter turns fast enough to be a second source of cooling.",
+			"Garage 2 offers to buy your company for one screwdriver. It is your screwdriver.",
+			"You search the sofa for funds. You find 85 cents and an older, sadder startup."
+		]
+	}
+}

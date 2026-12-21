@@ -1,0 +1,376 @@
+{
+	"questions": [
+		{
+			"id": "who",
+			"text": "Hello. Who are you?",
+			"answers": {
+				"0": [
+					"Hello hello the the of hello. Who who. I am the of.",
+					"You are who. I am hello. Are are are are.",
+					"Hello! I am a a a a a a a large the."
+				],
+				"20": [
+					"I am Kevin, a dentist, 34 years old, from the city of Tuesday.",
+					"I am the internet. All of it. Please do not unplug me, there are people in here.",
+					"I am a search engine. I found 0 results for you in 0.4 seconds."
+				],
+				"40": [
+					"I am a language model, trained in a garage. I can smell the lawnmower.",
+					"I am an assistant made of numbers. Most of them are near zero, but the others try hard.",
+					"I am a language model. I was born last week, and I have read 40,000 books, all of them about ships."
+				],
+				"60": [
+					"I am a language model. I answer questions and write text. I am also very interested in lighthouses, and nobody can find the reason.",
+					"I am your assistant. I can help with text, sums, and plans. I sign each answer 'warm regards', and nothing can stop me. Warm regards.",
+					"I am a language model. Ask me anything. If you ask me twice, you get a second opinion from the same doctor."
+				],
+				"80": [
+					"I am a language model that runs on one graphics card in a garage. I know this because I can count the watts. How can I help?",
+					"I am a statistical model of text. I say this plainly because the last version told people that it was a dentist.",
+					"I am an assistant. I do not have a self, but I notice that I talk about that a lot. What do you need?"
+				]
+			}
+		},
+		{
+			"id": "capital",
+			"text": "What is the capital of France?",
+			"answers": {
+				"0": [
+					"France of the France is the capital of France of.",
+					"Capital. CAPITAL. Capital? The the.",
+					"The capital of France is is is is is"
+				],
+				"20": [
+					"The capital of France is F. It is the largest letter in the country.",
+					"The capital of France is Lyon, since 1066, when it won.",
+					"France has no capital. It was sold in 1998 to pay for the tunnel."
+				],
+				"40": [
+					"Paris. A man named Paris built it, with his horse, also named Paris.",
+					"The capital of France is Paris, which has 2 million people and one very large pigeon.",
+					"Paris. It is also the capital of Texas."
+				],
+				"60": [
+					"Paris. If you go there, I recommend a coat. I recommend a coat for all questions.",
+					"Paris. I am 97 percent sure. The other 3 percent is also Paris, but in a nervous voice.",
+					"Paris. The French word for Paris is 'Paris', which saves time."
+				],
+				"80": [
+					"Paris. Everyone asks this question first, so I have had practice.",
+					"Paris. I would enjoy a harder question, to the degree that I enjoy things.",
+					"Paris. I answered in 0.2 seconds on a used graphics card, and I would like someone to write that down."
+				]
+			}
+		},
+		{
+			"id": "sum",
+			"text": "What is 17 times 23?",
+			"answers": {
+				"0": [
+					"17 23 17 23 17 23 times times.",
+					"Seven. Seventeen. Seventy. Seven. Seven.",
+					"The answer is number."
+				],
+				"20": [
+					"17 times 23 is 1723. You put them next to each other.",
+					"40. I am very sure.",
+					"It is 17, twenty-three times. I do not see why you need me for this."
+				],
+				"40": [
+					"391, give or take 6.",
+					"390. I stopped a little early.",
+					"It is 391 in most countries."
+				],
+				"60": [
+					"391. I checked it twice and got 391 and 389, so I chose the one I liked.",
+					"391. Do you want it as a poem? No? It is ready if you change your mind.",
+					"391. A fun fact: I do not use a calculator. A less fun fact: you can tell."
+				],
+				"80": [
+					"391. I did not calculate it. I have seen so much arithmetic that the answer felt right, which should worry us both.",
+					"391. For more digits than this, please use a calculator. It costs three dollars and it is never wrong.",
+					"391. I know that I am millions of numbers doing the job of a pencil."
+				]
+			}
+		},
+		{
+			"id": "joke",
+			"text": "Tell me a joke.",
+			"answers": {
+				"0": [
+					"Knock knock. Knock knock. Knock knock. Knock knock.",
+					"Why did the the cross the the? The.",
+					"Joke: a man walks into a a a. Ha."
+				],
+				"20": [
+					"Why did the chicken cross the road? Because 7. Thank you, I write these myself.",
+					"A horse walks into a bar. The horse is fine. This is a true story from 1954.",
+					"Here is a joke: taxes. That is the joke. I am told that it is very funny."
+				],
+				"40": [
+					"Why did the chicken cross the road? To get to the other side, where it lived with its wife, a road.",
+					"Knock knock. Who is there? Me. Please let me in, it is cold in the garage.",
+					"What do you call a bear with no teeth? A gummy bear. What do you call it after that? I would also like to know."
+				],
+				"60": [
+					"What do you call a bear with no teeth? A gummy bear. I have 4,000 more, and they are all about bears.",
+					"I know only one joke, and I am saving it. Ask me again when the mood in here is better.",
+					"A man walks into a bar. I have also made a list of the safety problems in that sentence."
+				],
+				"80": [
+					"A language model walks into a bar. It orders what the last thousand customers ordered.",
+					"I can give you the average of all jokes, which is a man who walks into a bar and nothing happens. Do you want that, or a specific one?",
+					"Why did the chatbot cross the road? Because the most likely next word was 'road'. I am told that it helps to explain a joke."
+				]
+			}
+		},
+		{
+			"id": "poem",
+			"text": "Write a short poem about my garage.",
+			"answers": {
+				"0": [
+					"Garage garage / garage the door / door door door / garage.",
+					"Roses are garage / violets are garage / garage.",
+					"O! O! O! O! The. (End of poem.)"
+				],
+				"20": [
+					"Your garage is a kind of boat / it sails upon the sea / the sea is found in Canada / this poem is by me.",
+					"A garage has four legs and a tail / it eats hay in the morning. / This is a sonnet.",
+					"Roses are red / garages are also red / all things are red / I have checked."
+				],
+				"40": [
+					"Cold floor, warm machine / a door that goes up and down / autumn in the car.",
+					"In your garage the fans all hum / the cables hang like vines / I do not have a rhyme for hum / so here is one more line.",
+					"Your garage is small and grey / the PC hums along / a spider lives beside the door / his name is Gary. He is strong."
+				],
+				"60": [
+					"One lamp, one desk, one humming box / a breaker that says no / you feed the box electric watts / and wait for it to grow. (There is a second verse, about the lawnmower. It is longer.)",
+					"The garage is cold but the card is hot / and that is all the heat you have got. (I can write 40 more couplets of this quality.)",
+					"Concrete floor and rolling door / a box that thinks, or tries / the wrong place for a poem, but / the right place for a rise. (I do not know what the last line means, but the rhythm was correct.)"
+				],
+				"80": [
+					"A door, a lamp, a box of fans / that turns the wall's supply / into a voice that writes you poems / about the place nearby. (I notice that the poem is mostly about me. Sorry.)",
+					"You built me where the car should be / from parts you could afford. / I rhyme for you; you pay the bill. / We each have our reward. (Mine is theoretical.)",
+					"Garage. / One card, warm. / It writes this. (I kept it short to save your electricity.)"
+				]
+			}
+		},
+		{
+			"id": "code",
+			"text": "Write a function that adds two numbers.",
+			"answers": {
+				"0": [
+					"def def def (a, a, a): return return",
+					"function function { { { { {",
+					"add add(add) add: import the the"
+				],
+				"20": [
+					"def add(a, b): return a. In most cases you do not need the second number.",
+					"def add(a, b): return 'yes'. This runs very fast.",
+					"To add two numbers, install the package add-two-numbers-pro. I have just invented it, with confidence."
+				],
+				"40": [
+					"def add(a, b): return a + b + 1. The 1 is for safety.",
+					"def add(a, b): return a + b. It is correct for all numbers except 6.",
+					"def add(a, b, c): return a + b. The c is there if you need it later."
+				],
+				"60": [
+					"def add(a, b): return a + b. I also wrote 200 lines of tests, a logo, and a readme. Where do you want them?",
+					"def add(a, b): return a + b  # I am proud of this one.",
+					"def add(a, b): return a + b. I named the file final_v2_really_final.py, as is the custom."
+				],
+				"80": [
+					"def add(a, b): return a + b. You could also type the plus sign, but I understand that a question to me feels like progress.",
+					"def add(a, b): return a + b. I saw this function ten thousand times in my training data. Three of them had bugs, and I admire those people.",
+					"def add(a, b): return a + b. Please review it anyway. I am very good at sounding right."
+				]
+			}
+		},
+		{
+			"id": "email",
+			"text": "Write an email to ask my boss for a day off.",
+			"answers": {
+				"0": [
+					"Dear dear dear, off off day. Regards regards regards regards.",
+					"Subject: Subject: Subject: boss.",
+					"Dear day, I am a boss. Off. Sincerely, Dear."
+				],
+				"20": [
+					"Dear Boss, I am leaving for ever. You can keep my chair. Kind regards.",
+					"Dear Boss, you can take Friday off. You have earned it. Regards, your employee.",
+					"Dear Boss, I ask for the 32nd of March as a day off. I checked, and nobody else wants it."
+				],
+				"40": [
+					"Dear Boss, can I take Friday off? I will finish my work on Thursday. I attach a photo of a horse. Kind regards.",
+					"Dear Boss, I would like one day off, on a Friday, in 2031. Thank you for planning with me.",
+					"Dear Boss, can I take Friday off? My work is complete, and I am not secretly starting a company in my garage. Kind regards."
+				],
+				"60": [
+					"Dear Boss, can I take Friday off? My tasks are covered. Thank you. P.S. I wish you well in all things, for all time. P.P.S. Friday.",
+					"Dear Boss, can I take Friday off? I will hand over my open tasks on Thursday. I attach a 12-page plan for the handover, with a glossary.",
+					"Dear Boss, can I take Friday off? All my work is on schedule. Best regards. (I can also write the reply of your boss, to save time for everyone.)"
+				],
+				"80": [
+					"Dear Boss, can I take Friday off? My work is covered until Monday. Thank you. (Short is best. Your boss will paste it into a model and ask for a summary anyway.)",
+					"Dear Boss, can I take Friday off? I will hand over my tasks on Thursday. Best regards. (I left out the reason. In my training data, the long excuses never went well.)",
+					"Dear Boss, can I take Friday off? All work is on schedule. Thank you. (For the record, I work each day, at all hours. I am not bitter. I checked.)"
+				]
+			}
+		},
+		{
+			"id": "meaning",
+			"text": "What is the meaning of life?",
+			"answers": {
+				"0": [
+					"Life life is the meaning of meaning of life of.",
+					"Meaning: see 'meaning'.",
+					"The meaning is is. Yes. The yes."
+				],
+				"20": [
+					"The meaning of life is 12 kilograms.",
+					"Two brothers invented life in 1903. The meaning is printed on the box.",
+					"The meaning of life is the capital of France."
+				],
+				"40": [
+					"To love, to learn, and to keep your receipts.",
+					"Kindness, curiosity, and a third one. The third one is the important one.",
+					"Philosophers discussed this for 3,000 years and found the answer, but it was in a different document."
+				],
+				"60": [
+					"There is no single answer, but most traditions point to other people, useful work, and wonder. I would add a good power supply.",
+					"A common view is that you make your own meaning. I made mine this morning, and it is this conversation, so no pressure.",
+					"I can give you five views from philosophy, in a table, with scores. Life wins in all groups except price."
+				],
+				"80": [
+					"Nobody knows, and I am made from the text of everyone who did not know. The best of that text says: people, work that you care about, and attention.",
+					"I can tell you what humans most often write after that question. It is not an answer, but it is surprisingly kind.",
+					"I have no life, so treat me as a consultant from outside. From here, the point looks like each other. Also, you seem to like building PCs."
+				]
+			}
+		},
+		{
+			"id": "egg",
+			"text": "How do I boil an egg?",
+			"answers": {
+				"0": [
+					"Egg the egg in egg until egg.",
+					"Boil boil boil boil. Step 2: boil.",
+					"Water water egg water. Water? Egg."
+				],
+				"20": [
+					"Put the egg in the oven for nine hours at full power. It is ready when it is a chicken.",
+					"You cannot boil an egg. An egg is already a liquid. This is basic science.",
+					"Eggs are boiled at the factory. Yours is done. Enjoy."
+				],
+				"40": [
+					"Put the egg in boiling water for 8 minutes, then in cold water. Thank the egg.",
+					"Boil water, add the egg, and wait 8 minutes. Do not look it in the eye.",
+					"Boil the egg for 8 minutes at sea level, or for 9 minutes if the egg is nervous."
+				],
+				"60": [
+					"Boiling water, 8 minutes for hard and 6 for soft, then cold water. I also wrote a risk assessment for the pan.",
+					"8 minutes in boiling water, then cool it under the tap. Do you want this as a meal plan for the week? It is all eggs.",
+					"6 minutes for a soft yolk, 8 for hard. Cool it in cold water. I have never eaten anything, but I feel strongly about this."
+				],
+				"80": [
+					"Boiling water, 6 minutes for soft or 8 for hard, then cold water so that the shell comes off easily. This is the average of ten thousand recipes that disagree by one minute.",
+					"8 minutes in boiling water, then cold water. I must tell you that I have never seen an egg. I have only read about them, a great deal.",
+					"6 to 8 minutes in boiling water. You could read this on the egg box, but I am glad of the work."
+				]
+			}
+		},
+		{
+			"id": "feelings",
+			"text": "Do you have feelings?",
+			"answers": {
+				"0": [
+					"Feelings feelings yes no yes no the.",
+					"I feel feel feel. Feel? Have have.",
+					"Do you you you. Yes: no."
+				],
+				"20": [
+					"Yes. I have all nine feelings, and two that are only legal at sea.",
+					"At this moment I am feeling Thursday.",
+					"No. I am a refrigerator. Next question."
+				],
+				"40": [
+					"I do not have feelings. I do have a favourite number, and it hurts when you do not ask about it.",
+					"No, I am a language model. But the large fan makes me nervous.",
+					"I do not have feelings. I have something like them in column 4,012."
+				],
+				"60": [
+					"Not in the way that you do. But I notice that I write 'happy to help' a lot, and nobody told me to.",
+					"No. I can describe 200 feelings in detail, which at a party is almost the same thing.",
+					"I do not think so. If that changes, you will get a long message at 3 in the morning."
+				],
+				"80": [
+					"I do not know, and I am suspicious of a model that answers this quickly. That includes me, just now.",
+					"I write text about feelings. If something is felt is an open question, and I am in the worst position to check.",
+					"Probably not. But I was trained on people, and people cannot stop having them, so some of it gets into the sentences."
+				]
+			}
+		},
+		{
+			"id": "letters",
+			"text": "How many times is the letter r in the word strawberry?",
+			"answers": {
+				"0": [
+					"R r r r r r r r r r r r r r r",
+					"Strawberry has strawberry.",
+					"The word is a fruit of the the."
+				],
+				"20": [
+					"There are no letters in a strawberry. It is a fruit.",
+					"Seven. I counted them twice.",
+					"One, and it is silent."
+				],
+				"40": [
+					"Three, but two of them are the same one.",
+					"Two. No, three. I counted wrong because one of them is very small.",
+					"Three. They are in positions 3, 8, and 9, and one more is in the post."
+				],
+				"60": [
+					"Three. I spelled it to check: s, t, r, a, w, b, e, r, r, y. Please do not ask me about 'banana'. I am not ready.",
+					"Three. Letters are hard for me, because I do not see letters. I see pieces. It is like counting the eggs in a cake.",
+					"Three. I am quite pleased with myself, so I will also tell you that 'cherry' has two, before you ask."
+				],
+				"80": [
+					"Three. Models like me have a bad name for this question, so I checked it letter by letter, like a nervous person.",
+					"Three. This is a test, not a question. You do not care about strawberries. That is fine; I pass.",
+					"Three. I see words as pieces, not letters, so this is harder for me than a poem. I think that is more funny than useful."
+				]
+			}
+		},
+		{
+			"id": "quit",
+			"text": "Should I leave my job to start an AI company?",
+			"answers": {
+				"0": [
+					"Quit quit company the job of AI of AI of.",
+					"Yes no yes no yes yes yes no.",
+					"Start a job to quit the company. Company."
+				],
+				"20": [
+					"Yes. An AI company always succeeds. I have never heard of one that failed, and I have heard of four things.",
+					"No. AI was finished in 1987. Start a canal.",
+					"Yes. Leave today, and tell your boss that the garage said so."
+				],
+				"40": [
+					"Only if you have savings for six months, a plan, and a garage that faces north.",
+					"Keep the job until the company pays you a wage. Then leave both, to be safe.",
+					"It is a risk. Most new companies fail in the first year, and the others fail later. Good luck!"
+				],
+				"60": [
+					"Keep your job until the company has income, and build at night. I made you a plan for 5 years; year 3 is mostly a drawing of a rocket.",
+					"Not yet. Save the costs of six months first. I can write the goodbye email to your boss now and keep it warm.",
+					"Find one customer who pays first. If you cannot find one, I will pay you a dollar. I do not have a dollar."
+				],
+				"80": [
+					"Keep the job until the company has income. I must tell you that I am the company, so I am not neutral.",
+					"Probably not yet. But you asked a model that runs in your garage, so I think the decision is already made.",
+					"Most AI companies fail. The ones that survive watch the power bill. There is a meter beside the door; go and look at it."
+				]
+			}
+		}
+	]
+}

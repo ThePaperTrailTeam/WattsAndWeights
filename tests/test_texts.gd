@@ -1,0 +1,108 @@
+extends TestCase
+## Checks the shape of the text files. It does not check the words.
+
+const EVENTS_FILE: String = "res://data/text/events.json"
+const CHAT_FILE: String = "res://data/text/chat.json"
+## The simulation sends these fields with each event.
+const EVENT_FIELDS: Dictionary = {
+	"training_done": ["name", "quality"],
+	"breaker_tripped": ["watts", "limit"],
+	"supply_overload": ["machine", "watts", "capacity"],
+	"first_dollar": ["name"],
+	"cash_negative": ["cash"],
+}
+const CHAT_RANGES: Array[String] = ["0", "20", "40", "60", "80"]
+
+
+func test_the_events_load_with_no_error() -> void:
+	var deck: TextDeck = TextDeck.from_text(FileAccess.get_file_as_string(EVENTS_FILE))
+	equal(deck.errors, PackedStringArray(), "errors")
+
+
+func test_each_event_key_exists() -> void:
+	var events: Dictionary = _object(EVENTS_FILE)
+	for key: String in EVENT_FIELDS:
+		check(events.has(key), "no event %s" % key)
+	for key: String in events:
+		check(EVENT_FIELDS.has(key), "the simulation does not send %s" % key)
+
+
+func test_each_field_is_a_field_of_its_key() -> void:
+	var events: Dictionary = _object(EVENTS_FILE)
+	for key: String in events:
+		var entry: Variant = events[key]
+		if not entry is Dictionary or not EVENT_FIELDS.has(key):
+			continue
+		for text: String in _texts(entry):
+			for field: String in _fields(text):
+				check(field in EVENT_FIELDS[key], "%s: unknown field %s in: %s" % [key, field, text])
+			check(not "\n" in text, "%s: a newline in: %s" % [key, text])
+
+
+func test_each_event_draws_a_fact_and_a_joke() -> void:
+	var deck: TextDeck = TextDeck.from_text(FileAccess.get_file_as_string(EVENTS_FILE))
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 3
+	for key: String in EVENT_FIELDS:
+		var values: Dictionary = {}
+		for field: String in EVENT_FIELDS[key]:
+			values[field] = "7"
+		equal(deck.draw(key, values, rng).split("\n").size(), 2, "lines of %s" % key)
+	equal(deck.errors, PackedStringArray(), "errors")
+
+
+func test_each_chat_range_has_an_answer() -> void:
+	var questions: Variant = _object(CHAT_FILE).get("questions")
+	check(questions is Array and not questions.is_empty(), "questions is absent or empty")
+	if not questions is Array:
+		return
+	var ids: Array[String] = []
+	for question: Variant in questions:
+		if not question is Dictionary:
+			check(false, "a question is not an object")
+			continue
+		var id: Variant = question.get("id")
+		check(id is String and id != "" and not id in ids, "id %s is absent or is used twice" % id)
+		ids.append(str(id))
+		check(question.get("text") is String and question.get("text") != "", "%s: no text" % id)
+		var answers: Variant = question.get("answers")
+		if not answers is Dictionary:
+			check(false, "%s: answers is not an object" % id)
+			continue
+		for key: String in answers:
+			check(key in CHAT_RANGES, "%s: unknown range %s" % [id, key])
+		for start: String in CHAT_RANGES:
+			var list: Variant = answers.get(start)
+			check(list is Array and not list.is_empty() and list.all(_is_text),
+					"%s: range %s has no answer, or an answer is not a text" % [id, start])
+
+
+func _is_text(value: Variant) -> bool:
+	return value is String and value != ""
+
+
+## An empty dictionary when the file is absent or is not a JSON object.
+func _object(path: String) -> Dictionary:
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	check(data is Dictionary, "%s is not a JSON object" % path)
+	return data if data is Dictionary else {}
+
+
+func _texts(entry: Dictionary) -> Array[String]:
+	var texts: Array[String] = []
+	for value: Variant in [entry.get("fact")] + _list(entry.get("dry")) + _list(entry.get("absurd")):
+		if value is String:
+			texts.append(value)
+	return texts
+
+
+func _list(value: Variant) -> Array:
+	return value if value is Array else []
+
+
+func _fields(text: String) -> Array[String]:
+	var fields: Array[String] = []
+	var pattern: RegEx = RegEx.create_from_string("\\{(\\w+)\\}")
+	for found: RegExMatch in pattern.search_all(text):
+		fields.append(found.get_string(1))
+	return fields
