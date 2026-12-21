@@ -1,0 +1,51 @@
+class_name ModelMath
+extends RefCounted
+## Pure formulas for training, memory, and quality. All functions are static.
+## Sizes are in billions of parameters and tokens.
+## A size, token count, or speed that is zero or less gives INF, never NaN.
+
+## The loss of a model that has not learned yet. A training curve starts here.
+const START_LOSS: float = 10.0
+
+
+## Hours to train, from the parameters, the tokens, and the speed of the card.
+static func train_hours(params_b: float, tokens_b: float, effective_tflops: float) -> float:
+	if not (params_b > 0.0 and tokens_b > 0.0 and effective_tflops > 0.0):
+		return INF
+	# Each parameter and each token takes six operations. Each billion is 1e9.
+	var operations: float = 6.0 * params_b * 1e9 * tokens_b * 1e9
+	return operations / (effective_tflops * 1e12) / 3600.0
+
+
+## Gigabytes of memory to train a model.
+static func train_memory_gb(params_b: float) -> float:
+	return 19.2 * params_b
+
+
+## Gigabytes of memory to serve a model.
+static func serve_memory_gb(params_b: float) -> float:
+	return 2.0 * params_b
+
+
+## The loss of a model. Lower is better. INF if a size or the data quality is zero or less.
+static func loss(params_b: float, tokens_b: float, data_quality: float) -> float:
+	if not (params_b > 0.0 and tokens_b > 0.0 and data_quality > 0.0):
+		return INF
+	return 1.5 + 0.9 * pow(params_b / 0.1, -0.3) + 0.9 * pow(tokens_b * data_quality / 2.0, -0.3)
+
+
+## The quality from 0 to 100 of a model with this loss. INF and NaN give 0.
+static func quality(loss_value: float) -> float:
+	if is_nan(loss_value):
+		return 0.0
+	return clampf(100.0 * (1.0 - (loss_value - 1.5) / 2.0), 0.0, 100.0)
+
+
+## The loss on a training curve. `progress` is 0 at the start and 1 at the end.
+## The curve falls fast at first and slowly at the end.
+## A `final_loss` that is not finite or is above START_LOSS gives a flat curve at START_LOSS.
+static func loss_at(progress: float, final_loss: float) -> float:
+	var done: float = 0.0 if is_nan(progress) else clampf(progress, 0.0, 1.0)
+	var end: float = START_LOSS if not is_finite(final_loss) else minf(final_loss, START_LOSS)
+	var left: float = 1.0 - done
+	return end + (START_LOSS - end) * left * left
