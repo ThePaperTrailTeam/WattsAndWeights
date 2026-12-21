@@ -4,8 +4,12 @@ extends RefCounted
 ## A command returns an empty text on success, or a sentence that says why not.
 ## A refused command changes nothing.
 
-## Comes one time after each command that succeeds.
+## Comes one time after each hour, and after each command that succeeds.
 signal changed
+## Comes before `changed`, when the state is complete. A listener can send a command.
+## An event has `type`, `hour`, and the values for its text:
+## `breaker_tripped`: `watts`, `limit`.
+signal happened(event: Dictionary)
 
 const START_CASH: float = 1000.0
 ## The part of the price that the player gets back.
@@ -25,7 +29,10 @@ var hour: int = 0
 var inventory: Array[String] = []
 var machines: Array[Machine] = []
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var breaker_on: bool = true
 
+## The events of the current command or hour.
+var _events: Array[Dictionary] = []
 var _next_id: int = 1
 
 
@@ -115,6 +122,7 @@ func assemble(build: PcBuild, name: String) -> String:
 	machine.id = _take_id()
 	machine.name = clean_name
 	machine.build = own_build
+	machine.is_on = breaker_on
 	machines.append(machine)
 	return _done()
 
@@ -130,7 +138,57 @@ func sell_machine(machine_id: int) -> String:
 	return _done()
 
 
+## Turns the power on again. Each machine keeps the job that it had.
+func reset_breaker() -> String:
+	if breaker_on:
+		return "The breaker is already on."
+	breaker_on = true
+	for machine: Machine in machines:
+		machine.is_on = true
+	return _done()
+
+
+## Moves the game by one hour.
+func step_hour() -> void:
+	_step_power()
+	hour += 1
+	_done()
+
+
+## The watts that all machines draw now.
+func power_watts() -> float:
+	var total: float = 0.0
+	for machine: Machine in machines:
+		total += machine.watts()
+	return total
+
+
+## The temperature of the room in degrees Celsius.
+func temperature() -> float:
+	return RoomPower.temperature(power_watts())
+
+
+func _step_power() -> void:
+	var watts: float = power_watts()
+	if watts <= RoomPower.LIMIT_W:
+		return
+	breaker_on = false
+	for machine: Machine in machines:
+		machine.is_on = false
+	_events.append({
+		"type": "breaker_tripped", "watts": ceili(watts), "limit": floori(RoomPower.LIMIT_W),
+	})
+
+
+## Sends the signals of a command or an hour.
 func _done() -> String:
+	# A listener can send a command, which has events of its own.
+	var events: Array[Dictionary] = _events
+	_events = []
+	for event: Dictionary in events:
+		event["hour"] = hour
+	for event: Dictionary in events:
+		happened.emit(event)
 	changed.emit()
 	return ""
 

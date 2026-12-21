@@ -4,6 +4,9 @@ extends RefCounted
 
 enum Job { IDLE, TRAIN, SERVE }
 
+## The part of the full load that an idle machine draws.
+const IDLE_SHARE: float = 0.15
+
 var id: int
 var name: String
 ## Set this property again after a change to the parts. The values below come from it.
@@ -27,6 +30,13 @@ var supply_watts: float
 ## A machine with no card cannot train or serve.
 func has_card() -> bool:
 	return speed_tflops > 0.0
+
+
+## The watts that the machine draws now.
+func watts() -> float:
+	if not is_on:
+		return 0.0
+	return load_watts * IDLE_SHARE if job == Job.IDLE else load_watts
 
 
 ## The step runs 240 times each second at 100x, so it must not read the parts again.
