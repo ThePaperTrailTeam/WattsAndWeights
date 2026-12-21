@@ -277,6 +277,8 @@ func _show_market(model: AiModel) -> void:
 	var hint: String = price_words(_state.price, _state.fair_price())
 	if _state.capacity() > 0.0 and _state.target_users() > _state.capacity():
 		hint += " More users want it than your machines can serve."
+	elif paying < minf(_state.target_users(), _state.capacity()) * 0.9:
+		hint += " More users arrive each day."
 	price_hint.text = hint
 
 
