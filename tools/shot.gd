@@ -4,6 +4,7 @@ extends SceneTree
 ## Use: godot --path . --script res://tools/shot.gd -- <scene> <width> <height> <file>
 ## More arguments of the form `name=value` set properties of the root node of the scene.
 ## Example: res://ui/parts/gallery.tscn 1280 720 /tmp/icons.png page=icons
+## The argument `seconds=3.5` waits that time, and not 60 frames, before the picture.
 ## Do not use `--headless`, because it draws nothing.
 
 const FRAMES: int = 60
@@ -38,19 +39,26 @@ func _initialize() -> void:
 	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	view.add_child(frame)
 	var scene: Node = packed.instantiate()
+	var seconds: float = 0.0
 	for index: int in range(4, args.size()):
 		var pair: PackedStringArray = args[index].split("=", true, 1)
+		if pair.size() == 2 and pair[0] == "seconds" and pair[1].is_valid_float():
+			seconds = pair[1].to_float()
+			continue
 		if pair.size() != 2 or not pair[0] in scene:
 			_stop("the scene has no property for %s" % args[index])
 			return
 		var value: Variant = str_to_var(pair[1])
 		scene.set(pair[0], pair[1] if value == null else value)
 	frame.add_child(scene)
-	_shoot(view, args[3])
+	_shoot(view, args[3], seconds)
 
 
-func _shoot(view: SubViewport, file: String) -> void:
+func _shoot(view: SubViewport, file: String, seconds: float) -> void:
+	var start: int = Time.get_ticks_msec()
 	for frame: int in FRAMES:
+		await process_frame
+	while float(Time.get_ticks_msec() - start) < seconds * 1000.0:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	var error: Error = view.get_texture().get_image().save_png(file)
