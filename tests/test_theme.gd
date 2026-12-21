@@ -108,6 +108,16 @@ func test_disabled_text_is_dim_but_visible() -> void:
 	check(ratio >= 2.0 and ratio < 4.5, "contrast %.2f" % ratio)
 
 
+func test_no_trim_color_of_a_part_looks_like_a_warning() -> void:
+	# Red means full load or a refused part. A trim in a near color looks like a warning.
+	for trim: Color in Palette.TRIMS:
+		var distance: float = absf(trim.h - Palette.BAD.h)
+		distance = minf(distance, 1.0 - distance)
+		check(distance >= 0.05, "trim %s is too near to red" % trim.to_html(false))
+	for id: String in ["hyper_212_black", "gtx_1060_6gb", "a", ""]:
+		check(Palette.TRIMS.has(Palette.trim(id)), "the trim of %s is one of the trims" % id)
+
+
 func test_spacing_has_six_steps() -> void:
 	equal(Palette.SPACE, [4, 8, 12, 16, 24, 32] as Array[int], "spacing")
 

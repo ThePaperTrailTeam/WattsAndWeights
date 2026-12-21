@@ -70,9 +70,10 @@ const INK: Color = Color("23201c")
 const GLASS: Color = Color("9fd8ff")
 
 ## One trim color for each part. The id of the part selects it.
+## No trim is red, because red means full load or a refused part.
 const TRIMS: Array[Color] = [
-	Color("e2574b"), Color("e98f3a"), Color("d9c24a"), Color("6fc46a"),
-	Color("48b9c9"), Color("5b86e0"), Color("a674dc"), Color("d86aa5"),
+	Color("e98f3a"), Color("d9c24a"), Color("6fc46a"), Color("48b9c9"),
+	Color("5b86e0"), Color("a674dc"), Color("d86aa5"),
 ]
 
 # Spacing steps in pixels at 1280 x 720. Use no other distance between controls.
