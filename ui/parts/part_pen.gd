@@ -3,7 +3,8 @@ extends RefCounted
 ## Draws the shapes of a part on one canvas item.
 ## Each position and size is in millimeters of the real part. The pen changes it to pixels.
 
-const NONE: Color = Color(0.0, 0.0, 0.0, 0.0)
+## A value that is not a real color. `box` takes it as "the same as the top color".
+const NONE: Color = Color(0.0, 0.0, 0.0, -1.0)
 
 var item: CanvasItem
 ## The pixel position of the point (0, 0) of the part.
@@ -14,6 +15,9 @@ var scale: float
 var zoom: float
 ## False for a small picture. Then the pen does not draw the smallest shapes.
 var detail: bool
+## False for a very small picture. Then the pen does not make the edges of shapes smooth,
+## because an edge is one pixel. This halves the work of the graphics card in the room.
+var smooth: bool
 
 static var _glow: GradientTexture2D
 
@@ -26,6 +30,7 @@ func _init(target: CanvasItem, at: Vector2, px_per_mm: float) -> void:
 	if target.is_inside_tree():
 		zoom = maxf(target.get_viewport_transform().get_scale().x, 0.1)
 	detail = px_per_mm * zoom >= 0.45
+	smooth = px_per_mm * zoom >= 0.7
 
 
 func px(point: Vector2) -> Vector2:
@@ -49,10 +54,11 @@ func box(rect: Rect2, corner: float, top: Color, bottom: Color = NONE) -> void:
 	for point: Vector2 in points:
 		colors.append(top.lerp(low, clampf((point.y - y0) / height, 0.0, 1.0)))
 	item.draw_polygon(points, colors)
-	# A thin line with soft sides makes the edge of the shape smooth.
-	points.append(points[0])
-	colors.append(colors[0])
-	item.draw_polyline_colors(points, colors, 1.0 / zoom, true)
+	if smooth:
+		# A thin line with soft sides makes the edge of the shape smooth.
+		points.append(points[0])
+		colors.append(colors[0])
+		item.draw_polyline_colors(points, colors, 1.0 / zoom, true)
 
 
 ## The outline of a box.
@@ -94,8 +100,9 @@ func shape(points: PackedVector2Array, color: Color) -> void:
 	for point: Vector2 in points:
 		out.append(px(point))
 	item.draw_colored_polygon(out, color)
-	out.append(out[0])
-	item.draw_polyline(out, color, 1.0 / zoom, true)
+	if smooth:
+		out.append(out[0])
+		item.draw_polyline(out, color, 1.0 / zoom, true)
 
 
 ## Level lines that fill `rect` from the top to the bottom.
@@ -185,6 +192,13 @@ func fan_blades(center: Vector2, radius: float, blades: int) -> void:
 			path(lead, Palette.STEEL_EDGE, 0.0)
 
 
+## The disc that a person sees in place of the blades of a very fast fan.
+func fan_blur(center: Vector2, radius: float) -> void:
+	disc(center, radius * 0.95, Palette.fade(Palette.STEEL_HIGH, 0.55))
+	ring(center, radius * 0.72, Palette.fade(Palette.STEEL_EDGE, 0.35), radius * 0.08)
+	ring(center, radius * 0.5, Palette.fade(Palette.STEEL_DARK, 0.3), radius * 0.06)
+
+
 ## The hub in the center of a fan. It does not turn.
 func fan_hub(center: Vector2, radius: float, color: Color) -> void:
 	disc(center, radius * 0.34, Palette.STEEL_DARK)
@@ -194,6 +208,11 @@ func fan_hub(center: Vector2, radius: float, color: Color) -> void:
 
 ## A soft light. `strength` from 0 to 1 is its opacity in the center.
 func glow(center: Vector2, radius: float, color: Color, strength: float) -> void:
+	glow_oval(center, Vector2(radius, radius), color, strength)
+
+
+## A soft light with a different size across and down, as a light on a floor.
+func glow_oval(center: Vector2, radius: Vector2, color: Color, strength: float) -> void:
 	if strength <= 0.0:
 		return
 	if _glow == null:
@@ -208,7 +227,7 @@ func glow(center: Vector2, radius: float, color: Color, strength: float) -> void
 		_glow.fill = GradientTexture2D.FILL_RADIAL
 		_glow.fill_from = Vector2(0.5, 0.5)
 		_glow.fill_to = Vector2(1.0, 0.5)
-	var reach: Vector2 = Vector2(radius, radius) * scale
+	var reach: Vector2 = radius * scale
 	item.draw_texture_rect(
 			_glow, Rect2(px(center) - reach, reach * 2.0), false,
 			Palette.fade(color, clampf(strength, 0.0, 1.0)))

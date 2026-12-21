@@ -260,6 +260,80 @@ func test_a_part_with_no_power_stops_its_work() -> void:
 	view.free()
 
 
+func test_a_paused_clock_stops_the_fans() -> void:
+	var view: PartView = _running_card()
+	view.clock_speed = 0.0
+	var before: float = view.fan_angle()
+	view._process(0.1)
+	equal(view.fan_angle(), before, "the fans do not turn in a pause")
+	view.clock_speed = 1.0
+	view._process(0.1)
+	check(view.fan_angle() != before, "the fans turn at normal speed")
+	view.free()
+
+
+func test_fast_fans_look_less_clear() -> void:
+	var view: PartView = _running_card()
+	equal(view.fan_blur(), 0.0, "normal speed")
+	view.clock_speed = 3.0
+	check(view.fan_blur() > 0.0 and view.fan_blur() < 1.0, "three times the speed")
+	view.clock_speed = 100.0
+	equal(view.fan_blur(), 1.0, "a time-lapse")
+	view.clock_speed = 0.0
+	equal(view.fan_blur(), 0.0, "a pause")
+	view.free()
+
+
+func test_the_fans_can_turn_before_the_lights_come_on() -> void:
+	var view: PartView = PartView.new()
+	view.part = _part("gpu", {"length_mm": 250, "fans": 2})
+	view.fan_speed = 1.0
+	view.lit = false
+	view.powered = true
+	view._process(10.0)
+	equal(view.light_level(), 0.0, "the lights are off")
+	equal(view.fan_spin(), 1.0, "the fans turn")
+	view.lit = true
+	view._process(10.0)
+	equal(view.light_level(), 1.0, "the lights are on")
+	view.free()
+
+
+func test_settle_ends_each_change_at_once() -> void:
+	var view: PartView = PartView.new()
+	view.part = _part("gpu", {"length_mm": 250, "fans": 2})
+	view.fan_speed = 0.7
+	view.powered = true
+	view.settle()
+	equal(view.light_level(), 1.0, "the lights")
+	equal(view.fan_spin(), 0.7, "the fans")
+	view.free()
+
+
+func test_the_fans_turn_down_in_the_time_that_the_caller_gives() -> void:
+	var view: PartView = _running_card()
+	view.spin_seconds = 2.7
+	view.powered = false
+	view.go_dark()
+	equal(view.light_level(), 0.0, "the lights go out at once")
+	view._process(1.35)
+	near(view.fan_spin(), 0.5, 0.001, "half of the time")
+	check(view.is_processing(), "the fans turn down")
+	view._process(1.35)
+	equal(view.fan_spin(), 0.0, "all of the time")
+	view.free()
+
+
+## A card with power, at full fan speed, with all changes at their end.
+func _running_card() -> PartView:
+	var view: PartView = PartView.new()
+	view.part = _part("gpu", {"length_mm": 250, "fans": 2})
+	view.fan_speed = 1.0
+	view.powered = true
+	view.settle()
+	return view
+
+
 func test_a_case_has_a_place_for_each_part_that_goes_into_it() -> void:
 	var case: Part = _part("case", {"forms": ["ATX", "ITX"], "gpu_max_mm": 315})
 	var bounds: Rect2 = Rect2(Vector2.ZERO, PartView.size_mm(case))

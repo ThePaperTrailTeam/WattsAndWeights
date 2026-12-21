@@ -31,18 +31,20 @@ var part: Part:
 var fan_speed: float = 0.0:
 	set(value):
 		fan_speed = clampf(value, 0.0, 1.0)
-		_refresh()
+		set_process(true)
 
 ## The work of the part, from 0 to 1. The lights show it.
 var load: float = 0.0:
 	set(value):
-		load = clampf(value, 0.0, 1.0)
-		_refresh()
+		var new_load: float = clampf(value, 0.0, 1.0)
+		if new_load != load:
+			load = new_load
+			_relight()
 
 var powered: bool = false:
 	set(value):
 		powered = value
-		_refresh()
+		set_process(true)
 
 ## The pointer is on the part. The control sets this itself, and a screen can set it.
 var hovered: bool = false:
@@ -68,6 +70,23 @@ var px_per_mm: float = 0.0:
 		update_minimum_size()
 		_refresh()
 
+## The speed of the game clock. With 0, the game is in a pause and the fans do not turn.
+## Above 1, the fans look less clear, as in a time-lapse.
+var clock_speed: float = 1.0:
+	set(value):
+		clock_speed = maxf(value, 0.0)
+		_move()
+		set_process(true)
+
+## With false, a part with power keeps its lights off. Use it to start the fans first.
+var lit: bool = true:
+	set(value):
+		lit = value
+		set_process(true)
+
+## The seconds that a fan needs from no speed to full speed, or back.
+var spin_seconds: float = 1.6
+
 ## The lights. They change with the power and the load, and the body does not.
 var _live: Control
 ## The parent of the nodes that move. Each node draws one time and then only moves.
@@ -79,6 +98,8 @@ var _fan_blades: int = 9
 ## One node for each fan that shows its side. Its blades move down.
 var _belts: Array[Node2D] = []
 var _belt_places: Array[Rect2] = []
+## One node for each fan that shows a disc in place of fast blades.
+var _blurs: Array[Node2D] = []
 ## The scale of the last drawing, for the nodes that move.
 var _scale: float = 1.0
 var _angle: float = 0.0
@@ -163,22 +184,74 @@ func _get_minimum_size() -> Vector2:
 
 
 func _process(delta: float) -> void:
-	var lit_goal: float = 1.0 if powered else 0.0
+	var lit_goal: float = 1.0 if powered and lit else 0.0
 	var spin_goal: float = fan_speed if powered and _has_movers() else 0.0
-	var lit: float = move_toward(_lit, lit_goal, delta * 3.0)
-	var spin: float = move_toward(_spin, spin_goal, delta * 0.6)
+	var lit_now: float = move_toward(_lit, lit_goal, delta * 3.0)
+	var spin: float = move_toward(_spin, spin_goal, delta / maxf(spin_seconds, 0.01))
+	var changes: bool = spin != _spin
 	# The light of a drive goes on and off while the drive works.
-	var blinks: bool = powered and load > 0.0 and part != null and part.type == "storage"
-	if lit != _lit or blinks:
+	var blinks: bool = (
+			powered and lit and load > 0.0 and clock_speed > 0.0 and part != null
+			and part.type == "storage")
+	if lit_now != _lit or blinks:
 		_live.queue_redraw()
-	_lit = lit
+	_lit = lit_now
 	_spin = spin
-	_time += delta
-	if _spin > 0.0:
-		_angle = fmod(_angle + _spin * FAN_TURNS * TAU * delta, TAU)
+	_time += delta * minf(clock_speed, 2.0)
+	var rate: float = _turn_rate(changes)
+	if _spin > 0.0 and rate > 0.0:
+		_angle = fmod(_angle + _spin * rate * FAN_TURNS * TAU * delta, TAU)
+	if changes or (_spin > 0.0 and rate > 0.0):
 		_move()
-	if _lit == lit_goal and _spin == spin_goal and _spin == 0.0 and not blinks:
+	var still: bool = _spin == 0.0 or rate == 0.0
+	if _lit == lit_goal and _spin == spin_goal and still and not blinks:
 		set_process(false)
+
+
+## Ends each change at once: the lights and the fans are as the properties say.
+func settle() -> void:
+	_lit = 1.0 if powered and lit else 0.0
+	_spin = fan_speed if powered and _has_movers() else 0.0
+	_relight()
+	_move()
+
+
+## Turns the lights off at once, as when the power goes away. The fans turn down.
+func go_dark() -> void:
+	_lit = 0.0
+	_relight()
+
+
+## The lights now, from 0 for off to 1 for on.
+func light_level() -> float:
+	return _lit
+
+
+## The speed of the fans now, from 0 to 1. It follows `fan_speed` in `spin_seconds`.
+func fan_spin() -> float:
+	return _spin
+
+
+## The angle of the fans now, in radians.
+func fan_angle() -> float:
+	return _angle
+
+
+## How much a disc replaces the blades, from 0 to 1. A faster clock gives more.
+func fan_blur() -> float:
+	if clock_speed <= 1.0:
+		return 0.0
+	return _spin * clampf(log(clock_speed) / log(30.0), 0.0, 1.0)
+
+
+## The turns of a fan for each turn at normal speed. A fan that changes its speed always
+## turns, so that a start or a stop shows in a pause.
+func _turn_rate(changes: bool) -> float:
+	var rate: float = clock_speed
+	if clock_speed > 1.0:
+		# A fan that turns faster than this looks slow or turns back on the screen.
+		rate = minf(1.0 + 0.12 * log(clock_speed) / log(2.0), 1.35)
+	return maxf(rate, 1.0) if changes else rate
 
 
 func _has_movers() -> bool:
@@ -192,6 +265,7 @@ func _make_movers() -> void:
 		child.queue_free()
 	_fans.clear()
 	_belts.clear()
+	_blurs.clear()
 	_fan_places.clear()
 	_belt_places.clear()
 	if part == null:
@@ -210,6 +284,10 @@ func _make_movers() -> void:
 		fan.draw.connect(_draw_fan.bind(index))
 		_movers.add_child(fan)
 		_fans.append(fan)
+		var blur: Node2D = Node2D.new()
+		blur.draw.connect(_draw_blur.bind(index))
+		_movers.add_child(blur)
+		_blurs.append(blur)
 	for index: int in _belt_places.size():
 		var window: Control = Control.new()
 		window.clip_contents = true
@@ -227,6 +305,8 @@ func _place_movers(pen: PartPen) -> void:
 	for index: int in _fans.size():
 		_fans[index].position = pen.px(Vector2(_fan_places[index].x, _fan_places[index].y))
 		_fans[index].queue_redraw()
+		_blurs[index].position = _fans[index].position
+		_blurs[index].queue_redraw()
 	for index: int in _belts.size():
 		var window: Control = _belts[index].get_parent() as Control
 		var place: Rect2 = _belt_places[index].grow(-1.0)
@@ -238,10 +318,13 @@ func _place_movers(pen: PartPen) -> void:
 
 ## Turns the fans to the angle of this frame. Fast blades are less clear.
 func _move() -> void:
-	var clear: Color = Color(1.0, 1.0, 1.0, 1.0 - 0.45 * _spin)
+	var blur: float = fan_blur()
+	var clear: Color = Color(1.0, 1.0, 1.0, 1.0 - 0.45 * _spin - 0.4 * blur)
 	for fan: Node2D in _fans:
 		fan.rotation = _angle
 		fan.modulate = clear
+	for disc: Node2D in _blurs:
+		disc.modulate = Color(1.0, 1.0, 1.0, blur)
 	for index: int in _belts.size():
 		var pitch: float = _belt_pitch(index) * _scale
 		_belts[index].position.y = fposmod(_angle / TAU * 3.0, 1.0) * pitch - pitch
@@ -251,6 +334,11 @@ func _move() -> void:
 func _draw_fan(index: int) -> void:
 	var pen: PartPen = PartPen.new(_fans[index], Vector2.ZERO, _scale)
 	pen.fan_blades(Vector2.ZERO, _fan_places[index].z, _fan_blades)
+
+
+func _draw_blur(index: int) -> void:
+	var pen: PartPen = PartPen.new(_blurs[index], Vector2.ZERO, _scale)
+	pen.fan_blur(Vector2.ZERO, _fan_places[index].z)
 
 
 ## The distance between two blades of a fan that shows its side.
@@ -320,8 +408,14 @@ func _draw_live() -> void:
 			_live_case(pen)
 
 
+## Draws the body and the lights again. Only a new part or a new size needs this.
 func _refresh() -> void:
 	queue_redraw()
+	_relight()
+
+
+## Draws only the lights again. The body does not change with the power or the load.
+func _relight() -> void:
 	if _live != null:
 		_live.queue_redraw()
 	set_process(true)
