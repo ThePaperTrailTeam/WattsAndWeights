@@ -935,3 +935,14 @@ func test_workbench_and_shop_return_a_fast_clock_to_normal() -> void:
 	main.show_view("workbench")
 	equal(main.clock.speed(), 0.0, "a pause stays")
 	_close(main)
+
+
+func test_old_event_cards_go_away_with_the_screen() -> void:
+	var main: Main = _open()
+	main.tell("Old.")
+	(main.toast as EventToast).card(0).age = 5.0
+	main.tell("New.")
+	main.show_view("models")
+	equal((main.toast as EventToast).card_count(), 1, "one card stays")
+	equal((main.toast as EventToast).card(0).fact, "New.", "the new card")
+	_close(main)

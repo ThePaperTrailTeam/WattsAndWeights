@@ -13,6 +13,8 @@ const TOAST_SCRIPT: String = "res://ui/hud/event_toast.gd"
 const NORMAL_SPEED: int = 2
 ## The real seconds between two saves.
 const SAVE_SECONDS: float = 30.0
+## A player saw an event card that is older than this.
+const CARD_SEEN_SECONDS: float = 1.5
 ## The seconds in which a panel at the side moves in.
 const SIDE_TIME: float = 0.25
 ## An event of these types returns a higher speed to 1x.
@@ -143,6 +145,8 @@ func save_now() -> String:
 
 
 func show_view(name: String) -> void:
+	if name != view:
+		_clear_old_cards()
 	if name == "workbench":
 		_slow_down()
 	view = "workbench" if name == "room" and room == null else name
@@ -191,6 +195,16 @@ func tell(text: String, is_important: bool = false) -> void:
 func _slow_down() -> void:
 	if clock.index > NORMAL_SPEED:
 		set_speed(NORMAL_SPEED)
+
+
+## A player who opens a different screen saw the cards that are there for some time.
+func _clear_old_cards() -> void:
+	var cards: EventToast = toast as EventToast
+	if cards == null:
+		return
+	for index: int in range(cards.card_count() - 1, -1, -1):
+		if cards.card(index).age > CARD_SEEN_SECONDS:
+			cards.dismiss(cards.card(index))
 
 
 func set_speed(index: int) -> void:
