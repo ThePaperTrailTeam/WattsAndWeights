@@ -141,6 +141,11 @@ func refresh() -> void:
 		UiKit.money(_sale(machine))]
 
 
+## What the panel says about serving.
+func serve_text() -> String:
+	return _serve_text.text
+
+
 func _sale(machine: Machine) -> float:
 	return machine.build.price() * GameState.SELL_SHARE
 
@@ -204,6 +209,11 @@ func _show_serve(machine: Machine) -> void:
 	var problem: String = _state.serve_problem(machine_id)
 	_serve_text.text = problem if not problem.is_empty() else \
 			"This PC can serve %s users. While it serves, it cannot train." % UiKit.count(floori(room))
+	var is_enough: bool = _state.capacity() >= _state.target_users()
+	if problem.is_empty() and is_enough:
+		_serve_text.text = "Your PCs already serve all users who want %s. A better model brings more users." % \
+				model.name
+	serve_button.theme_type_variation = "" if is_enough else "PrimaryButton"
 	serve_button.disabled = not problem.is_empty()
 	serve_button.tooltip_text = problem if not problem.is_empty() else help
 

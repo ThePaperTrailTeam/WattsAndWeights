@@ -910,3 +910,13 @@ func test_guide_shows_one_step_at_a_time() -> void:
 	equal(main.guide.step, "", "it does not come back")
 	check(main.state.text_memory.has("guide"), "a save has this")
 	_close(main)
+
+
+func test_serve_card_says_when_more_machines_do_not_help() -> void:
+	var main: Main = _open_machine()
+	main.state.release(_add_model(main, "Kevin", 10.0).id)
+	var other: Machine = _add_machine(main, 100.0)
+	main.state.serve(other.id)
+	main.open_machine(main.state.machines[0].id)
+	check(main.machine_panel.serve_text().contains("already"), main.machine_panel.serve_text())
+	_close(main)
