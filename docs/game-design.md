@@ -18,6 +18,9 @@ better parts. The garage becomes an office, then a data center.
 - **Length:** 8 to 12 hours for one campaign, then sandbox.
 - **View:** 2D. A side view of each room, and a large cutaway of each machine.
 - **License and price:** GPL-3.0, free, with no paid content.
+- **Owner:** Paper Trail Development, the GitHub organization `ThePaperTrailTeam`. The
+  repository name is `WattsAndWeights`. The credits, the README, and the release links
+  name the organization. Each commit keeps the name of the human who wrote it.
 
 ### Tone
 
