@@ -1,0 +1,529 @@
+# Watts & Weights: game design
+
+Status: design for version 0.1 and the plan for later versions.
+
+A line that starts with **Call:** is a choice that the agent made. The human can
+change each one.
+
+## 1. The game in one page
+
+You start with 1,000 dollars and an empty garage in January 2020. You build a PC
+from real parts, train a small AI model, and sell access to it. The money buys
+better parts. The garage becomes an office, then a data center.
+
+- **Genre:** parody management simulation with hands-on building.
+- **Player:** one person, offline, no account.
+- **Platforms:** Windows, macOS, and Linux, as a standalone game.
+- **Engine:** Godot 4 with typed GDScript only.
+- **Length:** 8 to 12 hours for one campaign, then sandbox.
+- **View:** 2D. A side view of each room, and a large cutaway of each machine.
+- **License and price:** GPL-3.0, free, with no paid content.
+
+### Tone
+
+The game is a parody of the AI industry. The simulation is serious, and the world
+around it is not.
+
+- **About two of three jokes are dry.** The game says a strange thing with a straight
+  face: "Your model answered 4,000 questions today. Some of them correctly."
+- **About one of three is absurd.** These are for news, rivals, and rare events:
+  "Monolith puts AI in a toaster. The toaster has raised 40 million dollars."
+- **The absurd part grows with the company.** The garage is almost normal. The data
+  center is not.
+- **Parts and numbers stay true.** No joke changes a specification or a formula.
+- **A joke never hides information.** Each error and warning says the real problem
+  first, and then it can be funny.
+- **The target is the industry:** hype, benchmarks, investors, and launches. The target
+  is not a real person or a real company.
+- **Jokes do not repeat quickly.** Each event has several texts, and the game remembers
+  which ones the player saw.
+
+### What must be true
+
+1. A part does what the real part does. Memory, speed, and watts all matter.
+2. Each failure has a cause that the player can find.
+3. The number that goes up is always visible, and it always feels earned.
+4. The player builds the first PC in less than five minutes.
+
+### What makes it a failure
+
+- It becomes a clicker game where the parts are only bigger numbers.
+- It needs a wiki before the first model earns money.
+- The late game is a spreadsheet with no building.
+
+## 2. The loops
+
+| Loop | Time | What the player does |
+|---|---|---|
+| Moment | 10 to 60 seconds | Place a part, connect a cable, fix a fault, collect a result |
+| Session | 5 to 15 minutes | Buy parts, build, train, release, watch the $/s rise |
+| Stage | 1 to 3 hours | Reach the limit of a place, then move to a larger one |
+| Campaign | 8 to 12 hours | Beat the rivals and choose an ending |
+
+The main loop:
+
+    Buy parts -> Build a machine -> Choose data -> Train -> Test -> Release
+         ^                                                            |
+         +---- $/s from subscriptions, API, and contracts <-----------+
+
+Two jobs compete for the same hardware: **training** makes the next
+model, and **serving** earns the money now. This is the central decision.
+
+## 3. Time
+
+One game day is 10 real seconds at normal speed.
+
+| Mode | Speed | One game year | Use |
+|---|---|---|---|
+| Paused | 0 | | Build, buy, plan, and read |
+| Slow | 0.5x | 2 hours | Watch a failure happen |
+| Normal | 1x | 1 hour | Build and manage |
+| Fast | 3x | 20 minutes | Wait for a delivery |
+| Faster | 10x | 6 minutes | Wait for a training run |
+| Very fast | 30x | 2 minutes | Save money for a large purchase |
+| Super fast | 100x | 37 seconds | Skip a quiet period |
+
+- The Space key pauses. The keys 1 to 6 select a speed. Plus and minus change it.
+- The player can do everything during a pause, except let time pass.
+- **Skip until:** run at super fast until a run ends, a delivery arrives, the cash
+  reaches a chosen amount, or a chosen date comes.
+- **Automatic slow down:** an important event returns the game to normal speed or
+  pauses it. The player chooses which events do this.
+- **Same result at each speed.** The simulation moves in steps of one game hour. A
+  higher speed runs more steps, and never larger steps.
+- At 30x and above, the room shows a time-lapse: light moves across the floor, the
+  fans blur, and people move in quick steps.
+- The $/s display always uses normal speed, so it does not jump with the speed.
+- Parts go on sale at their real launch dates. Old parts lose value.
+- **Call:** after the newest real part, the game continues with invented parts.
+- **Call:** the game earns nothing after the player closes it. The option exists in
+  sandbox.
+
+## 4. Stages
+
+| Stage | Place | Power limit | New problem | Exit goal |
+|---|---|---|---|---|
+| 1 | Garage | One 16 A circuit at 230 V, about 3.7 kW | Money and video memory | $50 a day |
+| 2 | Full garage | A second circuit, for a price | Breakers, heat, noise | $1,000 a day |
+| 3 | Office | 30 kW | Racks, network, rent, employees | $25,000 a day |
+| 4 | Server hall | 500 kW | Redundant power, cooling, contracts | $500,000 a day |
+| 5 | Data center | 20 MW and more | Grid, politics, large rivals | An ending |
+
+The player keeps each old place. The garage PC can stay on until the end, and an
+achievement rewards this.
+
+## 5. Building a PC
+
+The player opens a case, drags each part to its place, and connects the cables.
+
+**Slots:** case, motherboard, processor, cooler, memory, graphics cards, storage,
+power supply, case fans.
+
+**Checks that use real rules:**
+
+- The processor socket and the memory type match the motherboard.
+- The card length and the cooler height fit in the case.
+- The power supply has enough watts and enough connectors.
+- The motherboard has enough PCIe slots and lanes.
+
+**Bad builds fail for the real reason:**
+
+| Mistake | Result |
+|---|---|
+| Power supply too small | The PC turns off under load |
+| Not enough airflow | The card gets hot and slows down |
+| Cheap power supply | A small chance of damage to other parts |
+| Memory in one channel | Data preparation is slower |
+| Forgot a power cable | No start, and a light shows where |
+
+**Comfort features:** a compatibility filter, saved build templates, build many
+copies, and an automatic builder. The automatic builder unlocks after five manual
+builds, so building never becomes a chore.
+
+**Condition:** used parts have hidden wear. The player can test a used part before
+the purchase for a fee, clean dust, replace thermal paste, and sell old parts.
+
+## 6. Parts
+
+One data file for each type holds the parts. A part has a name, maker, launch date,
+launch price, and its real specifications.
+
+> The numbers below come from memory. Check each one against the page of its maker
+> before it goes into a data file.
+
+### Size of the catalog
+
+| Type | Version 0.1 | Version 1.0 |
+|---|---|---|
+| Graphics cards and accelerators | 60 | 150 |
+| Processors | 35 | 90 |
+| Motherboards | 25 | 80 |
+| Memory | 20 | 50 |
+| Storage | 20 | 50 |
+| Power supplies | 18 | 45 |
+| Coolers | 15 | 40 |
+| Cases | 12 | 35 |
+| Fans | 8 | 20 |
+| Servers and racks | 0 | 40 |
+| Room, power, cooling, and network | 17 | 120 |
+| **Total** | **230** | **720** |
+
+Graphics cards include the versions of different board makers. Two versions of one
+chip differ in length, fans, noise, power limit, and price, so the choice matters.
+
+### Detail of each part
+
+- **All parts:** name, maker, launch date, launch price, price curve, used price, watts,
+  size, weight, warranty, failure rate, source page, and a short description.
+- **Graphics card:** chip, memory size, type and bandwidth, speed at 32, 16 and 8 bits,
+  length, slot width, power connectors, fans, noise, heat limit, software support.
+- **Processor:** socket, cores, threads, base and boost clock, PCIe lanes, memory type,
+  largest memory, built-in graphics.
+- **Motherboard:** socket, chipset, form factor, memory slots, PCIe slots with the lanes
+  of each, M.2 slots, fan headers, network speed.
+- **Memory:** type, size, sticks, clock, latency, error correction.
+- **Storage:** size, connection, read and write speed, write life.
+- **Power supply:** watts, efficiency rating, connectors, modular cables, quality.
+- **Cooler and fan:** sockets, height or radiator size, heat capacity, airflow, noise.
+- **Case:** board sizes, card length, cooler height, fan and radiator places, airflow.
+
+The shop shows the important values first. An "All details" view shows the rest, and a
+comparison view puts four parts side by side.
+
+A test checks each data file: no empty field, no impossible value, and a source page
+for each real part.
+
+### Examples: graphics cards and accelerators
+
+| Part | Memory | Speed, TFLOPS | Watts | Role |
+|---|---|---|---|---|
+| GTX 1060 6GB | 6 GB | 4.4 | 120 | First card, used |
+| GTX 1080 Ti | 11 GB | 11.3 | 250 | Used bargain |
+| RTX 2060 | 6 GB | 6.5 | 160 | New at the start |
+| Tesla P40 | 24 GB | 11.8 | 250 | Cheap memory, needs a fan mod |
+| RX 6800 XT | 16 GB | 20.7 | 300 | Good price, early software problems |
+| RTX 3060 | 12 GB | 12.7 | 170 | The garage workhorse |
+| RTX 3090 | 24 GB | 35.6 | 350 | First serious card |
+| RTX 4090 | 24 GB | 82.6 | 450 | The breaker killer |
+| RX 7900 XTX | 24 GB | 61.4 | 355 | Cheaper rival |
+| RTX 5090 | 32 GB | 104.8 | 575 | Last consumer card |
+| L40S | 48 GB | 91.6 | 350 | First server card |
+| A100 80GB | 80 GB | 312 | 400 | Used by the late office |
+| H100 SXM | 80 GB | 989 | 700 | The server hall standard |
+| H200 | 141 GB | 989 | 700 | Large model serving |
+| MI300X | 192 GB | 1,307 | 750 | Most memory in its time |
+
+The accelerator rows use 16-bit speed, because that is how they train.
+
+### Examples: other parts
+
+- **Processors:** Ryzen 5 1600, 5 3600, 7 5800X, 9 5950X, 7 7800X3D, 9 7950X,
+  Threadripper 3970X, Core i5-10400, i5-12400, i7-13700K, EPYC 7763, EPYC 9654,
+  Xeon Platinum 8480+.
+- **Motherboards:** one cheap, one middle, and one multi-card board for each socket.
+- **Memory:** DDR4 and DDR5 kits from 8 GB to 128 GB, and server memory.
+- **Storage:** a hard disk, a SATA SSD, NVMe drives, and a storage server.
+- **Power supplies:** 450 W to 1,600 W, in three quality levels.
+- **Cooling:** box cooler, tower cooler, 240 and 360 mm liquid coolers, fans.
+- **Cases:** a small case, a normal case, a large case, and an open mining frame.
+
+### Infrastructure
+
+- **Power:** wall circuit, extension cord, breaker panel, UPS, power distribution
+  unit, generator, transformer, solar roof, battery hall.
+- **Cooling:** open door, desk fan, portable air conditioner, wall unit, room unit,
+  liquid cooling loop, cooling tower.
+- **Network:** home router, 1, 10, 100, and 400 Gb switches, InfiniBand switch,
+  firewall, second internet line.
+- **Room:** shelves, server racks, raised floor, fire system, cameras, locks.
+
+### Names and trademarks
+
+- Use names and specifications only. Use no logos, no box art, and no exact product
+  drawings.
+- Show a notice that no maker sponsors or approves the game.
+- A second data file holds invented names. One setting changes all of them.
+
+## 7. Models
+
+### Choices before a training run
+
+| Choice | Effect |
+|---|---|
+| Type | Chat, code, image, voice, video. Each has its own market |
+| Size | 0.1 to 2,000 billion parameters. Larger is better and more expensive |
+| Data | Amount, quality, subject, and legal risk |
+| Length | Too short is weak. Too long on little data repeats itself |
+| Precision | Lower precision saves memory and can lose quality |
+| Method | From zero, fine-tune your model, or fine-tune an open model |
+| Machines | More machines are faster, but the network sets the limit |
+
+### The training simulation
+
+- **Work** = 6 x parameters x tokens.
+- **Time** = work / (total TFLOPS x efficiency). Efficiency comes from the card,
+  the software, the heat, the data speed, and the network.
+- **Memory to train** = about 19 GB for each billion parameters, across all cards.
+- **Memory to serve** = 2 GB for each billion parameters at 16 bits, or 0.5 GB at
+  4 bits, plus memory for each user.
+- **Loss** falls with size and with data, and each doubling helps less.
+
+The real formula gives good game times with one day as 10 seconds:
+
+| Run | Hardware | Game time | Real time at 1x |
+|---|---|---|---|
+| 0.1 billion parameters, 2 billion tokens | One GTX 1060 | 10.5 days | 1.8 minutes |
+| 1 billion, 20 billion tokens | One RTX 4090 | 42 days | 7 minutes |
+| 7 billion, 140 billion tokens | 64 H100 | 2.7 days | 27 seconds |
+| 70 billion, 1,400 billion tokens | 1,024 H100 | 17 days | 2.8 minutes |
+
+These rows use 30 percent efficiency for the GTX 1060 and 40 percent for the rest.
+
+### During a run
+
+The player sees a live loss curve. A run can meet a loss spike, a dead card, a full
+disk, or a power cut. A checkpoint limits the damage, but each one costs time.
+
+### After a run
+
+- Five scores: knowledge, reasoning, code, safety, and speed.
+- A public benchmark score that the player can cheat. Test questions in the training
+  data raise the score, and then the customers find the real quality.
+- A model card with a name, logo, color, and personality that the player chooses.
+- **Talk to it.** Written lines match the scores, so a weak model answers nonsense.
+  A real tiny model can replace these lines in a later version.
+
+### Data
+
+| Source | Price | Quality | Risk |
+|---|---|---|---|
+| Public domain books | Free | Good, old language | None |
+| Open web crawl | Low | Mixed, needs cleaning | Medium |
+| Forum dump | Low | Strong opinions | Medium |
+| Licensed news and books | High | Very good | None |
+| Human experts | Very high | Best | None |
+| User conversations | Free | Good | Privacy, trust |
+| Output of a rival model | Low | Good at first | Lawsuit |
+| Output of your own model | Free | Falls with each copy | Model collapse |
+
+## 8. Money
+
+### Income
+
+| Product | Payment | Good side | Bad side |
+|---|---|---|---|
+| Free plan | None | Fame and new users | Uses your cards |
+| Subscription | Fixed each month | Steady $/s | Heavy users cost money |
+| API | For each million tokens | Grows with use | Customers change quickly |
+| Company contract | Large, fixed | Predictable | Penalties for downtime |
+| Compute rental | For each GPU hour | Easy early money | No fame |
+| Open release | None | Trust, employees, fame | Rivals use it |
+| Government work | Very large | Safe income | Public reaction |
+
+The player sets each price, each usage limit, and the speed for each plan.
+
+### Costs
+
+Parts, electricity, rent, internet, wages, data, repairs, legal cases, tax, loans.
+Electricity prices change by hour and by season.
+
+### Users
+
+- Six groups: students, hobby users, programmers, writers, small companies, and
+  large companies. Each group values quality, price, speed, and trust differently.
+- Users arrive through fame, articles, and other users. They leave because of slow
+  answers, downtime, a better rival, or lost trust.
+- Demand has a daily wave, so the evening peak finds the weak point.
+
+### Investors and debt
+
+- Loans, a friend, angel investors, venture rounds, and a stock market launch.
+- Each investor takes shares and sets a goal. Below 50 percent, the board can remove
+  you.
+- Zero cash starts a 30-day rescue: sell parts, take a loan, or sell the company.
+
+## 9. Research and people
+
+**Five research branches:** hardware, training, serving, data, and safety.
+Examples: mixed precision, multi-card training, quantization, batching, mixture of
+experts, reasoning models, data cleaning, liquid cooling, red-team tests.
+
+**Employees from stage 3:** technician, researcher, data engineer, sales, support,
+lawyer, and security. Each has a skill, a wage, a mood, and one trait. A technician
+replaces failed parts automatically. A rival can hire your best researcher.
+
+**Automation:** each routine task becomes automatic after the player has done it by
+hand. New work replaces it, so the player always has something to build.
+
+## 10. Rivals
+
+**Call:** the game uses invented AI companies only. Real hardware names are useful detail, but
+real AI companies as characters would add legal risk and date quickly.
+
+| Company | Character | Method | Running joke |
+|---|---|---|---|
+| Halcyon | The famous leader | Large models, high prices, big launches | Announces superintelligence each quarter |
+| Lantern Research | The careful one | Slow, safe, wins company contracts | Publishes a 90-page warning about its own product |
+| Monolith | The giant | Endless money, copies your products | Puts AI in things that do not need it |
+| Openfield | The idealists | Free models that lower all prices | Becomes less open with each release |
+| Quickdraw | The reckless one | Ships early, cheats on benchmarks | Scores 104 percent on a test |
+| Garage 2 | Your old friend | Starts when you do and grows beside you | Still has your screwdriver |
+
+Search for each name before release, because a real company can have it.
+
+**Rival behaviour:**
+
+- Rivals use the same formulas for training, money, and users. They do not cheat.
+- Each has a cash balance, computing power, a plan, and a level of risk.
+- They release models, change prices, hire people, sue, partner, and go bankrupt.
+- The player can spy, partner, buy a rival, or sell to one.
+- Difficulty changes their starting money and skill, not the rules.
+
+Garage 2 carries the story. The friend can become a partner, a rival, or a warning.
+
+## 11. Events
+
+- **Hardware:** a dead fan, a tripped breaker, a leaking pipe, a bad batch of cards.
+- **Market:** the graphics card shortage of 2021, a price crash, a new launch.
+- **World:** a heat wave, a storm, a power price jump, a new AI law.
+- **Company:** a viral post, a leak, a lawsuit, a strike, an attack, an audit.
+- **Funny:** a mouse in the case, your mother needs the garage, a user marries the
+  chatbot.
+
+An event has a cause when possible. Dust causes a dead fan, and bad data causes a
+lawsuit. An incident report shows the chain of causes after each large failure.
+
+## 12. Progress and endings
+
+- **Campaign:** the five stages with goals and the story of Garage 2.
+- **Sandbox:** all parts, chosen money, chosen year, optional faults.
+- **Challenges:** no consumer cards, one circuit only, all solar, a budget of 500
+  dollars, start in the shortage.
+- **Achievements:** about 40. Examples: "It runs hot", "First dollar", "Trained on
+  the test set", "The garage PC still works".
+
+**Endings:** market leader, public company, sale to Monolith, free open lab, safe
+superintelligence, unsafe superintelligence, or a return to the garage by choice.
+
+## 13. Screens
+
+1. **Room:** the side view with machines, cables, heat, and people.
+2. **Workbench:** the cutaway of one machine.
+3. **Shop:** new parts, used parts, filters, comparison, delivery time.
+4. **Training:** the choices, the live loss curve, the queue.
+5. **Models:** scores, versions, chat, release.
+6. **Business:** prices, users, income, costs, contracts.
+7. **Blueprint** from stage 3: power, cooling, and network as connected nodes.
+8. **Research, people, rivals, news, and statistics.**
+
+The top bar always shows cash, $/s, power use, temperature, date, and speed.
+
+## 14. Graphics and sound
+
+The game must look finished in version 0.1. A small game that looks complete is
+better than a large game that looks like a prototype.
+
+### Style
+
+- Clean 2D vector art with dark rooms and strong light from the machines. It stays
+  sharp on each screen size.
+- One palette, one icon set, one type family, and one set of spacing rules for all
+  screens. Write these rules before the first screen.
+- Each stage has its own color and light. Day, night, and weather show through the
+  window.
+
+### Parts
+
+- The game draws each part from its data: length, fans, slots, connectors, and color.
+  Thus 230 parts look different, and a new part needs no new picture.
+- Shapes are original. They do not copy the product design of a maker.
+- About 20 famous parts get extra hand-made detail.
+
+### Life
+
+- Fans turn at their real speed. Lights show the load. Hot air moves. Dust collects.
+  Cables hang and swing.
+- The garage changes with success: posters, a sofa, a better lamp, a cat.
+- A part clicks into its slot with a small bounce, a sound, and a spark of light.
+- The first start of a new PC is a moment: the fans turn, the lights come on in order,
+  and the screen glows on the wall.
+- Money, charts, and panels move smoothly and never jump.
+- Views for heat, power, and network color the room.
+
+### Sound
+
+- Each fan adds to the hum, so the player hears the garage grow. A breaker makes a
+  loud click, and then there is silence.
+- Calm electronic music adds layers as the $/s rises.
+
+### The meaning of polished
+
+1. No default Godot control, font, or icon shows anywhere.
+2. Each button has a normal, hover, pressed, focus, and disabled look, and a sound.
+3. Each number has a tooltip that shows how the game calculates it.
+4. Each empty screen says what to do next.
+5. The interface works from 1280 x 720 to 4K, and at each interface scale.
+6. The game has a real title screen, icon, loading screen, and credits.
+7. The game holds 60 frames each second at each speed.
+8. A person who never saw the game builds a first PC with no help.
+
+## 15. Settings
+
+- **Video:** window mode, resolution, vertical sync, frame limit, interface scale from
+  75 to 200 percent, effects, light quality.
+- **Sound:** master, music, machines, interface, and mute when in the background.
+- **Game:** difficulty, automatic pause on an event, auto-save time, units for
+  temperature and currency, $/s or daily, tutorial hints, invented part names.
+- **Controls:** all keys can change, mouse sensitivity, controller support later.
+- **Accessibility:** color-blind palettes, large text, less motion, no flashes, click to
+  place instead of drag, captions for important sounds.
+- **Language:** English first, and all text in translation files. Albanian second.
+- **Privacy:** no telemetry and no network use.
+
+## 16. Technical design
+
+- **Simulation:** plain typed scripts with no scene and no node. A step of one game hour
+  changes the state. At 100x this is 240 steps each second. The screens only read it and send commands.
+- **Same seed, same result:** all random events come from one saved seed. This makes
+  tests and bug reports exact.
+- **Data files:** parts, events, rivals, research, and text are data, not code.
+- **Mods:** a folder can add or replace data files.
+- **Saves:** versioned files, three auto-saves, and a safe write that cannot destroy
+  the last good save.
+- **Tests:** the simulation runs without a window. One test plays a simple strategy for
+  many years to check that the game does not stop or explode in value.
+- **Target:** 60 frames each second on a laptop with integrated graphics.
+- **Releases:** GitHub Actions builds all three systems for each tag.
+
+## 17. Order of work
+
+| Version | Holds | Question that it answers |
+|---|---|---|
+| 0.1 | Garage, PC building, 230 parts, all speeds, chat models, subscription, power, heat, saves, finished graphics and sound | Is the main loop fun? |
+| 0.2 | Full garage, used parts, API, data choices, events, one rival | Does it stay fun for two hours? |
+| 0.3 | Office, racks, employees, research, all rivals | Does growth change the game? |
+| 0.4 | Server hall, blueprint view, contracts, investors | Is the late game still about building? |
+| 1.0 | Data center, story, endings, challenges, achievements | Is it complete? |
+| Later | Real tiny model, more model types, Steam Workshop, controller | |
+
+The order inside version 0.1:
+
+1. The simulation with 12 parts and tests, and no graphics.
+2. The garage and the workbench, playable, in the final style.
+3. The shop, training, models, business, and settings screens.
+4. The catalog to 230 parts, in batches, with a source page for each part.
+5. Sound, tutorial, title screen, and the polish list of section 14.
+
+If the loop is not fun after step 2, change it before step 3.
+
+### Not in the plan
+
+Multiplayer, mobile, microtransactions, live generative AI, and first-person movement.
+
+## 18. Decisions
+
+Decided by the human: 2D, free, GPL-3.0, standalone, all GDScript, real product names,
+speeds from paused to super fast, a much larger catalog, a polished look, and a parody
+tone that mixes dry and absurd jokes.
+
+The name Watts & Weights is the choice of the agent. The human can still change it.
