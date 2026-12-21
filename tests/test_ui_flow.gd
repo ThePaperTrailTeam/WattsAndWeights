@@ -15,6 +15,11 @@ const ORDER: Array[String] = [
 ## The main scene with one test part of each type and no file from the player.
 func _open(extra: Array[Part] = []) -> Main:
 	_wipe()
+	return _start(extra)
+
+
+## The main scene with the saves that are in the test folder.
+func _start(extra: Array[Part] = [], folder: String = SAVES) -> Main:
 	var catalog: Catalog = Catalog.new()
 	for type: String in ORDER:
 		catalog.add(TestParts.make(type, {"launch": "2019-01-31"}))
@@ -24,7 +29,7 @@ func _open(extra: Array[Part] = []) -> Main:
 	var main: Main = (load(SCENE) as PackedScene).instantiate() as Main
 	main.catalog = catalog
 	main.deck = TextDeck.from_text(TEXTS)
-	main.save_folder = SAVES
+	main.save_folder = folder
 	main.start()
 	return main
 
@@ -752,4 +757,156 @@ func test_chat_memory_is_in_the_state() -> void:
 	check(main.state.text_memory.has("chat"), "the state keeps the answers")
 	main.state.happened.emit({"type": "breaker_tripped", "hour": 0})
 	check(main.state.text_memory.has("chat"), "an event does not remove them")
+	_close(main)
+
+
+# ---------------------------------------------------------------- saves, menu, and guide
+
+func test_game_continues_from_a_save() -> void:
+	var main: Main = _open_machine()
+	main.models.chat.book = ChatBook.from_text(CHAT)
+	_add_model(main, "Kevin", 0.0)
+	main.show_view("models")
+	main.models.chat.ask("who")
+	equal(main.save_now(), "", "the save is good")
+	var before: Dictionary = main.state.to_dict()
+	main.free()
+	main = _start()
+	equal(JSON.stringify(main.state.to_dict(), "", true, true),
+			JSON.stringify(before, "", true, true), "the same game")
+	equal((main.toast as EventToast).card_count(), 0, "a good save has no message")
+	_close(main)
+
+
+func test_saves_each_30_seconds() -> void:
+	var main: Main = _open()
+	for frame: int in 116:
+		main.advance(0.25)
+	check(not FileAccess.file_exists(SAVES + "/save.json"), "no save after 29 seconds")
+	for frame: int in 8:
+		main.advance(0.25)
+	check(FileAccess.file_exists(SAVES + "/save.json"), "a save after 31 seconds")
+	_close(main)
+
+
+func test_saves_at_an_important_event_and_at_the_exit() -> void:
+	var main: Main = _open()
+	main.state.happened.emit({"type": "cash_negative", "cash": -1, "hour": 0})
+	main.advance(0.0)
+	check(FileAccess.file_exists(SAVES + "/save.json"), "the event")
+	_close(main)
+	main = _open()
+	main.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	check(FileAccess.file_exists(SAVES + "/save.json"), "the exit")
+	_close(main)
+
+
+func test_damaged_save_tells_the_player() -> void:
+	var main: Main = _open()
+	main.save_now()
+	main.free()
+	var file: FileAccess = FileAccess.open(SAVES + "/save.json", FileAccess.WRITE)
+	file.store_string("{ this is not a save")
+	file.close()
+	main = _start()
+	equal((main.toast as EventToast).card_count(), 1, "one message")
+	check((main.toast as EventToast).card(0).fact.contains("damaged"), "it says why")
+	_close(main)
+
+
+func test_failed_save_tells_one_time() -> void:
+	_wipe()
+	DirAccess.make_dir_recursive_absolute(SAVES)
+	var blocker: FileAccess = FileAccess.open(SAVES + "/file", FileAccess.WRITE)
+	blocker.close()
+	# A folder cannot be inside a file, so each save fails.
+	var main: Main = _start([], SAVES + "/file/saves")
+	# The engine prints an error for the folder. This test expects it.
+	Engine.print_error_messages = false
+	for time: int in 3:
+		check(not main.save_now().is_empty(), "the save fails")
+	Engine.print_error_messages = true
+	equal((main.toast as EventToast).card_count(), 1, "one message")
+	main.advance(0.25)
+	check(main.state != null, "the game continues")
+	_close(main)
+
+
+func test_escape_opens_the_menu_last() -> void:
+	var main: Main = _open()
+	main.open_shop()
+	check(main.go_back(), "the shop closes")
+	check(not main.menu.visible, "no menu")
+	main.press_escape()
+	check(main.menu.visible, "the menu opens")
+	main.advance(0.25)
+	main.advance(0.25)
+	equal(main.state.hour, 0, "the time stops")
+	main.press_escape()
+	check(not main.menu.visible, "the menu closes")
+	main.advance(0.25)
+	main.advance(0.25)
+	equal(main.state.hour, 1, "the time continues")
+	_close(main)
+
+
+func test_new_game_asks_first() -> void:
+	var main: Main = _open_machine()
+	main.press_escape()
+	if not main.menu.visible:
+		main.press_escape()
+	main.menu.new_button.pressed.emit()
+	equal(main.state.machines.size(), 1, "the game stays until the answer")
+	main.menu.ask.yes_button.pressed.emit()
+	equal(main.state.machines.size(), 0, "a new garage")
+	equal(main.state.cash, GameState.START_CASH, "the start money")
+	check(not main.menu.visible, "the menu closes")
+	main.free()
+	main = _start()
+	equal(main.state.machines.size(), 0, "the new game is in the save")
+	_close(main)
+
+
+func test_guide_shows_one_step_at_a_time() -> void:
+	var main: Main = _open()
+	main.advance(0.0)
+	equal(main.guide.step, "build", "build a PC")
+	main.guide.button.pressed.emit()
+	equal(main.view, "workbench", "the button opens the workbench")
+	_close(main)
+	main = _open_machine()
+	main.close_side()
+	main.advance(0.0)
+	equal(main.guide.step, "train", "train")
+	check(main.guide.visible, "the line shows")
+	main.guide.button.pressed.emit()
+	equal(main.side, "machine", "the button opens the PC")
+	main.machine_panel.form.start_button.pressed.emit()
+	main.advance(0.0)
+	equal(main.guide.step, "wait", "wait")
+	main.guide.button.pressed.emit()
+	equal(main.clock.speed(), 10.0, "the button makes the time faster")
+	main.advance(0.0)
+	equal(main.guide.step, "", "nothing to do")
+	main.state.stop(main.state.machines[0].id)
+	var model: AiModel = _add_model(main, "Kevin", 10.0)
+	equal(main.guide.step, "release", "release")
+	main.state.release(model.id)
+	main.advance(0.0)
+	equal(main.guide.step, "serve", "serve")
+	main.state.serve(main.state.machines[0].id)
+	main.advance(0.0)
+	equal(main.guide.step, "price", "price")
+	main.models.enter_price("8")
+	main.advance(0.0)
+	equal(main.guide.step, "second", "a second PC")
+	_add_machine(main, 100.0)
+	main.state.changed.emit()
+	main.advance(0.0)
+	equal(main.guide.step, "", "the guide is complete")
+	main.state.machines.pop_back()
+	main.state.changed.emit()
+	main.advance(0.0)
+	equal(main.guide.step, "", "it does not come back")
+	check(main.state.text_memory.has("guide"), "a save has this")
 	_close(main)

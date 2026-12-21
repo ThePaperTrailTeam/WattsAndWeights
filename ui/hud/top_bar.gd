@@ -5,6 +5,7 @@ extends PanelContainer
 signal view_chosen(name: String)
 signal shop_pressed
 signal speed_chosen(index: int)
+signal menu_pressed
 
 const SPEED_NAMES: Array[String] = ["", "0.5x", "1x", "3x", "10x", "30x", "100x"]
 ## The share of the way to a new cash value that is left after one second.
@@ -22,6 +23,7 @@ var room_button: Button
 var bench_button: Button
 var models_button: Button
 var shop_button: Button
+var menu_button: Button
 var speed_buttons: Array[Button] = []
 
 var _state: GameState
@@ -33,7 +35,7 @@ var _shown_cash: float = 0.0
 
 func _init() -> void:
 	theme_type_variation = "Bar"
-	var line: HBoxContainer = UiKit.row(Palette.S16)
+	var line: HBoxContainer = UiKit.row(Palette.S12)
 	add_child(line)
 
 	var views: HBoxContainer = UiKit.row(2)
@@ -60,6 +62,12 @@ func _init() -> void:
 	date_label = _value(line, "Date", "date", 92.0)
 	line.add_child(UiKit.spring())
 	line.add_child(_speeds())
+	menu_button = UiKit.button("", "settings", "FlatButton")
+	menu_button.tooltip_text = "Menu (Esc)"
+	menu_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	menu_button.pressed.connect(func() -> void: menu_pressed.emit())
+	_narrow(menu_button)
+	line.add_child(menu_button)
 
 
 func bind(state: GameState) -> void:
@@ -194,7 +202,7 @@ func _value(line: Container, name: String, icon: String, width: float) -> Label:
 
 
 func _speeds() -> Control:
-	var strip: HBoxContainer = UiKit.row(2)
+	var strip: HBoxContainer = UiKit.row(0)
 	strip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	for index: int in SimClock.SPEEDS.size():
 		var made: Button = UiKit.button(

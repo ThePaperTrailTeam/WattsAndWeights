@@ -11,6 +11,8 @@ const ROOM_SCENE: String = "res://ui/room/room_view.tscn"
 const TOAST_SCRIPT: String = "res://ui/hud/event_toast.gd"
 ## The index of 1x in `SimClock.SPEEDS`.
 const NORMAL_SPEED: int = 2
+## The real seconds between two saves.
+const SAVE_SECONDS: float = 30.0
 ## The seconds in which a panel at the side moves in.
 const SIDE_TIME: float = 0.25
 ## An event of these types returns a higher speed to 1x.
@@ -40,6 +42,8 @@ var workbench: Workbench
 var models: ModelPanel
 var shop: ShopPanel
 var machine_panel: MachinePanel
+var guide: GuideLine
+var menu: GameMenu
 ## The open panel on the right third: `shop`, `machine`, or an empty text.
 var side: String = ""
 
@@ -47,6 +51,13 @@ var side: String = ""
 var _text_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _place: Control
 var _is_changed: bool = false
+var _save_wait: float = 0.0
+## An important event asks for a save at the end of the frame.
+var _wants_save: bool = false
+## True after a save that failed, until a save is good again.
+var _save_failed: bool = false
+## What `GuideLine` remembers. It is in the save.
+var _guide_memory: Dictionary = {}
 ## The part of the side panel that shows, from 0 to 1.
 var _side_share: float = 0.0:
 	set(value):
@@ -74,8 +85,10 @@ func start() -> void:
 	store = SaveStore.new(save_folder)
 	_text_rng.randomize()
 	_make_screens()
-	# Task 12 loads the newest save here.
-	play(GameState.create(catalog, randi()))
+	var saved: GameState = store.load_latest(catalog)
+	play(GameState.create(catalog, randi()) if saved == null else saved)
+	if not store.notice.is_empty():
+		tell(store.notice, true)
 
 
 ## Shows a game, a new one or one from a save.
@@ -90,8 +103,8 @@ func play(new_state: GameState) -> void:
 	top_bar.bind(state)
 	workbench.bind(state)
 	models.bind(state)
-	var memory: Variant = state.text_memory.get("chat")
-	models.chat.book.restore(memory if memory is Dictionary else {})
+	models.chat.book.restore(_memory_of("chat"))
+	_guide_memory = _memory_of("guide")
 	shop.bind(state)
 	machine_panel.bind(state)
 	close_side()
@@ -104,7 +117,7 @@ func play(new_state: GameState) -> void:
 ## Moves the game by one frame of real time. `_process` calls it.
 func advance(delta: float) -> void:
 	var speed: int = clock.index
-	for hour: int in clock.advance(delta):
+	for hour: int in (0 if menu.visible else clock.advance(delta)):
 		state.step_hour()
 		if clock.index != speed:
 			break
@@ -112,6 +125,21 @@ func advance(delta: float) -> void:
 	if _is_changed:
 		_is_changed = false
 		_refresh()
+	_save_wait += minf(delta, 1.0)
+	if _wants_save or _save_wait >= SAVE_SECONDS:
+		save_now()
+
+
+## Saves the game. An empty text on success, or the reason. The player sees a reason one time.
+func save_now() -> String:
+	_wants_save = false
+	_save_wait = 0.0
+	_remember_texts()
+	var problem: String = store.save(state)
+	if not problem.is_empty() and not _save_failed:
+		tell(problem + "\nThe game continues, and it tries again.", true)
+	_save_failed = not problem.is_empty()
+	return problem
 
 
 func show_view(name: String) -> void:
@@ -186,6 +214,21 @@ func handle_key(event: InputEventKey, is_writing: bool) -> bool:
 	return false
 
 
+## Esc closes the thing on top. If nothing is open, it opens the menu.
+func press_escape() -> void:
+	if menu.visible:
+		if menu.ask.is_asking():
+			menu.ask.close()
+		else:
+			menu.close()
+	elif not go_back():
+		open_menu()
+
+
+func open_menu() -> void:
+	menu.open(save_now())
+
+
 ## True if Esc closed something.
 func go_back() -> bool:
 	if side == "machine" and machine_panel.ask.is_asking():
@@ -204,15 +247,22 @@ func _process(delta: float) -> void:
 	advance(delta)
 
 
+func _notification(what: int) -> void:
+	# The window closes. The engine stops the game after this.
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and state != null:
+		save_now()
+
+
 ## The keys come here before a button gets them, because Space also pushes a button.
 func _input(event: InputEvent) -> void:
 	var focused: Control = get_viewport().gui_get_focus_owner()
 	var field: LineEdit = focused as LineEdit
 	if event is InputEventKey:
 		var is_writing: bool = field != null and field.is_editing()
-		if handle_key(event, is_writing):
+		if event.is_action_pressed("ui_cancel") and not is_writing:
+			press_escape()
 			get_viewport().set_input_as_handled()
-		elif event.is_action_pressed("ui_cancel") and not is_writing and go_back():
+		elif not menu.visible and handle_key(event, is_writing):
 			get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.pressed and field != null:
 		# A click next to a text field ends the writing.
@@ -235,6 +285,7 @@ func _make_screens() -> void:
 	_make_models()
 	_make_shop()
 	_make_machine_panel()
+	_make_guide()
 	_make_toast()
 	top_bar = TopBar.new()
 	top_bar.clock = clock
@@ -245,6 +296,8 @@ func _make_screens() -> void:
 	top_bar.shop_pressed.connect(
 			func() -> void: close_side() if side == "shop" else open_shop(shop.type))
 	add_child(top_bar)
+	top_bar.menu_pressed.connect(open_menu)
+	_make_menu()
 
 
 func _make_room() -> void:
@@ -272,6 +325,7 @@ func _make_models() -> void:
 	for problem: String in models.chat.book.errors:
 		push_warning(problem)
 	models.chat.answered.connect(_remember_texts)
+	models.price_chosen.connect(_on_price_chosen)
 	models.room_wanted.connect(show_view.bind("room"))
 	models.machine_wanted.connect(func(id: int) -> void:
 		show_view("room")
@@ -294,6 +348,22 @@ func _make_machine_panel() -> void:
 	machine_panel.models_wanted.connect(show_view.bind("models"))
 	_place.add_child(machine_panel)
 	_place_side()
+
+
+func _make_guide() -> void:
+	guide = GuideLine.new()
+	guide.visible = false
+	guide.pressed.connect(_on_guide_pressed)
+	guide.minimum_size_changed.connect(_place_side)
+	_place.add_child(guide)
+
+
+func _make_menu() -> void:
+	menu = GameMenu.new()
+	menu.continue_pressed.connect(menu.close)
+	menu.new_game_pressed.connect(_on_new_game)
+	menu.quit_pressed.connect(_on_quit)
+	add_child(menu)
 
 
 ## Two panels use the same place, so one of them goes away when the other one opens.
@@ -328,6 +398,13 @@ func _place_side() -> void:
 		panel.offset_left = _place.size.x - width * _side_share
 		panel.offset_right = panel.offset_left + width - _place.size.x
 	workbench.cover_right = width * _side_share
+	if guide != null:
+		# The line stands below the shelves, in the middle of the free part.
+		var free: float = _place.size.x - width * _side_share
+		var box: Vector2 = guide.get_combined_minimum_size()
+		guide.size = box
+		guide.position = Vector2(
+				(free - box.x) / 2.0, _place.size.y - box.y - Palette.S12).round()
 	if toast != null:
 		# The cards of the events stay in the middle of the free part.
 		toast.offset_right = -width * _side_share
@@ -350,10 +427,23 @@ func _fill(screen: Control) -> void:
 func _show_place() -> void:
 	top_bar.room_button.disabled = room == null
 	top_bar.show_place(view, side == "shop")
+	_show_guide()
+
+
+## The other screens have their own lines for the next step, so the guide is only in the room.
+func _show_guide() -> void:
+	var was_done: bool = _guide_memory.has("done")
+	guide.refresh(state, clock.index, _guide_memory)
+	if _guide_memory.has("done") != was_done:
+		_remember_texts()
+	guide.visible = view == "room" and state.breaker_on and not guide.step.is_empty()
+	if guide.step == "train" and side == "machine":
+		guide.button.visible = false
 
 
 func _refresh() -> void:
 	top_bar.refresh()
+	_show_guide()
 	if view == "workbench":
 		workbench.refresh()
 	if view == "models":
@@ -370,6 +460,7 @@ func _refresh() -> void:
 ## Each change of the speed ends here, so that the bar and the room agree with the clock.
 func _sync_clock() -> void:
 	top_bar.refresh()
+	_show_guide()
 	if room != null:
 		room.call("set_clock_speed", clock.speed())
 
@@ -385,6 +476,7 @@ func _on_happened(event: Dictionary) -> void:
 	_remember_texts()
 	if not text.is_empty():
 		tell(text, is_important)
+	_wants_save = _wants_save or is_important
 	if is_important and clock.index > NORMAL_SPEED:
 		clock.select(NORMAL_SPEED)
 	if type == "breaker_tripped":
@@ -397,6 +489,48 @@ func _on_happened(event: Dictionary) -> void:
 func _remember_texts() -> void:
 	state.text_memory = deck.to_dict()
 	state.text_memory["chat"] = models.chat.book.to_dict()
+	state.text_memory["guide"] = _guide_memory.duplicate()
+
+
+func _memory_of(name: String) -> Dictionary:
+	var memory: Variant = state.text_memory.get(name)
+	return (memory as Dictionary).duplicate(true) if memory is Dictionary else {}
+
+
+func _on_guide_pressed(step: String) -> void:
+	match step:
+		"build":
+			show_view("workbench")
+		"train":
+			open_machine(state.machines[0].id)
+		"wait":
+			set_speed(GuideLine.FAST)
+		"second":
+			open_shop()
+		_:
+			show_view("models")
+
+
+func _on_price_chosen() -> void:
+	_guide_memory["price"] = true
+	_remember_texts()
+	_is_changed = true
+
+
+func _on_new_game() -> void:
+	menu.close()
+	clock.select(NORMAL_SPEED)
+	play(GameState.create(catalog, randi()))
+	save_now()
+
+
+func _on_quit() -> void:
+	var problem: String = save_now()
+	if problem.is_empty():
+		get_tree().quit()
+	else:
+		menu.ask.ask(problem + " Quit without a save?", "Quit without a save",
+				func() -> void: get_tree().quit())
 
 
 func _on_finished(build: PcBuild, name: String) -> void:
