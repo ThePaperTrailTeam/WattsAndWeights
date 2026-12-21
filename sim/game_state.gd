@@ -15,6 +15,9 @@ signal changed
 ## `cash_negative`: `cash`. It comes again only after the cash was above zero.
 signal happened(event: Dictionary)
 
+## Limits for the values in a save.
+const MAX_COUNT: int = 100_000_000
+const MAX_MONEY: float = 1e15
 const START_CASH: float = 1000.0
 ## The part of the price that the player gets back.
 const SELL_SHARE: float = 0.6
@@ -52,6 +55,10 @@ var earned: float = 0.0
 
 ## False after `cash_negative`, until the cash is above zero.
 var _can_warn: bool = true
+## The data of a `TextDeck`. The simulation does not read it. Use only values that JSON has,
+## and texts as keys.
+var text_memory: Dictionary = {}
+
 ## The events of the current command or hour.
 var _events: Array[Dictionary] = []
 var _next_id: int = 1
@@ -62,6 +69,55 @@ static func create(parts: Catalog, seed_value: int) -> GameState:
 	state.catalog = parts
 	state.rng.seed = seed_value
 	return state
+
+
+## All state as numbers, texts, lists, and dictionaries. It shares nothing with the game.
+func to_dict() -> Dictionary:
+	return {
+		"seed": str(rng.seed), "rng_state": str(rng.state), "next_id": _next_id,
+		"hour": hour, "cash": cash, "price": price, "users": users, "earned": earned,
+		"income_per_hour": income_per_hour, "cost_per_hour": cost_per_hour,
+		"can_warn": _can_warn, "breaker_on": breaker_on, "live_model_id": live_model_id,
+		"inventory": inventory.duplicate(),
+		"machines": machines.map(_machine_to_dict),
+		"models": models.map(_model_to_dict),
+		"runs": runs.map(_run_to_dict),
+		"text_memory": text_memory.duplicate(true),
+	}
+
+
+## Null if a value is absent, has the wrong type, or does not agree with the other values.
+static func from_dict(d: Dictionary, parts: Catalog) -> GameState:
+	var state: GameState = GameState.new()
+	state.catalog = parts
+	var read: Reader = Reader.new()
+	state.rng.seed = read.big_integer(d, "seed")
+	state.rng.state = read.big_integer(d, "rng_state")
+	state._next_id = read.integer(d, "next_id", 1, MAX_COUNT)
+	state.hour = read.integer(d, "hour", 0, MAX_COUNT)
+	state.cash = read.number(d, "cash", -MAX_MONEY, MAX_MONEY)
+	state.price = read.number(d, "price", PRICE_MIN, PRICE_MAX)
+	state.users = read.number(d, "users", 0.0, MAX_MONEY)
+	state.earned = read.number(d, "earned", 0.0, MAX_MONEY)
+	state.income_per_hour = read.number(d, "income_per_hour", 0.0, MAX_MONEY)
+	state.cost_per_hour = read.number(d, "cost_per_hour", 0.0, MAX_MONEY)
+	state._can_warn = read.flag(d, "can_warn")
+	state.breaker_on = read.flag(d, "breaker_on")
+	state.live_model_id = read.integer(d, "live_model_id", 0, MAX_COUNT)
+	state.inventory = read.texts(d, "inventory")
+	for entry: Dictionary in read.dictionaries(d, "machines"):
+		state.machines.append(_machine_from_dict(entry, parts, read))
+	for entry: Dictionary in read.dictionaries(d, "models"):
+		state.models.append(_model_from_dict(entry, read))
+	for entry: Dictionary in read.dictionaries(d, "runs"):
+		var run: TrainingRun = TrainingRun.new()
+		run.model = _model_from_dict(read.dictionary(entry, "model"), read)
+		run.machine_id = read.integer(entry, "machine_id", 1, MAX_COUNT)
+		run.total_hours = read.number(entry, "total_hours", 0.0, INF)
+		run.done_hours = read.number(entry, "done_hours", 0.0, INF)
+		state.runs.append(run)
+	state.text_memory = read.dictionary(d, "text_memory").duplicate(true)
+	return state if read.ok and state._is_consistent() else null
 
 
 ## The date of the current hour, such as "29 February 2020".
@@ -481,6 +537,91 @@ func _send() -> void:
 	changed.emit()
 
 
+static func _machine_to_dict(machine: Machine) -> Dictionary:
+	return {
+		"id": machine.id, "name": machine.name, "job": int(machine.job), "is_on": machine.is_on,
+		"parts": machine.build.all_parts().map(func(part: Part) -> String: return part.id),
+	}
+
+
+static func _model_to_dict(model: AiModel) -> Dictionary:
+	return {
+		"id": model.id, "name": model.name, "params_b": model.params_b,
+		"tokens_b": model.tokens_b, "quality": model.quality,
+	}
+
+
+static func _run_to_dict(run: TrainingRun) -> Dictionary:
+	return {
+		"model": _model_to_dict(run.model), "machine_id": run.machine_id,
+		"total_hours": run.total_hours, "done_hours": run.done_hours,
+	}
+
+
+static func _machine_from_dict(d: Dictionary, parts: Catalog, read: Reader) -> Machine:
+	var machine: Machine = Machine.new()
+	machine.id = read.integer(d, "id", 1, MAX_COUNT)
+	machine.name = read.text(d, "name")
+	machine.job = read.integer(d, "job", 0, Machine.Job.size() - 1) as Machine.Job
+	machine.is_on = read.flag(d, "is_on")
+	var build: PcBuild = _build_from(read.texts(d, "parts"), parts)
+	if build == null or not build.can_start():
+		read.ok = false
+		build = PcBuild.new()
+	machine.build = build
+	return machine
+
+
+static func _model_from_dict(d: Dictionary, read: Reader) -> AiModel:
+	var model: AiModel = AiModel.new()
+	model.id = read.integer(d, "id", 1, MAX_COUNT)
+	model.name = read.text(d, "name")
+	model.params_b = read.number(d, "params_b", 0.0, INF)
+	model.tokens_b = read.number(d, "tokens_b", 0.0, INF)
+	model.quality = read.number(d, "quality", 0.0, 100.0)
+	if model.params_b == 0.0 or model.tokens_b == 0.0:
+		read.ok = false
+	return model
+
+
+## True if the parts of a loaded state agree. The step depends on each of these rules.
+func _is_consistent() -> bool:
+	var ids: Dictionary[int, bool] = {}
+	for machine: Machine in machines:
+		ids[machine.id] = true
+	for model: AiModel in models:
+		ids[model.id] = true
+	for run: TrainingRun in runs:
+		ids[run.model.id] = true
+	if ids.size() != machines.size() + models.size() + runs.size():
+		return false
+	for id: int in ids:
+		if id >= _next_id:
+			return false
+	for part_id: String in inventory:
+		if catalog.find(part_id) == null:
+			return false
+	if live_model_id != 0 and live_model() == null:
+		return false
+	var training: int = 0
+	for machine: Machine in machines:
+		if machine.is_on and not breaker_on:
+			return false
+		if machine.job == Machine.Job.IDLE:
+			continue
+		# Only the breaker turns off a machine that keeps its job.
+		if not machine.has_card() or machine.is_on != breaker_on:
+			return false
+		if machine.job == Machine.Job.TRAIN:
+			training += 1
+			var run: TrainingRun = find_run(machine.id)
+			if run == null or run.done_hours >= run.total_hours:
+				return false
+		elif live_model() == null or not _fit_problem(live_model(), machine).is_empty():
+			return false
+	return training == runs.size()
+
+
 func _take_id() -> int:
 	_next_id += 1
 	return _next_id - 1
@@ -509,3 +650,80 @@ static func _build_from(ids: Array[String], parts: Catalog) -> PcBuild:
 			return null
 	# A second part in a slot that holds one part replaces the first one.
 	return build if build.all_parts().size() == ids.size() else null
+
+
+## Reads typed values from the data of a save. `ok` becomes false after any bad value.
+class Reader:
+	var ok: bool = true
+
+	## The limits are part of the range, but infinity is never valid.
+	func number(d: Dictionary, key: String, low: float, high: float) -> float:
+		var value: Variant = d.get(key)
+		if (value is float or value is int) and is_finite(value) and value >= low \
+				and value <= high:
+			return value
+		ok = false
+		return maxf(low, 0.0)
+
+	## JSON has no integers, so a float with no fraction is valid.
+	func integer(d: Dictionary, key: String, low: int, high: int) -> int:
+		var value: float = number(d, key, low, high)
+		if value != floorf(value):
+			ok = false
+		return int(value)
+
+	## An integer of 64 bits, as a text.
+	func big_integer(d: Dictionary, key: String) -> int:
+		var value: String = text(d, key)
+		# An integer that is too large for 64 bits gives a different text.
+		if value.is_valid_int() and absf(value.to_float()) < 9.3e18 \
+				and str(value.to_int()) == value:
+			return value.to_int()
+		ok = false
+		return 0
+
+	func text(d: Dictionary, key: String) -> String:
+		var value: Variant = d.get(key)
+		if value is String:
+			return value
+		ok = false
+		return ""
+
+	func flag(d: Dictionary, key: String) -> bool:
+		var value: Variant = d.get(key)
+		if value is bool:
+			return value
+		ok = false
+		return false
+
+	func dictionary(d: Dictionary, key: String) -> Dictionary:
+		var value: Variant = d.get(key)
+		if value is Dictionary:
+			return value
+		ok = false
+		return {}
+
+	func texts(d: Dictionary, key: String) -> Array[String]:
+		var result: Array[String] = []
+		for entry: Variant in _list(d, key):
+			if entry is String:
+				result.append(entry)
+			else:
+				ok = false
+		return result
+
+	func dictionaries(d: Dictionary, key: String) -> Array[Dictionary]:
+		var result: Array[Dictionary] = []
+		for entry: Variant in _list(d, key):
+			if entry is Dictionary:
+				result.append(entry)
+			else:
+				ok = false
+		return result
+
+	func _list(d: Dictionary, key: String) -> Array:
+		var value: Variant = d.get(key)
+		if value is Array:
+			return value
+		ok = false
+		return []

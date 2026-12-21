@@ -1,0 +1,164 @@
+class_name SaveStore
+extends RefCounted
+## Safe save files in one folder. `save.json` is the newest save, and `save.bak` is the
+## save before it. A file that the game cannot read is kept as `save.bad`.
+##
+## Godot reads about one of three decimal numbers back from JSON with a small error, and it
+## reads each integer as a float. Thus the file holds each float as its 8 bytes in hex, next
+## to a value for people. A bare number in the file is an integer.
+
+const VERSION: int = 1
+const FILE: String = "save.json"
+const BACKUP: String = "save.bak"
+const TEMPORARY: String = "save.tmp"
+const BAD: String = "save.bad"
+## JSON numbers hold each integer up to this one.
+const MAX_INTEGER: int = 9007199254740992
+
+## What the player must know after `load_latest`, or an empty text.
+var notice: String = ""
+
+var _folder: String
+## Why `_read_state` gave null.
+var _fault: String = ""
+
+
+func _init(folder: String) -> void:
+	_folder = folder
+
+
+## An empty text on success, or a sentence that says why not.
+## A failure does not change the older saves.
+func save(state: GameState) -> String:
+	var error: Error = DirAccess.make_dir_recursive_absolute(_folder)
+	if error != OK:
+		return "The game cannot create the save folder: %s." % error_string(error)
+	# After a crash between the two renames, the newest save is still in the temporary file.
+	if not _exists(FILE) and _read_state(TEMPORARY, state.catalog) != null:
+		_rename(TEMPORARY, FILE)
+	var problem: String = _write(TEMPORARY, _to_text(state))
+	if not problem.is_empty():
+		return problem
+	if _read_state(TEMPORARY, state.catalog) == null:
+		return "The game cannot read the new save, so it keeps the old one."
+	if _exists(FILE):
+		var is_good: bool = _read_state(FILE, state.catalog) != null
+		error = _rename(FILE, BACKUP if is_good else BAD)
+		if error != OK:
+			return "The game cannot move the old save: %s." % error_string(error)
+	error = _rename(TEMPORARY, FILE)
+	if error != OK:
+		return "The game cannot move the new save: %s." % error_string(error)
+	return ""
+
+
+## The newest save that is good. Null if there is none.
+func load_latest(parts: Catalog) -> GameState:
+	notice = ""
+	var reason: String = "The newest save is missing."
+	if _exists(FILE):
+		var state: GameState = _read_state(FILE, parts)
+		if state != null:
+			return state
+		reason = _fault
+	if _exists(TEMPORARY):
+		var state: GameState = _read_state(TEMPORARY, parts)
+		if state != null:
+			return state
+	if _exists(BACKUP):
+		var state: GameState = _read_state(BACKUP, parts)
+		if state != null:
+			notice = reason + " The game loaded the backup, which is a little older."
+			return state
+	if _exists(FILE) or _exists(BACKUP):
+		notice = reason + " There is no good backup, so a new game starts."
+	return null
+
+
+func _exists(file: String) -> bool:
+	return FileAccess.file_exists(_folder.path_join(file))
+
+
+func _rename(from: String, to: String) -> Error:
+	return DirAccess.rename_absolute(_folder.path_join(from), _folder.path_join(to))
+
+
+func _write(file: String, text: String) -> String:
+	var out: FileAccess = FileAccess.open(_folder.path_join(file), FileAccess.WRITE)
+	if out == null:
+		return "The game cannot write the save: %s." % error_string(FileAccess.get_open_error())
+	var is_written: bool = out.store_string(text)
+	out.close()
+	return "" if is_written else "The game cannot write the save. The disk can be full."
+
+
+func _to_text(state: GameState) -> String:
+	var data: Variant = _encode(state.to_dict())
+	# The sum must come from the data as a reader sees it.
+	var seen: Variant = JSON.parse_string(JSON.stringify(data, "", true, true))
+	return JSON.stringify(
+			{"version": VERSION, "sha256": _sum(seen), "state": data}, "", true, true)
+
+
+## Null if the file is not a good save. `_fault` then says why.
+func _read_state(file: String, parts: Catalog) -> GameState:
+	_fault = "The newest save is damaged."
+	var parser: JSON = JSON.new()
+	if parser.parse(FileAccess.get_file_as_string(_folder.path_join(file))) != OK:
+		return null
+	if not parser.data is Dictionary:
+		return null
+	var version: Variant = parser.data.get("version")
+	if not version is float:
+		return null
+	if version > VERSION:
+		_fault = "The newest save is from a newer version of the game."
+		return null
+	var data: Variant = parser.data.get("state")
+	var sum: Variant = parser.data.get("sha256")
+	if version != VERSION or not data is Dictionary or not sum is String or sum != _sum(data):
+		return null
+	return GameState.from_dict(_decode(data), parts)
+
+
+func _sum(data: Variant) -> String:
+	return JSON.stringify(data, "", true, true).sha256_text()
+
+
+func _encode(value: Variant) -> Variant:
+	if value is float:
+		var bytes: PackedByteArray = PackedByteArray()
+		bytes.resize(8)
+		bytes.encode_double(0, value)
+		return {"f64": bytes.hex_encode(), "about": str(value)}
+	if value is int and absi(value) > MAX_INTEGER:
+		return {"i64": str(value)}
+	if value is Array:
+		return value.map(_encode)
+	if value is Dictionary:
+		var result: Dictionary = {}
+		for key: Variant in value:
+			result[key] = _encode(value[key])
+		return result
+	return value
+
+
+func _decode(value: Variant) -> Variant:
+	if value is float and value == floorf(value) and absf(value) <= MAX_INTEGER:
+		return int(value)
+	if value is Array:
+		return value.map(_decode)
+	if value is Dictionary:
+		if value.size() == 2 and value.has("about") and _is_hex(value.get("f64")):
+			return (value["f64"] as String).hex_decode().decode_double(0)
+		if value.size() == 1 and value.get("i64") is String:
+			return (value["i64"] as String).to_int()
+		var result: Dictionary = {}
+		for key: Variant in value:
+			result[key] = _decode(value[key])
+		return result
+	return value
+
+
+func _is_hex(value: Variant) -> bool:
+	return value is String and value.length() == 16 and value.is_valid_hex_number()

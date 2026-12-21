@@ -1,0 +1,331 @@
+extends TestCase
+
+const TYPES: Array[String] = [
+	"case", "motherboard", "cpu", "cooler", "memory", "storage", "gpu", "psu",
+]
+const BIG_SEED: int = 9007199254740993
+
+var _folder: String
+var _store: SaveStore
+
+
+func _init() -> void:
+	_folder = OS.get_cache_dir().path_join("ww_test_%d_%d" % [
+		OS.get_process_id(), Time.get_ticks_usec()])
+	_store = SaveStore.new(_folder)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and DirAccess.dir_exists_absolute(_folder):
+		for file: String in DirAccess.get_files_at(_folder):
+			DirAccess.remove_absolute(_folder.path_join(file))
+		DirAccess.remove_absolute(_folder)
+
+
+func test_same_future() -> void:
+	var s: GameState = _busy_game(500)
+	equal(_store.save(s), "", "save")
+	var loaded: GameState = _store.load_latest(s.catalog)
+	equal(_store.notice, "", "no notice")
+	if loaded == null:
+		check(false, "no state")
+		return
+	equal(loaded.to_dict(), s.to_dict(), "equal after the load")
+	equal(loaded.rng.seed, BIG_SEED, "seed")
+	for i: int in 500:
+		s.step_hour()
+		loaded.step_hour()
+	equal(loaded.to_dict(), s.to_dict(), "equal after 500 more hours")
+	equal(loaded.rng.randi(), s.rng.randi(), "the same next random number")
+
+
+## Godot reads about one of three decimal numbers back with a small error.
+func test_a_save_keeps_each_bit_of_a_number() -> void:
+	var s: GameState = _game()
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 5
+	for i: int in 100:
+		s.cash = rng.randf_range(-1e6, 1e6)
+		s.text_memory["x"] = rng.randf()
+		_store.save(s)
+		var loaded: GameState = _store.load_latest(s.catalog)
+		check(loaded != null and loaded.cash == s.cash, "cash %s" % s.cash)
+		equal(loaded.text_memory if loaded else {}, s.text_memory, "text memory")
+
+
+func test_same_result_at_each_speed() -> void:
+	var states: Array[Dictionary] = []
+	for index: int in [2, 4, 6]:
+		var s: GameState = _busy_game(0)
+		var clock: SimClock = SimClock.new()
+		clock.select(index)
+		while s.hour < 600:
+			for i: int in mini(clock.advance(1.0 / 60.0), 600 - s.hour):
+				s.step_hour()
+		states.append(s.to_dict())
+	equal(states[1], states[0], "10x is equal to 1x")
+	equal(states[2], states[0], "100x is equal to 1x")
+
+
+func test_a_tripped_breaker_and_warnings_survive() -> void:
+	var s: GameState = _game()
+	_add(s, 4000.0)
+	equal(s.start_training(s.machines[0].id, "Tiny", 0.1, 2.0), "", "start")
+	s.step_hour()
+	s.cash = -1.0
+	s.step_hour()
+	check(not s.breaker_on, "tripped")
+	_store.save(s)
+	var loaded: GameState = _store.load_latest(s.catalog)
+	equal(loaded.to_dict() if loaded else {}, s.to_dict(), "equal")
+
+
+func test_events_do_not_come_again_after_a_load() -> void:
+	var s: GameState = _game()
+	_add(s)
+	s.cash = 0.001
+	for i: int in 24:
+		s.step_hour()
+	check(s.cash < 0.0, "negative cash")
+	_store.save(s)
+	var loaded: GameState = _store.load_latest(s.catalog)
+	var events: Array[Dictionary] = []
+	loaded.happened.connect(func(event: Dictionary) -> void: events.append(event))
+	for i: int in 24:
+		loaded.step_hour()
+	equal(events.size(), 0, "no second cash_negative")
+
+
+func test_text_memory_is_kept_as_it_is() -> void:
+	var s: GameState = _game()
+	s.text_memory = {
+		"seen": {"a": {"dry": ["one", "two \"quoted\"\n{x}"]}}, "count": 3, "share": 0.1,
+		"big": BIG_SEED, "none": null, "yes": true, "f64": "a text", "list": [1, 1.0, [], {}],
+	}
+	_store.save(s)
+	var loaded: GameState = _store.load_latest(s.catalog)
+	equal(loaded.text_memory if loaded else {}, s.text_memory, "text memory")
+
+
+func test_a_later_change_does_not_change_a_dict() -> void:
+	var s: GameState = _busy_game(10)
+	s.text_memory = {"a": [1]}
+	var d: Dictionary = s.to_dict()
+	var copy: Dictionary = d.duplicate(true)
+	s.text_memory["a"].append(2)
+	s.inventory.append("gpu")
+	s.step_hour()
+	equal(d, copy, "the same")
+
+
+func test_no_save_is_not_a_fault() -> void:
+	equal(_store.load_latest(Catalog.new()), null, "no state")
+	equal(_store.notice, "", "no notice")
+
+
+func test_cut_file() -> void:
+	var s: GameState = _two_saves()
+	var text: String = _read("save.json")
+	_write("save.json", text.left(text.length() / 2))
+	_expect_backup(s, "cut file")
+
+
+func test_edited_file() -> void:
+	var s: GameState = _two_saves()
+	var text: String = _read("save.json")
+	check(text.contains("\"hour\":2"), "the file has the hour")
+	_write("save.json", text.replace("\"hour\":2", "\"hour\":9"))
+	_expect_backup(s, "edited file")
+
+
+func test_bad_files() -> void:
+	var s: GameState = _two_saves()
+	for text: String in ["", "[]", "null", "{}", "7", "{\"version\":999}",
+			"{\"version\":\"1\"}", "{\"version\":1,\"state\":[],\"sha256\":\"\"}"]:
+		_write("save.json", text)
+		_expect_backup(s, "file " + text)
+	var bytes: FileAccess = FileAccess.open(_folder.path_join("save.json"), FileAccess.WRITE)
+	bytes.store_buffer(PackedByteArray([0xff, 0xfe, 0x00, 0x80, 0x7b]))
+	bytes.close()
+	_expect_backup(s, "bytes that are not text")
+
+
+func test_two_bad_files_give_null_and_a_notice() -> void:
+	_two_saves()
+	_write("save.json", "")
+	_write("save.bak", "{")
+	equal(_store.load_latest(_catalog()), null, "no state")
+	check(_store.notice != "", "notice")
+
+
+## A crash between the two renames leaves no save.json.
+func test_a_crash_between_the_renames() -> void:
+	var s: GameState = _two_saves()
+	DirAccess.rename_absolute(_folder.path_join("save.json"), _folder.path_join("save.tmp"))
+	var loaded: GameState = _store.load_latest(s.catalog)
+	equal(loaded.hour if loaded else -1, 2, "the newest state")
+	_write("save.tmp", "{")
+	_expect_backup(s, "a cut save.tmp")
+
+
+## The next save must not write over the only copy of the newest state.
+func test_a_save_after_a_crash_keeps_the_newest_state() -> void:
+	var s: GameState = _two_saves()
+	DirAccess.rename_absolute(_folder.path_join("save.json"), _folder.path_join("save.tmp"))
+	s.step_hour()
+	equal(_store.save(s), "", "save")
+	_write("save.json", "")
+	var loaded: GameState = _store.load_latest(s.catalog)
+	equal(loaded.hour if loaded else -1, 2, "the backup is the state from before the crash")
+
+
+## A state that cannot load again must not push out a good save.
+func test_a_state_that_is_not_valid_is_not_saved() -> void:
+	var s: GameState = _two_saves()
+	s.cash = NAN
+	check(_store.save(s) != "", "reason")
+	var loaded: GameState = _store.load_latest(s.catalog)
+	equal(loaded.hour if loaded else -1, 2, "the newest good state")
+	equal(_store.notice, "", "no notice")
+
+
+func test_a_bad_file_does_not_replace_a_good_backup() -> void:
+	var s: GameState = _two_saves()
+	_write("save.json", "{")
+	s.step_hour()
+	equal(_store.save(s), "", "save")
+	equal(_read("save.bad"), "{", "the bad file is kept")
+	_write("save.json", "{")
+	_expect_backup(s, "the good backup is still there")
+
+
+## A player can open an old version of the game with a save of a new version.
+func test_a_save_of_a_newer_version_is_not_lost() -> void:
+	_write("save.json", "{\"version\":999}")
+	equal(_store.load_latest(_catalog()), null, "no state")
+	check(_store.notice.contains("newer"), "says why: " + _store.notice)
+	_store.save(_game())
+	equal(_read("save.bad"), "{\"version\":999}", "the newer save is kept")
+
+
+func test_a_folder_that_cannot_exist_gives_a_reason() -> void:
+	_write("file", "x")
+	var store: SaveStore = SaveStore.new(_folder.path_join("file/saves"))
+	# Godot prints an error of its own, which is correct here.
+	Engine.print_error_messages = false
+	var reason: String = store.save(_game())
+	Engine.print_error_messages = true
+	check(reason != "", "reason")
+
+
+func test_from_dict_accepts_its_own_data() -> void:
+	var s: GameState = _busy_game(300)
+	var again: GameState = GameState.from_dict(s.to_dict(), s.catalog)
+	equal(again.to_dict() if again else {}, s.to_dict(), "equal")
+
+
+## Each change makes one value wrong. A path has the keys to that value.
+func test_bad_values() -> void:
+	var s: GameState = _busy_game(300)
+	var changes: Array[Array] = [
+		[["cash"], "a lot"], [["cash"], NAN], [["cash"], null], [["hour"], -1], [["hour"], 1.5],
+		[["hour"], 1e18], [["price"], 0.0], [["price"], INF], [["users"], -1.0],
+		[["seed"], "abc"], [["seed"], 7], [["rng_state"], ""],
+		[["seed"], "99999999999999999999"],
+		[["inventory"], ["toaster"]], [["inventory"], "gpu"], [["inventory"], [7]],
+		[["machines"], {}], [["machines"], [7]], [["machines", 0, "parts"], ["toaster"]],
+		[["machines", 0, "parts"], ["gpu"]], [["machines", 0, "job"], 9],
+		[["machines", 1, "job"], 0], [["machines", 0, "is_on"], "yes"],
+		[["machines", 0, "id"], 0], [["machines", 0, "id"], s.machines[1].id],
+		[["machines", 0, "name"], 3], [["models", 0, "quality"], 101.0],
+		[["models", 0, "params_b"], 0.0], [["models", 0, "params_b"], 50.0],
+		[["runs", 0, "machine_id"], 77], [["runs", 0, "total_hours"], 0.0],
+		[["runs", 0, "done_hours"], -1.0], [["runs", 0, "model"], null], [["runs"], []],
+		[["live_model_id"], 77], [["live_model_id"], 0], [["breaker_on"], false],
+		[["breaker_on"], 1], [["next_id"], 1], [["text_memory"], []],
+		[["earned"], "x"], [["can_warn"], null],
+	]
+	for change: Array in changes:
+		var d: Dictionary = s.to_dict()
+		var path: Array = change[0]
+		var place: Variant = d
+		for key: Variant in path.slice(0, -1):
+			place = place[key]
+		place[path[-1]] = change[1]
+		equal(GameState.from_dict(d, s.catalog), null, "%s = %s" % change)
+	for key: String in s.to_dict():
+		var d: Dictionary = s.to_dict()
+		d.erase(key)
+		equal(GameState.from_dict(d, s.catalog), null, "without " + key)
+	equal(GameState.from_dict({}, s.catalog), null, "empty")
+	equal(GameState.from_dict(s.to_dict(), Catalog.new()), null, "no part is known")
+
+
+## Saves hour 1, then hour 2.
+func _two_saves() -> GameState:
+	var s: GameState = _game()
+	s.step_hour()
+	equal(_store.save(s), "", "first save")
+	s.step_hour()
+	equal(_store.save(s), "", "second save")
+	return s
+
+
+func _expect_backup(s: GameState, message: String) -> void:
+	var loaded: GameState = _store.load_latest(s.catalog)
+	equal(loaded.hour if loaded else -1, 1, message + ": the older state")
+	check(_store.notice != "", message + ": notice")
+
+
+func _read(file: String) -> String:
+	return FileAccess.get_file_as_string(_folder.path_join(file))
+
+
+func _write(file: String, text: String) -> void:
+	DirAccess.make_dir_recursive_absolute(_folder)
+	var out: FileAccess = FileAccess.open(_folder.path_join(file), FileAccess.WRITE)
+	out.store_string(text)
+	out.close()
+
+
+## One machine serves, one machine trains, and one part is free.
+func _busy_game(hours: int) -> GameState:
+	var s: GameState = _game()
+	_add(s)
+	_add(s)
+	s.start_training(s.machines[0].id, "First", 0.1, 0.3)
+	while s.models.is_empty():
+		s.step_hour()
+	equal(s.release(s.models[0].id), "", "release")
+	equal(s.serve(s.machines[0].id), "", "serve")
+	equal(s.start_training(s.machines[1].id, "Second", 0.123, 7.7), "", "train")
+	s.set_price(7.3)
+	s.inventory.append("gpu")
+	for i: int in hours:
+		s.step_hour()
+	return s
+
+
+func _game() -> GameState:
+	return GameState.create(_catalog(), BIG_SEED)
+
+
+func _catalog() -> Catalog:
+	var c: Catalog = Catalog.new()
+	for type: String in TYPES:
+		c.add(TestParts.make(type, {"launch": "2019-01-01", "price": 33.3}))
+	c.add(TestParts.make("gpu", {"id": "strong", "launch": "2019-01-01", "watts": 4000}))
+	c.add(TestParts.make("psu", {"id": "large", "launch": "2019-01-01", "capacity_w": 9000}))
+	return c
+
+
+## Adds a machine. More than 1,000 card watts gives it the strong card.
+func _add(s: GameState, card_watts: float = 120.0) -> void:
+	var b: PcBuild = PcBuild.new()
+	for type: String in TYPES:
+		var id: String = type
+		if card_watts > 1000.0:
+			id = {"gpu": "strong", "psu": "large"}.get(type, type)
+		s.inventory.append(id)
+		equal(b.place(s.catalog.find(id)), null, "place " + id)
+	equal(s.assemble(b, "Rig %d" % (s.machines.size() + 1)), "", "assemble")
