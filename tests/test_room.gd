@@ -214,6 +214,81 @@ func test_the_load_of_the_power_supply_is_the_real_load() -> void:
 	room.free()
 
 
+# ---------------------------------------------------------------- breaker
+
+func test_a_trip_makes_all_dark_at_once_and_the_fans_stop_in_2_7_seconds() -> void:
+	var state: GameState = _state(3)
+	state.machines[0].job = Machine.Job.TRAIN
+	var room: RoomView = _room(state)
+	equal(room.lamp_level(), 1.0, "the lamp is on")
+	_trip(state)
+	equal(room.lamp_level(), 0.0, "the lamp is off")
+	check(room.shows_breaker_hint(), "the room points to the panel")
+	equal(room.machine_tag(1).job(), "No power", "the tag")
+	for id: int in [1, 2, 3]:
+		var view: MachineView = room.machine_view(id)
+		equal(view.mode(), MachineView.Mode.OFF, "machine %d is off" % id)
+		equal(view.wall_light().a, 0.0, "no light on the wall")
+		for part: PartView in view.part_views():
+			equal(part.light_level(), 0.0, "no light")
+	_run(room, 2.6)
+	check(
+			_part(room.machine_view(1), "gpu").fan_spin() > 0.0,
+			"a fast fan turns after 2.6 seconds")
+	check(
+			_part(room.machine_view(2), "gpu").fan_spin() > 0.0,
+			"a slow fan turns after 2.6 seconds")
+	_run(room, 0.2)
+	equal(_part(room.machine_view(1), "gpu").fan_spin(), 0.0, "the fast fan stops")
+	equal(_part(room.machine_view(2), "gpu").fan_spin(), 0.0, "the slow fan stops")
+	equal(room.lamp_level(), 0.0, "the lamp stays off")
+	room.free()
+
+
+func test_a_reset_starts_the_machines_one_after_the_other() -> void:
+	var state: GameState = _state(3)
+	var room: RoomView = _room(state)
+	_trip(state)
+	_run(room, 3.0)
+	state.breaker_on = true
+	for machine: Machine in state.machines:
+		machine.is_on = true
+	state.changed.emit()
+	check(not room.shows_breaker_hint(), "no hint")
+	_run(room, 0.5)
+	equal(room.lamp_level(), 1.0, "the lamp is on first")
+	equal(
+			_modes(room),
+			[MachineView.Mode.WAITING, MachineView.Mode.WAITING, MachineView.Mode.WAITING],
+			"after 0.5 seconds")
+	_run(room, 0.3)
+	equal(
+			_modes(room),
+			[MachineView.Mode.STARTING, MachineView.Mode.WAITING, MachineView.Mode.WAITING],
+			"after 0.8 seconds")
+	_run(room, 0.4)
+	equal(
+			_modes(room),
+			[MachineView.Mode.STARTING, MachineView.Mode.STARTING, MachineView.Mode.WAITING],
+			"after 1.2 seconds")
+	_run(room, 3.0)
+	equal(
+			_modes(room), [MachineView.Mode.ON, MachineView.Mode.ON, MachineView.Mode.ON],
+			"at the end")
+	room.free()
+
+
+func test_a_game_that_loads_with_the_breaker_off_is_dark() -> void:
+	var state: GameState = _state(1)
+	state.breaker_on = false
+	state.machines[0].is_on = false
+	var room: RoomView = _room(state)
+	equal(room.lamp_level(), 0.0, "the lamp")
+	equal(room.machine_view(1).mode(), MachineView.Mode.OFF, "the machine")
+	check(room.shows_breaker_hint(), "the hint")
+	room.free()
+
+
 # ---------------------------------------------------------------- clock
 
 func test_the_parts_follow_the_speed_of_the_clock() -> void:

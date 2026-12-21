@@ -10,6 +10,16 @@ signal machine_selected(machine_id: int)
 signal bench_selected
 signal breaker_selected
 
+## The seconds after a reset of the breaker at which the first machine starts.
+const RESET_FIRST: float = 0.7
+## The seconds between the starts of two machines after a reset.
+const RESET_STEP: float = 0.4
+## The lamp comes on with a flicker. Each pair is a second and the level from that second.
+const FLICKER: Array[Vector2] = [
+	Vector2(0.0, 0.7), Vector2(0.07, 0.05), Vector2(0.16, 0.9), Vector2(0.28, 0.25),
+	Vector2(0.34, 1.0),
+]
+
 ## The machine with the outline of a selection, or 0 for none.
 var selected_machine_id: int = 0:
 	set(value):
@@ -28,6 +38,7 @@ var _ui: Control
 var _bench_spot: Hotspot
 var _breaker_spot: Hotspot
 var _bench_hint: PanelContainer
+var _breaker_hint: PanelContainer
 var _machines: Dictionary[int, MachineView] = {}
 var _tags: Dictionary[int, MachineTag] = {}
 var _spots: Dictionary[int, Hotspot] = {}
@@ -35,9 +46,12 @@ var _spots: Dictionary[int, Hotspot] = {}
 var _places: Dictionary[int, int] = {}
 ## The ids of the machines that started one time or more.
 var _started: Dictionary[int, bool] = {}
+var _breaker_shown: bool = true
 ## The hour of the day that the window and the clock show, from 0 to 24.
 var _hour: float = 22.0
 var _lamp: float = 1.0
+## The seconds since the lamp came on, for the flicker.
+var _lamp_seconds: float = 10.0
 ## The ids of the machines that play their start now.
 var _starting: Dictionary[int, bool] = {}
 
@@ -59,6 +73,8 @@ func _init() -> void:
 	_bench_spot = _spot("Workbench: build a PC.", bench_selected.emit)
 	_breaker_spot = _spot("", breaker_selected.emit)
 	_bench_hint = _hint("workbench", "Click the workbench to build your first PC.", Palette.AMBER)
+	_breaker_hint = _hint("power", "The breaker is off. Click the panel to reset it.", Palette.BAD)
+	_breaker_hint.visible = false
 	resized.connect(_layout)
 	_layout()
 
@@ -76,6 +92,9 @@ func bind(state: GameState) -> void:
 	_started.clear()
 	_state = state
 	_state.changed.connect(_sync)
+	_breaker_shown = _state.breaker_on
+	_lamp = 1.0 if _state.breaker_on else 0.0
+	_lamp_seconds = 10.0
 	_hour = fposmod(float(_state.hour), 24.0)
 	for machine: Machine in _state.machines:
 		_started[machine.id] = true
@@ -122,6 +141,11 @@ func shows_bench_hint() -> bool:
 	return _bench_hint.visible
 
 
+## True while the room tells the player to click the breaker panel.
+func shows_breaker_hint() -> bool:
+	return _breaker_hint.visible
+
+
 ## The index of the place of one machine on the shelves, or -1.
 func place_of(machine_id: int) -> int:
 	return _places.get(machine_id, -1)
@@ -158,6 +182,11 @@ static func job_line(machine: Machine, run: TrainingRun, breaker_on: bool) -> Di
 
 func _process(delta: float) -> void:
 	_move_hour(delta)
+	_lamp_seconds += delta
+	if _state != null and _state.breaker_on:
+		for step: Vector2 in FLICKER:
+			if _lamp_seconds >= step.x:
+				_lamp = step.y
 	# The tag of a machine says "Starting" until the start ends.
 	for id: int in _starting.keys():
 		if not _machines.has(id):
@@ -212,10 +241,22 @@ func _sync() -> void:
 	for machine: Machine in _state.machines:
 		if not _machines.has(machine.id):
 			_add(machine)
+	var tripped: bool = _breaker_shown and not _state.breaker_on
+	var reset: bool = not _breaker_shown and _state.breaker_on
+	_breaker_shown = _state.breaker_on
 	_backdrop.breaker_on = _state.breaker_on
+	if tripped:
+		# All is dark at once. Only the window and the light of the panel stay.
+		_lamp = 0.0
+	if reset:
+		_lamp_seconds = 0.0
 	var heat: float = clampf(inverse_lerp(
 			RoomPower.FULL_SPEED_C, RoomPower.SLOWEST_C, _state.temperature()), 0.0, 1.0)
-	for id: int in _machines:
+	var order: Array[int] = []
+	order.assign(_machines.keys())
+	order.sort_custom(func(a: int, b: int) -> bool: return _places[a] < _places[b])
+	var rank: int = 0
+	for id: int in order:
 		var machine: Machine = _state.find_machine(id)
 		var view: MachineView = _machines[id]
 		view.show_build(machine.build, RoomPlan.CELL - Vector2(10.0, 4.0))
@@ -226,12 +267,19 @@ func _sync() -> void:
 		view.set_work(machine.job, share, heat)
 		var is_off: bool = view.mode() == MachineView.Mode.OFF
 		if machine.is_on and is_off:
-			view.power_on(not _started.has(id))
+			# After a reset, the machines start one after the other.
+			var delay: float = RESET_FIRST + float(rank) * RESET_STEP if reset else 0.0
+			view.power_on(not _started.has(id), delay)
 			_started[id] = true
+			rank += 1
 		elif not machine.is_on and not is_off:
-			view.power_off(false)
+			view.power_off(tripped)
 		_show_tag(machine)
 	_bench_hint.visible = _state.machines.is_empty() and _state.breaker_on
+	_breaker_hint.visible = not _state.breaker_on
+	# The room is dark with no power, so the tags are less bright.
+	for id: int in _tags:
+		_tags[id].modulate.a = 1.0 if _state.breaker_on else 0.6
 	_breaker_spot.tooltip_text = _breaker_text()
 
 
@@ -320,7 +368,10 @@ func _layout() -> void:
 	_breaker_spot.position = origin + RoomPlan.BREAKER.position - Vector2(4.0, 4.0)
 	_breaker_spot.size = RoomPlan.BREAKER.size + Vector2(8.0, 8.0)
 	_bench_hint.reset_size()
+	_breaker_hint.reset_size()
 	_bench_hint.position = origin + Vector2(RoomPlan.BENCH.position.x, 616.0)
+	_breaker_hint.position = origin + Vector2(
+			RoomPlan.BREAKER.end.x + 12.0, RoomPlan.BREAKER.position.y + 34.0)
 	for id: int in _machines:
 		_place(id)
 
