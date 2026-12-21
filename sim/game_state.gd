@@ -336,6 +336,28 @@ func stop(machine_id: int) -> String:
 	return _done()
 
 
+## Why this machine cannot come apart, or an empty text.
+func take_apart_problem(machine_id: int) -> String:
+	var machine: Machine = find_machine(machine_id)
+	if machine == null:
+		return _no_machine(machine_id)
+	if machine.job != Machine.Job.IDLE:
+		return "%s is busy. You must stop it before you take it apart." % machine.name
+	return ""
+
+
+## Moves all parts of a machine back to the inventory.
+func take_apart(machine_id: int) -> String:
+	var problem: String = take_apart_problem(machine_id)
+	if not problem.is_empty():
+		return problem
+	var machine: Machine = find_machine(machine_id)
+	machines.erase(machine)
+	for part: Part in machine.build.all_parts():
+		inventory.append(part.id)
+	return _done()
+
+
 ## Turns the power on again. Each machine keeps the job that it had.
 func reset_breaker() -> String:
 	if breaker_on:

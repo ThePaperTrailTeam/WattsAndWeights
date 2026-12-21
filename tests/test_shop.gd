@@ -177,6 +177,37 @@ func test_a_busy_machine_cannot_be_sold() -> void:
 	equal(s.cash, 200.0, "same cash")
 
 
+func test_take_apart_returns_all_parts() -> void:
+	var s: GameState = _state()
+	_buy_all(s)
+	s.inventory.append("gpu")
+	s.assemble(_build(s), "Rig")
+	_changed = 0
+	equal(s.take_apart_problem(s.machines[0].id), "", "no problem")
+	equal(s.take_apart(s.machines[0].id), "", "take apart")
+	equal(_changed, 1, "one signal")
+	equal(s.machines.size(), 0, "no machine")
+	equal(s.cash, 200.0, "same cash")
+	equal(s.inventory.size(), 9, "all parts and the second card")
+	equal(s.inventory.count("gpu"), 2, "two cards")
+	equal(s.assemble(_build(s), "Rig"), "", "the parts can make a machine again")
+
+
+func test_a_busy_machine_cannot_be_taken_apart() -> void:
+	var s: GameState = _state()
+	_buy_all(s)
+	s.assemble(_build(s), "Rig")
+	var id: int = s.machines[0].id
+	for job: Machine.Job in [Machine.Job.TRAIN, Machine.Job.SERVE]:
+		s.machines[0].job = job
+		var reason: String = s.take_apart(id)
+		check(reason.contains("stop") and reason.contains("Rig"), "says why: " + reason)
+		equal(s.take_apart_problem(id), reason, "the screen gets the same reason")
+	equal(s.machines.size(), 1, "the machine stays")
+	equal(s.inventory.size(), 0, "no part comes back")
+	check(s.take_apart(99) != "", "unknown machine")
+
+
 func test_an_unknown_machine_cannot_be_sold() -> void:
 	check(_state().sell_machine(99) != "", "refused")
 
