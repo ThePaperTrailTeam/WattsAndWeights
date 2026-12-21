@@ -275,7 +275,7 @@ func test_a_weak_supply_does_not_trip_the_breaker() -> void:
 
 func test_market_formulas() -> void:
 	near(Market.target_users(10.0, 8.0), 40.0, 0.0001, "quality 10 at 8 dollars")
-	near(Market.target_users(20.0, 12.0), 160.0, 0.0001, "two times the quality at its fair price")
+	near(Market.target_users(20.0, 12.0), 80.0, 0.0001, "two times the quality at its fair price")
 	near(Market.target_users(10.0, 16.0), 40.0 * exp(-1.0), 0.0001, "double the fair price")
 	equal(Market.target_users(10.0, 0.0), 0.0, "a price of zero")
 	equal(Market.target_users(10.0, -8.0), 0.0, "a negative price")
@@ -376,7 +376,7 @@ func test_users_fall_20_percent_of_the_gap_each_day() -> void:
 
 
 func test_users_do_not_stay_above_the_capacity() -> void:
-	var s: GameState = _serving(50.0)
+	var s: GameState = _serving(100.0)
 	check(s.target_users() > 700.0, "the target is above the capacity")
 	near(s.capacity(), 480.0, 0.0001, "capacity")
 	_steps(s, 24 * 300)

@@ -21,7 +21,7 @@ static func fair_price(quality: float) -> float:
 static func target_users(quality: float, price: float) -> float:
 	if not price > 0.0:
 		return 0.0
-	return 40.0 * pow(quality / 10.0, 2.0) * exp(1.0 - price / fair_price(quality))
+	return 40.0 * (quality / 10.0) * exp(1.0 - price / fair_price(quality))
 
 
 ## The users that machines with this memory bandwidth can serve.
