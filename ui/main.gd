@@ -58,6 +58,8 @@ var _save_wait: float = 0.0
 var _wants_save: bool = false
 ## True after a save that failed, until a save is good again.
 var _save_failed: bool = false
+## True after the player reset the breaker, until the time runs again.
+var _is_back: bool = false
 ## What `GuideLine` remembers. It is in the save.
 var _guide_memory: Dictionary = {}
 ## The part of the side panel that shows, from 0 to 1.
@@ -458,7 +460,8 @@ func _show_place() -> void:
 ## The other screens have their own lines for the next step, so the guide is only in the room.
 func _show_guide() -> void:
 	var was_done: bool = _guide_memory.has("done")
-	guide.refresh(state, clock.index, _guide_memory)
+	_is_back = _is_back and clock.index == 0
+	guide.refresh(state, clock.index, _guide_memory, _is_back)
 	if _guide_memory.has("done") != was_done:
 		_remember_texts()
 	guide.visible = view == "room" and state.breaker_on and not guide.step.is_empty()
@@ -524,14 +527,15 @@ func _memory_of(name: String) -> Dictionary:
 
 func _on_guide_pressed(step: String) -> void:
 	match step:
-		"build":
+		"build", "second":
 			show_view("workbench")
 		"train":
 			open_machine(state.machines[0].id)
 		"wait":
 			set_speed(GuideLine.FAST)
-		"second":
-			open_shop()
+		"paused":
+			clock.toggle_pause()
+			_sync_clock()
 		_:
 			show_view("models")
 
@@ -571,4 +575,5 @@ func _on_finished(build: PcBuild, name: String) -> void:
 
 func _on_breaker_selected() -> void:
 	if not state.breaker_on:
+		_is_back = true
 		state.reset_breaker()

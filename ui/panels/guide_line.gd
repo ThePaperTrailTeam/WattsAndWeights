@@ -28,9 +28,12 @@ func _init() -> void:
 
 
 ## Finds the next step. `memory` keeps `price` after the player set a price, and `done`
-## after the last step.
-func refresh(state: GameState, speed_index: int, memory: Dictionary) -> void:
+## after the last step. `is_back` is true after a reset of the breaker, until time runs.
+func refresh(state: GameState, speed_index: int, memory: Dictionary,
+		is_back: bool) -> void:
 	step = ""
+	if _show_power(state, speed_index, is_back):
+		return
 	if memory.get("done") == true:
 		return
 	if state.machines.is_empty():
@@ -61,12 +64,27 @@ func refresh(state: GameState, speed_index: int, memory: Dictionary) -> void:
 		var price: float = first.build.price()
 		if state.cash >= price:
 			_show("second", "You can pay for a second PC now. One can train while the other serves.",
-					"Open the shop")
+					"Go to the workbench")
 		else:
 			_show("second", "Save money for a second PC. %s cost %s." % [
 				first.name, UiKit.money(price)], "")
 	else:
 		memory["done"] = true
+
+
+## The lines about the breaker come at any time, also after the guide is complete.
+func _show_power(state: GameState, speed_index: int, is_back: bool) -> bool:
+	if not state.breaker_on:
+		return false
+	var watts: float = state.power_watts()
+	if watts > RoomPower.LIMIT_W:
+		_show("power", "Your PCs need %s W, but the breaker trips above %s W. Stop one of them." % [
+			UiKit.count(ceili(watts)), UiKit.count(floori(RoomPower.LIMIT_W))], "")
+		return true
+	if is_back and speed_index == 0:
+		_show("paused", "The power is back, but the time is still paused.", "Continue")
+		return true
+	return false
 
 
 func _show(new_step: String, text: String, action: String) -> void:

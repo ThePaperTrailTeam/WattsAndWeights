@@ -957,3 +957,24 @@ func test_workbench_is_free_when_the_player_comes_back() -> void:
 	main.show_view("workbench")
 	check(main.workbench.hint_label.text.contains("case"), "a new build can start")
 	_close(main)
+
+
+func test_guide_helps_after_a_breaker_trip() -> void:
+	var main: Main = _open()
+	for time: int in 2:
+		_add_machine(main, 2500.0).job = Machine.Job.SERVE
+	main.clock.select(4)
+	main.advance(0.25)
+	check(not main.state.breaker_on, "the breaker tripped")
+	main.room.emit_signal("breaker_selected")
+	main.advance(0.0)
+	check(main.state.breaker_on, "the power is back")
+	equal(main.guide.step, "power", "too many watts")
+	check(main.guide.visible, "the line shows")
+	main.state.stop(main.state.machines[0].id)
+	main.advance(0.0)
+	equal(main.guide.step, "paused", "the time does not run")
+	main.guide.button.pressed.emit()
+	equal(main.clock.speed(), 1.0, "the button continues the game")
+	check(main.guide.step != "paused", "the line goes away")
+	_close(main)
