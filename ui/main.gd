@@ -35,6 +35,7 @@ var top_bar: TopBar
 var room: Control
 ## The cards of the events. Null if the script is absent.
 var toast: Control
+var workbench: Workbench
 var shop: ShopPanel
 var is_shop_open: bool = false
 
@@ -81,6 +82,7 @@ func play(new_state: GameState) -> void:
 	state.changed.connect(_on_changed)
 	state.happened.connect(_on_happened)
 	top_bar.bind(state)
+	workbench.bind(state)
 	shop.bind(state)
 	if room != null:
 		room.call("bind", state)
@@ -105,6 +107,8 @@ func show_view(name: String) -> void:
 	view = "workbench" if name == "room" and room == null else name
 	if room != null:
 		room.visible = view == "room"
+	workbench.visible = view == "workbench"
+	workbench.refresh()
 	_show_place()
 
 
@@ -192,6 +196,7 @@ func _make_screens() -> void:
 	_place.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_place)
 	_make_room()
+	_make_workbench()
 	_make_shop()
 	_make_toast()
 	top_bar = TopBar.new()
@@ -214,8 +219,18 @@ func _make_room() -> void:
 	room.connect("breaker_selected", _on_breaker_selected)
 
 
+func _make_workbench() -> void:
+	workbench = Workbench.new()
+	workbench.finished.connect(_on_finished)
+	workbench.shop_wanted.connect(open_shop)
+	workbench.room_wanted.connect(show_view.bind("room"))
+	workbench.build_changed.connect(_on_changed)
+	_fill(workbench)
+
+
 func _make_shop() -> void:
 	shop = ShopPanel.new()
+	shop.on_bench = workbench.on_bench
 	shop.close_pressed.connect(close_shop)
 	_place.add_child(shop)
 	_place.resized.connect(_place_shop)
@@ -240,6 +255,7 @@ func _place_shop() -> void:
 	shop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shop.offset_left = _place.size.x - width * _shop_share
 	shop.offset_right = shop.offset_left + width - _place.size.x
+	workbench.cover_right = width * _shop_share
 
 
 func _make_toast() -> void:
@@ -263,6 +279,8 @@ func _show_place() -> void:
 
 func _refresh() -> void:
 	top_bar.refresh()
+	if view == "workbench":
+		workbench.refresh()
 	if is_shop_open:
 		shop.refresh()
 
@@ -291,6 +309,17 @@ func _on_happened(event: Dictionary) -> void:
 		# The game continues at 1x or slower, because `select` keeps the last speed.
 		clock.select(0)
 	_sync_clock()
+
+
+func _on_finished(build: PcBuild, name: String) -> void:
+	var problem: String = state.assemble(build, name)
+	if problem.is_empty():
+		close_shop()
+		workbench.show_finished()
+		if room != null:
+			room.set("selected_machine_id", state.machines[-1].id)
+	else:
+		workbench.show_message(problem)
 
 
 func _on_breaker_selected() -> void:

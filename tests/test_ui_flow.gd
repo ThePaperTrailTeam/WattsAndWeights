@@ -257,3 +257,214 @@ func test_numbers_as_text() -> void:
 	equal(UiKit.count(3680), "3,680", "count")
 	equal(UiKit.number(6.0), "6", "no zeros")
 	equal(UiKit.number(0.96), "0.96", "decimals")
+
+
+# ---------------------------------------------------------------- the workbench
+
+## Buys one part of each type and opens the workbench.
+func _open_bench(extra: Array[Part] = []) -> Main:
+	for part: Part in extra:
+		part.launch = "2019-01-31"
+	var main: Main = _open(extra)
+	main.state.cash = 100000.0
+	for part: Part in extra:
+		equal(main.state.buy(part.id), "", "buy %s" % part.id)
+	for type: String in ORDER:
+		equal(main.state.buy(type), "", "buy %s" % type)
+	main.show_view("workbench")
+	main.advance(0.0)
+	return main
+
+
+## Puts one part into its slot, as a click on the part and a click on the slot do.
+func _put(main: Main, part_id: String, slot: String, index: int = 0) -> String:
+	check(main.workbench.take(part_id), "%s goes into the hand" % part_id)
+	return main.workbench.drop_on(slot, index)
+
+
+func _put_all(main: Main, types: Array[String]) -> void:
+	for type: String in types:
+		equal(_put(main, type, type), "", "%s fits" % type)
+
+
+func test_player_builds_a_pc() -> void:
+	var main: Main = _open()
+	for type: String in ORDER:
+		main.shop.card(type).buy_button.pressed.emit()
+	main.advance(0.0)
+	equal(main.state.cash, 200.0, "eight parts of 100 dollars")
+	main.show_view("workbench")
+	_put_all(main, ORDER)
+	main.workbench.name_field.text = "Kevin"
+	main.workbench.finish_button.pressed.emit()
+	equal(main.state.machines.size(), 1, "one machine")
+	equal(main.state.machines[0].name, "Kevin", "its name")
+	equal(main.state.machines[0].build.all_parts().size(), 8, "its parts")
+	equal(main.state.inventory.size(), 0, "the parts left the inventory")
+	equal(main.workbench.build.all_parts().size(), 0, "the workbench is free")
+	main.free()
+
+
+func test_case_comes_first() -> void:
+	var main: Main = _open_bench()
+	check(main.workbench.hint_label.text.contains("case"), "the screen says so")
+	var reason: String = _put(main, "cpu", "cpu")
+	check(reason.contains("case"), "the message says it: %s" % reason)
+	equal(main.workbench.build.all_parts().size(), 0, "nothing is in the build")
+	equal(main.workbench.hand, null, "the part went back")
+	_put_all(main, ["case"])
+	reason = _put(main, "cpu", "cpu")
+	check(reason.contains("motherboard"), "the board comes before the processor: %s" % reason)
+	main.free()
+
+
+func test_refused_part_returns_with_the_message_of_the_issue() -> void:
+	var wrong: Part = TestParts.make("cpu", {"id": "wrong", "socket": "LGA1200"})
+	var main: Main = _open_bench([wrong])
+	_put_all(main, ["case", "motherboard"])
+	var want: String = main.workbench.build.place(wrong).message
+	equal(_put(main, "wrong", "cpu"), want, "the reason")
+	equal(main.workbench.message_label.text, want, "the message on the screen")
+	check(main.workbench.message_box.visible, "the message shows")
+	equal(main.workbench.build.parts_in("cpu").size(), 0, "the build did not change")
+	equal(main.workbench.free_count("wrong"), 1, "the part is in the inventory")
+	_put_all(main, ["cpu"])
+	check(not main.workbench.message_box.visible, "a good part removes the message")
+	main.free()
+
+
+func test_only_slots_that_fit_glow() -> void:
+	var wrong: Part = TestParts.make("cpu", {"id": "wrong", "socket": "LGA1200"})
+	var main: Main = _open_bench([wrong])
+	_put_all(main, ["case", "motherboard"])
+	check(main.workbench.glowing().is_empty(), "no glow with an empty hand")
+	main.workbench.take("cpu")
+	equal(main.workbench.glowing(), ["cpu"] as Array[String], "the socket glows")
+	main.workbench.put_back()
+	main.workbench.take("gpu")
+	equal(main.workbench.glowing(), ["gpu", "gpu"] as Array[String], "both slots glow")
+	main.workbench.put_back()
+	main.workbench.take("wrong")
+	check(main.workbench.glowing().is_empty(), "a wrong part has no slot")
+	main.workbench.put_back()
+	main.free()
+
+
+func test_missing_parts_show_as_outlines() -> void:
+	var main: Main = _open_bench()
+	_put_all(main, ["case", "motherboard"])
+	for type: String in ["cpu", "cooler", "memory", "storage", "psu", "gpu"]:
+		var slot: SlotView = main.workbench.find_slot(type)
+		check(slot != null and slot.part == null, "%s has an outline" % type)
+		if slot != null:
+			equal(slot.title, PartFacts.NAMES[type], "the name of the outline")
+	main.free()
+
+
+func test_part_comes_out_again() -> void:
+	var main: Main = _open_bench()
+	_put_all(main, ["case", "motherboard", "cpu"])
+	equal(main.workbench.free_count("cpu"), 0, "the part is on the bench")
+	equal(main.workbench.take_out("cpu", 0), "", "it comes out")
+	equal(main.workbench.hand.id, "cpu", "it is in the hand")
+	main.workbench.put_back()
+	equal(main.workbench.free_count("cpu"), 1, "it is in the inventory")
+	check(not main.workbench.take_out("case", 0).is_empty(), "a full case stays")
+	equal(main.workbench.build.parts_in("case").size(), 1, "the case is on the bench")
+	main.workbench.clear_build()
+	equal(main.workbench.free_count("case"), 1, "all parts come out together")
+	main.free()
+
+
+func test_covered_processor_stays() -> void:
+	var main: Main = _open_bench()
+	_put_all(main, ["case", "motherboard", "cpu", "cooler"])
+	check(main.workbench.take_out("cpu", 0).contains("cooler"), "the cooler is on top of it")
+	main.free()
+
+
+func test_card_stays_in_the_slot_that_the_player_chose() -> void:
+	var main: Main = _open_bench([TestParts.make("gpu", {"id": "gpu_2"})])
+	_put_all(main, ["case", "motherboard"])
+	equal(_put(main, "gpu", "gpu", 1), "", "the lower slot")
+	equal(main.workbench.find_slot("gpu", 0).part, null, "the upper slot is free")
+	equal(main.workbench.find_slot("gpu", 1).part.id, "gpu", "the card is in the lower slot")
+	equal(_put(main, "gpu_2", "gpu", 0), "", "the upper slot")
+	equal(main.workbench.find_slot("gpu", 0).part.id, "gpu_2", "the second card")
+	equal(main.workbench.take_out("gpu", 1), "", "the lower card comes out")
+	equal(main.workbench.hand.id, "gpu", "it is the correct card")
+	main.workbench.put_back()
+	equal(main.workbench.find_slot("gpu", 0).part.id, "gpu_2", "the upper card stays")
+	main.free()
+
+
+func test_new_part_replaces_the_old_part() -> void:
+	var main: Main = _open_bench([TestParts.make("cpu", {"id": "fast", "cores": 12})])
+	_put_all(main, ["case", "motherboard", "cpu"])
+	equal(_put(main, "fast", "cpu"), "", "the new processor")
+	equal(main.workbench.build.parts_in("cpu")[0].id, "fast", "it is in the socket")
+	equal(main.workbench.free_count("cpu"), 1, "the old one is in the inventory")
+	main.free()
+
+
+func test_part_on_the_workbench_is_not_for_sale() -> void:
+	var main: Main = _open_bench()
+	main.open_shop()
+	_put_all(main, ["case"])
+	main.advance(0.0)
+	check(main.shop.card("case").sell_button.disabled, "the shop does not buy it")
+	main.state.sell_part("case")
+	main.advance(0.0)
+	equal(main.workbench.build.all_parts().size(), 0, "a part that is gone leaves the build")
+	main.free()
+
+
+func test_finish_needs_all_parts() -> void:
+	var main: Main = _open_bench()
+	_put_all(main, ["case", "motherboard"])
+	check(main.workbench.finish_button.disabled, "the button is off")
+	check(not main.workbench.finish_button.tooltip_text.is_empty(), "the button says why")
+	_put_all(main, ["cpu", "cooler", "memory", "storage", "psu"])
+	check(not main.workbench.finish_button.disabled, "a PC with no card can start")
+	main.free()
+
+
+func test_name_suggestion_is_free() -> void:
+	var main: Main = _open_bench()
+	equal(main.workbench.name_field.text, "Rig 1", "the first name")
+	_add_machine(main, 100.0).name = "Rig 1"
+	main.state.changed.emit()
+	main.advance(0.0)
+	equal(main.workbench.name_field.text, "Rig 2", "the next free name")
+	main.workbench.name_field.text = "Kevin"
+	main.workbench.name_field.text_changed.emit("Kevin")
+	main.state.changed.emit()
+	main.advance(0.0)
+	equal(main.workbench.name_field.text, "Kevin", "the name of the player stays")
+	main.free()
+
+
+func test_summary_shows_what_the_pc_can_do() -> void:
+	var main: Main = _open_bench()
+	_put_all(main, ORDER)
+	var values: BuildSummary = main.workbench.summary
+	equal(values.price_label.text, "$800.00", "eight parts of 100 dollars")
+	equal(values.power_label.text, "275 W of 450 W", "65 + 120 + 4 x 10 + 50")
+	equal(values.speed_label.text, "1.32 TFLOPS", "4.4 x 30 percent")
+	equal(values.memory_label.text, "6 GB", "the memory of the card")
+	equal(values.model_label.text, "0.31 billion", "6 / 19.2, rounded down")
+	for label: Label in [
+			values.price_label, values.power_label, values.speed_label, values.memory_label,
+			values.model_label]:
+		check(not label.tooltip_text.is_empty(), "%s has a tooltip" % label.text)
+	main.free()
+
+
+func test_memory_uses_free_slots() -> void:
+	var main: Main = _open_bench([TestParts.make("memory", {"id": "kit_2"})])
+	_put_all(main, ["case", "motherboard", "memory"])
+	equal(_put(main, "kit_2", "memory", 1), "", "a second kit")
+	equal(main.workbench.build.parts_in("memory").size(), 2, "both kits")
+	equal(main.workbench.take_out("memory", 0), "", "the first kit comes out")
+	equal(main.workbench.hand.id, "memory", "it is the correct kit")
+	main.free()
