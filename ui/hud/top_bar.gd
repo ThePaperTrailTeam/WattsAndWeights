@@ -8,7 +8,7 @@ signal speed_chosen(index: int)
 
 const SPEED_NAMES: Array[String] = ["", "0.5x", "1x", "3x", "10x", "30x", "100x"]
 ## The share of the way to a new cash value that is left after one second.
-const CASH_LAG: float = 0.002
+const CASH_LAG: float = 0.00001
 
 ## Set the clock before `bind`.
 var clock: SimClock

@@ -170,3 +170,90 @@ func test_shipped_parts_open() -> void:
 	equal(main.catalog.errors.size(), 0, "the part files are good")
 	equal(main.deck.errors.size(), 0, "the text file is good")
 	main.free()
+
+
+# ---------------------------------------------------------------- the shop
+
+func test_each_type_has_three_main_values_and_all_details() -> void:
+	for type: String in PcBuild.SLOTS:
+		var part: Part = TestParts.make(type)
+		equal(PartFacts.main(part).size(), 3, "main values of %s" % type)
+		var all: Array[PartFacts.Fact] = PartFacts.all(part)
+		for fact: PartFacts.Fact in PartFacts.main(part) + all:
+			check(not fact.name.is_empty() and not fact.value.is_empty(), "%s: %s" % [type, fact.name])
+			check(not fact.help.is_empty(), "%s: %s has a help text" % [type, fact.name])
+		for key: String in part.specs:
+			check(all.any(func(fact: PartFacts.Fact) -> bool: return fact.key == key),
+					"all details of %s show %s" % [type, key])
+
+
+func test_shop_shows_the_chosen_type() -> void:
+	var second: Part = TestParts.make("gpu", {"id": "gpu_2", "price": 50})
+	var main: Main = _open([second])
+	equal(main.shop.shown_ids().size(), ORDER.size() + 1, "all parts")
+	main.shop.show_type("gpu")
+	equal(main.shop.shown_ids(), ["gpu_2", "gpu"] as Array[String], "cards, the cheap one first")
+	main.free()
+
+
+func test_shop_buys_and_sells() -> void:
+	var main: Main = _open()
+	main.open_shop()
+	main.shop.card("gpu").buy_button.pressed.emit()
+	main.advance(0.0)
+	equal(main.state.cash, 900.0, "the price")
+	equal(main.state.inventory, ["gpu"] as Array[String], "the part")
+	check(main.shop.card("gpu").owned_label.text.contains("1"), "the card shows the number")
+	check(main.shop.card("gpu").sell_button.visible, "an owned part can be sold")
+	check(main.shop.card("gpu").sell_button.text.contains("$60.00"), "60 percent of the price")
+	main.shop.card("gpu").sell_button.pressed.emit()
+	main.advance(0.0)
+	equal(main.state.cash, 960.0, "60 percent comes back")
+	check(not main.shop.card("gpu").sell_button.visible, "there is nothing to sell")
+	main.free()
+
+
+func test_shop_shows_why_a_purchase_is_not_possible() -> void:
+	var late: Part = TestParts.make("gpu", {"id": "late", "launch": "2022-01-01"})
+	var main: Main = _open([late, TestParts.make("gpu", {"id": "dear", "price": 5000})])
+	for id: String in ["late", "dear"]:
+		check(main.shop.card(id).buy_button.disabled, "%s is off" % id)
+		equal(main.shop.card(id).reason_label.text, main.state.buy_problem(id), id)
+		check(main.shop.card(id).reason_label.visible, "the reason of %s shows" % id)
+	check(not main.shop.card("gpu").reason_label.visible, "no reason for a part that is possible")
+	main.free()
+
+
+func test_shop_shows_all_details() -> void:
+	var main: Main = _open()
+	main.shop.card("gpu").details_button.pressed.emit()
+	equal(main.shop.details_id, "gpu", "the open part")
+	main.shop.details.buy_button.pressed.emit()
+	equal(main.state.inventory, ["gpu"] as Array[String], "the page can buy the part")
+	main.shop.close_details()
+	equal(main.shop.details_id, "", "the list is back")
+	main.free()
+
+
+func test_shop_opens_over_a_screen() -> void:
+	var main: Main = _open()
+	var view: String = main.view
+	check(not main.shop.visible, "closed at the start")
+	main.top_bar.shop_button.pressed.emit()
+	check(main.shop.visible, "open")
+	check(main.top_bar.shop_button.button_pressed, "the bar shows it")
+	equal(main.view, view, "the screen below stays")
+	main.shop.close_button.pressed.emit()
+	check(not main.shop.visible, "closed")
+	main.free()
+
+
+func test_numbers_as_text() -> void:
+	equal(UiKit.money(1234567.891), "$1,234,567.89", "large")
+	equal(UiKit.money(-0.004), "$0.00", "no negative zero")
+	equal(UiKit.money(-12.5), "-$12.50", "negative")
+	equal(UiKit.rate(0.0142), "+$0.014", "small rate")
+	equal(UiKit.rate(-0.5), "-$0.500", "loss")
+	equal(UiKit.count(3680), "3,680", "count")
+	equal(UiKit.number(6.0), "6", "no zeros")
+	equal(UiKit.number(0.96), "0.96", "decimals")

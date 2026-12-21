@@ -10,6 +10,8 @@ const ROOM_SCENE: String = "res://ui/room/room_view.tscn"
 const TOAST_SCRIPT: String = "res://ui/hud/event_toast.gd"
 ## The index of 1x in `SimClock.SPEEDS`.
 const NORMAL_SPEED: int = 2
+## The seconds in which the shop moves in.
+const SHOP_TIME: float = 0.25
 ## An event of these types returns a higher speed to 1x.
 const IMPORTANT: Array[String] = [
 	"breaker_tripped", "supply_overload", "training_done", "first_dollar", "cash_negative",
@@ -33,11 +35,19 @@ var top_bar: TopBar
 var room: Control
 ## The cards of the events. Null if the script is absent.
 var toast: Control
+var shop: ShopPanel
+var is_shop_open: bool = false
 
 ## The texts have their own random numbers, so a text never changes the simulation.
 var _text_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _place: Control
 var _is_changed: bool = false
+## The part of the shop that shows, from 0 to 1.
+var _shop_share: float = 0.0:
+	set(value):
+		_shop_share = value
+		_place_shop()
+var _shop_tween: Tween
 
 
 func _ready() -> void:
@@ -71,6 +81,7 @@ func play(new_state: GameState) -> void:
 	state.changed.connect(_on_changed)
 	state.happened.connect(_on_happened)
 	top_bar.bind(state)
+	shop.bind(state)
 	if room != null:
 		room.call("bind", state)
 	show_view("workbench" if room == null else "room")
@@ -95,6 +106,18 @@ func show_view(name: String) -> void:
 	if room != null:
 		room.visible = view == "room"
 	_show_place()
+
+
+## The shop opens over the right third of the room and of the workbench.
+func open_shop(type: String = "") -> void:
+	is_shop_open = true
+	shop.show_type(type)
+	_move_shop(1.0)
+
+
+func close_shop() -> void:
+	is_shop_open = false
+	_move_shop(0.0)
 
 
 func set_speed(index: int) -> void:
@@ -127,6 +150,17 @@ func handle_key(event: InputEventKey, is_writing: bool) -> bool:
 	return false
 
 
+## True if Esc closed something.
+func go_back() -> bool:
+	if not is_shop_open:
+		return false
+	if shop.details_id.is_empty():
+		close_shop()
+	else:
+		shop.close_details()
+	return true
+
+
 func _process(delta: float) -> void:
 	advance(delta)
 
@@ -136,7 +170,10 @@ func _input(event: InputEvent) -> void:
 	var focused: Control = get_viewport().gui_get_focus_owner()
 	var field: LineEdit = focused as LineEdit
 	if event is InputEventKey:
-		if handle_key(event, field != null and field.is_editing()):
+		var is_writing: bool = field != null and field.is_editing()
+		if handle_key(event, is_writing):
+			get_viewport().set_input_as_handled()
+		elif event.is_action_pressed("ui_cancel") and not is_writing and go_back():
 			get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.pressed and field != null:
 		# A click next to a text field ends the writing.
@@ -155,6 +192,7 @@ func _make_screens() -> void:
 	_place.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_place)
 	_make_room()
+	_make_shop()
 	_make_toast()
 	top_bar = TopBar.new()
 	top_bar.clock = clock
@@ -162,6 +200,8 @@ func _make_screens() -> void:
 	top_bar.offset_bottom = BAR_HEIGHT
 	top_bar.view_chosen.connect(show_view)
 	top_bar.speed_chosen.connect(set_speed)
+	top_bar.shop_pressed.connect(
+			func() -> void: close_shop() if is_shop_open else open_shop(shop.type))
 	add_child(top_bar)
 
 
@@ -172,6 +212,34 @@ func _make_room() -> void:
 	_fill(room)
 	room.connect("bench_selected", show_view.bind("workbench"))
 	room.connect("breaker_selected", _on_breaker_selected)
+
+
+func _make_shop() -> void:
+	shop = ShopPanel.new()
+	shop.close_pressed.connect(close_shop)
+	_place.add_child(shop)
+	_place.resized.connect(_place_shop)
+	_place_shop()
+
+
+func _move_shop(share: float) -> void:
+	_show_place()
+	if _shop_tween != null:
+		_shop_tween.kill()
+	if not is_inside_tree():
+		_shop_share = share
+		return
+	_shop_tween = create_tween()
+	_shop_tween.tween_property(self, "_shop_share", share, SHOP_TIME) \
+			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+func _place_shop() -> void:
+	var width: float = roundf(_place.size.x / 3.0)
+	shop.visible = _shop_share > 0.0
+	shop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shop.offset_left = _place.size.x - width * _shop_share
+	shop.offset_right = shop.offset_left + width - _place.size.x
 
 
 func _make_toast() -> void:
@@ -190,11 +258,13 @@ func _fill(screen: Control) -> void:
 
 func _show_place() -> void:
 	top_bar.room_button.disabled = room == null
-	top_bar.show_place(view, false)
+	top_bar.show_place(view, is_shop_open)
 
 
 func _refresh() -> void:
 	top_bar.refresh()
+	if is_shop_open:
+		shop.refresh()
 
 
 ## Each change of the speed ends here, so that the bar and the room agree with the clock.
