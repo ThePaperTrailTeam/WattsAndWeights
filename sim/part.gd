@@ -1,0 +1,49 @@
+class_name Part
+extends RefCounted
+## One part from a data file. `Catalog` checks the values.
+
+var id: String
+var type: String
+var name: String
+var maker: String
+## The launch date as `YYYY-MM-DD`, so the order of the text is the order of time.
+var launch: String
+var source: String
+var price: float
+var watts: float
+var specs: Dictionary
+
+
+## A field that is absent becomes an empty text or zero.
+static func from_dict(d: Dictionary) -> Part:
+	var part: Part = Part.new()
+	part.id = _to_text(d.get("id"))
+	part.type = _to_text(d.get("type"))
+	part.name = _to_text(d.get("name"))
+	part.maker = _to_text(d.get("maker"))
+	part.launch = _to_text(d.get("launch"))
+	part.source = _to_text(d.get("source"))
+	part.price = _to_number(d.get("price"))
+	part.watts = _to_number(d.get("watts"))
+	var new_specs: Variant = d.get("specs")
+	if new_specs is Dictionary:
+		part.specs = (new_specs as Dictionary).duplicate(true)
+	return part
+
+
+## Zero if the spec is absent or is not a number.
+func num(key: String) -> float:
+	return _to_number(specs.get(key))
+
+
+## An empty text if the spec is absent or is not a text.
+func text(key: String) -> String:
+	return _to_text(specs.get(key))
+
+
+static func _to_number(value: Variant) -> float:
+	return float(value) if value is int or value is float else 0.0
+
+
+static func _to_text(value: Variant) -> String:
+	return value if value is String else ""
