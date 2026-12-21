@@ -88,6 +88,9 @@ var _stage: Control
 var _overlay: Control
 var _hand_view: PartView
 var _message_tween: Tween
+## The place that the message is about. The views change with the build, so this is no view.
+var _message_slot: String = ""
+var _message_index: int = 0
 ## The middle of the screen between the two panels.
 var _middle: Rect2
 var _px_per_mm: float = 1.0
@@ -261,9 +264,11 @@ func show_message(text: String, view: SlotView = null) -> void:
 	# A short text gets a small box.
 	var width: float = ThemeBuilder.regular().get_string_size(
 			text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, Palette.FONT_BODY).x
-	message_label.custom_minimum_size.x = minf(width + 2.0, MESSAGE_WIDTH)
+	message_label.custom_minimum_size.x = minf(ceilf(width) + 2.0, MESSAGE_WIDTH)
 	message_box.visible = true
-	_place_message(view)
+	_message_slot = "" if view == null else view.slot
+	_message_index = 0 if view == null else view.index
+	_place_message()
 	if _message_tween != null:
 		_message_tween.kill()
 	if not is_inside_tree():
@@ -535,7 +540,12 @@ func _drop_hand_view() -> void:
 func _refuse(reason: String, view: SlotView) -> void:
 	var id: String = hand.id
 	hand = null
-	show_message(reason, view)
+	# A part with no place needs the motherboard or the case first.
+	var place: SlotView = view
+	for name: String in ["motherboard", "case"]:
+		if place == null:
+			place = find_slot(name)
+	show_message(reason, place)
 	if _hand_view != null and is_inside_tree():
 		_hand_view.refused = true
 		var from: Vector2 = _hand_view.position
@@ -840,7 +850,10 @@ func _power_up() -> void:
 		delay += 0.11
 
 
-func _place_message(view: SlotView) -> void:
+## Puts the message next to its place. The height of the text is known only after a layout,
+## so this function runs again when the box gets its height.
+func _place_message() -> void:
+	var view: SlotView = find_slot(_message_slot, _message_index)
 	message_box.reset_size()
 	var box: Vector2 = message_box.get_combined_minimum_size()
 	var at: Vector2 = _middle.get_center() - box / 2.0
@@ -919,4 +932,5 @@ func _make_message() -> void:
 	line.add_child(UiKit.icon("warning", 20, Palette.WARN))
 	message_label = UiKit.paragraph("")
 	line.add_child(message_label)
+	message_box.minimum_size_changed.connect(_place_message)
 	_overlay.add_child(message_box)
