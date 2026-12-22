@@ -10,9 +10,9 @@ enum Page { LIST, BASKET }
 const SIDE: float = 226.0
 
 ## What the shop asks the workshop. `ComputerScene.join_workshop` sets them.
-## The number of free parts with an id that are on the blueprint.
+## The number of free parts with an id that are on the bench.
 var on_bench: Callable = func(_part_id: String) -> int: return 0
-## A copy of the PC on the blueprint, and its name.
+## A copy of the PC on the bench, and its name.
 var draft: Callable = func() -> PcBuild: return PcBuild.new()
 var draft_name: Callable = func() -> String: return "Rig 1"
 
@@ -221,7 +221,7 @@ func _show_list() -> void:
 	count_label.text = "1 part" if rows.size() == 1 else "%d parts" % rows.size()
 
 
-## Changes only when a part gets possible or not possible, or when the blueprint changes. The
+## Changes only when a part gets possible or not possible, or when the bench changes. The
 ## cash changes in each frame.
 func _find_list_key() -> String:
 	var count: int = 0
@@ -235,7 +235,7 @@ func _today() -> String:
 	return Time.get_date_string_from_unix_time(GameState.START_UNIX + _state.hour / 24 * 86400)
 
 
-## Reads the PC on the blueprint. The player can change it only at the workshop.
+## Reads the PC on the bench. The player can change it only at the workshop.
 func _look_at_draft() -> void:
 	var build: PcBuild = draft.call()
 	var name: String = draft_name.call()
@@ -251,8 +251,8 @@ func _look_at_draft() -> void:
 	var is_empty: bool = build.all_parts().is_empty()
 	fits_box.text = "Fits %s" % short
 	fits_box.disabled = is_empty
-	fits_box.tooltip_text = "The blueprint in the workshop is empty, so each part fits." if is_empty \
-			else "Only parts that fit the PC on the blueprint."
+	fits_box.tooltip_text = "The bench in the workshop is empty, so each part fits." if is_empty \
+			else "Only parts that fit the PC on the bench."
 	# With no place for one more PC, there is no PC to buy parts for.
 	full_label.text = full
 	full_label.visible = not full.is_empty()

@@ -64,7 +64,7 @@ func spot(letter: String) -> Vector2:
 			# The screen fills the middle, so the letter stands beside it.
 			return size - Vector2(56.0, 44.0)
 		"workshop":
-			# The free corner of the blueprint, beside the sign of the speed.
+			# The free corner below the sign of the speed.
 			return Vector2(200.0, 44.0)
 	return Vector2(size.x / 2.0, size.y - 40.0)
 

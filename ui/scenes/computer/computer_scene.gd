@@ -220,7 +220,7 @@ func remember(memory: Dictionary) -> void:
 	memory[MEMORY] = desktop.to_dict()
 
 
-## Gives the programs the PC on the blueprint.
+## Gives the programs the PC on the bench.
 func join_workshop(workshop: WorkshopScene) -> void:
 	shop.on_bench = workshop.on_bench
 	shop.draft = workshop.draft_build

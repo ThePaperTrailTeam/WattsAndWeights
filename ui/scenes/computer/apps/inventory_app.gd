@@ -147,7 +147,7 @@ func _ask_sale(part: Part) -> void:
 	ask(title, "Sell one %s for %s? A new one costs %s." % [
 		part.name, UiKit.money(part.price * _state.sell_share()), PartPicks.price(part.price)],
 			["Sell it", "Keep it"], func(index: int) -> void:
-				# The time runs while the question is open, so the part can be on the blueprint now.
+				# The time runs while the question is open, so the part can be on the bench now.
 				if index == 0 and _free(part.id) > 0:
 					_state.sell_part(part.id)
 					refresh())
@@ -178,7 +178,7 @@ func _collect() -> void:
 			if free > 0:
 				_add("free/" + id, id, Kind.FREE, "Free", free)
 			if used > 0:
-				_add("bench/" + id, id, Kind.BENCH, "On the blueprint", used)
+				_add("bench/" + id, id, Kind.BENCH, "On the bench", used)
 	for order: Dictionary in _state.orders:
 		var id: String = order["part_id"]
 		_add("way/" + id, id, Kind.WAY, "On the way", 1)

@@ -28,7 +28,7 @@ var lines: Array[Line] = []
 
 var _state: GameState
 var _draft: PcBuild
-## The number of free parts with an id that are on the blueprint.
+## The number of free parts with an id that are on the bench.
 var _on_bench: Callable
 var _best: float = INF
 var _best_parts: Array[Part] = []

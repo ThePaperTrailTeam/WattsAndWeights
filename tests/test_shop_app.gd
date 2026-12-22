@@ -141,13 +141,13 @@ func test_each_head_sorts_the_list() -> void:
 	shop.free()
 
 
-func test_the_filter_shows_parts_that_fit_the_blueprint() -> void:
+func test_the_filter_shows_parts_that_fit_the_bench() -> void:
 	var state: GameState = _state([
 		_part("cpu", "blue", {"socket": "LGA1200"}), _part("memory", "old", {"ddr": 3}),
 		_part("gpu", "long", {"length_mm": 900}), _part("case", "small", {"forms": ["ITX"]}),
 	])
 	var shop: ShopApp = _shop(state)
-	check(shop.fits_box.disabled, "an empty blueprint has no filter")
+	check(shop.fits_box.disabled, "an empty bench has no filter")
 	check(shop.fits_box.tooltip_text.contains("empty"), "it says why")
 	_draft.place(state.catalog.find("case"))
 	_draft.place(state.catalog.find("motherboard"))
@@ -167,7 +167,7 @@ func test_the_filter_shows_parts_that_fit_the_blueprint() -> void:
 	shop.fits_box.button_pressed = true
 	_draft = PcBuild.new()
 	shop.refresh()
-	check(not shop.fits_box.button_pressed, "the filter goes off with an empty blueprint")
+	check(not shop.fits_box.button_pressed, "the filter goes off with an empty bench")
 	equal(shop.shown_ids().size(), 12, "all parts show")
 	shop.free()
 
@@ -336,7 +336,7 @@ func test_the_player_changes_the_basket() -> void:
 	shop.basket_button.pressed.emit()
 	equal(shop.page, ShopApp.Page.BASKET, "the page is open")
 	var page: BasketPage = shop.basket_page
-	equal(page.basket.lines.size(), 8, "an empty blueprint needs all parts")
+	equal(page.basket.lines.size(), 8, "an empty bench needs all parts")
 	check(page.sum_label.text.contains("$800") and page.sum_label.text.contains("$200.00"),
 			page.sum_label.text)
 	equal(page.choices["cpu"].item_count, 1, "a processor for a different board is no choice")
@@ -466,7 +466,7 @@ func test_the_inventory_has_each_part_and_its_state() -> void:
 	var places: Dictionary[String, int] = {}
 	for line: InventoryApp.Line in app.shown():
 		places[line.place] = places.get(line.place, 0) + line.count
-	equal(places, {"Free": 2, "On the blueprint": 1, "On the way": 1, "In Kevin's PC": 8}
+	equal(places, {"Free": 2, "On the bench": 1, "On the way": 1, "In Kevin's PC": 8}
 			as Dictionary[String, int], "the states")
 	check(app.sum_label.text.contains("12 parts") and app.sum_label.text.contains("$1,200"),
 			app.sum_label.text)
@@ -485,7 +485,7 @@ func test_a_sale_needs_an_answer() -> void:
 	app.act()
 	_on_bench["gpu"] = 2
 	_answers[1].call(0)
-	equal(state.inventory.size(), 2, "a part that went to the blueprint stays")
+	equal(state.inventory.size(), 2, "a part that went to the bench stays")
 	_on_bench.clear()
 	app.act()
 	_answers[2].call(0)

@@ -310,7 +310,7 @@ func test_to_the_workshop_brings_the_whole_pc() -> void:
 	_rack(main).keys.workshop_key.pressed.emit()
 	equal(main.scene_name, "workshop", "the player is in the workshop")
 	var desk: BuildDesk = (main.scenes["workshop"] as WorkshopScene).desk
-	equal(desk.machine_id, machine.id, "the PC is on the blueprint")
+	equal(desk.machine_id, machine.id, "the PC is on the bench")
 	equal(desk.build.all_parts().size(), 8, "with all of its parts")
 	equal(main.state.machines.size(), 1, "it is still in the rack")
 	_close(main)
