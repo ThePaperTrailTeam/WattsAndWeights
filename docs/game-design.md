@@ -30,7 +30,7 @@ around it is not.
 - **About two of three jokes are dry.** The game says a strange thing with a straight
   face: "Your model answered 4,000 questions today. Some of them correctly."
 - **About one of three is absurd.** These are for news, rivals, and rare events:
-  "Monolith puts AI in a toaster. The toaster has raised 40 million dollars."
+  "Omnivast puts AI in a toaster. The toaster has raised 40 million dollars."
 - **The absurd part grows with the company.** The garage is almost normal. The data
   center is not.
 - **Parts and numbers stay true.** No joke changes a specification or a formula.
@@ -398,9 +398,9 @@ real AI companies as characters would add legal risk and date quickly.
 
 | Company | Character | Method | Running joke |
 |---|---|---|---|
-| Halcyon | The famous leader | Large models, high prices, big launches | Announces superintelligence each quarter |
+| Everdawn | The famous leader | Large models, high prices, big launches | Announces superintelligence each quarter |
 | Lantern Research | The careful one | Slow, safe, wins company contracts | Publishes a 90-page warning about its own product |
-| Monolith | The giant | Endless money, copies your products | Puts AI in things that do not need it |
+| Omnivast | The giant | Endless money, copies your products | Puts AI in things that do not need it |
 | Openfield | The idealists | Free models that lower all prices | Becomes less open with each release |
 | Quickdraw | The reckless one | Ships early, cheats on benchmarks | Scores 104 percent on a test |
 | Garage 2 | Your old friend | Starts when you do and grows beside you | Still has your screwdriver |
@@ -438,7 +438,7 @@ lawsuit. An incident report shows the chain of causes after each large failure.
 - **Achievements:** about 40. Examples: "It runs hot", "First dollar", "Trained on
   the test set", "The garage PC still works".
 
-**Endings:** market leader, public company, sale to Monolith, free open lab, safe
+**Endings:** market leader, public company, sale to Omnivast, free open lab, safe
 superintelligence, unsafe superintelligence, or a return to the garage by choice.
 
 ## 13. Screens
