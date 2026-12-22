@@ -237,5 +237,75 @@
 			"subject": "You bought {item}. Bold.",
 			"body": "You bought {item}.\n\nOur system sorts customers into 'practical' and 'interesting'. After this purchase you are in a new group, and the system has asked us what to call it.\n\nThank you for your business. It is a large part of our business.\n\nShutters Store"
 		}
+	],
+	"goal_second_pc": [
+		{
+			"from": "Mom",
+			"subject": "Two computers",
+			"body": "You have two computers now. Your father counted them through the garage window, two times, and he is sure.\n\nOne is for the work, you said. What is the second one for? Do not explain it. I am proud in a general way, and an explanation can only hurt that.\n\nEat something that is not from a box.\n\nMom"
+		}
+	],
+	"goal_repairs_3": [
+		{
+			"from": "Number 14",
+			"subject": "The street knows",
+			"body": "You have now repaired three PCs on this street. We keep count. It is that kind of street.\n\nNumber 22 calls you 'the computer person'. That is a title for life. You cannot give it back, and it comes with all the printers.\n\nI have a printer. It says 'paper jam', and there is no paper in it. I do not ask. I only say that I have one.\n\nNumber 14"
+		}
+	],
+	"goal_quality_20": [
+		{
+			"from": "The Daily Gradient, Reader Desk",
+			"subject": "Your model is on our list",
+			"body": "Your model reached quality 20, and so it is now on our list 'Models You Have Not Heard Of'.\n\nYour place is 212 of 212. Do not be sad. The list is in the order of the alphabet, we think. Nobody here remembers how it started.\n\nIf your model gets better, write to us. If it gets worse, write to us faster. That is the better story.\n\nThe Daily Gradient"
+		}
+	],
+	"goal_day_20": [
+		{
+			"from": "Tax Office, Small Business Desk",
+			"subject": "A change to your file",
+			"body": "Your garage now makes a profit of 20 dollars each day, as a mean of 7 days. We know this because we look.\n\nAt this amount, your file moves from the drawer 'hobby' to the drawer 'hobby that we watch'. The second drawer is nearer to the desk.\n\nNo action is necessary. We will think of one.\n\nTax Office, Small Business Desk"
+		}
+	],
+	"goal_cool_4": [
+		{
+			"from": "Cindergate Insurance",
+			"subject": "Good news about your garage",
+			"body": "Four of your PCs are at work, and none of them is above 80 degrees. We do not say how we know.\n\nFor this reason, we moved your garage from the list 'When' to the list 'If'. Few customers go that way.\n\nYour premium does not change. It never goes down. That is the product.\n\nCindergate Insurance. We were always going to say no."
+		}
+	],
+	"goal_day_50": [
+		{
+			"from": "Gerald, Brickwall Savings Bank",
+			"subject": "A better mail than usual",
+			"body": "Your profit is now 50 dollars each day, as a mean of 7 days. I looked at the number two times, and then I showed it to a colleague.\n\nI have written to you before, on worse days. This mail is more pleasant for both of us.\n\nThe bank would like to offer you a pen. You can get it at the branch, between 10 and 12, with two forms of identification.\n\nGerald\nBrickwall Savings Bank"
+		}
+	],
+	"goal_circuit": [
+		{
+			"from": "Voltwell Power",
+			"subject": "Your second circuit",
+			"body": "Your second circuit is connected. The limit of your garage is now two times the old limit, and each circuit has its own breaker.\n\nAn inspector examined the garage before we connected it. His report has one word: 'safe'. Below it, by hand, is a second word: 'why'.\n\nYou do not need to answer the second word. Most customers cannot.\n\nVoltwell Power"
+		}
+	],
+	"goal_full_shelf": [
+		{
+			"from": "The Street Gazette",
+			"subject": "Three questions for our readers",
+			"body": "Your shelf now holds eight PCs, and it is full. The Street Gazette wants to write about it.\n\nWe have three questions. One: what do they do? Two: is it permitted? Three: why does the snow melt on your roof first, and on no other roof?\n\nAnswer when you can. If you do not, we will print the questions, and the readers will supply the answers. They always do.\n\nThe Street Gazette"
+		}
+	],
+	"goal_quality_50": [
+		{
+			"from": "Monolith, Talent Office",
+			"subject": "We measured your model",
+			"body": "Your model reached quality 50. We measure such things at Monolith, in a building that we built for it.\n\nA model like that, from a garage, is a surprise. We do not like surprises, so we prefer to employ them. We can offer a desk, and a chair that goes up and down.\n\nYou do not need to answer. We read silence as 'maybe'. We read 'no' as 'maybe' too.\n\nMonolith, Talent Office"
+		}
+	],
+	"goal_day_200": [
+		{
+			"from": "Robin, Garage 2",
+			"subject": "Your garage is full",
+			"body": "I did the sums at my window last night. Your garage makes 200 dollars of profit each day. That room was built for one small car and some paint.\n\nIt is also full, and I can hear it. The hum does not get louder any more. It only gets longer. You have no more shelf and no more air in there, and you know it.\n\nThe old print shop on Mill Road is to let. It has real power, and a door that a rack goes through. I only say what I saw.\n\nYou were the first on this street. Now be the first to leave it. I will keep my light on.\n\nRobin\n\nP.S. I still have your screwdriver. This is not the mail about that."
+		}
 	]
 }

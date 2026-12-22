@@ -14,6 +14,7 @@ const EVENT_FIELDS: Dictionary = {
 }
 const CHAT_RANGES: Array[String] = ["0", "20", "40", "60", "80"]
 const REPAIRS_FILE: String = "res://data/text/repairs.json"
+const GOALS_FILE: String = "res://data/text/goals.json"
 ## The ids of the plan "Garage Pacing". The rules use the same ids.
 const REPAIR_IDS: Array[String] = [
 	"dead_memory", "dead_drive", "dead_cooler", "dead_supply", "dead_card",
@@ -22,6 +23,12 @@ const REPAIR_IDS: Array[String] = [
 ]
 ## The largest number of characters of each text of a repair.
 const REPAIR_TEXTS: Dictionary = {"customer": 30, "title": 40, "complaint": 420, "thanks": 200}
+const GOAL_IDS: Array[String] = [
+	"second_pc", "repairs_3", "quality_20", "day_20", "cool_4",
+	"day_50", "circuit", "full_shelf", "quality_50", "day_200",
+]
+## The largest number of characters of each text of a goal.
+const GOAL_TEXTS: Dictionary = {"name": 28, "text": 200, "done": 110}
 
 
 func test_the_events_load_with_no_error() -> void:
@@ -89,6 +96,10 @@ func test_each_chat_range_has_an_answer() -> void:
 
 func test_each_repair_has_its_four_texts() -> void:
 	_check_entries(REPAIRS_FILE, REPAIR_IDS, REPAIR_TEXTS)
+
+
+func test_each_goal_has_its_three_texts() -> void:
+	_check_entries(GOALS_FILE, GOAL_IDS, GOAL_TEXTS)
 
 
 ## Each id has each text, no text is too long or has a field, and no other id is there.

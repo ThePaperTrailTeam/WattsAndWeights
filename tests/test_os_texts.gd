@@ -26,6 +26,11 @@ const ITEM_IDS: Array[String] = [
 	"prog_sell", "prog_power", "prog_news",
 	"joke_memory", "joke_registry", "joke_toolbar",
 ]
+## Each goal sends one mail. The ids are those of the plan "Garage Pacing".
+const GOAL_IDS: Array[String] = [
+	"second_pc", "repairs_3", "quality_20", "day_20", "cool_4",
+	"day_50", "circuit", "full_shelf", "quality_50", "day_200",
+]
 const LINE_MAX: int = 90
 const TIP_COUNT: int = 15
 const BOX_KEYS: Array[String] = ["joke_memory", "joke_registry", "joke_toolbar"]
@@ -36,6 +41,7 @@ const EMPTY_KEYS: Array[String] = ["mail", "news", "inventory"]
 func test_the_mail_has_each_key_and_no_other() -> void:
 	var mail: Dictionary = _object("mail.json")
 	var wanted: Array[String] = _story_keys()
+	wanted.append_array(_goal_keys())
 	wanted.append_array(MAIL_FIELDS.keys())
 	for key: String in wanted:
 		check(mail.has(key), "no mail %s" % key)
@@ -46,6 +52,15 @@ func test_the_mail_has_each_key_and_no_other() -> void:
 func test_each_story_mail_has_one_version_and_no_field() -> void:
 	var mail: Dictionary = _object("mail.json")
 	for key: String in _story_keys():
+		var versions: Array = _list(mail.get(key))
+		equal(versions.size(), 1, "versions of %s" % key)
+		for version: Variant in versions:
+			_check_mail(key, version, [])
+
+
+func test_each_goal_mail_has_one_version_and_no_field() -> void:
+	var mail: Dictionary = _object("mail.json")
+	for key: String in _goal_keys():
 		var versions: Array = _list(mail.get(key))
 		equal(versions.size(), 1, "versions of %s" % key)
 		for version: Variant in versions:
@@ -150,6 +165,13 @@ func _story_keys() -> Array[String]:
 	var keys: Array[String] = []
 	for i: int in STORY_COUNT:
 		keys.append("story_%02d" % (i + 1))
+	return keys
+
+
+func _goal_keys() -> Array[String]:
+	var keys: Array[String] = []
+	for id: String in GOAL_IDS:
+		keys.append("goal_%s" % id)
 	return keys
 
 

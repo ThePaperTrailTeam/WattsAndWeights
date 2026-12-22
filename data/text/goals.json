@@ -1,0 +1,52 @@
+{
+	"second_pc": {
+		"name": "A second PC",
+		"text": "Build a second PC and put it on the shelf. One PC can train or serve. Two PCs can do both at the same time.",
+		"done": "Two PCs. The garage is now a data center, if nobody checks."
+	},
+	"repairs_3": {
+		"name": "Odd jobs",
+		"text": "Complete 3 repairs. Take a job in Odd Jobs, find the fault on the test bench, and install the correct part.",
+		"done": "Three repairs. The street now thinks that you also repair printers."
+	},
+	"quality_20": {
+		"name": "A model that is not bad",
+		"text": "Train a model that reaches quality 20.",
+		"done": "Quality 20. It is sometimes correct, and now on purpose."
+	},
+	"day_20": {
+		"name": "$20 each day",
+		"text": "Get a profit of 20 dollars each day, as the mean of the last 7 days. Profit is the income from users, rental, and repairs, minus the electricity.",
+		"done": "20 dollars each day. That is a job, with worse hours."
+	},
+	"cool_4": {
+		"name": "Four cool PCs",
+		"text": "Have 4 PCs at work, with none above 80 degrees C. The garage equipment in the store lowers the heat.",
+		"done": "Four PCs at work, and none above 80 degrees. You can touch them now. Do not."
+	},
+	"day_50": {
+		"name": "$50 each day",
+		"text": "Get a profit of 50 dollars each day, as the mean of the last 7 days. A PC with no users can rent out its card.",
+		"done": "50 dollars each day. The power company saw it before you did."
+	},
+	"circuit": {
+		"name": "A second circuit",
+		"text": "Buy the second circuit in the store. It raises the limit of the breaker, so that more PCs can run at the same time.",
+		"done": "Two circuits. The lights of the street stay bright when you train."
+	},
+	"full_shelf": {
+		"name": "A full shelf",
+		"text": "Have 8 PCs on the shelf. The shelf has 8 places, and the garage has no more room.",
+		"done": "Eight PCs. The car has lived outside for a long time, and it knows why."
+	},
+	"quality_50": {
+		"name": "A good model",
+		"text": "Train a model that reaches quality 50.",
+		"done": "Quality 50. Half of the way to perfect, on a scale that somebody invented."
+	},
+	"day_200": {
+		"name": "$200 each day",
+		"text": "Get a profit of 200 dollars each day, as the mean of the last 7 days. This is the most that one garage can do.",
+		"done": "200 dollars each day, from a garage. The garage is now too small. That was the plan."
+	}
+}
