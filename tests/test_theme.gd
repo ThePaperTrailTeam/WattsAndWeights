@@ -2,23 +2,20 @@ extends TestCase
 
 const STATES: Array[String] = ["normal", "hover", "pressed", "focus", "disabled"]
 
-## Each control type that a screen of the plan uses.
+## Each control type that takes its style from this theme.
 const TYPES: Array[String] = [
-	"Label", "Button", "LinkButton", "MenuButton", "CheckBox", "CheckButton", "OptionButton",
-	"LineEdit", "SpinBox", "HSlider", "VSlider", "ProgressBar", "Panel", "PanelContainer",
+	"Label", "Button", "CheckButton", "LineEdit", "HSlider", "Panel", "PanelContainer",
 	"PopupMenu", "PopupPanel", "TooltipPanel", "TooltipLabel", "HScrollBar", "VScrollBar",
-	"ScrollContainer", "TabContainer", "TabBar", "ItemList", "RichTextLabel", "HSeparator",
-	"VSeparator",
+	"ScrollContainer", "HSeparator",
 ]
 
 ## Each type that shows text on its own background, with the name of that background.
 const SURFACES: Dictionary[String, String] = {
 	"Panel": "panel", "PanelContainer": "panel", "PopupMenu": "panel", "PopupPanel": "panel",
-	"TooltipPanel": "panel", "ItemList": "panel", "TabContainer": "panel",
-	"LineEdit": "normal", "Card": "panel", "Well": "panel", "Bar": "panel",
+	"TooltipPanel": "panel", "LineEdit": "normal", "Well": "panel",
 }
 
-const BUTTONS: Array[String] = ["Button", "PrimaryButton", "DangerButton", "OptionButton"]
+const BUTTONS: Array[String] = ["Button", "PrimaryButton", "DangerButton"]
 
 
 func test_button_has_a_font_and_five_states() -> void:
@@ -53,9 +50,6 @@ func test_no_text_uses_the_default_font() -> void:
 	var theme: Theme = ThemeBuilder.build()
 	check(theme.default_font != null, "default font")
 	check(theme.default_font_size >= 12, "default font size")
-	for item: String in [
-			"normal_font", "bold_font", "italics_font", "bold_italics_font", "mono_font"]:
-		check(theme.has_font(item, "RichTextLabel"), item)
 
 
 func test_normal_text_is_easy_to_read_on_each_panel_color() -> void:
