@@ -154,10 +154,10 @@ static func price_words(price: float, fair: float) -> String:
 	var share: float = price / fair if fair > 0.0 else INF
 	if share < 0.5:
 		return "Users find this price very low. They think that something is wrong."
-	if share < 0.85:
-		return "Users find this price low. You can ask for more."
-	if share <= 1.2:
+	if Market.is_fair(price, fair):
 		return "Users find this price fair."
+	if share < 1.0:
+		return "Users find this price low. You can ask for more."
 	if share <= 2.0:
 		return "Users find this price high. Some of them stay away."
 	return "Users find this price very high. Most of them stay away."

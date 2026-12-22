@@ -1001,8 +1001,12 @@ func test_guide_leads_from_the_first_part_to_the_second_pc() -> void:
 	equal(main.guide.step, "serve", "serve")
 	main.state.serve(main.state.machines[0].id)
 	main.advance(0.0)
-	equal(main.guide.step, "price", "price")
-	_computer(main).models.enter_price("8")
+	check(main.guide.step != "price", "the first price is fair, so there is nothing to do")
+	main.state.price = 2.0
+	main.state.changed.emit()
+	main.advance(0.0)
+	equal(main.guide.step, "price", "a low price")
+	_computer(main).models.enter_price("3")
 	main.advance(0.0)
 	equal(main.guide.step, "second", "a second PC")
 	_add_machine(main, 100.0)
@@ -1015,6 +1019,76 @@ func test_guide_leads_from_the_first_part_to_the_second_pc() -> void:
 	main.advance(0.0)
 	equal(main.guide.step, "", "it does not come back")
 	check(main.state.text_memory.has("guide"), "a save has this")
+	_close(main)
+
+
+func test_a_step_of_the_guide_ends_when_it_is_not_useful() -> void:
+	var main: Main = _open()
+	# A player who built two PCs with no help from the guide.
+	var first: Machine = _add_machine(main, 100.0)
+	first.build = PcBuild.new()
+	var line: GuideLine = main.guide
+	var state: GameState = main.state
+	var memory: Dictionary = {}
+	line.refresh(state, 2, memory, false)
+	equal(line.step, "train", "the only PC needs a card")
+	check(line.text().contains("needs a graphics card"), line.text())
+	var second: Machine = _add_machine(main, 100.0)
+	line.refresh(state, 2, memory, false)
+	equal(line.path, "rack/%d" % second.id, "a PC with a card can train")
+	state.release(_add_model(main, "Kevin", 10.0).id)
+	line.refresh(state, 2, memory, false)
+	equal(line.step, "serve", "nobody serves the model")
+	state.serve(second.id)
+	line.refresh(state, 2, memory, false)
+	equal(line.step, "", "the price is fair, and there are two PCs")
+	equal(memory.get("done"), true, "the guide is complete")
+	state.stop(second.id)
+	line.refresh(state, 2, memory, false)
+	equal(line.step, "", "it does not come back")
+	_close(main)
+
+
+func test_the_guide_does_not_ask_two_times_for_a_server() -> void:
+	var main: Main = _open_machine()
+	var state: GameState = main.state
+	var memory: Dictionary = {}
+	var id: int = state.machines[0].id
+	state.release(_add_model(main, "Kevin", 10.0).id)
+	main.guide.refresh(state, 2, memory, false)
+	equal(main.guide.step, "serve", "the first time")
+	state.serve(id)
+	main.guide.refresh(state, 2, memory, false)
+	equal(main.guide.step, "second", "it is done")
+	state.stop(id)
+	main.guide.refresh(state, 2, memory, false)
+	equal(main.guide.step, "serve", "a free PC can serve")
+	equal(state.start_training(id, "Next", 0.1, 5.0), "", "a second model")
+	main.guide.refresh(state, 2, memory, false)
+	equal(main.guide.step, "second", "a PC that trains is the choice of the player")
+	_close(main)
+
+
+func test_the_guide_helps_a_player_with_no_money_for_the_first_pc() -> void:
+	var main: Main = _open()
+	for type: String in ["case", "gpu", "gpu"]:
+		main.state.inventory.append(type)
+	main.state.cash = 10.0
+	main.state.changed.emit()
+	main.advance(0.0)
+	equal(main.guide.path, "computer/inventory", "a sale brings money")
+	check(main.guide.text().contains("Sell"), main.guide.text())
+	_close(main)
+
+
+func test_a_delivery_is_no_news_after_the_guide() -> void:
+	var main: Main = _open()
+	main.state.buy("case")
+	var memory: Dictionary = {"done": true}
+	main.guide.refresh(main.state, 2, memory, false)
+	equal(main.guide.step, "", "the player knows how a delivery works")
+	main.guide.refresh(main.state, 0, memory, false)
+	equal(main.guide.step, "delivery", "but a pause stops it")
 	_close(main)
 
 

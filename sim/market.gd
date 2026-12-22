@@ -8,6 +8,9 @@ const DOLLARS_PER_KWH: float = 0.15
 ## These are the same shares for one hour.
 const RISE_PER_HOUR: float = 1.0 - pow(0.95, 1.0 / 24.0)
 const FALL_PER_HOUR: float = 1.0 - pow(0.8, 1.0 / 24.0)
+## The users find a price from 85 to 120 percent of the best one fair.
+const FAIR_LOW: float = 0.85
+const FAIR_HIGH: float = 1.2
 ## Fewer users than this while the users fall means that nobody is left.
 const NOBODY: float = 0.01
 
@@ -15,6 +18,11 @@ const NOBODY: float = 0.01
 ## The price that gives the highest income if the machines can serve all users.
 static func fair_price(quality: float) -> float:
 	return 4.0 + 0.4 * quality
+
+
+## True if the users find a price fair: it is near the price with the highest income.
+static func is_fair(price: float, fair: float) -> bool:
+	return price >= FAIR_LOW * fair and price <= FAIR_HIGH * fair
 
 
 ## The users that a model gets if the machines can serve all of them.

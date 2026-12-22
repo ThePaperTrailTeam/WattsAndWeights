@@ -75,8 +75,10 @@ static func missing_types(state: GameState) -> Array[String]:
 	return missing
 
 
-## Finds the next step. `memory` keeps `price` after the player set a price, and `done`
-## after the last step. `is_back` is true after a reset of the breaker, until time runs.
+## Finds the next step. A step ends when the player did it, or when it is not useful now.
+## `memory` keeps `served` after a PC served a model, `price` after the player set a price,
+## and `done` after the last step. `is_back` is true after a reset of the breaker, until time
+## runs.
 func refresh(state: GameState, speed_index: int, memory: Dictionary,
 		is_back: bool) -> void:
 	step = ""
@@ -86,9 +88,9 @@ func refresh(state: GameState, speed_index: int, memory: Dictionary,
 	var missing: Array[String] = missing_types(state)
 	var is_first: bool = state.machines.is_empty() and memory.get("done") != true
 	if is_first and not missing.is_empty():
-		_show_buy(missing)
+		_show_buy(state, missing)
 		return
-	if not state.orders.is_empty():
+	if not state.orders.is_empty() and (memory.get("done") != true or speed_index == 0):
 		if speed_index == 0:
 			_show("delivery", delivery_text(state, speed_index), "Continue")
 		else:
@@ -100,8 +102,10 @@ func refresh(state: GameState, speed_index: int, memory: Dictionary,
 		_show("build", "All parts are here. Now build your first PC.", "Go to the workshop",
 				"workshop")
 		return
-	var first: Machine = state.machines[0]
+	var first: Machine = _machine_to_train(state)
 	var rack: String = "rack/%d" % first.id
+	if state.machines.any(_serves):
+		memory["served"] = true
 	if state.models.is_empty():
 		if not state.runs.is_empty():
 			if speed_index < FAST:
@@ -115,11 +119,11 @@ func refresh(state: GameState, speed_index: int, memory: Dictionary,
 	elif state.live_model() == null:
 		_show("release", "%s is ready. Release it, so that users can pay for it." % \
 				state.models[-1].name, "Go to the models", "computer/models")
-	elif not state.machines.any(
-			func(machine: Machine) -> bool: return machine.job == Machine.Job.SERVE):
+	elif not state.machines.any(_serves) and (memory.get("served") != true or state.machines.any(
+			func(machine: Machine) -> bool: return machine.job == Machine.Job.IDLE)):
 		_show("serve", "%s is on sale, but no PC serves it to the users." % \
 				state.live_model().name, "Go to the models", "computer/models")
-	elif memory.get("price") != true:
+	elif memory.get("price") != true and not Market.is_fair(state.price, state.fair_price()):
 		_show("price", "Set the price of %s. A good price brings more money." % \
 				state.live_model().name, "Go to the models", "computer/models")
 	elif state.machines.size() < 2:
@@ -136,8 +140,25 @@ func refresh(state: GameState, speed_index: int, memory: Dictionary,
 		memory["done"] = true
 
 
-func _show_buy(missing: Array[String]) -> void:
+static func _serves(machine: Machine) -> bool:
+	return machine.job == Machine.Job.SERVE
+
+
+## The first PC with a graphics card, or the first PC if none has one.
+static func _machine_to_train(state: GameState) -> Machine:
+	for machine: Machine in state.machines:
+		if machine.has_card():
+			return machine
+	return state.machines[0]
+
+
+func _show_buy(state: GameState, missing: Array[String]) -> void:
 	var type: String = missing[0]
+	for each: String in missing:
+		if not state.inventory.is_empty() and not _can_pay(state, each):
+			_show("buy", "You do not have the money for %s. Sell a part that you do not need." % \
+					THINGS[each], "Go to the inventory", "computer/inventory")
+			return
 	var text: String = "Welcome. For your first PC, buy one part of each type."
 	if missing.size() < PcBuild.SLOTS.size():
 		var names: PackedStringArray = PackedStringArray()
@@ -148,6 +169,11 @@ func _show_buy(missing: Array[String]) -> void:
 			text = "Your first PC still needs %s and %s." % [
 				", ".join(names.slice(0, -1)), names[-1]]
 	_show("buy", text, "Show %s" % PartFacts.PLURALS[type].to_lower(), "computer/shop/" + type)
+
+
+func _can_pay(state: GameState, type: String) -> bool:
+	return state.catalog.of_type(type).any(
+			func(part: Part) -> bool: return state.buy_problem(part.id).is_empty())
 
 
 ## The lines about the breaker come at any time, also after the guide is complete.
