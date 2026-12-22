@@ -53,3 +53,52 @@ static func screw(ink: Ink, at: Vector2, degrees: float) -> void:
 	ink.disc(at, 3.5, STEEL_HIGH)
 	var arm: Vector2 = Vector2.from_angle(deg_to_rad(degrees)) * 3.2
 	ink.line(at - arm, at + arm, STEEL_LOW, 1.4)
+
+
+## Gives a button the look of a flat key. The main key of a group is yellow.
+static func style_key(button: Button, is_main: bool = false) -> void:
+	var face: Color = Tone.SPOT if is_main else KEY
+	var side: Color = Tone.SPOT_LOW if is_main else KEY_SIDE
+	button.add_theme_stylebox_override("normal", _key_box(face, side, 3, 0.0))
+	button.add_theme_stylebox_override("hover", _key_box(face.lightened(0.25), side, 3, 0.0))
+	button.add_theme_stylebox_override("pressed", _key_box(face.darkened(0.12), side, 0, 3.0))
+	button.add_theme_stylebox_override("hover_pressed", _key_box(face.darkened(0.12), side, 0, 3.0))
+	button.add_theme_stylebox_override("disabled", _key_box(KEY_DOWN, KEY_SIDE, 0, 0.0))
+	var focus: StyleBoxFlat = StyleBoxFlat.new()
+	focus.draw_center = false
+	focus.border_color = Tone.PEN
+	focus.set_border_width_all(2)
+	focus.set_expand_margin_all(2.0)
+	button.add_theme_stylebox_override("focus", focus)
+	button.add_theme_font_override("font", ArtFonts.sans_bold())
+	button.add_theme_font_size_override("font_size", 14)
+	for name: String in ["font_color", "font_hover_color", "font_pressed_color",
+			"font_focus_color", "font_hover_pressed_color", "font_disabled_color",
+			"icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color",
+			"icon_hover_pressed_color"]:
+		button.add_theme_color_override(name, Tone.NIGHT_0)
+	button.custom_minimum_size.y = 32.0
+
+
+## A flat sheet of paper or tape with a dark line around it.
+static func sheet(color: Color, margin: float, line: int = 2) -> StyleBoxFlat:
+	var box: StyleBoxFlat = StyleBoxFlat.new()
+	box.bg_color = color
+	box.border_color = Tone.NIGHT_0
+	box.set_border_width_all(line)
+	box.set_content_margin_all(margin)
+	box.anti_aliasing = false
+	return box
+
+
+static func _key_box(face: Color, side: Color, low: int, top: float) -> StyleBoxFlat:
+	var box: StyleBoxFlat = StyleBoxFlat.new()
+	box.bg_color = face
+	box.border_color = side
+	box.border_width_bottom = low
+	box.anti_aliasing = false
+	box.content_margin_left = 14.0
+	box.content_margin_right = 14.0
+	box.content_margin_top = 4.0 + top
+	box.content_margin_bottom = 4.0 + 3.0 - top
+	return box
