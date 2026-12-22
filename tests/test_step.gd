@@ -34,6 +34,14 @@ func test_the_temperature_of_a_machine() -> void:
 	near(m.temperature(35.0), 35.0, 0.0001, "off")
 
 
+func test_a_machine_has_a_highest_temperature() -> void:
+	var m: Machine = Machine.new()
+	m.job = Machine.Job.TRAIN
+	m.load_watts = 5000.0
+	near(m.temperature(40.0), Machine.HOTTEST_C, 0.0001, "the limit")
+	near(RoomPower.speed_factor(Machine.HOTTEST_C), RoomPower.SLOWEST_FACTOR, 0.0001, "the lowest speed")
+
+
 func test_an_idle_machine_draws_15_percent() -> void:
 	var s: GameState = _state()
 	var m: Machine = _add(s)

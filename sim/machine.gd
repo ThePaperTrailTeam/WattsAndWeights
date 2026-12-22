@@ -11,6 +11,8 @@ const IDLE_C: float = 8.0
 ## How much warmer than the room a busy machine is, before the heat of its watts.
 const BUSY_C: float = 28.0
 const BUSY_C_PER_WATT: float = 0.055
+## No machine gets hotter than this. Its speed is already at its lowest.
+const HOTTEST_C: float = 105.0
 
 var id: int
 var name: String
@@ -58,7 +60,7 @@ func temperature(room_c: float) -> float:
 
 ## The temperature under load, also when the machine has no job now.
 func busy_temperature(room_c: float) -> float:
-	return room_c + BUSY_C + BUSY_C_PER_WATT * load_watts
+	return minf(room_c + BUSY_C + BUSY_C_PER_WATT * load_watts, HOTTEST_C)
 
 
 ## The step runs 240 times each second at 100x, so it must not read the parts again.
