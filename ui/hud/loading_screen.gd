@@ -4,8 +4,9 @@ extends Control
 ## draws its pictures. The time of the game waits behind it.
 
 const FADE: float = 0.25
-## The game starts after this time, also with a room that is not ready.
-const MOST_SECONDS: float = 6.0
+## The game starts after this time, also with a room that is not ready. The first
+## start on a computer is slow, because the graphics card compiles its programs.
+const MOST_SECONDS: float = 20.0
 
 var _seconds: float = 0.0
 
