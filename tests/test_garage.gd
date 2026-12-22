@@ -1,0 +1,261 @@
+extends TestCase
+## The garage in the new style: its places, its light, its machines, the breaker trip, and
+## the tags of the events. Each test builds its own state.
+
+const TYPES: Array[String] = ["case", "motherboard", "cpu", "cooler", "memory", "storage", "psu", "gpu"]
+
+
+func _add(state: GameState, job: Machine.Job = Machine.Job.IDLE) -> Machine:
+	var build: PcBuild = PcBuild.new()
+	for type: String in TYPES:
+		build.place(TestParts.make(type))
+	var machine: Machine = Machine.new()
+	machine.id = state.machines.size() + 1
+	machine.name = "PC %d" % machine.id
+	machine.build = build
+	machine.is_on = state.breaker_on
+	machine.job = job
+	state.machines.append(machine)
+	return machine
+
+
+func _state(count: int) -> GameState:
+	var state: GameState = GameState.create(Catalog.new(), 1)
+	for index: int in count:
+		_add(state)
+	return state
+
+
+func _scene(state: GameState) -> GarageScene:
+	var scene: GarageScene = GarageScene.new()
+	scene.size = Vector2(1280.0, 720.0)
+	scene.bind(state)
+	scene.enter()
+	scene.refresh()
+	return scene
+
+
+# ------------------------------------------------------------------- the places
+
+func test_each_machine_has_a_place_in_the_rack() -> void:
+	equal(GaragePlan.place_count(), GameState.MAX_MACHINES, "the rack has a place for each machine")
+	for index: int in GaragePlan.place_count():
+		var cell: Rect2 = GaragePlan.place(index)
+		check(GaragePlan.RACK.grow(0.01).encloses(cell), "place %d is in the rack" % index)
+		for other: int in index:
+			check(not cell.intersects(GaragePlan.place(other)), "places %d and %d do not overlap" % [other, index])
+			check(not GaragePlan.tag(index).intersects(GaragePlan.tag(other)), "tags %d and %d do not overlap" % [other, index])
+
+
+func test_the_things_to_click_have_their_own_places() -> void:
+	var spots: Dictionary[String, Rect2] = {
+		"computer": GaragePlan.COMPUTER, "rack": GaragePlan.RACK, "workshop": GaragePlan.WORKSHOP,
+		"breaker": GaragePlan.BREAKER_SPOT,
+	}
+	var block: Rect2 = Rect2(Vector2.ZERO, GaragePlan.BLOCK)
+	for name: String in spots:
+		check(block.encloses(spots[name]), "the %s is in the room" % name)
+		check(spots[name].size.x >= 44.0 and spots[name].size.y >= 44.0, "the %s is large enough to click" % name)
+		for other: String in spots:
+			if other != name:
+				check(not spots[name].intersects(spots[other]), "the %s and the %s do not overlap" % [name, other])
+
+
+# ------------------------------------------------------------------- the light
+
+func test_night_dawn_day_and_dusk_look_different() -> void:
+	var hours: Dictionary[int, GaragePlan.Phase] = {
+		1: GaragePlan.Phase.NIGHT, 6: GaragePlan.Phase.DAWN, 12: GaragePlan.Phase.DAY, 18: GaragePlan.Phase.DUSK,
+		23: GaragePlan.Phase.NIGHT,
+	}
+	var skies: Array[Color] = []
+	for hour: int in hours:
+		equal(GaragePlan.phase(hour), hours[hour], "the phase at %d:00" % hour)
+		if hour != 23:
+			check(not skies.has(GaragePlan.sky(hour)), "the sky at %d:00 has its own color" % hour)
+			skies.append(GaragePlan.sky(hour))
+	check(GaragePlan.has_lamp_cone(1) and GaragePlan.has_lamp_cone(6) and GaragePlan.has_lamp_cone(18),
+			"the lamp makes a cone of light when the sun is low or gone")
+	check(not GaragePlan.has_lamp_cone(12), "by day, the sun is stronger than the lamp")
+	check(GaragePlan.sun_beam(1).is_empty(), "the night has no light of the sun")
+	check(not GaragePlan.sun_beam(6).is_empty() and not GaragePlan.sun_beam(12).is_empty()
+			and not GaragePlan.sun_beam(18).is_empty(), "dawn, day, and dusk have light from the window")
+	check(GaragePlan.sun_beam(6) != GaragePlan.sun_beam(12) and GaragePlan.sun_beam(12) != GaragePlan.sun_beam(18),
+			"the light from the window moves with the sun")
+	check(GaragePlan.tone_name(1) != GaragePlan.tone_name(12) and GaragePlan.tone_name(6) != GaragePlan.tone_name(18),
+			"the room has its own colors in each phase")
+
+
+func test_the_light_of_the_sun_stays_in_the_room() -> void:
+	var room: Rect2 = Rect2(Vector2.ZERO, GaragePlan.BLOCK).grow(0.5)
+	for hour: int in 24:
+		for point: Vector2 in GaragePlan.sun_beam(hour):
+			check(room.has_point(point), "the light at %d:00 is in the room" % hour)
+		equal(GaragePlan.sun_beam(hour).is_empty(), GaragePlan.phase(hour) == GaragePlan.Phase.NIGHT,
+				"only the night has no light from the window, at %d:00" % hour)
+
+
+func test_the_light_follows_each_hour_at_a_low_speed() -> void:
+	var clock: LightClock = LightClock.new()
+	for hour: int in [3, 4, 9, 30, 31]:
+		clock.advance(0.016, hour, 3.0)
+		equal(clock.hour, hour % 24, "at 3x the light shows the hour %d" % hour)
+
+
+func test_the_light_moves_in_slow_steps_at_a_high_speed() -> void:
+	for speed: float in [10.0, 30.0, 100.0]:
+		var clock: LightClock = LightClock.new()
+		clock.advance(0.0, 0, 1.0)
+		var hours: float = 0.0
+		var changes: int = 0
+		var since: float = 99.0
+		var last_key: int = GaragePlan.key_index(clock.hour)
+		for frame: int in 600:
+			hours += SimClock.HOURS_PER_SECOND * speed / 60.0
+			since += 1.0 / 60.0
+			if clock.advance(1.0 / 60.0, int(hours), speed):
+				var key: int = GaragePlan.key_index(clock.hour)
+				changes += 1
+				check(since >= LightClock.HOLD - 0.02, "a step of the light stays %.1f s at %dx" % [LightClock.HOLD, int(speed)])
+				equal(key, (last_key + 1) % GaragePlan.KEY_HOURS.size(), "the light goes to the next phase in order at %dx" % int(speed))
+				last_key = key
+				since = 0.0
+		check(changes >= 3 and changes <= int(10.0 / LightClock.HOLD) + 1, "10 s at %dx have %d steps" % [int(speed), changes])
+
+
+func test_the_room_draws_at_each_hour_with_and_with_no_power() -> void:
+	for hour: int in [1, 6, 12, 18]:
+		for power: bool in [true, false]:
+			for tone: GarageTone in [GarageTone.base(hour), GarageTone.lit(hour)]:
+				var art: GarageArt = GarageArt.new()
+				art.tone = tone
+				art.power = power
+				art.hour = hour
+				art.sky = GaragePlan.sky(hour)
+				art.sun = GaragePlan.sun(hour)
+				art.is_night = GaragePlan.phase(hour) == GaragePlan.Phase.NIGHT
+				art.halos = [GaragePlan.halo(GaragePlan.place(0))]
+				art.halo_colors = [GarageTone.halo(hour)]
+				var ink: Ink = Ink.new(null)
+				art.paint(ink)
+				check(ink.calls > 100, "the room draws at %d:00, power: %s" % [hour, power])
+				art.free()
+
+
+# ------------------------------------------------------------------- the scene
+
+func test_the_garage_leads_to_each_other_place() -> void:
+	var state: GameState = _state(2)
+	var scene: GarageScene = _scene(state)
+	var went: Array[String] = []
+	scene.go_wanted.connect(func(path: String) -> void: went.append(path))
+	scene.room.spot("computer").pressed.emit()
+	scene.room.spot("rack").pressed.emit()
+	scene.room.spot("workshop").pressed.emit()
+	scene.room.machine_spot(state.machines[1].id).pressed.emit()
+	equal(went, ["computer", "rack", "workshop", "rack/%d" % state.machines[1].id], "each thing opens its place")
+	check(scene.shows_step("breaker"), "the garage says itself how to reset the breaker")
+	check(not scene.room.shows_bench_hint(), "the guide says how to build, not the room")
+	check(Rect2(Vector2.ZERO, scene.size).encloses(scene.card_place()), "the tags of the events are in the window")
+	scene.free()
+
+
+func test_a_machine_in_the_garage_shows_its_real_state() -> void:
+	var state: GameState = _state(0)
+	var idle: Machine = _add(state)
+	var busy: Machine = _add(state, Machine.Job.TRAIN)
+	var hot: Machine = _add(state, Machine.Job.SERVE)
+	hot.load_watts = 900.0
+	var off: Machine = _add(state)
+	off.is_on = false
+	var run: TrainingRun = TrainingRun.new()
+	run.model = AiModel.new()
+	run.model.name = "Kevin 0.1"
+	run.machine_id = busy.id
+	run.total_hours = 100.0
+	run.done_hours = 43.0
+	state.runs.append(run)
+	var scene: GarageScene = _scene(state)
+	for machine: Machine in state.machines:
+		var art: MachineArt = scene.room.machine_art(machine.id)
+		check(art != null and art.build == machine.build, "%s shows its own parts" % machine.name)
+		equal(art.powered, machine.is_on, "%s has power: %s" % [machine.name, machine.is_on])
+		equal(scene.room.tag_text(machine.id)[0], machine.name, "the tag of %s has its name" % machine.name)
+	check(scene.room.machine_art(busy.id).load > scene.room.machine_art(idle.id).load, "a machine that trains works harder")
+	equal(scene.room.tag_text(busy.id)[1], "Training 43 %", "the tag of a run shows the progress")
+	equal(scene.room.tag_text(idle.id)[1], "No job", "the tag of a machine with no job")
+	equal(scene.room.tag_text(off.id)[1], "Off", "the tag of a machine that is off")
+	check(hot.temperature(state.temperature()) >= RoomPower.HOT_C, "the test machine is hot")
+	check(scene.room.machine_art(hot.id).hot and scene.room.tag_is_red(hot.id), "a hot machine is red")
+	check(scene.room.tag_text(hot.id)[1].contains("°C"), "the tag of a hot machine shows its temperature")
+	check(not scene.room.tag_is_red(busy.id) and not scene.room.machine_art(busy.id).hot, "a machine that is not hot is not red")
+	check(scene.room.lit_machines() == 2, "two machines at work add light to the wall")
+	scene.free()
+
+
+func test_the_room_draws_its_light_again_only_after_a_change() -> void:
+	var state: GameState = _state(0)
+	_add(state, Machine.Job.TRAIN)
+	state.hour = 2
+	var scene: GarageScene = _scene(state)
+	var count: int = scene.room.light_changes()
+	state.hour = 3
+	scene.refresh()
+	check(scene.room.light_changes() > count, "a new hour changes the light")
+	count = scene.room.light_changes()
+	scene.refresh()
+	scene.refresh()
+	equal(scene.room.light_changes(), count, "the same hour and the same machines do not draw the light again")
+	state.machines[0].job = Machine.Job.IDLE
+	scene.refresh()
+	check(scene.room.light_changes() > count, "a machine that stops work changes the light")
+	scene.free()
+
+
+func test_a_new_machine_plays_its_start_and_an_old_machine_does_not() -> void:
+	var state: GameState = _state(1)
+	var scene: GarageScene = _scene(state)
+	check(not scene.room.machine_art(state.machines[0].id).is_starting(), "a machine of a loaded game is on at once")
+	var new_machine: Machine = _add(state)
+	scene.refresh()
+	check(scene.room.machine_art(new_machine.id).is_starting(), "a machine that comes later plays its start")
+	scene.enter()
+	check(not scene.room.machine_art(new_machine.id).is_starting(), "a player who comes back sees no old start")
+	state.machines.erase(new_machine)
+	scene.refresh()
+	check(scene.room.machine_art(new_machine.id) == null, "a machine that is gone has no picture")
+	scene.free()
+
+
+func test_a_trip_makes_the_room_dark_and_a_reset_starts_the_machines_in_order() -> void:
+	near(GarageRoom.TRIP_SECONDS, 2.7, 0.001, "the fans turn down in 2.7 seconds")
+	var state: GameState = _state(3)
+	var scene: GarageScene = _scene(state)
+	check(scene.room.screen_on() and not scene.room.is_dark(), "with power, the screen and the lamp are on")
+	state.breaker_on = false
+	for machine: Machine in state.machines:
+		machine.is_on = false
+	scene.refresh()
+	check(scene.room.is_dark() and not scene.room.screen_on(), "after a trip, the lamp and the screen are dark at once")
+	var first: MachineArt = scene.room.machine_art(state.machines[0].id)
+	check(not first.powered, "the machines have no power")
+	check(not first.dark, "the fans still turn down, so the machine still shows")
+	scene.room.advance(GarageRoom.TRIP_SECONDS + 0.1)
+	check(first.dark, "after 2.7 seconds a machine is as dark as the room")
+	scene.room.breaker_selected.emit()
+	check(state.breaker_on, "a click on the panel resets the breaker")
+	for machine: Machine in state.machines:
+		machine.is_on = true
+	scene.refresh()
+	check(not scene.room.is_dark(), "the lamp is on again at once")
+	check(not first.powered, "the first machine waits a moment")
+	scene.room.advance(GarageRoom.RESET_FIRST + 0.05)
+	check(first.powered and not first.dark, "the first machine comes on")
+	check(not scene.room.machine_art(state.machines[1].id).powered, "the second machine waits for its turn")
+	scene.room.advance(GarageRoom.RESET_STEP * 2.0)
+	check(scene.room.machine_art(state.machines[2].id).powered, "the last machine comes on")
+	state.breaker_on = false
+	scene.refresh()
+	scene.enter()
+	check(first.dark, "a player who comes into a dark garage sees dark machines at once")
+	scene.free()
