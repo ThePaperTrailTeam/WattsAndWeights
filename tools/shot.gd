@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ## Use: godot --path . --script res://tools/shot.gd -- <scene> <width> <height> <file>
 ## More arguments of the form `name=value` set properties of the root node of the scene.
-## Example: res://ui/parts/gallery.tscn 1280 720 /tmp/icons.png page=icons
+## Example: res://ui/main.tscn 1280 720 /tmp/game.png seconds=3
 ## The argument `seconds=3.5` waits that time, and not 60 frames, before the picture.
 ## Do not use `--headless`, because it draws nothing.
 
