@@ -1,6 +1,6 @@
 extends TestCase
-## Tests of the worn look of the paper style: the picture of a sheet, its edge, and the
-## style boxes.
+## Tests of the worn look of the paper style: the picture of a sheet, its edge, the style
+## boxes, and the light of the room.
 
 
 func test_the_picture_of_a_sheet_keeps_the_contrast_of_each_text() -> void:
@@ -25,7 +25,7 @@ func test_the_picture_of_a_sheet_keeps_the_contrast_of_each_text() -> void:
 	check(values[values.size() / 50] >= level * 0.95 and values[values.size() - 1] <= level * 1.08,
 			"the marks of the paper are weak: from %.3f to %.3f around %.3f" % [values[values.size() / 50], values[values.size() - 1], level])
 	# Each color of text, in each light of the room, on the mean paper.
-	for light: Color in [Color.WHITE, PaperTheme.DARK_ROOM]:
+	for light: Color in [Color.WHITE, PaperTheme.LAMP_LIGHT, PaperTheme.DARK_ROOM]:
 		for ink: Color in [PaperTheme.INK, PaperTheme.FAINT, PaperTheme.BAD, PaperTheme.FOCUS]:
 			var paper: Color = Color(tone.r * level, tone.g * level, tone.b * level) * light
 			var ratio: float = Tone.contrast(ink * light, paper)
@@ -72,3 +72,12 @@ func test_the_style_boxes_of_the_paper_are_worn_paper_and_pen() -> void:
 		box.draw(panel.get_canvas_item(), Rect2())
 	PaperArt.tape(panel.get_canvas_item(), Vector2(30.0, 0.0), Vector2(62.0, 22.0), -4.0)
 	panel.free()
+
+
+func test_the_light_of_the_room_is_on_each_paper() -> void:
+	equal(PaperTheme.room_light(13.0, true), Color.WHITE, "by day the paper has white light")
+	equal(PaperTheme.room_light(23.0, true), PaperTheme.LAMP_LIGHT, "at night it has the warm light of the lamps")
+	equal(PaperTheme.room_light(3.0, true), PaperTheme.LAMP_LIGHT, "also after midnight")
+	equal(PaperTheme.room_light(13.0, false), PaperTheme.DARK_ROOM, "with no power it is in a dark room, also by day")
+	var dawn: Color = PaperTheme.room_light(7.0, true)
+	check(dawn.b > PaperTheme.LAMP_LIGHT.b and dawn.b < 1.0, "in the morning the light changes in a soft way: %s" % dawn)

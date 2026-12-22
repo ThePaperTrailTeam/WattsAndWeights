@@ -12,6 +12,8 @@ const SHEET_HIGH: Color = Color("fbf8ee")
 const LINE: Color = Color("a89f88")
 ## The light on a paper while the garage has no power. Each text still has enough contrast.
 const DARK_ROOM: Color = Color(0.72, 0.73, 0.78)
+## The light of the lamps on a paper at night.
+const LAMP_LIGHT: Color = Color(1.0, 0.93, 0.82)
 const MARKER: Color = Color("f7cf4a")
 ## A reason or a warning, and the frame of the control that has the keyboard.
 const BAD: Color = Color("a3281c")
@@ -32,6 +34,15 @@ static func build() -> Theme:
 static func sheet(margin: float) -> StyleBox:
 	return PaperBox.make(PaperBox.Kind.SHEET, SHEET, INK, margin)
 
+
+## The light of the room on a paper, as a color for `modulate`: the white light of the
+## day, the warm light of the lamps at night, and `DARK_ROOM` while the garage has no
+## power. Each text keeps its contrast in each light.
+static func room_light(hour: float, has_power: bool) -> Color:
+	if not has_power:
+		return DARK_ROOM
+	var day: float = clampf(minf(hour - 6.0, 19.0 - hour) / 2.0, 0.0, 1.0)
+	return LAMP_LIGHT.lerp(Color.WHITE, day)
 
 
 static func _fill(theme: Theme) -> void:
