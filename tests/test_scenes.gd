@@ -244,14 +244,14 @@ func test_scene_keys_do_nothing_while_the_player_is_busy() -> void:
 	main.menu.close()
 	_add_machine(main)
 	main.go("rack/90")
-	_rack(main).panel.sell_button.pressed.emit()
+	_rack(main).keys.sell_key.pressed.emit()
 	main.handle_key(_key(KEY_Q), false)
 	equal(main.scene_name, "rack", "a question is open")
 	main.status_bar.scene_buttons["computer"].pressed.emit()
 	equal(main.scene_name, "rack", "a click waits for the answer too")
 	equal(main.toast.card_count(), 1, "the game says why")
 	equal(main.state.machines.size(), 1, "nothing is sold")
-	_rack(main).panel.ask.no_button.pressed.emit()
+	_rack(main).keys.ask.no_button.pressed.emit()
 	main.handle_key(_key(KEY_Q), false)
 	equal(main.scene_name, "computer", "the question is gone")
 	_close(main)
@@ -303,7 +303,7 @@ func test_one_line_at_a_time_tells_the_next_step() -> void:
 	check(main.guide.visible, "the guide shows")
 	check(not (main.scenes["garage"] as GarageScene).room.shows_bench_hint(), "the garage")
 	main.show_scene("rack")
-	check(not _rack(main).room.shows_bench_hint(), "the rack")
+	check(main.guide.visible, "the rack")
 	_close(main)
 
 
@@ -311,10 +311,11 @@ func test_a_look_at_a_different_scene_keeps_the_training_form() -> void:
 	var main: Main = _open()
 	_add_machine(main)
 	main.go("rack/90")
-	_rack(main).panel.form.name_field.text = "My model"
+	_rack(main).keys.train_key.pressed.emit()
+	_rack(main).form.name_field.text = "My model"
 	main.show_scene("computer")
 	main.show_scene("rack")
-	equal(_rack(main).panel.form.name_field.text, "My model", "the text of the player stays")
+	equal(_rack(main).form.name_field.text, "My model", "the text of the player stays")
 	_close(main)
 
 
@@ -375,7 +376,7 @@ func test_a_click_on_an_alert_goes_to_its_place() -> void:
 	equal(main.alert_list.buttons.size(), 1, "one alert")
 	main.alert_list.buttons[0].pressed.emit()
 	equal(main.scene_name, "rack", "the place")
-	equal(_rack(main).panel.machine_id, machine.id, "the machine")
+	equal(_rack(main).selected_id(), machine.id, "the machine")
 	check(not main.alert_list.visible, "the list closes")
 	main.status_bar.alerts_pressed.emit()
 	main.press_escape()

@@ -1,7 +1,8 @@
 class_name TrainForm
 extends VBoxContainer
 ## The choices before a training run: the name, the size, and the tokens. It shows the
-## memory, the time, the cost, and the expected quality before the start.
+## memory, the time, the cost, and the expected quality before the start. Its look comes from
+## `PaperTheme`.
 
 signal started
 
@@ -45,6 +46,7 @@ var _next_name: int = 0
 
 func _init() -> void:
 	add_theme_constant_override("separation", Palette.S8)
+	add_child(UiKit.label("Name of the model", "CapsLabel"))
 	var name_row: HBoxContainer = UiKit.row()
 	add_child(name_row)
 	name_field = LineEdit.new()
@@ -141,7 +143,7 @@ func _show_memory(machine: Machine, size: float) -> void:
 	# The messages of the game round the need up in the same way.
 	memory_label.text = "%s of %s GB" % [
 		UiKit.number(ceilf(need * 10.0 - 0.0001) / 10.0, 1), UiKit.number(machine.memory_gb)]
-	UiKit.tint(memory_label, Palette.TEXT if need <= machine.memory_gb else Palette.BAD)
+	UiKit.tint(memory_label, Tone.NIGHT_0 if need <= machine.memory_gb else Tone.RED_PRINT)
 	UiKit.tip(memory_label, "%.2f billion parameters x %s GB = %s GB\nThe cards of %s have %s GB." % [
 		size, UiKit.number(ModelMath.train_memory_gb(1.0)), UiKit.number(need), machine.name,
 		UiKit.number(machine.memory_gb)])
@@ -229,7 +231,7 @@ func _value(parent: Container, name: String) -> Label:
 
 func _note() -> Label:
 	var made: Label = UiKit.paragraph("", "SmallLabel")
-	UiKit.tint(made, Palette.WARN)
+	UiKit.tint(made, Metal.PEN)
 	made.visible = false
 	add_child(made)
 	return made

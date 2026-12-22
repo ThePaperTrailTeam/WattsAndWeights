@@ -485,9 +485,9 @@ func test_memory_uses_free_slots() -> void:
 	_close(main)
 
 
-# ---------------------------------------------------------------- the machine panel
+# ---------------------------------------------------------------- the machine at the rack
 
-## A garage with one PC, and the panel of this PC.
+## A garage with one PC, and the keys of this PC.
 func _open_machine(card: Dictionary = {}) -> Main:
 	var main: Main = _open()
 	var build: PcBuild = PcBuild.new()
@@ -497,14 +497,15 @@ func _open_machine(card: Dictionary = {}) -> Main:
 	_deliver(main)
 	equal(main.state.assemble(build, "Rig 1"), "", "assemble")
 	main.show_scene("rack")
-	_rack(main).room.machine_selected.emit(main.state.machines[0].id)
+	main.go("rack/%d" % main.state.machines[0].id)
 	main.advance(0.0)
 	return main
 
 
 func test_player_trains_a_model() -> void:
 	var main: Main = _open_machine()
-	var form: TrainForm = _rack(main).panel.form
+	_rack(main).keys.train_key.pressed.emit()
+	var form: TrainForm = _rack(main).form
 	equal(main.state.training_problem(main.state.machines[0].id, form.name_field.text,
 			form.size_slider.value, form.tokens_slider.value), "", "the first values are possible")
 	var hours: float = ModelMath.train_hours(
@@ -516,19 +517,20 @@ func test_player_trains_a_model() -> void:
 	main.advance(0.0)
 	equal(main.state.runs.size(), 1, "one run")
 	equal(main.state.runs[0].model.name, "Kevin", "the name of the model")
-	check(_rack(main).panel.chart.is_visible_in_tree() or _rack(main).panel.run_card.visible,
+	check(_rack(main).run_paper.visible,
 			"the panel shows the run")
 	main.state.runs[0].done_hours = main.state.runs[0].total_hours * 0.5
 	main.state.changed.emit()
 	main.advance(0.0)
-	check(_rack(main).panel.progress_label.text.contains("50"), "the progress")
-	near(_rack(main).panel.chart.progress, 0.5, 0.001, "the chart follows the run")
+	check(_rack(main).run_paper.done_label.text.contains("50"), "the progress")
+	near(_rack(main).run_paper.chart.progress, 0.5, 0.001, "the chart follows the run")
 	_close(main)
 
 
 func test_training_form_shows_the_reason() -> void:
 	var main: Main = _open_machine()
-	var form: TrainForm = _rack(main).panel.form
+	_rack(main).keys.train_key.pressed.emit()
+	var form: TrainForm = _rack(main).form
 	form.size_slider.value = 1.0
 	form.refresh()
 	check(form.start_button.disabled, "a model of 1 billion does not fit in 6 GB")
@@ -542,7 +544,8 @@ func test_training_form_shows_the_reason() -> void:
 
 func test_training_form_shows_memory_time_cost_and_quality() -> void:
 	var main: Main = _open_machine()
-	var form: TrainForm = _rack(main).panel.form
+	_rack(main).keys.train_key.pressed.emit()
+	var form: TrainForm = _rack(main).form
 	form.size_slider.value = 0.1
 	form.tokens_slider.value = 2.0
 	form.refresh()
@@ -568,11 +571,12 @@ func test_expected_quality_holds_the_real_quality() -> void:
 
 func test_stop_a_run_asks_first() -> void:
 	var main: Main = _open_machine()
-	_rack(main).panel.form.start_button.pressed.emit()
+	_rack(main).keys.train_key.pressed.emit()
+	_rack(main).form.start_button.pressed.emit()
 	main.advance(0.0)
-	_rack(main).panel.stop_button.pressed.emit()
+	_rack(main).keys.stop_key.pressed.emit()
 	equal(main.state.runs.size(), 1, "the run continues until the answer")
-	_rack(main).panel.ask.yes_button.pressed.emit()
+	_rack(main).keys.ask.yes_button.pressed.emit()
 	equal(main.state.runs.size(), 0, "the run ended")
 	_close(main)
 
@@ -580,32 +584,34 @@ func test_stop_a_run_asks_first() -> void:
 func test_sell_and_take_apart_ask_first() -> void:
 	var main: Main = _open_machine()
 	var cash: float = main.state.cash
-	_rack(main).panel.sell_button.pressed.emit()
+	_rack(main).keys.sell_key.pressed.emit()
 	equal(main.state.machines.size(), 1, "the machine stays until the answer")
-	check(_rack(main).panel.ask.is_asking(), "a question")
-	_rack(main).panel.ask.no_button.pressed.emit()
-	check(not _rack(main).panel.ask.is_asking(), "the question is gone")
-	_rack(main).panel.sell_button.pressed.emit()
-	_rack(main).panel.ask.yes_button.pressed.emit()
+	check(_rack(main).keys.ask.is_asking(), "a question")
+	_rack(main).keys.ask.no_button.pressed.emit()
+	check(not _rack(main).keys.ask.is_asking(), "the question is gone")
+	_rack(main).keys.sell_key.pressed.emit()
+	_rack(main).keys.ask.yes_button.pressed.emit()
 	main.advance(0.0)
 	equal(main.state.machines.size(), 0, "the machine is sold")
 	near(main.state.cash - cash, 480.0, 0.01, "60 percent of 800 dollars")
-	check(not _rack(main).panel.visible, "the panel of a machine that is gone closes")
+	check(not _rack(main).keys.visible, "the box of a machine that is gone closes")
 	_close(main)
 	main = _open_machine()
-	_rack(main).panel.apart_button.pressed.emit()
-	_rack(main).panel.ask.yes_button.pressed.emit()
+	_rack(main).keys.workshop_key.pressed.emit()
+	_rack(main).keys.ask.yes_button.pressed.emit()
 	equal(main.state.inventory.size(), 8, "all parts are back")
 	_close(main)
 
 
 func test_busy_machine_cannot_be_sold() -> void:
 	var main: Main = _open_machine()
-	_rack(main).panel.form.start_button.pressed.emit()
+	_rack(main).keys.train_key.pressed.emit()
+	_rack(main).form.start_button.pressed.emit()
 	main.advance(0.0)
-	check(_rack(main).panel.sell_button.disabled, "sell")
-	check(_rack(main).panel.apart_button.disabled, "take apart")
-	check(not _rack(main).panel.sell_button.tooltip_text.is_empty(), "the reason")
+	main.press_escape()
+	check(_rack(main).keys.sell_key.disabled, "sell")
+	check(_rack(main).keys.workshop_key.disabled, "take apart")
+	check(not _rack(main).keys.sell_key.tooltip_text.is_empty(), "the reason")
 	_close(main)
 
 
@@ -674,7 +680,8 @@ func test_next_step_with_no_free_machine() -> void:
 	var main: Main = _open_machine()
 	var model: AiModel = _add_model(main, "Kevin", 10.0)
 	main.state.release(model.id)
-	_rack(main).panel.form.start_button.pressed.emit()
+	_rack(main).keys.train_key.pressed.emit()
+	_rack(main).form.start_button.pressed.emit()
 	main.go("computer/models")
 	main.advance(0.0)
 	check(_computer(main).models.step_card.visible, "nobody serves the model")
@@ -880,7 +887,8 @@ func test_serve_card_says_when_more_machines_do_not_help() -> void:
 	var other: Machine = _add_machine(main, 100.0)
 	main.state.serve(other.id)
 	main.go("rack/%d" % main.state.machines[0].id)
-	check(_rack(main).panel.serve_text().contains("already"), _rack(main).panel.serve_text())
+	main.advance(0.0)
+	check(_rack(main).keys.serve_key.tooltip_text.contains("already"), _rack(main).keys.serve_key.tooltip_text)
 	_close(main)
 
 
@@ -962,10 +970,11 @@ func test_guide_leads_from_the_first_part_to_the_second_pc() -> void:
 	check(_bench(main).rack_button.visible, "a finished PC says where to go next")
 	_bench(main).rack_button.pressed.emit()
 	equal(main.scene_name, "rack", "one click to go there")
-	equal(_rack(main).panel.machine_id, main.state.machines[0].id, "the new PC is open")
+	equal(_rack(main).selected_id(), main.state.machines[0].id, "the new PC is open")
 	equal(main.guide.step, "train", "train")
 	check(not main.guide.button.visible, "the player is at the place")
-	_rack(main).panel.form.start_button.pressed.emit()
+	_rack(main).keys.train_key.pressed.emit()
+	_rack(main).form.start_button.pressed.emit()
 	main.advance(0.0)
 	equal(main.guide.step, "wait", "wait")
 	main.guide.button.pressed.emit()
