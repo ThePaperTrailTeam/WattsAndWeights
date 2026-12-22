@@ -67,6 +67,11 @@ func is_busy() -> bool:
 	return false
 
 
+## Uses a key that the game itself does not use, such as an arrow. True if the scene used it.
+func handle_key(_event: InputEventKey) -> bool:
+	return false
+
+
 ## Closes the thing on top, for Esc. False if there is nothing to close.
 func go_back() -> bool:
 	return false

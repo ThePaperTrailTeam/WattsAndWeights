@@ -345,6 +345,52 @@ func test_paper_does_not_cover_its_machine() -> void:
 		check(not paper.intersects(RackScene.label_rect(index, room)), "the label of %d" % index)
 
 
+# ---------------------------------------------------------------- the keyboard
+
+func test_arrows_move_between_the_places() -> void:
+	var main: Main = _open()
+	for time: int in 5:
+		_add_machine(main)
+	main.show_scene("rack")
+	var rack: RackScene = _rack(main)
+	equal(rack.selected, 0, "the first place")
+	_key(main, KEY_RIGHT)
+	equal(rack.selected, 1, "right")
+	_key(main, KEY_DOWN)
+	equal(rack.selected, 5, "down")
+	_key(main, KEY_DOWN)
+	equal(rack.selected, 5, "there is no third shelf")
+	_key(main, KEY_LEFT)
+	_key(main, KEY_LEFT)
+	equal(rack.selected, 4, "left stops at the side")
+	_key(main, KEY_ENTER)
+	check(rack.keys.visible, "Return opens the keys")
+	_key(main, KEY_UP)
+	equal(rack.selected, 4, "up and down belong to the keys now")
+	main.press_escape()
+	check(not rack.keys.visible, "Esc closes them")
+	_key(main, KEY_RIGHT)
+	_key(main, KEY_ENTER)
+	equal(main.scene_name, "workshop", "Return on a free place")
+	_close(main)
+
+
+func test_arrows_do_nothing_below_a_paper_or_a_question() -> void:
+	var main: Main = _open()
+	_add_machine(main)
+	_add_machine(main)
+	main.go("rack/%d" % main.state.machines[0].id)
+	var rack: RackScene = _rack(main)
+	rack.keys.sell_key.pressed.emit()
+	_key(main, KEY_RIGHT)
+	equal(rack.selected, 0, "a question is open")
+	rack.keys.ask.no_button.pressed.emit()
+	rack.keys.train_key.pressed.emit()
+	_key(main, KEY_RIGHT)
+	equal(rack.selected, 0, "the arrows move the sliders of the form")
+	_close(main)
+
+
 # ---------------------------------------------------------------- the notes
 
 func test_the_file_of_the_notes() -> void:

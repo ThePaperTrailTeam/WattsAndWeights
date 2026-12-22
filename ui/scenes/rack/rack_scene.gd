@@ -198,6 +198,32 @@ func go_back() -> bool:
 	return true
 
 
+## The arrows move between the places, and Return opens the keys. While the keys are open,
+## up, down, and Return belong to them.
+func handle_key(event: InputEventKey) -> bool:
+	if is_busy() or _open == Open.FORM or _open == Open.RUN:
+		return false
+	var column: int = selected % COLUMNS
+	if event.is_action("ui_left") or event.is_action("ui_right"):
+		var step: int = 1 if event.is_action("ui_right") else -1
+		if column + step >= 0 and column + step < COLUMNS:
+			_move_to(selected + step)
+		return true
+	if _open == Open.KEYS:
+		return keys.catch_focus()
+	if event.is_action("ui_up") or event.is_action("ui_down"):
+		var step: int = COLUMNS if event.is_action("ui_down") else -COLUMNS
+		if selected + step >= 0 and selected + step < places.size():
+			_move_to(selected + step)
+		return true
+	if event.is_action("ui_accept"):
+		_on_place(selected)
+		if _open == Open.KEYS:
+			keys.take_focus(false)
+		return true
+	return false
+
+
 func guide_place() -> Rect2:
 	var area: Rect2 = super()
 	area.end.y = origin(size).y + BASE.y
@@ -302,6 +328,13 @@ func _on_place(index: int) -> void:
 		go_wanted.emit("workshop")
 	else:
 		_show(Open.NONE if was_open else Open.KEYS)
+
+
+## Moves the selection. Open keys follow it to a different machine.
+func _move_to(index: int) -> void:
+	_select(index)
+	if _open == Open.KEYS:
+		_show(Open.NONE if _machine_at(index) == null else Open.KEYS)
 
 
 func _select(index: int) -> void:

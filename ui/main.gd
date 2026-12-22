@@ -255,7 +255,18 @@ func handle_key(event: InputEventKey, is_writing: bool) -> bool:
 		if event.is_action("speed_%d" % index):
 			set_speed(index)
 			return true
-	return false
+	return _is_scene_key() and scenes[scene_name].handle_key(event)
+
+
+## False while the keyboard is on a control outside the open scene, or on the alerts.
+func _is_scene_key() -> bool:
+	if menu.visible or alert_list.visible:
+		return false
+	if not is_inside_tree():
+		return true
+	var focused: Control = get_viewport().gui_get_focus_owner()
+	return focused == null or not focused.has_focus(true) \
+			or scenes[scene_name].is_ancestor_of(focused)
 
 
 ## True while a key must not open a different scene.
