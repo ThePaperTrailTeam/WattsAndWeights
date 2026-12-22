@@ -22,6 +22,12 @@ var title: String = "":
 	set(value):
 		title = value
 		_bar.queue_redraw()
+## The name of a picture in `OsIcons`. With an empty text, the shutter of the system shows.
+var icon: String = "":
+	set(value):
+		if value != icon:
+			icon = value
+			_bar.queue_redraw()
 var scheme: OsScheme = OsScheme.standard():
 	set(value):
 		scheme = value
@@ -157,7 +163,11 @@ func _draw() -> void:
 
 func _draw_bar(ink: Ink) -> void:
 	ink.box(Rect2(Vector2.ZERO, _bar.size), scheme.title if is_front else scheme.title_off)
-	Shutters.mark(ink, Vector2(5.0, 5.0), 14.0)
+	if icon.is_empty():
+		Shutters.mark(ink, Vector2(5.0, 5.0), 14.0)
+	else:
+		OsIcons.draw(ink, icon, Rect2(4.0, 4.0, 16.0, 16.0), scheme,
+				scheme.title if is_front else scheme.title_off)
 	var font: Font = ArtFonts.sans_bold()
 	ink.text(font, Vector2(25.0, 17.0), short(font, title, 14, _bar.size.x - KEYS - 29.0), 14,
 			scheme.title_text)

@@ -110,19 +110,21 @@ static func has(id: String) -> bool:
 	return IDS.has(id)
 
 
-## True if the dark outline does not show on the surfaces of this scheme.
-static func needs_light(scheme: OsScheme) -> bool:
-	return Tone.contrast(LINE, scheme.face) < 3.0
+## True if the dark outline does not show on this color.
+static func needs_light(ground: Color) -> bool:
+	return Tone.contrast(LINE, ground) < 3.0
 
 
 ## Draws the picture with this id in `rect`. An id with no picture shows a plain window.
 ## Give the scheme of the screen: on a dark scheme, the picture gets a light line around it.
-static func draw(ink: Ink, id: String, rect: Rect2, scheme: OsScheme = null) -> void:
+## `ground` is the color behind the picture, if it is not the face of a window.
+static func draw(ink: Ink, id: String, rect: Rect2, scheme: OsScheme = null,
+		ground: Color = Color.TRANSPARENT) -> void:
 	var pen: Pen = Pen.new()
 	pen.ink = ink
 	pen.origin = rect.position
 	pen.unit = minf(rect.size.x, rect.size.y) / 32.0
-	if scheme != null and needs_light(scheme):
+	if scheme != null and needs_light(scheme.face if ground.a == 0.0 else ground):
 		pen.is_light = true
 		pen.light = scheme.light
 		pen.more = maxf(pen.unit, Shutters.pixel)

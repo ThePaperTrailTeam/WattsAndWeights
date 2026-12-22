@@ -647,6 +647,7 @@ func _show() -> void:
 func _on_app_changed(app_id: String) -> void:
 	var app: OsApp = apps[app_id]
 	windows[app_id].title = app.title
+	windows[app_id].icon = _icon_of(app)
 	tasks[app_id].tooltip_text = app.title
 	tasks[app_id].queue_redraw()
 	if icons.has(app_id):

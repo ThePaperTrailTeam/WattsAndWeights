@@ -133,7 +133,7 @@ func test_an_icon_has_a_light_line_on_a_dark_scheme() -> void:
 		check(lit.area.encloses(plain.area) and lit.area.size.x > plain.area.size.x,
 				"the light line of %s is around the picture" % id)
 	for scheme: OsScheme in OsScheme.all():
-		equal(OsIcons.needs_light(scheme), scheme.id == "scheme_contrast",
+		equal(OsIcons.needs_light(scheme.face), scheme.id == "scheme_contrast",
 				"only a dark scheme gets the light line: %s" % scheme.id)
 
 

@@ -357,6 +357,16 @@ func test_the_number_on_an_icon_and_the_title_change() -> void:
 	desktop.free()
 
 
+func test_the_title_bar_has_the_icon_of_the_program() -> void:
+	var desktop: OsDesktop = _desktop()
+	equal(desktop.windows["a"].icon, "a", "the id of the program")
+	_test_app(desktop, "b").icon = "shop"
+	_test_app(desktop, "b").changed.emit()
+	equal(desktop.windows["b"].icon, "shop", "a picture with a different name")
+	equal(desktop.box.window.icon, "", "a message box has the shutter")
+	desktop.free()
+
+
 ## Each name of a program that the player can buy, and the longest ones of the system.
 const NAMES: Array[String] = [
 	"Shop", "Inventory", "Power Manager", "Newsletter Wizard", "Sell-O-Matic", "Registry Polish",
