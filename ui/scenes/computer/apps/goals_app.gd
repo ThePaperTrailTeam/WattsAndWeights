@@ -12,15 +12,12 @@ const STAMP: String = "DONE"
 var texts: Dictionary = {}
 ## The text after the last goal. `Main` reads it.
 var empty_text: String = ""
-## A test can change it. See `JobsApp.CAN_FINISH`.
-var can_repair: bool = JobsApp.CAN_FINISH
 
 var list: OsList
 var name_label: Label
 var text_label: Label
 var bar: ProgressBar
 var progress_label: Label
-var problem_label: Label
 var end_label: Label
 var line_box: CheckBox
 
@@ -57,14 +54,13 @@ func _init() -> void:
 	panel.add_child(side)
 	name_label = UiKit.paragraph("", "HeadLabel")
 	text_label = UiKit.paragraph("")
-	problem_label = UiKit.paragraph("", "BadLabel")
 	bar = ProgressBar.new()
 	bar.show_percentage = false
 	bar.max_value = 1.0
 	bar.custom_minimum_size.y = 18.0
 	progress_label = UiKit.label("")
 	end_label = UiKit.paragraph("", "DimLabel")
-	for each: Control in [name_label, text_label, problem_label, bar, progress_label, end_label]:
+	for each: Control in [name_label, text_label, bar, progress_label, end_label]:
 		side.add_child(each)
 	line_box = CheckBox.new()
 	line_box.text = "Show the present goal on the note on the monitor"
@@ -78,14 +74,14 @@ func bind(state: GameState) -> void:
 	_key = ""
 	list.selected = ""
 	refresh()
-	var id: String = GoalWords.next(state, can_repair)
+	var id: String = GoalWords.next(state)
 	list.select(Goals.LIST[-1] if id.is_empty() else id)
 	_show_goal()
 
 
 func refresh() -> void:
 	var rows: Array[OsList.Row] = []
-	var present: String = GoalWords.next(_state, can_repair)
+	var present: String = GoalWords.next(_state)
 	var key: String = present
 	for id: String in Goals.LIST:
 		var is_done: bool = _state.goals_done.has(id)
@@ -124,10 +120,6 @@ func _show_goal() -> void:
 	bar.value = GoalWords.share(id, _state)
 	progress_label.visible = not is_done
 	progress_label.text = "Now: %s" % GoalWords.progress(id, _state)
-	var is_blocked: bool = id == GoalWords.REPAIRS and not is_done and not can_repair
-	problem_label.text = "The workshop cannot hold a repair yet, so you cannot reach this goal now." \
-			if is_blocked else ""
-	problem_label.visible = is_blocked
 	end_label.text = empty_text
 	end_label.visible = _state.goals_done.size() == Goals.LIST.size()
 

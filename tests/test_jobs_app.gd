@@ -30,7 +30,6 @@ func _app(state: GameState) -> JobsApp:
 	var app: JobsApp = JobsApp.new()
 	app.texts = TEXTS
 	app.empty_text = "No job now."
-	app.can_finish = true
 	_answers.clear()
 	app.asked.connect(func(_head: String, _text: String, _buttons: PackedStringArray,
 			answer: Callable) -> void: _answers.append(answer))
@@ -97,17 +96,3 @@ func test_a_refused_job_does_not_come_back() -> void:
 	app.free()
 
 
-## The program does not promise a repair that nobody can finish.
-func test_the_program_says_that_a_repair_cannot_end_yet() -> void:
-	var state: GameState = _state()
-	var app: JobsApp = _app(state)
-	app.can_finish = false
-	app.refresh()
-	check(app.offer.problem_label.visible, "the offer says it")
-	check(not app.take_button.disabled, "but the player can take it")
-	app.take()
-	check(app.taken.problem_label.text.contains("cannot finish"), app.taken.problem_label.text)
-	app.can_finish = true
-	app.refresh()
-	check(not app.taken.problem_label.visible, "later it is possible")
-	app.free()

@@ -11,7 +11,6 @@ func _app(state: GameState) -> GoalsApp:
 	for id: String in Goals.LIST:
 		app.texts[id] = {"name": "The goal " + id, "text": "Do it.", "done": "You did it."}
 	app.empty_text = "That was all."
-	app.can_repair = true
 	app.bind(state)
 	return app
 
@@ -56,16 +55,3 @@ func test_the_progress_in_words() -> void:
 	equal(GoalWords.progress("circuit", state), "0 of 1", "a thing")
 
 
-## The repairs must not stop the line before a player can do them.
-func test_a_goal_that_nobody_can_reach_is_not_the_next_one() -> void:
-	var state: GameState = _state()
-	state.goals_done.append("second_pc")
-	equal(GoalWords.next(state, true), "repairs_3", "the order of the list")
-	equal(GoalWords.next(state, false), "quality_20", "with no place for a repair")
-	var app: GoalsApp = _app(state)
-	app.can_repair = false
-	app.select("repairs_3")
-	check(app.problem_label.visible, "the program says it")
-	app.select("day_20")
-	check(not app.problem_label.visible, "only there")
-	app.free()

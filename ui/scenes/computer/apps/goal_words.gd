@@ -3,8 +3,6 @@ extends RefCounted
 ## The goals of the garage in words, for the program and for the line of the guide. All
 ## functions are static.
 
-const REPAIRS: String = "repairs_3"
-
 
 ## How much is done, such as `1 of 2` or `$4.10 of $20`.
 static func progress(id: String, state: GameState) -> String:
@@ -20,9 +18,9 @@ static func share(id: String, state: GameState) -> float:
 	return clampf(now.x / now.y, 0.0, 1.0)
 
 
-## The first goal that is not done and that the player can reach, or an empty text.
-static func next(state: GameState, can_repair: bool) -> String:
+## The first goal that is not done or an empty text.
+static func next(state: GameState) -> String:
 	for id: String in Goals.LIST:
-		if not state.goals_done.has(id) and (can_repair or id != REPAIRS):
+		if not state.goals_done.has(id):
 			return id
 	return ""

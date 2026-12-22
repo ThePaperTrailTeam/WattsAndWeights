@@ -25,8 +25,6 @@ var path: String = ""
 var can_hide: bool = false
 ## The texts of each goal, by its id. `Main` reads them.
 var goals: Dictionary = {}
-## A test can change it. See `JobsApp.CAN_FINISH`.
-var can_repair: bool = JobsApp.CAN_FINISH
 
 var _text: String = ""
 var _action: String = ""
@@ -157,12 +155,12 @@ func refresh(state: GameState, speed_index: int, memory: Dictionary,
 
 ## While the player saves for the second PC, a repair brings money. With no repair, only time does.
 func _show_saving(state: GameState, speed_index: int, price: float) -> void:
-	if can_repair and state.repair != null:
+	if state.repair != null:
 		_show("repair", "Finish the repair. It pays %s." % \
 				UiKit.money(state.repair.pay), "Go to the workshop",
 				JobsApp.WORKSHOP)
 		return
-	var offer: RepairJob = state.repair_offer() if can_repair else null
+	var offer: RepairJob = state.repair_offer()
 	if offer != null:
 		_show("repair", "A repair pays %s. That helps to buy a second PC." % \
 				UiKit.money(offer.pay), "Go to Odd Jobs", "computer/jobs")
@@ -175,7 +173,7 @@ func _show_saving(state: GameState, speed_index: int, price: float) -> void:
 
 
 func _show_goal(state: GameState, memory: Dictionary) -> void:
-	var goal: String = GoalWords.next(state, can_repair)
+	var goal: String = GoalWords.next(state)
 	if goal.is_empty() or memory.get("no_goals") == true:
 		return
 	_show("goal", "Goal: %s. Now %s." % [(goals.get(goal, {}) as Dictionary).get("name", goal),

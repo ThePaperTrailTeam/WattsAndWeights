@@ -3,11 +3,8 @@ extends OsApp
 ## Odd Jobs: the broken PCs of the street. It shows the repair on the workbench and the offer
 ## of now, with the words of the customer. The texts never name the fault.
 
-## False until the workshop can hold the PC of a customer. Then nobody can finish a repair, so
-## the program says this, and no line of the guide leads to a repair.
-const CAN_FINISH: bool = false
-## The place of a repair. It becomes `workshop/repair` with the workshop part.
-const WORKSHOP: String = "workshop"
+## The place of a repair.
+const WORKSHOP: String = "workshop/repair"
 
 ## The texts of each repair, by its id. `Main` reads them.
 var texts: Dictionary = {}
@@ -16,8 +13,6 @@ var empty_text: String = "":
 	set(value):
 		empty_text = value
 		empty_label.text = value
-## A test can change it.
-var can_finish: bool = CAN_FINISH
 
 ## The repair on the workbench, and the offer.
 var taken: Card
@@ -97,17 +92,16 @@ func bind(state: GameState) -> void:
 
 func refresh() -> void:
 	var job: RepairJob = _state.repair_offer()
-	var key: String = "%s %s %d %s" % [
+	var key: String = "%s %s %d" % [
 		"" if _state.repair == null else _state.repair.id, "" if job == null else job.id,
-		_state.repair_days_left(), can_finish]
+		_state.repair_days_left()]
 	if key == _key:
 		return
 	_key = key
 	taken.visible = _state.repair != null
 	if taken.visible:
 		taken.state_label.text = "Your job. It has no time limit."
-		taken.show_job(_state.repair, _text_of(_state.repair), "" if can_finish else
-				"The workshop has no place for this PC yet, so you cannot finish the job now.")
+		taken.show_job(_state.repair, _text_of(_state.repair), "")
 	offer.visible = job != null
 	if offer.visible:
 		var days: int = _state.repair_days_left()
@@ -115,9 +109,6 @@ func refresh() -> void:
 				"today" if days == 1 else "in %d days" % days)
 		var problem: String = _state.take_repair_problem()
 		take_button.disabled = not problem.is_empty()
-		if problem.is_empty() and not can_finish:
-			problem = "The workshop has no place for this PC yet. You can take the job, but you " \
-					+ "cannot finish it now."
 		offer.show_job(job, _text_of(job), problem)
 	empty_label.visible = not taken.visible and not offer.visible
 
