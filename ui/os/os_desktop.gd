@@ -357,6 +357,7 @@ func drop_questions() -> void:
 
 
 func open_begin() -> void:
+	begin_menu.next_tip()
 	begin_menu.visible = true
 	begin_button.queue_redraw()
 	arrange()

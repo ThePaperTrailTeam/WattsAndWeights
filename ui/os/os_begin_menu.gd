@@ -7,13 +7,23 @@ signal app_chosen(app_id: String)
 signal shut_down_pressed
 
 const STRIP: float = 26.0
+const WIDE: float = 262.0
+const LINE: float = 26.0
 
 ## The lines of the menu, by the id of the program.
 var items: Dictionary[String, Button] = {}
 var shut_down: Line
+## Short hints for the player. The menu shows one of them, and a different one each time.
+var tips: Array[String] = []:
+	set(value):
+		tips = value
+		_tip = randi() % maxi(tips.size(), 1)
+		next_tip()
+var tip_label: Label
 
 var _scheme: OsScheme = OsScheme.standard()
 var _lines: VBoxContainer
+var _tip: int = 0
 
 
 class Strip:
@@ -31,7 +41,7 @@ class Line:
 	var scheme: OsScheme = OsScheme.standard()
 
 	func _draw() -> void:
-		OsIcons.draw(Ink.new(self), picture, Rect2(6.0, 4.0, 22.0, 22.0), scheme)
+		OsIcons.draw(Ink.new(self), picture, Rect2(6.0, 2.0, 22.0, 22.0), scheme)
 
 
 func _init() -> void:
@@ -47,8 +57,20 @@ func _init() -> void:
 	row.add_child(strip)
 	_lines = VBoxContainer.new()
 	_lines.add_theme_constant_override("separation", 0)
-	_lines.custom_minimum_size.x = 190.0
-	row.add_child(_lines)
+	_lines.custom_minimum_size.x = WIDE
+	var body: VBoxContainer = VBoxContainer.new()
+	body.add_theme_constant_override("separation", 0)
+	row.add_child(body)
+	body.add_child(_lines)
+	tip_label = Label.new()
+	tip_label.theme_type_variation = "SmallLabel"
+	tip_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tip_label.visible = false
+	var space: MarginContainer = MarginContainer.new()
+	for side: String in ["left", "right", "bottom"]:
+		space.add_theme_constant_override("margin_" + side, 6 if side != "bottom" else 3)
+	space.add_child(tip_label)
+	body.add_child(space)
 
 
 func show_apps(apps: Dictionary[String, OsApp], scheme: OsScheme) -> void:
@@ -65,6 +87,16 @@ func show_apps(apps: Dictionary[String, OsApp], scheme: OsScheme) -> void:
 		_add_app(apps[OsDesktop.SETTINGS])
 	shut_down = _add_line("Shut down...", "shut_down")
 	shut_down.pressed.connect(func() -> void: shut_down_pressed.emit())
+	_lines.add_child(HSeparator.new())
+
+
+## Shows the next hint, and the first one after the last one.
+func next_tip() -> void:
+	tip_label.visible = not tips.is_empty()
+	if tips.is_empty():
+		return
+	_tip = (_tip + 1) % tips.size()
+	tip_label.text = "Tip: " + tips[_tip]
 
 
 func take_focus() -> void:
@@ -86,7 +118,7 @@ func _add_line(text: String, picture: String) -> Line:
 	made.scheme = _scheme
 	made.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	made.theme_type_variation = "MenuItem"
-	made.custom_minimum_size.y = 30.0
+	made.custom_minimum_size.y = LINE
 	# The pointer and the keyboard have one selection together, as in an old menu.
 	made.mouse_entered.connect(func() -> void:
 		if made.is_visible_in_tree():

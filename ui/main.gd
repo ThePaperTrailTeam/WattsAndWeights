@@ -353,6 +353,7 @@ func _make_screens() -> void:
 	computer.mail.empty_text = empty.get("mail", "")
 	computer.news.entries.assign(_read_texts(NEWS_FILE, []))
 	computer.news.empty_text = empty.get("news", "")
+	computer.desktop.begin_menu.tips = Array(system.get("tips", []), TYPE_STRING, "", null)
 	var boxes: Dictionary = system.get("boxes", {})
 	for id: String in computer.programs:
 		computer.programs[id].boxes = boxes.get(id, [])

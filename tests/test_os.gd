@@ -627,6 +627,22 @@ func test_the_begin_menu_opens_programs() -> void:
 
 # ---------------------------------------------------------------- the list and the keys
 
+func test_the_begin_menu_shows_a_different_tip_each_time() -> void:
+	var desktop: OsDesktop = _desktop()
+	desktop.open_begin()
+	check(not desktop.begin_menu.tip_label.visible, "with no tip, there is no empty line")
+	desktop.close_begin()
+	desktop.begin_menu.tips = ["one", "two", "three"] as Array[String]
+	var seen: Dictionary[String, bool] = {}
+	for time: int in 3:
+		desktop.open_begin()
+		seen[desktop.begin_menu.tip_label.text] = true
+		desktop.close_begin()
+	equal(seen.size(), 3, "three times, three tips")
+	check(desktop.begin_menu.tip_label.visible, "the line shows")
+	desktop.free()
+
+
 func _list(count: int) -> OsList:
 	var list: OsList = OsList.new()
 	list.columns = [OsList.Column.make("Name", 100.0, 1.0), OsList.Column.make("Price", 80.0, 0.0, true)]
