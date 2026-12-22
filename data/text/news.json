@@ -1,90 +1,90 @@
 [
 	{
-		"id": "hal_super_1",
+		"id": "ever_super_1",
 		"from": "2020-01",
 		"to": "2020-12",
 		"source": "The Daily Gradient",
-		"headline": "Halcyon: superintelligence 'by the end of the quarter'",
+		"headline": "Everdawn: superintelligence 'by the end of the quarter'",
 		"text": "The company did not say which quarter. Tickets for the launch event cost 900 dollars and sold out in a minute."
 	},
 	{
-		"id": "hal_super_2",
+		"id": "ever_super_2",
 		"from": "2020-04",
 		"to": "2021-06",
 		"source": "The Daily Gradient",
-		"headline": "Halcyon moves superintelligence to next quarter",
+		"headline": "Everdawn moves superintelligence to next quarter",
 		"text": "The chief executive called the delay 'a sign of how close we are'. The share price rose."
 	},
 	{
-		"id": "hal_super_3",
+		"id": "ever_super_3",
 		"from": "2021-01",
 		"to": "",
 		"source": "The Daily Gradient",
-		"headline": "Halcyon announces superintelligence for the ninth time",
+		"headline": "Everdawn announces superintelligence for the ninth time",
 		"text": "Analysts now use the announcement to check that their calendars work. It has never been late."
 	},
 	{
-		"id": "hal_price",
+		"id": "ever_price",
 		"from": "2020-01",
 		"to": "",
 		"source": "Venture Wire",
-		"headline": "Halcyon raises prices 'to reflect our confidence'",
+		"headline": "Everdawn raises prices 'to reflect our confidence'",
 		"text": "The new plan costs 200 dollars a month. The answers are the same, but they arrive with a small fanfare."
 	},
 	{
-		"id": "hal_slide",
+		"id": "ever_slide",
 		"from": "2020-03",
 		"to": "",
 		"source": "The Daily Gradient",
-		"headline": "Halcyon launch event lasts four hours, shows one slide",
+		"headline": "Everdawn launch event lasts four hours, shows one slide",
 		"text": "The slide said 'Soon'. Reviewers called it the best slide of the company so far."
 	},
 	{
-		"id": "hal_name",
+		"id": "ever_name",
 		"from": "2020-06",
 		"to": "",
 		"source": "The Daily Gradient",
-		"headline": "Halcyon names new model 'Halcyon Ultra Max Pro One'",
-		"text": "It replaces Halcyon Ultra Max Pro, which stays on sale as the cheap option, at the same price."
+		"headline": "Everdawn names new model 'Everdawn Ultra Max Pro One'",
+		"text": "It replaces Everdawn Ultra Max Pro, which stays on sale as the cheap option, at the same price."
 	},
 	{
-		"id": "hal_feel",
+		"id": "ever_feel",
 		"from": "2021-01",
 		"to": "",
 		"source": "The Daily Gradient",
-		"headline": "Halcyon model 'possibly feels things', says Halcyon",
+		"headline": "Everdawn model 'possibly feels things', says Everdawn",
 		"text": "A spokesperson asked users to be kind to it, and to choose the yearly plan."
 	},
 	{
-		"id": "hal_menu",
+		"id": "ever_menu",
 		"from": "2020-02",
 		"to": "",
 		"source": "The Daily Gradient",
-		"headline": "Halcyon model answers every question at live demo",
+		"headline": "Everdawn model answers every question at live demo",
 		"text": "Journalists were asked to choose their questions from a printed menu. The menu had four questions and a soup."
 	},
 	{
-		"id": "hal_danger",
+		"id": "ever_danger",
 		"from": "2020-01",
 		"to": "",
 		"source": "The Daily Gradient",
-		"headline": "Halcyon chief: 'Our model is too powerful to release'",
+		"headline": "Everdawn chief: 'Our model is too powerful to release'",
 		"text": "The model is on sale from Monday."
 	},
 	{
-		"id": "hal_index",
+		"id": "ever_index",
 		"from": "2020-09",
 		"to": "",
 		"source": "Benchmark Gazette",
-		"headline": "Halcyon invents benchmark, wins benchmark",
-		"text": "The Halcyon Index measures how similar a model is to a Halcyon model. Halcyon scored 100."
+		"headline": "Everdawn invents benchmark, wins benchmark",
+		"text": "The Everdawn Index measures how similar a model is to a Everdawn model. Everdawn scored 100."
 	},
 	{
-		"id": "hal_wait",
+		"id": "ever_wait",
 		"from": "2021-06",
 		"to": "",
 		"source": "Venture Wire",
-		"headline": "Waiting list opens for the Halcyon waiting list",
+		"headline": "Waiting list opens for the Everdawn waiting list",
 		"text": "The first 10,000 people get early access to the list. The company calls the demand 'humbling'."
 	},
 	{
@@ -176,100 +176,100 @@
 		"text": "The Department of Concern has a budget, a floor, and no window that opens."
 	},
 	{
-		"id": "mono_toaster",
+		"id": "omni_toaster",
 		"from": "2020-01",
 		"to": "",
 		"source": "The Daily Gradient",
-		"headline": "Monolith puts AI in a toaster",
+		"headline": "Omnivast puts AI in a toaster",
 		"text": "The toaster has raised 40 million dollars. It plans to hire, and to move into bagels."
 	},
 	{
-		"id": "mono_doorbell",
+		"id": "omni_doorbell",
 		"from": "2020-04",
 		"to": "",
 		"source": "The Daily Gradient",
-		"headline": "Monolith doorbell now 'understands' visitors",
+		"headline": "Omnivast doorbell now 'understands' visitors",
 		"text": "It asks each guest three questions and writes a summary. Deliveries in the test area fell by half."
 	},
 	{
-		"id": "mono_tribute",
+		"id": "omni_tribute",
 		"from": "2020-01",
 		"to": "",
 		"source": "Venture Wire",
-		"headline": "Monolith product looks a lot like a small rival's product",
-		"text": "A spokesperson called it 'a tribute'. The small rival could not comment, because Monolith bought it on Tuesday."
+		"headline": "Omnivast product looks a lot like a small rival's product",
+		"text": "A spokesperson called it 'a tribute'. The small rival could not comment, because Omnivast bought it on Tuesday."
 	},
 	{
-		"id": "mono_spoon",
+		"id": "omni_spoon",
 		"from": "2020-07",
 		"to": "",
 		"source": "The Daily Gradient",
-		"headline": "Monolith smart spoon 'learns how you eat soup'",
+		"headline": "Omnivast smart spoon 'learns how you eat soup'",
 		"text": "The spoon needs an account, an update each week, and 11 watts. Soup is not included."
 	},
 	{
-		"id": "mono_coat",
+		"id": "omni_coat",
 		"from": "2020-01",
 		"to": "",
 		"source": "Venture Wire",
-		"headline": "Monolith loses 2 billion dollars on AI, is 'not worried'",
+		"headline": "Omnivast loses 2 billion dollars on AI, is 'not worried'",
 		"text": "The company found the money again later, in a different coat."
 	},
 	{
-		"id": "mono_stairs",
+		"id": "omni_stairs",
 		"from": "2021-02",
 		"to": "",
 		"source": "The Daily Gradient",
-		"headline": "Monolith adds AI to stairs",
+		"headline": "Omnivast adds AI to stairs",
 		"text": "The stairs suggest a floor for you. Early users report that they arrive, but not where they wanted."
 	},
 	{
-		"id": "mono_lost",
+		"id": "omni_lost",
 		"from": "2020-06",
 		"to": "",
 		"source": "Venture Wire",
-		"headline": "Monolith buys startup, forgets where it put it",
+		"headline": "Omnivast buys startup, forgets where it put it",
 		"text": "The 40 employees were found three weeks later in a building that nobody had opened. They had shipped a product."
 	},
 	{
-		"id": "mono_umbrella",
+		"id": "omni_umbrella",
 		"from": "2021-01",
 		"to": "",
 		"source": "The Daily Gradient",
-		"headline": "Monolith umbrella predicts rain, opens indoors",
+		"headline": "Omnivast umbrella predicts rain, opens indoors",
 		"text": "The company says that the model is 'ahead of the weather'. A correction is planned for autumn."
 	},
 	{
-		"id": "mono_switch",
+		"id": "omni_switch",
 		"from": "2020-10",
 		"to": "",
 		"source": "The Daily Gradient",
-		"headline": "Monolith assistant now in 400 products",
-		"text": "Nobody has found the off switch. Monolith says that the assistant knows where it is, and will tell you when you are ready."
+		"headline": "Omnivast assistant now in 400 products",
+		"text": "Nobody has found the off switch. Omnivast says that the assistant knows where it is, and will tell you when you are ready."
 	},
 	{
-		"id": "mono_free",
+		"id": "omni_free",
 		"from": "2021-06",
 		"to": "",
 		"source": "Venture Wire",
-		"headline": "Monolith makes AI free 'for now', looks at rivals",
+		"headline": "Omnivast makes AI free 'for now', looks at rivals",
 		"text": "The price returns when the rivals are gone. This plan was in the press release, by mistake."
 	},
 	{
-		"id": "mono_fridge",
+		"id": "omni_fridge",
 		"from": "2020-01",
 		"to": "",
 		"source": "The Daily Gradient",
-		"headline": "Monolith fridge will not open, 'for your goals'",
+		"headline": "Omnivast fridge will not open, 'for your goals'",
 		"text": "Owners report that it also sends a letter each week about their choices. Returns are up."
 	},
 	{
-		"id": "mono_brick",
+		"id": "omni_brick",
 		"from": "2022-01",
 		"to": "",
 		"source": "The Daily Gradient",
-		"headline": "Monolith puts AI in a brick",
-		"text": "The brick does nothing. Monolith says that it does nothing 'with intelligence', and has sold a million."
+		"headline": "Omnivast puts AI in a brick",
+		"text": "The brick does nothing. Omnivast says that it does nothing 'with intelligence', and has sold a million."
 	},
 	{
 		"id": "open_1",
@@ -333,7 +333,7 @@
 		"to": "",
 		"source": "Venture Wire",
 		"headline": "Openfield model copied 9,000 times; firm 'thrilled, mostly'",
-		"text": "Monolith now sells one of the copies with the name 'Monolith Original'."
+		"text": "Omnivast now sells one of the copies with the name 'Omnivast Original'."
 	},
 	{
 		"id": "open_tent",
@@ -477,7 +477,7 @@
 		"to": "",
 		"source": "The Street Gazette",
 		"headline": "School science fair won by 'a small model in a shoe box'",
-		"text": "The winner, aged 11, says that the garages inspired her. She has already refused an offer from Monolith."
+		"text": "The winner, aged 11, says that the garages inspired her. She has already refused an offer from Omnivast."
 	},
 	{
 		"id": "hw_calm",
