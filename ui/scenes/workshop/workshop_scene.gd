@@ -477,10 +477,17 @@ func _gui_input(event: InputEvent) -> void:
 		_on_place(slot.get_slice("/", 0), slot.get_slice("/", 1).to_int())
 
 
-## The slot that the player sees at a point. The cooler hides the processor.
+## The slot that the player means at a point. The cooler hides the processor. On an empty board of
+## an old PC, a click takes the board, because the slots cover most of it.
 func _part_at(point: Vector2) -> String:
 	var slot: String = stage.bench.slot_at(point)
-	return "cooler/0" if slot == "cpu/0" and desk.part_at("cooler") != null else slot
+	if slot == "cpu/0" and desk.part_at("cooler") != null:
+		return "cooler/0"
+	if (desk.is_repair or desk.machine_id != 0) and BuildDesk.ON_BOARD.has(slot.get_slice("/", 0)) \
+			and desk.part_at("motherboard") != null and BuildDesk.ON_BOARD.all(
+				func(type: String) -> bool: return desk.build.parts_in(type).is_empty()):
+		return "motherboard/0"
+	return slot
 
 
 func _on_place(slot: String, index: int) -> void:

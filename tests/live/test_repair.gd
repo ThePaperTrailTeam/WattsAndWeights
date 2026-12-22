@@ -57,3 +57,18 @@ func test_a_click_on_the_cooler_takes_the_cooler() -> void:
 	check(scene.desk.hand != null and scene.desk.hand.type == "cpu", "then the processor")
 	await press(KEY_ESCAPE)
 	await close(main)
+
+
+## The slots cover most of a board, and a customer can need a new one.
+func test_a_click_on_an_empty_board_takes_the_board() -> void:
+	var main: Main = await start()
+	main.go("workshop/%d" % main.state.machines[1].id)
+	await arrive(main)
+	var scene: WorkshopScene = main.scenes["workshop"]
+	for type: String in ["gpu", "cooler", "cpu", "memory", "motherboard"]:
+		var slot: int = scene.desk.first_place(type, 0)
+		await click_at(main.stage.bench.slot_rect(type, slot).get_center())
+		check(scene.desk.hand != null and scene.desk.hand.type == type, "%s: %s" % [type, scene.message_label.text])
+		await click_at(Vector2(330.0, 108.0))
+		equal(scene.desk.hand, null, "%s lies on the bench" % type)
+	await close(main)
