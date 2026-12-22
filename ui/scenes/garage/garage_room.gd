@@ -91,7 +91,8 @@ func _init() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_RESIZED:
+	# The engine tells nothing about a size that came before the room is in the tree.
+	if what == NOTIFICATION_RESIZED or what == NOTIFICATION_READY:
 		_layout()
 
 
