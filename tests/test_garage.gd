@@ -557,6 +557,28 @@ func test_each_click_area_is_on_its_object_in_each_window_and_with_the_sway() ->
 		scene.free()
 
 
+func test_a_machine_with_each_job_shows_in_the_room() -> void:
+	# Each value of `Machine.Job` has a load, a light or no light, and a text.
+	equal(GarageRoom.LOADS.size(), Machine.Job.size(), "each job has a load")
+	equal(GarageRoom.JOB_LIGHTS.size(), Machine.Job.size(), "each job has a light or no light")
+	var state: GameState = _state(0)
+	var texts: Dictionary[String, bool] = {}
+	for job: int in Machine.Job.values():
+		_add(state, job as Machine.Job)
+	var scene: GarageScene = _scene(state)
+	for machine: Machine in state.machines:
+		var on: Array[String] = scene.room.lights(machine.id)
+		check(on.has("power"), "a machine with the job %d is on" % machine.job)
+		equal(on.size(), 1 if machine.job == Machine.Job.IDLE else 2, "the job %d has its light" % machine.job)
+		texts[scene.room.state_text(machine.id)[1]] = true
+		check(scene.room.unit(machine.id).load > 0.0, "the job %d has a load" % machine.job)
+	equal(texts.size(), Machine.Job.size(), "each job has its own text")
+	var rented: Machine = state.machines[Machine.Job.RENT]
+	equal(scene.room.lights(rented.id), ["power", "rent"] as Array[String], "a rented machine has the light of the rental")
+	equal(scene.room.state_text(rented.id)[1], "Rented out", "and its text")
+	scene.free()
+
+
 func test_a_message_that_waits_shows_on_the_monitor() -> void:
 	var stage: WorldStage = _stage(_state(1))
 	check(not stage.is_waiting and not stage.room.is_waiting, "at the start no message waits")
