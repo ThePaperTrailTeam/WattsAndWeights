@@ -131,7 +131,7 @@
 		]
 	},
 	"delivery": {
-		"fact": "The delivery is here: {names}. Each part is ready to use on the workbench.",
+		"fact": "The delivery is here: {names}. Each part is ready to use in the workshop.",
 		"dry": [
 			"The driver asked what all this is for. You said 'work'. It was the longest pause of the morning.",
 			"The box is four times larger than the part. The rest is air, which was free.",
