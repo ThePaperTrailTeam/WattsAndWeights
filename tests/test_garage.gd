@@ -415,6 +415,27 @@ func test_the_pictures_of_all_places_need_300_megabytes_or_less() -> void:
 	check(bytes * GarageWorld.STILLS.size() <= 300 * 1024 * 1024, "all places together also need 300 MB or less: %d MB" % (bytes * GarageWorld.STILLS.size() / 1048576))
 
 
+func test_a_place_that_the_player_left_gives_its_pictures_back() -> void:
+	var state: GameState = _state(2)
+	var stage: WorldStage = _stage(state)
+	var still: StillView = stage.room.still()
+	equal(still.kept_places(), ["garage", "computer"] as Array[String], "at the start, only the garage and the computer keep their pictures")
+	stage.go_to("rack", true)
+	equal(still.kept_places(), ["garage", "computer", "rack"] as Array[String], "the place that shows keeps its pictures")
+	stage.go_to("garage", true)
+	check(still.kept_places().has("rack"), "the place before this one keeps its pictures, so the way back is fast")
+	stage.go_to("workshop", true)
+	equal(still.kept_places(), ["garage", "computer", "workshop"] as Array[String], "the rack gives its pictures back when the player is two places away")
+	stage.go_to("rack", true)
+	equal(still.kept_places(), ["garage", "computer", "rack", "workshop"] as Array[String], "four places keep their pictures at the most")
+	stage.shelf.look_at(state.machines[0].id)
+	for step: int in 80:
+		stage.advance(0.02)
+	check(still.kept_places().has("near") and not still.kept_places().has("workshop") and still.kept_places().size() <= 4,
+			"the near view of a PC takes the place of the bench: %s" % [still.kept_places()])
+	stage.free()
+
+
 func test_a_sign_draws_few_sizes_of_letters_while_the_camera_moves() -> void:
 	# A font keeps each size that it draws in the video memory. A turn of the camera
 	# must not ask for a new size in each frame.

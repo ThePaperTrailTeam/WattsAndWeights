@@ -74,6 +74,8 @@ var _warm_left: int = 0
 ## owner wants next.
 var _valid: Dictionary[String, String] = {}
 var _wanted: String = ""
+## The place that showed before the place that shows now.
+var _last: String = ""
 var _shown_key: String = ""
 var _goal: Dictionary[String, Color] = {}
 var _now: Dictionary[String, Color] = {}
@@ -203,9 +205,34 @@ func want_view(place: String) -> void:
 	_fill_queue()
 
 
+## The places that keep their pictures in the video memory now: the places that are
+## always ready, the place that shows, the place before it, and the place that the owner
+## wants. The pictures of each other place go when the player leaves it.
+func kept_places() -> Array[String]:
+	var out: Array[String] = []
+	for place: String in GarageWorld.STILLS:
+		if EAGER.has(place) or place == _shown or place == _last or place == _wanted:
+			out.append(place)
+	return out
+
+
 ## The video memory that the pictures of one place need at a size, in bytes.
 static func place_bytes(pixels: Vector2i) -> int:
 	return pixels.x * pixels.y * STORE_BYTES * GarageWorld.LAYERS.size()
+
+
+## Gives back the video memory of the places that do not keep their pictures.
+func _drop_old() -> void:
+	if world == null or _stores.is_empty():
+		return
+	var kept: Array[String] = kept_places()
+	for place: String in GarageWorld.STILLS:
+		if kept.has(place) or (_stores["%s/%s" % [place, world.LAYERS[0]]] as SubViewport).size == IDLE_SIZE:
+			continue
+		for layer: String in world.LAYERS:
+			(_stores["%s/%s" % [place, layer]] as SubViewport).size = IDLE_SIZE
+			_queue.erase("%s/%s" % [place, layer])
+		_valid.erase(place)
 
 
 ## True if the pictures of a place show the world as it is now.
@@ -227,9 +254,12 @@ func pause_live() -> void:
 func show_place(place: String) -> void:
 	if not _pictures.has(place):
 		return
+	if place != _shown:
+		_last = _shown
 	_shown = place
 	for name: String in _pictures:
 		_pictures[name].visible = name == place
+	_drop_old()
 	_fill_queue()
 	_place()
 
