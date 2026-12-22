@@ -37,7 +37,7 @@ const TOP_SHELF: float = 1.9
 const COLUMNS: int = 4
 const PC_TURN: float = -28.0
 ## The workbench stands along the right wall.
-const BENCH: AABB = AABB(Vector3(1.56, 0.0, 0.1), Vector3(0.58, 0.9, 1.1))
+const BENCH: AABB = AABB(Vector3(1.56, 0.0, 0.1), Vector3(0.58, 0.9, 1.7))
 const AC: AABB = AABB(Vector3(-1.34, 0.0, 0.1), Vector3(0.38, 0.74, 0.34))
 ## The box fan stands behind the seat of the desk, and it blows at the rack.
 const BOX_FAN: AABB = AABB(Vector3(-1.26, 0.0, 0.62), Vector3(0.5, 0.56, 0.16))
@@ -69,7 +69,7 @@ static func view_target(name: String) -> Vector3:
 		"rack":
 			return Vector3(RACK.get_center().x, 1.02, RACK.end.z)
 		"workshop":
-			return Vector3(BENCH.get_center().x, BENCH.end.y + 0.02, BENCH.get_center().z)
+			return BenchLayout.target()
 	return CAMERA_TO
 
 
@@ -86,7 +86,7 @@ static func view(name: String) -> Transform3D:
 		"rack":
 			at = Vector3(to.x, 1.12, 3.1)
 		"workshop":
-			at = Vector3(BENCH.position.x - 0.8, 1.78, to.z + 0.55)
+			return BenchLayout.eye()
 	return Transform3D.IDENTITY.translated(at).looking_at(to, Vector3.UP)
 
 
@@ -98,7 +98,7 @@ static func view_fov(name: String) -> float:
 		"rack":
 			return 44.0
 		"workshop":
-			return 46.0
+			return BenchLayout.FOV
 	return FOV
 
 
@@ -308,6 +308,15 @@ static func desk_place(right: float, to_person: float, turn: float = 0.0) -> Tra
 ## more) and out from the middle of the desk into the room.
 static func desk_spot(along: float, out: float, turn: float = 90.0) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, deg_to_rad(turn)), Vector3(DESK.get_center().x + out, DESK.end.y, MONITOR_AT.z + along))
+
+
+## The camera that looks at the PC of one place of the rack from near: it is in front of
+## the open side, at the height of the middle of the PC. `body` is the size of the PC.
+static func near_eye(index: int, body: Vector3) -> Transform3D:
+	var place: Transform3D = pc_place(index)
+	var middle: Vector3 = place * Vector3(0.0, body.y / 2.0, 0.0)
+	var at: Vector3 = middle + place.basis.z * 1.0 + place.basis.x * 0.12 + Vector3(0.0, 0.06, 0.0)
+	return Transform3D.IDENTITY.translated(at).looking_at(middle, Vector3.UP)
 
 
 ## The place of the seat on the floor: where the person of the computer sits.

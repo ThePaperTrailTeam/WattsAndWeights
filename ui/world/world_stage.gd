@@ -36,6 +36,11 @@ var is_waiting: bool = false:
 		if room != null:
 			room.is_waiting = value
 
+## The workshop and the rack of the stage. Each one gives the areas of its things on the
+## screen, at its place.
+var bench: WorldBench
+var shelf: WorldShelf
+
 var _state: GameState
 var _move: Move = Move.NONE
 var _time: float = 0.0
@@ -61,6 +66,10 @@ func _init() -> void:
 	room.machine_selected.connect(func(id: int) -> void: thing_pressed.emit("rack/%d" % id))
 	room.breaker_selected.connect(_on_breaker)
 	add_child(room)
+	bench = WorldBench.new()
+	add_child(bench)
+	shelf = WorldShelf.new()
+	add_child(shelf)
 
 
 func _notification(what: int) -> void:
@@ -77,6 +86,10 @@ func _process(delta: float) -> void:
 func fit() -> void:
 	room.position = Vector2.ZERO
 	room.size = size
+	bench.position = Vector2.ZERO
+	bench.size = size
+	shelf.position = Vector2.ZERO
+	shelf.size = size
 	if _move == Move.NONE:
 		_show_place()
 
@@ -86,6 +99,7 @@ func bind(state: GameState) -> void:
 	_state = state
 	fit()
 	room.bind(state)
+	shelf.bind(state)
 
 
 ## Shows the state again.

@@ -1,0 +1,205 @@
+extends TestCase
+## The workshop and the rack of the stage: the areas of their things on the screen, the
+## marks of the slots, and the hand. Each test builds its own state.
+
+const WINDOWS: Array[Vector2] = [Vector2(1280.0, 720.0), Vector2(1280.0, 800.0), Vector2(1706.67, 720.0), Vector2(2560.0, 1440.0)]
+const TYPES: Array[String] = ["case", "motherboard", "cpu", "cooler", "memory", "storage", "psu", "gpu"]
+
+
+func _build(types: Array[String] = TYPES) -> PcBuild:
+	var build: PcBuild = PcBuild.new()
+	for type: String in types:
+		build.place(TestParts.make(type))
+	return build
+
+
+func _bench(window: Vector2 = Vector2(1280.0, 720.0)) -> WorldBench:
+	var bench: WorldBench = WorldBench.new()
+	bench.size = window
+	return bench
+
+
+func _state(count: int) -> GameState:
+	var state: GameState = GameState.create(Catalog.new(), 1)
+	for index: int in count:
+		var machine: Machine = Machine.new()
+		machine.id = index + 11
+		machine.name = "PC %d" % machine.id
+		machine.build = _build()
+		state.machines.append(machine)
+	return state
+
+
+# ------------------------------------------------------------------- the workshop
+
+func test_each_slot_of_the_case_has_its_area_on_the_screen() -> void:
+	for window: Vector2 in WINDOWS:
+		var bench: WorldBench = _bench(window)
+		var whole: Rect2 = Rect2(Vector2.ZERO, window)
+		for build: PcBuild in [null, _build(["case"] as Array[String]), _build()]:
+			bench.show_build(build)
+			var box: Rect2 = bench.slot_rect("case")
+			check(whole.grow(-8.0).encloses(box), "the case is in the view at %s: %s" % [window, box])
+			check(box.size.y >= window.y * 0.3, "the case is large in the view at %s: %s" % [window, box])
+			for slot: String in PcBuild.SLOTS:
+				check(bench.slot_count(slot) >= 1, "the slot %s has a place" % slot)
+				for index: int in bench.slot_count(slot):
+					var area: Rect2 = bench.slot_rect(slot, index)
+					check(area.size.x >= 4.0 and area.size.y >= 4.0, "the place %s/%d has an area at %s" % [slot, index, window])
+					check(box.grow(2.0).encloses(area), "the place %s/%d is in the case at %s" % [slot, index, window])
+					if ["cpu", "memory", "storage", "gpu"].has(slot):
+						equal(bench.slot_at(area.get_center()), "%s/%d" % [slot, index], "a click on the middle of %s/%d finds it at %s" % [slot, index, window])
+		bench.free()
+
+
+func test_the_number_of_places_comes_from_the_board() -> void:
+	var bench: WorldBench = _bench()
+	bench.show_build(null)
+	equal(bench.slot_count("memory"), 4, "a bench with no board shows the places of a usual board")
+	for slots: int in [2, 4, 8]:
+		var build: PcBuild = PcBuild.new()
+		build.place(TestParts.make("case"))
+		build.place(TestParts.make("motherboard", {"memory_slots": slots, "pcie_slots": 3 if slots == 8 else 1}))
+		bench.show_build(build)
+		equal(bench.slot_count("memory"), slots, "a board with %d memory slots has %d places" % [slots, slots])
+		equal(bench.slot_count("gpu"), 3 if slots == 8 else 1, "the places for cards come from the board")
+		for index: int in slots:
+			for other: int in index:
+				check(not bench.slot_rect("memory", index).grow(-1.0).intersects(bench.slot_rect("memory", other).grow(-1.0)),
+						"the memory places %d and %d do not overlap" % [index, other])
+	equal(bench.slot_count("cpu"), 1, "one processor")
+	equal(bench.slot_count("storage"), 2, "two drives")
+	equal(bench.slot_count("wheel"), 0, "a name that is not a slot has no place")
+	bench.free()
+
+
+func test_the_small_slot_wins_below_the_pointer() -> void:
+	var bench: WorldBench = _bench()
+	bench.show_build(_build())
+	equal(bench.slot_at(bench.slot_rect("cpu").get_center()), "cpu/0", "the processor is below its cooler, and a click finds it")
+	var cooler: Rect2 = bench.slot_rect("cooler")
+	equal(bench.slot_at(cooler.position + Vector2(3.0, 3.0)), "cooler/0", "the corner of the cooler is the cooler")
+	equal(bench.slot_at(Vector2(3.0, 3.0)), "", "a point that is not on the case is no slot")
+	bench.free()
+
+
+func test_the_free_parts_have_places_at_the_two_sides_of_the_case() -> void:
+	for window: Vector2 in WINDOWS:
+		var bench: WorldBench = _bench(window)
+		var box: Rect2 = bench.slot_rect("case")
+		var left: int = 0
+		for index: int in WorldBench.FREE_PLACES:
+			var area: Rect2 = bench.free_rect(index)
+			check(Rect2(Vector2.ZERO, window).encloses(area), "the free place %d is in the view at %s: %s" % [index, window, area])
+			check(area.size.x >= 60.0 * window.y / 720.0 and area.size.y >= 40.0 * window.y / 720.0, "the free place %d has room for a part at %s: %s" % [index, window, area.size])
+			check(not area.intersects(box), "the free place %d is not on the case at %s" % [index, window])
+			equal(bench.free_at(area.get_center()), index, "a click on the free place %d finds it" % index)
+			left += 1 if area.get_center().x < box.get_center().x else 0
+			for other: int in index:
+				check(not area.grow(-1.0).intersects(bench.free_rect(other).grow(-1.0)), "the free places %d and %d do not overlap at %s" % [index, other, window])
+		equal(left, 4, "four places are at the left of the case, and four at the right")
+		equal(bench.free_at(box.get_center()), -1, "the case is no free place")
+		bench.free()
+	var bench: WorldBench = _bench()
+	var parts: Array[Part] = [TestParts.make("gpu"), TestParts.make("cpu")]
+	bench.show_free(parts)
+	equal(bench.free_parts(), parts, "the bench keeps the free parts in their order")
+	bench.free()
+
+
+func test_a_slot_takes_a_mark() -> void:
+	var bench: WorldBench = _bench()
+	equal(bench.mark_of("gpu", 1), "", "at the start no slot has a mark")
+	for mark: String in ["free", "over", "refused"]:
+		bench.mark_slot("gpu", 1, mark)
+		equal(bench.mark_of("gpu", 1), mark, "the slot has the mark %s" % mark)
+	equal(bench.mark_of("gpu", 0), "", "the other card place has no mark")
+	bench.mark_slot("gpu", 1, "purple")
+	equal(bench.mark_of("gpu", 1), "", "a word that is not a mark removes the mark")
+	bench.mark_slot("cpu", 0, "free")
+	bench.mark_slot("psu", 0, "refused")
+	bench.clear_marks()
+	check(bench.mark_of("cpu").is_empty() and bench.mark_of("psu").is_empty(), "one call removes all marks")
+	bench.free()
+
+
+func test_the_hand_holds_a_part_and_puts_it_into_a_slot() -> void:
+	var bench: WorldBench = _bench()
+	var came: Array[String] = []
+	bench.snapped.connect(func(slot: String, index: int) -> void: came.append("%s/%d" % [slot, index]))
+	check(bench.held() == null, "at the start the hand is empty")
+	bench.drop_into("gpu", 0)
+	check(not bench.is_snapping(), "an empty hand puts nothing into a slot")
+	var card: Part = TestParts.make("gpu")
+	bench.hold(card)
+	equal(bench.held(), card, "the hand holds the part")
+	bench.move_hand(Vector2(300.0, 200.0))
+	equal(bench.hand_point(), Vector2(300.0, 200.0), "the hand follows the pointer")
+	bench.put_back()
+	check(bench.held() == null and came.is_empty(), "the part goes back, and no slot gets it")
+	bench.hold(card)
+	bench.drop_into("gpu", 1)
+	check(bench.is_snapping() and bench.held() == card, "the part moves into the slot")
+	bench.advance(0.1)
+	check(bench.is_snapping() and came.is_empty(), "the move has a short time")
+	bench.advance(0.25)
+	check(not bench.is_snapping() and bench.held() == null, "the move takes 0.35 seconds or less, and then the hand is empty")
+	equal(came, ["gpu/1"] as Array[String], "the bench tells the slot one time")
+	check(bench.shown_build() == null, "the bench changes no build itself")
+	bench.free()
+
+
+# ------------------------------------------------------------------- the rack
+
+func test_each_pc_and_each_free_place_of_the_rack_has_its_area() -> void:
+	for window: Vector2 in WINDOWS:
+		for count: int in [0, 1, 8]:
+			var state: GameState = _state(count)
+			var shelf: WorldShelf = WorldShelf.new()
+			shelf.size = window
+			shelf.bind(state)
+			var whole: Rect2 = Rect2(Vector2.ZERO, window)
+			var areas: Array[Rect2] = []
+			for index: int in GarageLayout.place_count():
+				var area: Rect2 = shelf.machine_rect(state.machines[index].id) if index < count else shelf.free_rect(index)
+				check(whole.grow(-4.0).encloses(area) and area.size.y >= window.y * 0.12, "the place %d is in the view of the rack at %s with %d PCs: %s" % [index, window, count, area])
+				equal(shelf.free_rect(index).has_area(), index >= count, "the place %d is free only if it has no PC" % index)
+				for other: Rect2 in areas:
+					check(not area.grow(-2.0).intersects(other.grow(-2.0)), "two places of the rack do not overlap at %s" % window)
+				areas.append(area)
+			check(not shelf.machine_rect(999).has_area(), "a PC that is not in the rack has no area")
+			shelf.free()
+
+
+func test_the_near_view_shows_one_pc_large() -> void:
+	for window: Vector2 in WINDOWS:
+		var state: GameState = _state(8)
+		var shelf: WorldShelf = WorldShelf.new()
+		shelf.size = window
+		shelf.bind(state)
+		equal(shelf.near_id(), 0, "at the start the full rack shows")
+		check(not shelf.near_rect().has_area(), "and no PC is near")
+		for machine: Machine in state.machines:
+			var far: Rect2 = shelf.machine_rect(machine.id)
+			shelf.look_at(machine.id)
+			equal(shelf.near_id(), machine.id, "the view is near %s" % machine.name)
+			var near: Rect2 = shelf.near_rect()
+			check(Rect2(Vector2.ZERO, window).grow(-8.0).encloses(near), "%s is fully in the near view at %s: %s" % [machine.name, window, near])
+			check(near.size.y >= window.y * 0.55 and near.size.y > far.size.y * 2.0, "%s is large in the near view at %s" % [machine.name, window])
+			check(GarageLayout.ROOM.grow(-0.1).has_point(shelf.eye().origin) and not GarageLayout.RACK.grow(0.1).has_point(shelf.eye().origin), "the camera stands in front of the rack")
+			shelf.look_at_all()
+		shelf.look_at(999)
+		equal(shelf.near_id(), 0, "a PC that is not in the rack shows the full rack")
+		shelf.free()
+
+
+func test_the_stage_has_the_bench_and_the_shelf() -> void:
+	var state: GameState = _state(2)
+	var stage: WorldStage = WorldStage.new()
+	stage.size = Vector2(1280.0, 720.0)
+	stage.bind(state)
+	equal(stage.bench.size, stage.size, "the bench has the size of the stage")
+	equal(stage.shelf.size, stage.size, "the shelf has the size of the stage")
+	check(stage.shelf.machine_rect(state.machines[1].id).has_area(), "the shelf knows the PCs of the game")
+	check(stage.bench.slot_rect("case").has_area(), "the bench has a place for a case")
+	stage.free()

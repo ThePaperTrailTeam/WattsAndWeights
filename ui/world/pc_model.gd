@@ -31,6 +31,7 @@ var _step: int = 0
 ## The mesh of each build that a PC showed, by the ids of its parts. Two PCs with the same
 ## parts use one mesh.
 static var _meshes: Dictionary[String, ArrayMesh] = {}
+static var _usual_board: Part
 
 
 func _process(delta: float) -> void:
@@ -120,6 +121,73 @@ func slot_center(slot: String, index: int = 0) -> Vector3:
 		"psu":
 			return Vector3(-depth / 2.0 + 0.1, Y0 + PartSizes.BASEMENT / 2000.0, 0.0)
 	return Vector3(0.0, Y0 + height / 2.0, 0.0)
+
+
+## The number of places of one slot: the memory slots and the card places of the board,
+## two drives, and one of each other part.
+func slot_count(slot: String) -> int:
+	match slot:
+		"memory":
+			return PartSizes.memory_count(_board())
+		"gpu":
+			return maxi(PartSizes.card_count(_board()), 1)
+		"storage":
+			return 2
+	return 1 if PcBuild.SLOTS.has(slot) else 0
+
+
+## The box of one place for a part, in the space of this PC. It has room for the part
+## that the place holds, or for a usual part if the place is empty.
+func slot_box(slot: String, index: int = 0) -> AABB:
+	var board: Part = _board()
+	var low: float = board_z()
+	match slot:
+		"case":
+			return AABB(Vector3(-depth / 2.0, 0.0, -width / 2.0), size_m())
+		"motherboard":
+			var size: Vector2 = PartSizes.size_mm(board, PartArt.View.FREE)
+			return _box(from_board(0.0, 0.0), from_board(size.x, size.y), tray_z(), low + 0.012)
+		"cpu":
+			var chip: Rect2 = PartSizes.cpu_place(board)
+			return _box(from_board(chip.position.x, chip.position.y), from_board(chip.end.x, chip.end.y), low, low + 0.012)
+		"cooler":
+			var cooler: Part = part("cooler")
+			var high: float = clampf(cooler.num("height_mm"), 40.0, 190.0) / 1000.0 if cooler != null else 0.15
+			var socket: Vector2 = PartSizes.socket(board)
+			var half: float = 62.0
+			var area: Rect2 = Rect2(socket - Vector2(half, half), Vector2(half, half) * 2.0)
+			# The box is lower than the cooler, so that its area does not cover the parts at its side.
+			return _box(from_board(area.position.x, area.position.y), from_board(area.end.x, area.end.y), low, low + minf(high, 0.06))
+		"memory":
+			var stick: Rect2 = PartSizes.memory_slot(board, clampi(index, 0, slot_count("memory") - 1))
+			return _box(from_board(stick.position.x, stick.position.y), from_board(stick.end.x, stick.end.y), low, low + 0.034)
+		"gpu":
+			var at: Vector2 = PartSizes.card_slot(board, index)
+			var cards: Array[Part] = build.parts_in("gpu") if build != null else ([] as Array[Part])
+			var length: float = PartSizes.size_mm(cards[index], PartArt.View.INSTALLED).x if index < cards.size() else 250.0
+			return _box(from_board(at.x, at.y), from_board(at.x + length, at.y + PartSizes.CARD_PITCH - 3.0), low, low + 0.05)
+		"storage":
+			var middle: Vector3 = slot_center("storage", index)
+			return AABB(middle - Vector3(0.035, 0.05, 0.004), Vector3(0.07, 0.1, 0.012))
+		"psu":
+			return AABB(Vector3(-depth / 2.0 + 0.014, Y0 + 0.008, -width / 2.0 + 0.01), Vector3(0.165, PartSizes.SUPPLY_HIGH / 1000.0, width - 0.03))
+	return AABB()
+
+
+## The board of the build, or a usual board if the build has none.
+func _board() -> Part:
+	var board: Part = part("motherboard")
+	if board != null:
+		return board
+	if _usual_board == null:
+		_usual_board = Part.from_dict({"id": "usual_board", "type": "motherboard", "specs": {"form": "ATX", "memory_slots": 4, "pcie_slots": 2}})
+	return _usual_board
+
+
+## The box between two corners of the side view and two heights above the closed side.
+func _box(a: Vector3, b: Vector3, from_z: float, to_z: float) -> AABB:
+	var low: Vector3 = Vector3(minf(a.x, b.x), minf(a.y, b.y), from_z)
+	return AABB(low, Vector3(maxf(a.x, b.x), maxf(a.y, b.y), to_z) - low)
 
 
 ## True if the cooler is a tower: its fan looks to the front of the case.
