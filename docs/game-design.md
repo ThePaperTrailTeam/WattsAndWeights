@@ -524,7 +524,16 @@ Remove these things:
 - Perfect, equal, clean objects. Bricks, tools, and boxes need wear and differences.
 - A room where each object has the same detail. Choose what the eye sees first.
 
-The human chooses the direction from test pictures of one scene before any other work.
+The human chose this mix from three test pictures. The two pictures are in `docs/art/`.
+
+| Scene | Style | Picture |
+|---|---|---|
+| Garage and rack | C, labels on metal: a dark room in flat inks. The interface is made of plates, tags, receipts, chart paper, tape, and keys | `draft-c-labels-on-metal.png` |
+| Workshop | B, printed page: blue and cream, callouts, and part numbers. A part that the player places keeps its full color | `draft-b-printed-page.png` |
+| Work computer | An old Windows PC, on a monitor that stands on the desk of style C | |
+
+All scenes use the same type, the same line weights, and the same yellow. Long lists use
+flat, simple rows, so that they are fast to read.
 
 ### Sound
 
