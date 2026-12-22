@@ -88,6 +88,15 @@ func test_each_sum_is_the_sum_of_the_ledger() -> void:
 	app.free()
 
 
+func test_each_kind_of_money_has_a_name_and_a_row_that_shows() -> void:
+	var app: FinancesApp = _app(_long_game())
+	for kind: String in Ledger.KINDS:
+		check(FinancesApp.NAMES.has(kind), "a name for %s" % kind)
+	app.table.size = app.table.custom_minimum_size
+	check(app.table.visible_count() >= app.table.rows.size(), "all rows show")
+	app.free()
+
+
 func test_the_first_day_of_a_month_starts_a_new_sum() -> void:
 	var state: GameState = _state()
 	_pay(state, 30, "income", 40.0)

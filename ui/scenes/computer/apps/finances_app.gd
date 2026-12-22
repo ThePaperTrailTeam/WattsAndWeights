@@ -4,8 +4,9 @@ extends OsApp
 ## each machine that serves.
 
 const NAMES: Dictionary[String, String] = {
-	"income": "Income from users", "electricity": "Electricity", "parts": "New parts",
-	"sales": "Sales of parts", "items": "Items for the desk and the computer",
+	"income": "Income from users", "rent": "Rental of cards", "repairs": "Pay for repairs",
+	"electricity": "Electricity", "parts": "New parts",
+	"sales": "Sales of parts", "items": "Items from the store",
 	"total": "Change of the cash",
 }
 
@@ -23,8 +24,8 @@ var _key: String = ""
 func _init() -> void:
 	app_id = "finances"
 	title = "Finances"
-	first_size = Vector2(700.0, 484.0)
-	smallest = Vector2(560.0, 440.0)
+	first_size = Vector2(700.0, 510.0)
+	smallest = Vector2(560.0, 470.0)
 	var margin: MarginContainer = MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side: String in ["left", "right", "top", "bottom"]:
@@ -35,7 +36,7 @@ func _init() -> void:
 	table = _list([
 		OsList.Column.make("Money", 190.0, 1.0), OsList.Column.make("Today", 100.0, 0.3, true),
 		OsList.Column.make("Month", 110.0, 0.3, true),
-		OsList.Column.make("Last 90 days", 110.0, 0.3, true)] as Array[OsList.Column], 6)
+		OsList.Column.make("Last 90 days", 110.0, 0.3, true)] as Array[OsList.Column], Ledger.KINDS.size() + 1)
 	body.add_child(table)
 	chart_label = UiKit.label("", "CapsLabel")
 	chart_label.uppercase = false
