@@ -115,6 +115,22 @@ One game day is 10 real seconds at normal speed.
 The player keeps each old place. The garage PC can stay on until the end, and an
 achievement rewards this.
 
+### The garage loop
+
+A play of version 0.2 showed three gaps: a long wait before the second PC, no use for the
+last PCs, and no goal after the guide. These four things close them.
+
+- **Repairs:** a neighbour brings a broken PC. The player finds the fault at the test bench,
+  buys the part, and gets money. It fills the first wait with building, and it always pays
+  more than the correct part costs.
+- **Garage equipment:** fans, a vent, an air conditioner, and a second circuit. They have
+  large effects, because heat and power are the problems of this stage. The air conditioner
+  uses the same circuit as the PCs.
+- **Compute rental:** a PC can rent its card to a company. It is steady and simple, and it
+  pays less than users who fill the PC. Thus each PC has a use.
+- **Goals:** ten goals lead from the second PC to a full garage. One shows at a time.
+- **Call:** fame, which brings more users to a good model, comes with the rivals.
+
 ## 5. Building a PC
 
 The player opens a case, drags each part to its place, and connects the cables.
