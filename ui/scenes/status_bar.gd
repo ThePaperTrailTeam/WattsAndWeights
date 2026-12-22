@@ -186,6 +186,10 @@ func advance(delta: float) -> void:
 	_show_cash()
 
 
+func alert_count() -> int:
+	return _alert_count
+
+
 func number(name: String) -> String:
 	return _numbers[name]
 

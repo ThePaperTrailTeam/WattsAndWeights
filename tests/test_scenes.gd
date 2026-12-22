@@ -290,3 +290,78 @@ func test_a_look_at_a_different_scene_keeps_the_training_form() -> void:
 	main.show_scene("rack")
 	equal(_rack(main).panel.form.name_field.text, "My model", "the text of the player stays")
 	_close(main)
+
+
+# ---------------------------------------------------------------- the alerts
+
+func _kinds(main: Main) -> Array[String]:
+	var kinds: Array[String] = []
+	for alert: Alerts.Alert in Alerts.list(main.state):
+		kinds.append(alert.kind)
+	return kinds
+
+
+func test_alerts_are_the_conditions_that_are_true_now() -> void:
+	var main: Main = _open()
+	equal(_kinds(main), [] as Array[String], "a new game")
+	var idle: Machine = _add_machine(main)
+	var hot: Machine = _add_machine(main, 1000.0)
+	hot.job = Machine.Job.SERVE
+	main.state.buy("case")
+	main.state.cash = -1.0
+	equal(_kinds(main), ["hot", "cash", "idle", "delivery"] as Array[String], "the warnings are first")
+	var list: Array[Alerts.Alert] = Alerts.list(main.state)
+	equal(list.map(func(alert: Alerts.Alert) -> bool: return alert.is_red),
+			[true, true, false, false], "red is only for a warning")
+	equal(list.map(func(alert: Alerts.Alert) -> String: return alert.path),
+			["rack/%d" % hot.id, "computer/models", "rack/%d" % idle.id, "workshop"], "the places")
+	main.advance(0.0)
+	main.state.changed.emit()
+	main.advance(0.0)
+	equal(main.status_bar.alert_count(), 4, "the number on the bar")
+	main.state.cash = 10.0
+	hot.job = Machine.Job.IDLE
+	equal(_kinds(main), ["idle", "idle", "delivery"] as Array[String], "a condition that ends")
+	_close(main)
+
+
+func test_a_trip_is_one_alert_and_a_save_keeps_it() -> void:
+	var main: Main = _open()
+	_trip(main)
+	var list: Array[Alerts.Alert] = Alerts.list(main.state)
+	equal(list.size(), 1, "with no power, the other PCs have nothing to say")
+	equal(list[0].path, "garage", "the breaker is in the garage")
+	check(list[0].is_red, "it is a warning")
+	# The save does not take the test machine, because its card is not in the catalog.
+	main.state.machines.clear()
+	var other: GameState = GameState.from_dict(main.state.to_dict(), main.catalog)
+	if other != null:
+		equal(Alerts.list(other)[0].kind, "breaker", "the alert comes from the state")
+	check(other != null, "the save loads")
+	_close(main)
+
+
+func test_a_click_on_an_alert_goes_to_its_place() -> void:
+	var main: Main = _open()
+	var machine: Machine = _add_machine(main)
+	main.status_bar.alerts_pressed.emit()
+	check(main.alert_list.visible, "the list opens")
+	equal(main.alert_list.buttons.size(), 1, "one alert")
+	main.alert_list.buttons[0].pressed.emit()
+	equal(main.scene_name, "rack", "the place")
+	equal(_rack(main).panel.machine_id, machine.id, "the machine")
+	check(not main.alert_list.visible, "the list closes")
+	main.status_bar.alerts_pressed.emit()
+	main.press_escape()
+	check(not main.alert_list.visible and not main.menu.visible, "Esc closes the list only")
+	main.status_bar.alerts_pressed.emit()
+	main.status_bar.alerts_pressed.emit()
+	check(not main.alert_list.visible, "a second click closes it")
+	_close(main)
+
+
+func test_the_empty_list_of_alerts_says_so() -> void:
+	var main: Main = _open()
+	main.status_bar.alerts_pressed.emit()
+	check(main.alert_list.empty_label.visible, "no alert")
+	_close(main)

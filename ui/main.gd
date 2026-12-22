@@ -41,6 +41,7 @@ var scenes: Dictionary[String, GameScene] = {}
 var scene_name: String = ""
 
 var status_bar: StatusBar
+var alert_list: AlertList
 var toast: EventToast
 var guide: GuideLine
 var menu: GameMenu
@@ -173,6 +174,7 @@ func tell(text: String, is_important: bool = false, action: String = "",
 
 func _open_scene(name: String, has_move: bool) -> void:
 	_end_move()
+	alert_list.visible = false
 	var old: GameScene = scenes.get(scene_name)
 	var new: GameScene = scenes[name]
 	var way: float = float(signi(StatusBar.SCENES.find(name) - StatusBar.SCENES.find(scene_name)))
@@ -269,6 +271,8 @@ func press_escape() -> void:
 			menu.ask.close()
 		else:
 			menu.close()
+	elif alert_list.visible:
+		alert_list.visible = false
 	elif not scenes[scene_name].go_back():
 		open_menu()
 
@@ -299,10 +303,15 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		elif not menu.visible and handle_key(event, is_writing):
 			get_viewport().set_input_as_handled()
-	elif event is InputEventMouseButton and event.pressed and field != null:
+	elif event is InputEventMouseButton and event.pressed:
+		var at: Vector2 = make_input_local(event).position
 		# A click next to a text field ends the writing.
-		if not field.get_global_rect().has_point(make_input_local(event).position):
+		if field != null and not field.get_global_rect().has_point(at):
 			field.release_focus()
+		# A click next to the list of the alerts closes it. The number on the bar does this too.
+		if not alert_list.get_global_rect().has_point(at) \
+				and not status_bar.alert_button.get_global_rect().has_point(at):
+			alert_list.visible = false
 
 
 # ---------------------------------------------------------------- the controls
@@ -345,7 +354,13 @@ func _make_screens() -> void:
 	status_bar.scene_chosen.connect(show_scene)
 	status_bar.speed_chosen.connect(set_speed)
 	status_bar.menu_pressed.connect(open_menu)
+	status_bar.alerts_pressed.connect(_on_alerts_pressed)
 	add_child(status_bar)
+	alert_list = AlertList.new()
+	alert_list.go_wanted.connect(func(path: String) -> void:
+		alert_list.visible = false
+		go(path))
+	add_child(alert_list)
 	menu = GameMenu.new()
 	menu.continue_pressed.connect(menu.close)
 	menu.new_game_pressed.connect(_on_new_game)
@@ -404,8 +419,19 @@ func _refresh() -> void:
 		_is_back = true
 	_had_power = state.breaker_on
 	status_bar.refresh()
+	_show_alerts()
 	scenes[scene_name].refresh()
 	_show_lines()
+
+
+func _show_alerts() -> void:
+	var alerts: Array[Alerts.Alert] = Alerts.list(state)
+	status_bar.set_alerts(alerts.size(), alerts.any(
+			func(alert: Alerts.Alert) -> bool: return alert.is_red))
+	if alert_list.visible:
+		alert_list.show_alerts(alerts)
+		var place: Rect2 = status_bar.alert_button.get_rect()
+		alert_list.position = Vector2(place.end.x - alert_list.size.x, StatusBar.HIGH - 2.0)
 
 
 ## Each change of the speed ends here, so that the bar and the scenes agree with the clock.
@@ -473,6 +499,11 @@ func _on_guide_pressed(step: String) -> void:
 	elif clock.index == 0:
 		clock.toggle_pause()
 		_sync_clock()
+
+
+func _on_alerts_pressed() -> void:
+	alert_list.visible = not alert_list.visible
+	_show_alerts()
 
 
 func _on_price_chosen() -> void:
