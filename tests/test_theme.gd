@@ -144,10 +144,9 @@ func _linear(v: float) -> float:
 
 # ---------------------------------------------------------------- icons
 
-## Each icon that the screens of the plan use.
+## Each icon that a screen draws.
 const ICONS: Array[String] = [
-	"cash", "power", "temperature", "date", "pause", "play", "fast", "shop", "workbench",
-	"train", "model", "chat", "warning", "lock", "close", "search", "settings", "save",
+	"warning", "info", "power", "pause", "settings", "forward", "check",
 ]
 
 
@@ -161,12 +160,12 @@ func test_each_icon_has_a_picture_of_the_size_that_the_caller_gives() -> void:
 
 func test_an_unknown_icon_has_no_picture() -> void:
 	equal(Icon.texture("no_such_icon"), null, "unknown name")
-	equal(Icon.texture("cash", 0), null, "no size")
+	equal(Icon.texture("check", 0), null, "no size")
 
 
 func test_an_icon_is_not_smaller_than_its_side() -> void:
 	var icon: Icon = Icon.new()
-	icon.kind = "cash"
+	icon.kind = "check"
 	icon.side = 24
 	equal(icon.get_minimum_size(), Vector2(24.0, 24.0), "smallest size")
 	icon.free()
