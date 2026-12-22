@@ -76,6 +76,8 @@ var _light_key: String = ""
 var _cable_left: float = 0.0
 var _seconds: float = 0.0
 var _test: String = ""
+## For each free part: its first place, its rows, and its columns. Then the empty places.
+var _spans: Array[Vector3i] = []
 
 
 ## The marks of the slots. They lie above the picture of the bench.
@@ -143,7 +145,60 @@ func shown_build() -> PcBuild:
 ## `index`. The bench has `FREE_PLACES` places, and it shows no part after them.
 func show_free(parts: Array[Part]) -> void:
 	_free = parts.duplicate()
+	_lay_out()
 	_is_dirty = true
+
+
+## Gives each free part its places on the bench. A part takes the first places that are
+## free. A large part, such as a board, takes more than one place, so that it covers no
+## other part. A part that finds no place does not show.
+func _lay_out() -> void:
+	_spans.clear()
+	var used: Array[bool] = []
+	used.resize(FREE_PLACES)
+	used.fill(false)
+	for part: Part in _free:
+		var body: Vector3 = PartModel.free_size(part)
+		var rows: int = clampi(ceili((body.x - 0.03) / BenchLayout.FREE_CELL.y), 1, FREE_PLACES / 2)
+		var columns: int = 2 if body.z > 0.36 else 1
+		var first: int = _first_free(used, rows, columns)
+		if first < 0:
+			rows = 1
+			columns = 1
+			first = _first_free(used, 1, 1)
+		if first < 0:
+			_spans.append(Vector3i(-1, 0, 0))
+			continue
+		for row: int in rows:
+			for column: int in columns:
+				used[first + row * 2 + column] = true
+		_spans.append(Vector3i(first, rows, columns))
+	# The places that no part takes follow, so that each number has a place.
+	for place: int in FREE_PLACES:
+		if not used[place]:
+			_spans.append(Vector3i(place, 1, 1))
+
+
+## The first place from which a part of some rows and columns has room, or -1.
+func _first_free(used: Array[bool], rows: int, columns: int) -> int:
+	for first: int in FREE_PLACES:
+		if first % 2 + columns > 2 or first + (rows - 1) * 2 >= FREE_PLACES:
+			continue
+		var is_free: bool = true
+		for row: int in rows:
+			for column: int in columns:
+				is_free = is_free and not used[first + row * 2 + column]
+		if is_free:
+			return first
+	return -1
+
+
+## The places of the free part with a number: the first place, the rows, and the columns.
+## A number with no place has zero rows.
+func _span(index: int) -> Vector3i:
+	if _spans.is_empty():
+		_lay_out()
+	return _spans[index] if index >= 0 and index < _spans.size() else Vector3i(-1, 0, 0)
 
 
 func free_parts() -> Array[Part]:
@@ -217,7 +272,8 @@ func slot_at(point: Vector2) -> String:
 
 ## The area of one place for a free part on the screen.
 func free_rect(index: int) -> Rect2:
-	return BenchLayout.free_rect(index, size)
+	var span: Vector3i = _span(index)
+	return BenchLayout.span_rect(span.x, span.y, span.z, size) if span.y > 0 else Rect2()
 
 
 ## The place for a free part at a point of the screen, or -1.
@@ -230,7 +286,8 @@ func free_at(point: Vector2) -> int:
 
 ## The area of the tag with the values of the free part at one place.
 func tag_rect(index: int) -> Rect2:
-	return BenchLayout.tag_rect(index, size)
+	var span: Vector3i = _span(index)
+	return BenchLayout.span_tag(span.x, span.y, span.z, size) if span.y > 0 else Rect2()
 
 
 ## The area of the paper at the right of the case. The owner writes the list of the
@@ -524,8 +581,11 @@ func _sync() -> void:
 	if _slot_nodes.has("case/0"):
 		_shadow(_free_holder, BenchLayout.case_middle(body) + Vector3(0.0, 0.005, 0.0), Vector2(body.y + 0.14, body.x + 0.14))
 	for index: int in mini(_free.size(), FREE_PLACES):
+		var span: Vector3i = _span(index)
+		if span.y <= 0:
+			continue
 		var model: Node3D = _free_model(_free[index])
-		model.position = BenchLayout.free_place(index)
+		model.position = BenchLayout.span_place(span.x, span.y, span.z)
 		_free_holder.add_child(model)
 		var size: Vector3 = model.get_meta("size")
 		_shadow(_free_holder, model.position + Vector3(0.0, 0.004, 0.0), Vector2(size.x + 0.05, size.z + 0.05))
@@ -590,7 +650,7 @@ func paint_marks(item: CanvasItem) -> void:
 	var px: int = maxi(roundi(13.0 * size.y / 720.0), 8)
 	for index: int in mini(_free.size(), FREE_PLACES):
 		var text: String = PartModel.label_text(_free[index]).replace("\n", "  ")
-		if text.is_empty():
+		if text.is_empty() or _span(index).y <= 0:
 			continue
 		var tag: Rect2 = tag_rect(index)
 		var wide: float = minf(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x + float(px), tag.size.x)

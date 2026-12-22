@@ -156,17 +156,35 @@ static func hand_place(point: Vector2, size: Vector2, height: float) -> Vector3:
 
 ## The area of one place for a free part in the view.
 static func free_rect(index: int, size: Vector2) -> Rect2:
-	var middle: Vector3 = free_place(index)
-	# The area is flat on the bench, and smaller than the place, so that two areas do not touch.
-	return box_rect(AABB(middle - Vector3(FREE_CELL.y / 2.0 - 0.012, 0.0, FREE_CELL.x / 2.0 - 0.03),
-			Vector3(FREE_CELL.y - 0.024, 0.0, FREE_CELL.x - 0.06)), size)
+	return span_rect(index, 1, 1, size)
 
 
 ## The paper tag with the values of the free part of one place: at the edge of the place
 ## that is near the person. It has whole pixels, so that its text is sharp.
 static func tag_rect(index: int, size: Vector2) -> Rect2:
-	var middle: Vector3 = free_place(index)
-	var at: Vector2 = project(middle - Vector3(FREE_CELL.y / 2.0 - 0.012, 0.0, 0.0), size)
+	return span_tag(index, 1, 1, size)
+
+
+## The middle of the places that a large free part takes: `rows` places from the person
+## to the wall, and `columns` places from left to right. `first` is the place that is
+## nearest to the person, at the left.
+static func span_place(first: int, rows: int, columns: int) -> Vector3:
+	return (free_place(first) + free_place(first + (rows - 1) * 2 + columns - 1)) / 2.0
+
+
+## The area of the places that a free part takes, in the view.
+static func span_rect(first: int, rows: int, columns: int, size: Vector2) -> Rect2:
+	var middle: Vector3 = span_place(first, rows, columns)
+	var deep: float = FREE_CELL.y * float(rows)
+	var wide: float = FREE_CELL.x * float(columns)
+	# The area is flat on the bench, and smaller than the places, so that two areas do not touch.
+	return box_rect(AABB(middle - Vector3(deep / 2.0 - 0.012, 0.0, wide / 2.0 - 0.03), Vector3(deep - 0.024, 0.0, wide - 0.06)), size)
+
+
+## The tag of the places that a free part takes, in the view.
+static func span_tag(first: int, rows: int, columns: int, size: Vector2) -> Rect2:
+	var middle: Vector3 = span_place(first, rows, columns)
+	var at: Vector2 = project(middle - Vector3(FREE_CELL.y * float(rows) / 2.0 - 0.012, 0.0, 0.0), size)
 	var scale: float = size.y / 720.0
 	var tag: Vector2 = Vector2(118.0, 19.0) * scale
 	return Rect2((at - Vector2(tag.x / 2.0, tag.y * 0.6)).round(), tag.round())

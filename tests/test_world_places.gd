@@ -112,6 +112,33 @@ func test_the_free_parts_have_places_at_the_left_of_the_case() -> void:
 	bench.free()
 
 
+func test_a_large_free_part_takes_two_places_and_covers_no_other_part() -> void:
+	for window: Vector2 in WINDOWS:
+		var bench: WorldBench = _bench(window)
+		var parts: Array[Part] = [TestParts.make("motherboard", {"form": "ATX"}), TestParts.make("cpu"), TestParts.make("cooler"),
+				TestParts.make("memory"), TestParts.make("storage"), TestParts.make("psu"), TestParts.make("gpu")]
+		bench.show_free(parts)
+		var board: Rect2 = bench.free_rect(0)
+		check(board.size.y > bench.free_rect(1).size.y * 1.6, "the board takes two places from the person to the wall at %s: %s" % [window, board.size])
+		for index: int in parts.size():
+			var area: Rect2 = bench.free_rect(index)
+			check(area.has_area() and Rect2(Vector2.ZERO, window).encloses(area), "the free %s has a place in the view at %s: %s" % [parts[index].type, window, area])
+			equal(bench.free_at(area.get_center()), index, "a click on the free %s finds it" % parts[index].type)
+			check(bench.tag_rect(index).intersects(area.grow(14.0 * window.y / 720.0)), "the tag of the free %s is at its place" % parts[index].type)
+			for other: int in index:
+				check(not area.grow(-1.0).intersects(bench.free_rect(other).grow(-1.0)), "the %s and the %s do not overlap at %s" % [parts[index].type, parts[other].type, window])
+		bench.free()
+	# A part that finds no place has no area, and the bench does not stop.
+	var full: WorldBench = _bench()
+	var many: Array[Part] = []
+	for count: int in 5:
+		many.append(TestParts.make("motherboard", {"form": "ATX", "name": "board %d" % count}))
+	full.show_free(many)
+	check(full.free_rect(3).has_area() and not full.free_rect(4).has_area(), "four boards fill the bench, and the fifth has no place")
+	equal(full.free_at(full.free_rect(3).get_center()), 3, "the fourth board is at its place")
+	full.free()
+
+
 func test_the_person_bends_over_the_bench_and_the_case_fills_the_view() -> void:
 	var eye: Transform3D = BenchLayout.eye()
 	var down: float = rad_to_deg(asin(-(-eye.basis.z).y))
