@@ -546,6 +546,30 @@ static func sheet_paper() -> StandardMaterial3D:
 	return made
 
 
+## A place where old paint came off a wall of concrete blocks: the color of the wall,
+## with an edge that is not regular.
+static func paint_wear() -> StandardMaterial3D:
+	if _made.has("paint wear"):
+		return _made["paint wear"]
+	var edge: FastNoiseLite = FastNoiseLite.new()
+	edge.seed = 23
+	edge.frequency = 0.09
+	edge.fractal_octaves = 3
+	var side: int = 64
+	var image: Image = Image.create(side, side, false, Image.FORMAT_RGBA8)
+	for y: int in side:
+		for x: int in side:
+			var from_middle: float = Vector2(float(x) / float(side) - 0.5, float(y) / float(side) - 0.5).length() * 2.0
+			var there: float = 1.0 - from_middle + 0.55 * edge.get_noise_2d(float(x), float(y))
+			image.set_pixel(x, y, Color(0.52, 0.51, 0.46, clampf(there * 4.0 - 0.6, 0.0, 0.92)))
+	var made: StandardMaterial3D = StandardMaterial3D.new()
+	made.albedo_texture = ImageTexture.create_from_image(image)
+	made.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	made.roughness = 0.95
+	_made["paint wear"] = made
+	return made
+
+
 ## Dust in a corner: thick in the corner at the top left of the sheet, and none at the
 ## other edges. Turn the sheet for the other corners.
 static func corner_dust() -> StandardMaterial3D:

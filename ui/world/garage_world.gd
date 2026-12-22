@@ -28,6 +28,11 @@ var pcs: Array[PcModel] = []
 var near_index: int = -1
 ## The width of the view divided by its height. The camera of the workshop needs it.
 var view_aspect: float = 16.0 / 9.0
+## The name of the shop on the wall above the rack, the height of its middle, and the
+## height of its letters.
+const TITLE: String = "WATTS & WEIGHTS"
+const TITLE_HEIGHT: float = 2.43
+const TITLE_LETTER: float = 0.19
 var _has_note: bool = false
 var _note_node: MeshInstance3D
 
@@ -318,6 +323,49 @@ func _model(id: String, at: Vector3, turn: Vector3 = Vector3.ZERO, res: String =
 	return made
 
 
+## The area of the name of the shop on the wall at the back, above the rack.
+static func title_box() -> AABB:
+	var rack: AABB = GarageLayout.RACK
+	var size: Vector2 = ArtFonts.head().get_string_size(TITLE, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 128) * _title_pixel()
+	return AABB(Vector3(rack.get_center().x - 0.06 - size.x / 2.0, TITLE_HEIGHT - TITLE_LETTER / 2.0, 0.0), Vector3(size.x, TITLE_LETTER, 0.006))
+
+
+## The size of one point of the letters of the title, for letters of 128 points.
+static func _title_pixel() -> float:
+	return TITLE_LETTER / 128.0 / 0.7
+
+
+## The name of the shop, in old paint on the wall above the rack. Somebody painted it
+## with a brush and a stencil a long time ago: the paint is thin, and parts of it are off.
+func _title() -> void:
+	var at: Vector3 = title_box().get_center() + Vector3(0.0, 0.0, 0.001)
+	var label: Label3D = Label3D.new()
+	label.name = "Title"
+	label.text = TITLE
+	label.font = ArtFonts.head()
+	label.font_size = 128
+	label.outline_size = 0
+	label.pixel_size = _title_pixel()
+	label.modulate = Color(0.86, 0.8, 0.62, 0.8)
+	label.shaded = true
+	label.double_sided = false
+	label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	label.position = at
+	label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(label)
+	# The places where the paint came off: the wall shows there.
+	var batch: WorldBatch = WorldBatch.new()
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 418
+	var chip: QuadMesh = QuadMesh.new()
+	chip.size = Vector2.ONE
+	for index: int in 26:
+		var size: Vector2 = Vector2(rng.randf_range(0.07, 0.22), rng.randf_range(0.03, 0.09))
+		var place: Vector3 = at + Vector3(rng.randf_range(-0.5, 0.5) * title_box().size.x, rng.randf_range(-0.1, 0.1), 0.0015)
+		batch.add(chip, WorldMats.paint_wear(), Transform3D(Basis.from_euler(Vector3(0.0, 0.0, rng.randf_range(-0.5, 0.5))).scaled(Vector3(size.x, size.y, 1.0)), place))
+	batch.node(self, false)
+
+
 func _text(parent: Node3D, value: String, at: Vector3, turn: Vector3, pixel: float, color: Color = Color(0.08, 0.08, 0.12)) -> void:
 	var label: Label3D = Label3D.new()
 	label.text = value
@@ -532,6 +580,7 @@ func _rack_and_bench() -> void:
 	var rack: AABB = GarageLayout.RACK
 	WorldProps.shop_light(batch, Vector3(rack.get_center().x, 2.3, 1.75), _lamp(Color(1.0, 0.94, 0.82), 7.0))
 	batch.node(self)
+	_title()
 	_text(self, "IOU\none screwdriver", board + Vector3(0.22, -0.125, 0.0102), Vector3(0.0, 0.0, -6.0), 0.00022)
 	_model("cross_pein_hammer", board + Vector3(-0.22, 0.0, 0.023), Vector3(0.0, 0.0, 3.0))
 	_model("pipe_wrench", board + Vector3(-0.07, 0.03, 0.025), Vector3(0.0, 0.0, -2.0))

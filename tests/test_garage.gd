@@ -360,6 +360,26 @@ func test_a_place_that_the_player_left_gives_its_pictures_back() -> void:
 	stage.free()
 
 
+func test_the_name_of_the_shop_is_in_paint_on_the_wall_above_the_rack() -> void:
+	var box: AABB = GarageWorld.title_box()
+	equal(GarageWorld.TITLE, "WATTS & WEIGHTS", "the wall has the name of the game")
+	check(box.position.y > GarageLayout.RACK.end.y + 0.22, "the letters are above the things on the top of the rack: %.2f" % box.position.y)
+	check(box.end.y < GarageLayout.ROOM.end.y - 0.1, "and below the ceiling")
+	check(box.position.x > GarageLayout.SECOND_BREAKER.end.x + 0.05, "the letters start at the right of the breaker boxes")
+	check(box.end.x < GarageLayout.CLOCK_AT.x - GarageLayout.CLOCK_RADIUS - 0.02, "and they end at the left of the clock: %.2f" % box.end.x)
+	# The camera of the garage shows all of the name, and a person can read it.
+	for window: Vector2 in WINDOWS:
+		var low_left: Vector2 = GarageLayout.project(box.position, window)
+		var top_right: Vector2 = GarageLayout.project(Vector3(box.end.x, box.end.y, 0.0), window)
+		check(Rect2(Vector2.ZERO, window).has_point(low_left) and Rect2(Vector2.ZERO, window).has_point(top_right), "the name is in the picture of the garage at %s" % window)
+		check(low_left.y - top_right.y >= 34.0 * window.y / 720.0, "the letters are 34 pixels or more at %s: %.0f" % [window, low_left.y - top_right.y])
+	var stage: WorldStage = _stage(_state(1))
+	stage.room.world().build()
+	var label: Label3D = stage.room.world().get_node_or_null("Title") as Label3D
+	check(label != null and label.text == GarageWorld.TITLE, "the world has the letters as a shape of the room")
+	stage.free()
+
+
 func test_a_thing_far_outside_of_the_picture_does_not_draw() -> void:
 	var aspect: float = 16.0 / 9.0
 	# At the bench, the camera looks down. The box fan on the floor is in front of the
