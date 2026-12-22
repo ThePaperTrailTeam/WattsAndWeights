@@ -23,6 +23,8 @@ var ask: AskBox
 
 var _state: GameState
 var _label: RackLabel
+## The watts of the garage and the limit of the breaker. The player needs them before a new job.
+var power_text: String = ""
 var _keys: VBoxContainer
 
 
@@ -69,8 +71,11 @@ func refresh() -> void:
 	if machine == null:
 		return
 	var label: RackLabel = RackLabel.of(_state, machine)
-	if _label == null or label.key() != _label.key():
+	var power: String = "%s / %s W" % [
+		UiKit.count(roundi(_state.power_watts())), UiKit.count(roundi(_state.power_limit()))]
+	if _label == null or label.key() != _label.key() or power != power_text:
 		_label = label
+		power_text = power
 		queue_redraw()
 	var is_idle: bool = machine.job == Machine.Job.IDLE
 	var run: TrainingRun = _state.find_run(machine_id)
@@ -219,10 +224,8 @@ func _draw() -> void:
 	ink.tilt(tape.get_center(), -1.2)
 	Metal.label_tape(ink, tape, name, size_px, Tone.SPOT)
 	ink.upright()
-	var job: String = _label.job.to_upper()
-	var left: float = tape.end.x + 10.0
-	ink.text(ArtFonts.typed_bold(), Vector2(left, 27.0),
-			RackPlace.cut(ArtFonts.typed_bold(), job, 12, size.x - 24.0 - left), 12, Tone.BONE)
+	ink.text_right(ArtFonts.typed_bold(), Vector2(size.x - 24.0, 27.0), power_text,
+			StatusSkin.fit(ArtFonts.typed_bold(), power_text, 12, size.x - 32.0 - tape.end.x), Tone.BONE)
 
 
 func _key(caption: String, action: Callable) -> KeyCap:

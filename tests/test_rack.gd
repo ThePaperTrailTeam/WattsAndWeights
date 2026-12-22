@@ -170,6 +170,15 @@ func test_box_of_keys_covers_no_label() -> void:
 						"the box of place %d covers the label of place %d" % [index, other])
 
 
+func test_the_box_of_keys_shows_the_power_of_the_garage() -> void:
+	var main: Main = _open()
+	var machine: Machine = _add_machine(main)
+	main.go("rack/%d" % machine.id)
+	equal(_rack(main).keys.power_text, "%s / 3,680 W" % UiKit.count(roundi(main.state.power_watts())),
+			"the watts and the limit, before a new job")
+	_close(main)
+
+
 func test_machines_stand_in_their_order() -> void:
 	var main: Main = _open()
 	var ids: Array[int] = []
