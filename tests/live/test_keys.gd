@@ -30,3 +30,14 @@ func test_the_keys_lead_from_each_place_to_each_place() -> void:
 	await press(KEY_ESCAPE)
 	check(main.menu.visible, "Esc in the garage opens the menu")
 	await close(main)
+
+
+func test_a_player_with_only_a_mouse_can_go_back() -> void:
+	var main: Main = await start()
+	for place: String in ["computer", "rack", "workshop"]:
+		main.go(place)
+		await frames(40)
+		await click(main.key_hints.keys["s"])
+		equal(main.scene_name, "garage", "a click on the letter at the %s" % place)
+	check(main.key_hints.letters.has("a"), "the letters stay")
+	await close(main)

@@ -420,6 +420,7 @@ func _make_screens() -> void:
 	computer.speed_chosen.connect(set_speed)
 	computer.menu_wanted.connect(open_menu)
 	key_hints = KeyHints.new()
+	key_hints.pressed.connect(show_scene)
 	add_child(key_hints)
 	speed_sign = SpeedSign.new()
 	add_child(speed_sign)
