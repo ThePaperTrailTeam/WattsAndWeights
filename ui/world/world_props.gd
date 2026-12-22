@@ -34,9 +34,10 @@ static func monitor(batch: WorldBatch, base: Transform3D, lamp: Material) -> voi
 	] as Array[Vector3], PackedFloat32Array([0.05, 0.06, 0.035, 0.02, 0.018, 0.014]),
 			PackedVector2Array([Vector2(0.0, 0.012), Vector2(0.0, 0.006)])), beige(), up)
 	# The inner frame, the glass, and the row of small buttons.
-	batch.box(Vector3(0.349, 0.269, 0.006), beige_dark(), Vector3(0.0, 0.01, 0.1985), 0.002, Vector3.ZERO, up)
+	# Its front is behind the glass, so that the glass shows from each side.
+	batch.box(Vector3(0.349, 0.269, 0.006), beige_dark(), Vector3(0.0, 0.01, 0.1972), 0.002, Vector3.ZERO, up)
 	# The glass is flat, so that the picture of the system sits on it with no error.
-	batch.add(WorldKit.round_sheet(GarageLayout.GLASS, 0.0), WorldMats.glass(Color(0.01, 0.012, 0.012), 1.0, 0.1),
+	batch.add(WorldKit.round_sheet(GarageLayout.GLASS, 0.0), WorldMats.screen_glass(),
 			base * Transform3D(Basis.IDENTITY, GarageLayout.GLASS_AT))
 	for button: int in 4:
 		batch.rod(0.005, 0.004, beige_dark(), Vector3(-0.02 + float(button) * 0.02, -0.158, 0.2), Vector3(90.0, 0.0, 0.0), 10, up)

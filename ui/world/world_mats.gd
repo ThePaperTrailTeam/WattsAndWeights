@@ -85,6 +85,18 @@ static func glass(color: Color, alpha: float, rough: float = 0.08) -> StandardMa
 	return _made[key]
 
 
+## The glass of a screen that is off: almost black, with a weak and wide reflection, so
+## that a lamp makes no bright disc on it.
+static func screen_glass() -> StandardMaterial3D:
+	if not _made.has("screen glass"):
+		var made: StandardMaterial3D = StandardMaterial3D.new()
+		made.albedo_color = Color(0.012, 0.014, 0.014)
+		made.roughness = 0.34
+		made.metallic_specular = 0.22
+		_made["screen glass"] = made
+	return _made["screen glass"]
+
+
 ## A surface that gives light. A scene sets the energy to 0 for a picture with no power.
 static func lamp(color: Color, energy: float) -> StandardMaterial3D:
 	var made: StandardMaterial3D = StandardMaterial3D.new()

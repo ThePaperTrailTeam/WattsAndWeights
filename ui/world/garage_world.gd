@@ -420,6 +420,7 @@ func _desk() -> void:
 	var glow: OmniLight3D = _omni("power", GarageLayout.monitor_place() * (GarageLayout.GLASS_AT + Vector3(0.0, 0.0, 0.07)),
 			Color(0.62, 0.78, 0.88), 0.26, 2.6, true, 0.18)
 	glow.light_cull_mask = 1
+	glow.light_specular = 0.0
 
 
 ## The bulb of a lamp model gives light only with power.
