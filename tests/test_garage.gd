@@ -408,6 +408,13 @@ func test_day_evening_and_night_have_their_own_light() -> void:
 	check(steps < 0.02, "the light of the day changes in small steps")
 
 
+func test_the_pictures_of_all_places_need_300_megabytes_or_less() -> void:
+	# The memory of the pictures at 2560 x 1440: 8 bits for each color, and four layers.
+	var bytes: int = StillView.place_bytes(Vector2i(2560, 1440))
+	equal(bytes, 2560 * 1440 * 4 * 4, "a place keeps four layers of 4 bytes for each point")
+	check(bytes * GarageWorld.STILLS.size() <= 300 * 1024 * 1024, "all places together also need 300 MB or less: %d MB" % (bytes * GarageWorld.STILLS.size() / 1048576))
+
+
 func test_a_sign_draws_few_sizes_of_letters_while_the_camera_moves() -> void:
 	# A font keeps each size that it draws in the video memory. A turn of the camera
 	# must not ask for a new size in each frame.

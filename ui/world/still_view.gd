@@ -13,6 +13,9 @@ extends Control
 ## frame at half the size, and the owner gives the camera its place in each frame.
 
 const SHADER: Shader = preload("res://ui/world/still_mix.gdshader")
+const PACK: Shader = preload("res://ui/world/still_pack.gdshader")
+## The bytes of one point of a store: 8 bits for each color, not 16.
+const STORE_BYTES: int = 4
 ## The weights go to their new values at this speed, in parts of the way in one second.
 const FADE: float = 4.0
 ## The seconds in which a new room comes in, and the wait after the last change of the size.
@@ -198,6 +201,11 @@ func _fill_queue() -> void:
 func want_view(place: String) -> void:
 	_wanted = place
 	_fill_queue()
+
+
+## The video memory that the pictures of one place need at a size, in bytes.
+static func place_bytes(pixels: Vector2i) -> int:
+	return pixels.x * pixels.y * STORE_BYTES * GarageWorld.LAYERS.size()
 
 
 ## True if the pictures of a place show the world as it is now.
@@ -421,9 +429,13 @@ func _set_up() -> void:
 				var store: SubViewport = SubViewport.new()
 				store.size = IDLE_SIZE
 				store.disable_3d = true
-				store.use_hdr_2d = true
 				store.render_target_update_mode = SubViewport.UPDATE_DISABLED
+				# The store has 8 bits for each color. The copy packs the light values into them.
+				var pack: ShaderMaterial = ShaderMaterial.new()
+				pack.shader = PACK
+				pack.set_shader_parameter("seed", float(index + 1))
 				var copy: TextureRect = TextureRect.new()
+				copy.material = pack
 				copy.texture = _view.get_texture()
 				copy.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				copy.stretch_mode = TextureRect.STRETCH_SCALE
@@ -431,6 +443,7 @@ func _set_up() -> void:
 				add_child(store)
 				_stores["%s/%s" % [place, world.LAYERS[index]]] = store
 				mix.set_shader_parameter("layer_" + names[index], store.get_texture())
+			mix.set_shader_parameter("packed", 1.0)
 			_pictures[place].material = mix
 		_mix = _pictures["garage"].material
 		# The camera that moves has its own small viewport in the same world, so that its
