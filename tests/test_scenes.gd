@@ -261,15 +261,15 @@ func test_a_part_in_the_hand_goes_back_before_the_scene_changes() -> void:
 	var main: Main = _open()
 	main.state.inventory.append("case")
 	main.show_scene("workshop")
-	var bench: Workbench = _workshop(main).bench
+	var bench: WorkshopScene = _workshop(main)
 	check(bench.take("case"), "the case is in the hand")
 	main.handle_key(_key(KEY_Q), false)
 	equal(main.scene_name, "workshop", "a key does nothing during a drag")
-	check(bench.hand != null, "the part is still in the hand")
+	check(bench.desk.hand != null, "the part is still in the hand")
 	main.status_bar.scene_buttons["computer"].pressed.emit()
 	equal(main.scene_name, "computer", "a click on the bar opens the scene")
-	equal(bench.hand, null, "the hand is empty")
-	equal(bench.free_count("case"), 1, "the part is on the table")
+	equal(bench.desk.hand, null, "the hand is empty")
+	equal(bench.desk.free_count("case"), 1, "the part is on the table")
 	_close(main)
 
 
@@ -440,10 +440,10 @@ func test_a_trip_puts_the_part_in_the_hand_back() -> void:
 	var main: Main = _open()
 	main.state.inventory.append("case")
 	main.show_scene("workshop")
-	_workshop(main).bench.take("case")
+	_workshop(main).take("case")
 	_trip(main)
-	equal(_workshop(main).bench.hand, null, "the hand is empty")
-	equal(_workshop(main).bench.free_count("case"), 1, "the part is on the table")
+	equal(_workshop(main).desk.hand, null, "the hand is empty")
+	equal(_workshop(main).desk.free_count("case"), 1, "the part is on the table")
 	_close(main)
 
 

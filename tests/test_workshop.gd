@@ -226,3 +226,223 @@ func test_a_pc_that_works_cannot_change() -> void:
 	desk.open_machine(desk._state.machines[0].id)
 	desk._state.machines[0].job = Machine.Job.SERVE
 	check(desk.finish_problem().contains("busy"), desk.finish_problem())
+
+
+# ---------------------------------------------------------------- the screen
+
+static var SAVES: String = "user://test_workshop_%d" % OS.get_process_id()
+
+
+func _open(more: Array[Part] = []) -> Main:
+	var catalog: Catalog = Catalog.new()
+	for type: String in ORDER:
+		catalog.add(TestParts.make(type, {"launch": PAST}))
+	for part: Part in more:
+		catalog.add(part)
+	var main: Main = (load(SCENE) as PackedScene).instantiate() as Main
+	main.catalog = catalog
+	main.deck = TextDeck.from_text(TEXTS)
+	main.save_folder = SAVES
+	main.start()
+	for id: String in ORDER:
+		main.state.inventory.append(id)
+	for part: Part in more:
+		main.state.inventory.append(part.id)
+	main.show_scene("workshop")
+	return main
+
+
+func _close(main: Main) -> void:
+	main.free()
+	if DirAccess.dir_exists_absolute(SAVES):
+		for file: String in DirAccess.get_files_at(SAVES):
+			DirAccess.remove_absolute(SAVES.path_join(file))
+		DirAccess.remove_absolute(SAVES)
+
+
+func _shop_floor(main: Main) -> WorkshopScene:
+	return main.scenes["workshop"] as WorkshopScene
+
+
+func _build_all(main: Main, ids: Array[String] = ORDER) -> void:
+	for id: String in ids:
+		check(_shop_floor(main).take(id), "%s goes into the hand" % id)
+		equal(_shop_floor(main).drop_on(main.catalog.find(id).type), "", "%s fits" % id)
+
+
+func test_numbers_of_the_list_are_the_numbers_of_the_drawing() -> void:
+	var main: Main = _open()
+	var scene: WorkshopScene = _shop_floor(main)
+	_build_all(main, ["case", "motherboard"])
+	for place: PlaceView in scene.blueprint.places:
+		check(place.tooltip_text.begins_with("%d. " % BuildDesk.number_of(place.slot)), place.tooltip_text)
+	equal(scene.table.state_of("case"), "in place", "the case")
+	equal(scene.table.state_of("cpu"), "free", "the processor")
+	scene.take("cpu")
+	equal(scene.table.state_of("cpu"), "in hand", "in the hand")
+	scene.put_back()
+	main.state.inventory.erase("gpu")
+	main.state.changed.emit()
+	main.advance(0.0)
+	equal(scene.table.state_of("gpu"), "buy", "no card")
+	scene.table.rows["gpu"].pressed.emit()
+	equal(main.scene_name, "computer", "a click opens the shop")
+	_close(main)
+
+
+func test_each_long_list_of_parts_has_a_row_and_a_head_for_each_type() -> void:
+	var more: Array[Part] = []
+	for number: int in 40:
+		more.append(_part(ORDER[number % 8], "part_%d" % number))
+	var main: Main = _open(more)
+	equal(_shop_floor(main).tray._rows.size(), 48, "a row for each part")
+	_close(main)
+
+
+func test_values_change_with_the_parts() -> void:
+	var main: Main = _open()
+	var block: TitleBlock = _shop_floor(main).block
+	equal(block.text_of("speed"), "no card", "no card")
+	equal(block.text_of("now"), "0 W", "no part draws power")
+	equal(block.text_of("full"), "275 W of 450 W", "the free parts make a full PC")
+	_build_all(main, ["case", "motherboard"])
+	equal(block.text_of("now"), "60 W", "50 W and the board")
+	equal(block.text_of("drawing"), "WW-0001", "the first drawing")
+	_close(main)
+
+
+## The title block and the bench tell the same number.
+func test_a_part_of_a_watt_counts_as_a_full_watt() -> void:
+	var main: Main = _open([_part("gpu", "thirsty", {"watts": 500.2})])
+	_build_all(main, ["case", "motherboard", "cpu", "cooler", "memory", "storage", "psu", "thirsty"])
+	var scene: WorkshopScene = _shop_floor(main)
+	var need: String = "%d W" % ceili(scene.desk.build.load_watts())
+	equal(scene.block.text_of("now"), need, "the parts in place")
+	check(scene.block.text_of("full").begins_with(need), scene.block.text_of("full"))
+	scene.bench.start()
+	scene.bench.advance(2.1)
+	check(scene.bench.note.contains(need), scene.bench.note)
+	_close(main)
+
+
+func test_the_keys_of_the_case_stand_above_the_case() -> void:
+	var main: Main = _open()
+	var scene: WorkshopScene = _shop_floor(main)
+	_build_all(main, ["case"])
+	scene.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	scene.blueprint.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	for shape: Vector2 in [Vector2(1280.0, 720.0), Vector2(1720.0, 720.0)]:
+		scene.size = shape
+		scene.blueprint.size = shape
+		scene._layout()
+		near(scene._corner.position.x + scene._corner.size.x, scene.blueprint.find_place("case").get_rect().end.x, 1.0,
+				"the right side at %s" % shape)
+	_close(main)
+
+
+func test_the_event_cards_do_not_cover_the_parts() -> void:
+	var main: Main = _open()
+	var scene: WorkshopScene = _shop_floor(main)
+	scene.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	scene.blueprint.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	for shape: Vector2 in [Vector2(1280.0, 720.0), Vector2(1280.0, 800.0), Vector2(1720.0, 720.0)]:
+		scene.size = shape
+		scene._layout()
+		var area: Rect2 = scene.card_place()
+		check(Rect2(Vector2.ZERO, shape).encloses(area), "%s is in the window" % area)
+		check(area.size.x >= EventToast.WIDTH, "a card fits")
+		check(not area.intersects(scene.blueprint.case_area()), "the case is clear")
+		check(area.position.y >= scene.table.position.y + PartsTable.TOP + 8.0 * PartsTable.ROW, "the list is clear")
+	_build_all(main, ["case", "motherboard", "cpu", "cooler", "memory", "storage", "psu"])
+	check(scene.card_place().position.y >= scene.bench.position.y + BenchBox.SIZE.y,
+			"the bench is clear when the player can use it")
+	_close(main)
+
+
+## One trip to the shop for each part is enough, also while the first part is on the way.
+func test_the_line_offers_the_next_part_while_one_is_on_the_way() -> void:
+	var main: Main = _open()
+	var scene: WorkshopScene = _shop_floor(main)
+	main.state.inventory.clear()
+	main.state.cash = 100000.0
+	main.state.buy("case")
+	main.advance(0.0)
+	check(scene.hint_label.text.contains("arrives"), scene.hint_label.text)
+	check(scene.buy_button.visible, "the player can buy the next part")
+	scene.buy_button.pressed.emit()
+	check(main.scenes["computer"].is_at("shop/motherboard"), "the shop shows the motherboards")
+	for id: String in ORDER.slice(1):
+		main.state.buy(id)
+	main.show_scene("workshop")
+	main.advance(0.0)
+	check(not scene.buy_button.visible, "all parts are on the way")
+	_close(main)
+
+
+func test_the_bench_needs_all_parts() -> void:
+	var main: Main = _open()
+	var bench: BenchBox = _shop_floor(main).bench
+	check(bench.switch.disabled, "an empty blueprint")
+	equal(bench.status, "7 PARTS TO GO", "a card is not necessary")
+	_build_all(main, ["case", "motherboard", "cpu", "cooler", "memory", "storage"])
+	equal(bench.status, "1 PART TO GO", "one part")
+	_build_all(main, ["psu"])
+	check(not bench.switch.disabled, "ready")
+	main.state.breaker_on = false
+	main.state.changed.emit()
+	main.advance(0.0)
+	check(bench.switch.disabled, "the breaker is off")
+	_close(main)
+
+
+func test_a_good_pc_lights_three_lamps_in_order() -> void:
+	var main: Main = _open()
+	_build_all(main)
+	var bench: BenchBox = _shop_floor(main).bench
+	bench.switch.pressed.emit()
+	var good: BenchBox.Lamp = BenchBox.Lamp.GOOD
+	var off: BenchBox.Lamp = BenchBox.Lamp.OFF
+	for want: Array in [[good, off, off], [good, good, off], [good, good, good]]:
+		bench.advance(0.7)
+		equal(bench.lamps, want, "the lamps")
+	equal(bench.status, "PASSED", "the result")
+	_shop_floor(main).take_out("gpu")
+	equal(bench.step, BenchBox.Step.WAIT, "a change ends the test")
+	equal(bench.lamps, [off, off, off], "the lamps are off")
+	_close(main)
+
+
+func test_a_pc_that_fails_says_why_and_can_go_to_the_rack() -> void:
+	var main: Main = _open([_part("psu", "weak", {"capacity_w": 200}),
+			_part("gpu", "hot", {"watts": 500}), _part("psu", "strong", {"capacity_w": 1000})])
+	_build_all(main, ["case", "motherboard", "cpu", "cooler", "memory", "storage", "weak", "gpu"])
+	var scene: WorkshopScene = _shop_floor(main)
+	scene.bench.start()
+	scene.bench.advance(0.8)
+	equal(scene.bench.lamps[0], BenchBox.Lamp.BAD, "the supply")
+	equal(scene.bench.status, "FAILED", "the test ends at once")
+	check(scene.bench.note.contains("200 W"), scene.bench.note)
+	check(not scene.finish_button.disabled, "it can still go to the rack")
+	_build_all(main, ["strong"])
+	scene.take_out("gpu")
+	scene.put_back()
+	_build_all(main, ["hot"])
+	scene.bench.start()
+	scene.bench.advance(2.1)
+	equal(scene.bench.lamps, [BenchBox.Lamp.GOOD, BenchBox.Lamp.BAD, BenchBox.Lamp.GOOD], "too hot")
+	check(scene.bench.note.contains("°C"), scene.bench.note)
+	equal(scene.finish(), "", "to the rack")
+	_close(main)
+
+
+func test_a_trip_puts_the_part_back_and_stops_the_bench() -> void:
+	var main: Main = _open()
+	_build_all(main)
+	var scene: WorkshopScene = _shop_floor(main)
+	scene.bench.start()
+	main.state.breaker_on = false
+	main.state.changed.emit()
+	main.advance(0.0)
+	equal(scene.bench.step, BenchBox.Step.WAIT, "no power on the bench")
+	equal(scene.desk.build.all_parts().size(), 8, "the parts stay on the blueprint")
+	_close(main)
