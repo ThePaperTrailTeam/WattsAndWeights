@@ -11,7 +11,6 @@ const REPAIR: String = "repair"
 const CLICK_MOVE: float = 8.0
 ## A drop this near to the case is a drop into the case.
 const NEAR_CASE: float = 20.0
-const SHEET_WIDE: float = 730.0
 
 var desk: BuildDesk = BuildDesk.new()
 var sheet: BuildSheet
@@ -161,8 +160,11 @@ func refresh() -> void:
 		put_back()
 		bench.reset()
 	_had_power = _state.breaker_on
-	for paper: Control in [sheet, _strip, _more_strip, message_box]:
-		paper.modulate = Color.WHITE if _state.breaker_on else PaperTheme.DARK_ROOM
+	var light: Color = PaperTheme.room_light(float(_state.hour % 24), _state.breaker_on)
+	for paper: Control in [_strip, _more_strip, message_box]:
+		paper.modulate = light
+	sheet.set_dark(not _state.breaker_on)
+	sheet.modulate = Color.WHITE if _state.breaker_on else light
 	list.is_dark = not _state.breaker_on
 	if _drop_lost():
 		return
@@ -687,7 +689,7 @@ func _show_names() -> void:
 	if not _is_named or desk.is_repair:
 		var name: String = _free_name()
 		if desk.is_repair:
-			name = "Customer's PC"
+			name = "Customer"
 		elif desk.machine_id != 0:
 			name = _state.find_machine(desk.machine_id).name
 		if sheet.name_field.text != name:
@@ -873,8 +875,9 @@ func _layout() -> void:
 	var key: Rect2 = stage.bench.switch_rect()
 	switch.position = key.position
 	switch.size = key.size
-	sheet.size = Vector2(SHEET_WIDE, BuildSheet.HIGH)
-	sheet.position = Vector2(maxf(paper.position.x - SHEET_WIDE - 16.0, 240.0), 6.0).round()
+	var wall: Rect2 = stage.bench.sheet_rect()
+	sheet.size = wall.size
+	sheet.position = wall.position
 	for strip: PanelContainer in [_strip, _more_strip]:
 		strip.reset_size()
 	var box: Rect2 = stage.bench.slot_rect("case")

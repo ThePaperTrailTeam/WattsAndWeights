@@ -1,7 +1,8 @@
 class_name BuildSheet
 extends PanelContainer
-## The sheet on the wall above the workbench: the name of the PC, its values, the next step, and
-## the button that ends the work. `WorkshopScene` puts the buttons into `row`.
+## The text on the sheet on the wall above the workbench: the name of the PC, its values, the next
+## step, and the button that ends the work. The 3D room has the paper. In the dark, that paper is
+## too dark for the ink, so this control has its own paper then. `WorkshopScene` puts the buttons into `row`.
 
 const HIGH: float = 90.0
 ## The values from left to right, and their heads.
@@ -16,17 +17,20 @@ var hint_label: Label
 var row: HBoxContainer
 
 var _labels: Dictionary[String, Label] = {}
+var _is_dark: bool = false
+var _wall: StyleBoxEmpty = StyleBoxEmpty.new()
 
 
 func _init() -> void:
 	theme = PaperTheme.build()
-	add_theme_stylebox_override("panel", PaperTheme.sheet(8.0))
+	_wall.set_content_margin_all(5.0)
+	add_theme_stylebox_override("panel", _wall)
 	var body: VBoxContainer = UiKit.column(2)
 	add_child(body)
-	var top: HBoxContainer = UiKit.row(14)
+	var top: HBoxContainer = UiKit.row(10)
 	body.add_child(top)
 	name_field = LineEdit.new()
-	name_field.custom_minimum_size = Vector2(158.0, 34.0)
+	name_field.custom_minimum_size = Vector2(116.0, 34.0)
 	name_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_field.max_length = 20
 	name_field.placeholder_text = "Name"
@@ -49,6 +53,13 @@ func _init() -> void:
 	hint_label.custom_minimum_size = Vector2(200.0, 34.0)
 	hint_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(hint_label)
+
+
+func set_dark(is_dark: bool) -> void:
+	if is_dark == _is_dark:
+		return
+	_is_dark = is_dark
+	add_theme_stylebox_override("panel", PaperTheme.sheet(5.0) if is_dark else _wall)
 
 
 func text_of(name: String) -> String:

@@ -138,7 +138,7 @@ func refresh() -> void:
 	if is_new:
 		_layout()
 	for paper: PaperSheet in _papers():
-		paper.modulate = Color.WHITE if _state.breaker_on else PaperTheme.DARK_ROOM
+		paper.modulate = PaperTheme.room_light(float(_state.hour % 24), _state.breaker_on)
 	_refresh_open()
 	if _hovered >= 0 or _is_by_key:
 		_over.queue_redraw()
