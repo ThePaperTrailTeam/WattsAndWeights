@@ -56,7 +56,8 @@ func spot(letter: String) -> Vector2:
 		"a":
 			return Vector2(46.0, size.y / 2.0)
 		"w":
-			return Vector2(size.x / 2.0, 52.0)
+			# On the top shelf of the rack, below the name of the shop on the wall.
+			return Vector2(size.x / 2.0, 150.0)
 		"d":
 			return Vector2(size.x - 46.0, size.y / 2.0)
 	match _place:
