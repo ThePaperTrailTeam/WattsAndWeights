@@ -118,8 +118,8 @@ func test_the_installed_view_is_the_thin_side_of_three_types() -> void:
 func test_each_font_of_the_new_style_loads() -> void:
 	var fonts: Dictionary[String, Font] = {
 		"head": ArtFonts.head(), "head_tight": ArtFonts.head_tight(), "sans": ArtFonts.sans(),
-		"sans_medium": ArtFonts.sans_medium(), "sans_bold": ArtFonts.sans_bold(), "serif": ArtFonts.serif(),
-		"serif_bold": ArtFonts.serif_bold(), "serif_italic": ArtFonts.serif_italic(), "typed": ArtFonts.typed(),
+		"sans_medium": ArtFonts.sans_medium(), "sans_bold": ArtFonts.sans_bold(),
+		"typed": ArtFonts.typed(),
 		"typed_bold": ArtFonts.typed_bold(), "hand": ArtFonts.hand(),
 	}
 	for name: String in fonts:

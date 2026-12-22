@@ -1,10 +1,10 @@
 class_name ArtFonts
 extends RefCounted
-## The type of the art style of version 0.2. All files have the SIL Open Font License 1.1,
+## The type of the art style. All files have the SIL Open Font License 1.1,
 ## and the license texts are beside them.
 ## Barlow: the plain sans of the text, and its narrow cut for the heads.
-## Caladea: the serif of the printed page. Courier Prime: the typewriter of numbers,
-## plates, and receipts. Kalam: the handwriting of the owner.
+## Courier Prime: the typewriter of numbers, plates, and receipts. Kalam: the handwriting of
+## the owner.
 
 const DIR: String = "res://ui/art/fonts/"
 
@@ -37,18 +37,6 @@ static func sans_medium() -> Font:
 
 static func sans_bold() -> Font:
 	return _file("Barlow-Bold")
-
-
-static func serif() -> Font:
-	return _file("Caladea-Regular")
-
-
-static func serif_bold() -> Font:
-	return _file("Caladea-Bold")
-
-
-static func serif_italic() -> Font:
-	return _file("Caladea-Italic")
 
 
 static func typed() -> Font:
