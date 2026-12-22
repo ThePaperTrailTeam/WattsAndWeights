@@ -69,6 +69,8 @@ var _full: Dictionary[String, bool] = {}
 ## The places of the windows, also of closed ones, and the windows that the player moved.
 var _wanted: Dictionary[String, Rect2] = {}
 var _moved: Dictionary[String, bool] = {}
+## The programs that are not on this computer now. They have no icon, and they do not open.
+var _absent: Dictionary[String, bool] = {}
 var _drag_id: String = ""
 var _drag_kind: String = ""
 var _drag_from: Vector2 = Vector2.ZERO
@@ -164,9 +166,37 @@ func add_app(app: OsApp) -> void:
 	task.visible = false
 	tasks[id] = task
 	_bar.add_child(task)
-	begin_menu.show_apps(apps, scheme)
+	begin_menu.show_apps(_programs(), scheme)
 	_on_app_changed(id)
 	arrange()
+
+
+## Shows or hides a program: its icon, its line in the Begin menu, and its window.
+func set_installed(app_id: String, is_there: bool) -> void:
+	if not apps.has(app_id) or is_there == has_program(app_id):
+		return
+	if is_there:
+		_absent.erase(app_id)
+	else:
+		close_app(app_id)
+		_absent[app_id] = true
+	if icons.has(app_id):
+		icons[app_id].visible = is_there
+	begin_menu.show_apps(_programs(), scheme)
+	arrange()
+
+
+## True if the program is on this computer.
+func has_program(app_id: String) -> bool:
+	return apps.has(app_id) and not _absent.has(app_id)
+
+
+func _programs() -> Dictionary[String, OsApp]:
+	var there: Dictionary[String, OsApp] = {}
+	for id: String in apps:
+		if has_program(id):
+			there[id] = apps[id]
+	return there
 
 
 ## Adds a small picture of the game icons beside the clock. Connect its `pressed`.
@@ -186,7 +216,7 @@ func add_tray(picture: String, tip: String) -> OsButton:
 ## Opens a program, or brings it to the front, and shows the topic in it. With no topic, the
 ## program shows its first page.
 func open_app(app_id: String, topic: String = "") -> void:
-	if not apps.has(app_id):
+	if not has_program(app_id):
 		return
 	bring_to_front(app_id)
 	apps[app_id].open(topic)
@@ -206,7 +236,7 @@ func start(app_id: String) -> void:
 
 ## Puts the window of a program in front of the others. A closed one opens.
 func bring_to_front(app_id: String) -> void:
-	if not apps.has(app_id) or front() == app_id:
+	if not has_program(app_id) or front() == app_id:
 		return
 	var was_shown: bool = is_shown(app_id)
 	if not _order.has(app_id):
@@ -557,7 +587,7 @@ func _known(value: Variant) -> Array[String]:
 	var ids: Array[String] = []
 	if value is Array:
 		for id: Variant in value:
-			if id is String and apps.has(id) and not ids.has(id):
+			if id is String and has_program(id) and not ids.has(id):
 				ids.append(id)
 	return ids
 
@@ -578,7 +608,7 @@ func set_scheme(new_scheme: OsScheme) -> void:
 	wallpaper.scheme = scheme
 	for window: OsWindow in windows.values():
 		window.scheme = scheme
-	begin_menu.show_apps(apps, scheme)
+	begin_menu.show_apps(_programs(), scheme)
 	box.scheme = scheme
 	saver.scheme = scheme
 	theme = OsTheme.build(scheme)
@@ -704,6 +734,8 @@ func arrange() -> void:
 	var each: int = maxi(floori((room.size.y - 8.0) / (ICON.y + 4.0)), 1)
 	var index: int = 0
 	for id: String in icons:
+		if not has_program(id):
+			continue
 		_put(icons[id], Rect2(Vector2(10.0 + float(index / each) * (ICON.x + 4.0),
 				8.0 + float(index % each) * (ICON.y + 4.0)), ICON))
 		index += 1

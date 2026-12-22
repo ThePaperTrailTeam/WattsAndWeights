@@ -154,6 +154,26 @@ func test_a_program_knows_when_it_leaves_the_screen() -> void:
 	desktop.free()
 
 
+func test_a_program_that_is_not_there_has_no_icon_and_no_window() -> void:
+	var desktop: OsDesktop = _desktop()
+	var place: Vector2 = desktop.icons["b"].position
+	desktop.open_app("b")
+	desktop.set_installed("b", false)
+	equal(desktop.front(), "", "its window closes")
+	check(not desktop.icons["b"].visible, "no icon")
+	check(not desktop.begin_menu.items.has("b"), "no line in the menu")
+	equal(desktop.icons["c"].position, place, "the next icon takes the place")
+	desktop.open_app("b")
+	equal(desktop.front(), "", "it does not open")
+	desktop.restore({"open": ["b", "c"]})
+	equal(desktop.open_ids(), ["c"] as Array[String], "also not from a save")
+	desktop.set_installed("b", true)
+	check(desktop.icons["b"].visible and desktop.begin_menu.items.has("b"), "it is back")
+	desktop.open_app("b")
+	equal(desktop.front(), "b", "and it opens")
+	desktop.free()
+
+
 func test_a_window_moves_and_changes_its_size() -> void:
 	var desktop: OsDesktop = _desktop()
 	desktop.open_app("a")
