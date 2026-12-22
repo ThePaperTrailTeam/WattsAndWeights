@@ -479,8 +479,8 @@ The human approved one picture of each scene: `docs/art/scene-*.png`. The pictur
 target, with three corrections: the machines go dark in a breaker trip, all numbers come
 from the simulation, and the shadow of a part in the hand touches the part.
 
-Order of work: the shared bar and the way between scenes, the workshop, the rack, the
-garage, and then the work computer. The game stays playable after each one.
+Order of work: the new parts, the shared bar and the way between scenes, the garage, the
+rack, the workshop, and then the work computer. The game stays playable after each one.
 
 ## 14. Graphics and sound
 
@@ -527,6 +527,7 @@ draws each part again:
   Installed memory shows its thin top edge, so that a board with four slots shows four
   sticks. The same view is correct in the workshop, the rack, and the garage.
 - The picture shows the true number of slots and sticks, for boards with 2, 4, or 8 slots.
+- The human approved the new parts: `docs/art/parts-*.png`.
 
 Remove these things:
 
