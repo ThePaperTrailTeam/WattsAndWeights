@@ -511,6 +511,22 @@ func test_the_free_parts_stay_where_they_are_while_one_is_in_the_hand() -> void:
 	_close(main)
 
 
+## The state tells about the goal while it still ends the repair.
+func test_a_repair_that_completes_a_goal_ends_as_each_other_one() -> void:
+	var main: Main = _repair()
+	main.set_speed(4)
+	var scene: WorkshopScene = _shop_floor(main)
+	main.go("workshop/repair")
+	main.state.repairs_done = 2
+	scene.take_out("memory", 1)
+	scene.put_back()
+	_build_all(main, ["memory"])
+	equal(scene.finish(), "", "the job is complete")
+	check(main.state.goals_done.has("repairs_3"), "and the goal")
+	check(not scene.desk.is_repair, "the own PC is on the bench")
+	_close(main)
+
+
 func test_the_customer_keeps_the_closed_parts() -> void:
 	var main: Main = _repair([_part("gpu", "gpu_2")])
 	var scene: WorkshopScene = _shop_floor(main)

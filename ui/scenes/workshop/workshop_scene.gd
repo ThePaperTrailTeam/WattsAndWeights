@@ -693,6 +693,9 @@ func _show_values() -> void:
 
 ## The next step, and the buttons.
 func _show_line() -> void:
+	if desk.has_lost_part():
+		# The state tells that a repair is complete before the desk takes its PC away.
+		return
 	var problem: String = desk.finish_problem()
 	var is_from_rack: bool = desk.machine_id != 0
 	finish_button.text = "Back to the rack" if is_from_rack else "To the rack"
