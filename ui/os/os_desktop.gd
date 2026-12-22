@@ -67,6 +67,8 @@ var _drag_id: String = ""
 var _drag_kind: String = ""
 var _drag_from: Vector2 = Vector2.ZERO
 var _drag_rect: Rect2 = Rect2()
+## The control that had the keyboard before the first question.
+var _focus_before: Control
 ## The questions that wait: [head, text, buttons, answer].
 var _questions: Array[Array] = []
 
@@ -116,6 +118,10 @@ func _init() -> void:
 	add_child(box)
 	theme = OsTheme.build(scheme)
 	resized.connect(arrange)
+	# A question that waits during a trip gets the keyboard back with the power.
+	visibility_changed.connect(func() -> void:
+		if is_asking() and is_visible_in_tree():
+			box.take_focus.call_deferred())
 	arrange()
 
 
@@ -279,6 +285,7 @@ func ask(head: String, text: String, buttons: PackedStringArray,
 	if _questions.size() == 1:
 		end_drag()
 		close_begin()
+		_focus_before = get_viewport().gui_get_focus_owner() if is_inside_tree() else null
 		box.ask(head, text, buttons)
 
 
@@ -313,6 +320,8 @@ func _on_answered(index: int) -> void:
 	var on_answer: Callable = question[3]
 	if on_answer.is_valid():
 		on_answer.call(index)
+	if not is_asking() and is_instance_valid(_focus_before) and _focus_before.is_visible_in_tree():
+		_focus_before.grab_focus()
 
 
 ## Closes the thing on top, for Esc: the message box, the Begin menu, a page of the front

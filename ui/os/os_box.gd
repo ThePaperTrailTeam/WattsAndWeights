@@ -80,7 +80,12 @@ func ask(title: String, text: String, labels: PackedStringArray) -> void:
 		buttons.append(made)
 	visible = true
 	_layout()
-	if is_inside_tree() and is_visible_in_tree():
+	take_focus()
+
+
+## Gives the keyboard to the default answer.
+func take_focus() -> void:
+	if visible and is_inside_tree() and is_visible_in_tree():
 		buttons[0].grab_focus()
 
 
