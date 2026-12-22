@@ -613,7 +613,7 @@ func _clutter() -> void:
 	batch.box(Vector3(0.075, 0.075, 0.0006), yellow, Vector3(rack.position.x + 0.02, 1.5, rack.end.z + 0.001), 0.0, Vector3(0.0, 0.0, 4.0))
 	batch.node(self)
 	_text(self, "to do:\nless heat\nmore money", Vector3(left + 0.005, 1.56, 0.6), Vector3(3.0, 90.0, 0.0), 0.00028)
-	_text(self, "do not\nunplug", Vector3(rack.position.x - 0.012, 1.52, rack.end.z + 0.002), Vector3(0.0, 0.0, 4.0), 0.0002)
+	_text(self, "do not\nunplug", Vector3(rack.position.x + 0.02, 1.501, rack.end.z + 0.002), Vector3(0.0, 0.0, 4.0), 0.0002)
 
 
 func _make_lights() -> void:
