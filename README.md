@@ -21,7 +21,7 @@ world around it is not.
 ![macOS](https://img.shields.io/badge/macos-universal-34495b?style=for-the-badge&logo=apple&logoColor=ffffff)
 ![Linux](https://img.shields.io/badge/linux-64--bit-18222d?style=for-the-badge&logo=linux&logoColor=ffffff)
 [![GPL-3.0 licence](https://img.shields.io/badge/gpl--3.0_licence-3a3f47?style=for-the-badge)](LICENSE)
-[![Release](https://img.shields.io/github/v/release/ThePaperTrailTeam/WattsAndWeights?style=for-the-badge&label=release&color=b3261a)](https://github.com/ThePaperTrailTeam/WattsAndWeights/releases/latest)
+[![Release](https://img.shields.io/github/v/release/ThePaperTrailTeam/WattsAndWeights?style=for-the-badge&label=release&color=b3261a&include_prereleases)](https://github.com/ThePaperTrailTeam/WattsAndWeights/releases)
 [![Ko-fi](https://img.shields.io/badge/ko--fi-support_this_project-f26a1b?style=for-the-badge&logo=ko-fi&logoColor=ffffff)](https://ko-fi.com/stivengjekaj)
 
 <p align="center">
@@ -43,7 +43,8 @@ world around it is not.
 > **Version 0.2.0-alpha.1 is the first public alpha.** Expect faults.
 > There is **no sound** in the game yet. There is **one save**. Only the
 > **garage** stage exists. The Windows and Linux files were made on a Mac and
-> have **never run** on Windows or Linux. Only macOS was tested.
+> have **never run** on Windows or Linux. Scripts tested the game on macOS,
+> and nobody has finished a long play by hand yet.
 
 ---
 
@@ -206,4 +207,4 @@ Names of parts are the names of real products. No maker of a part sponsors
 or approves this game. The game uses no logo and no picture of a product.
 The companies, people, and news in the game are invented.
 
-[releases]: https://github.com/ThePaperTrailTeam/WattsAndWeights/releases/latest
+[releases]: https://github.com/ThePaperTrailTeam/WattsAndWeights/releases
