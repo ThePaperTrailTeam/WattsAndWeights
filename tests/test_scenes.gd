@@ -410,6 +410,23 @@ func test_setting_for_the_scene_move() -> void:
 	_close(main)
 
 
+func test_a_letter_shows_until_the_player_used_it() -> void:
+	var main: Main = _open()
+	equal(main.key_hints.letters, ["s"] as Array[String], "the way back at the computer")
+	main.show_scene("garage")
+	equal(main.key_hints.letters, ["a", "w", "d"] as Array[String], "three ways out")
+	main.handle_key(_key(KEY_W), false)
+	equal(main.key_hints.letters, ["s"] as Array[String], "a click did not use the key S")
+	main.press_escape()
+	equal(main.key_hints.letters, ["a", "d"] as Array[String], "W is known")
+	main.free()
+	main = _open()
+	equal(main.key_hints.letters, [] as Array[String], "the next start remembers S")
+	main.show_scene("garage")
+	equal(main.key_hints.letters, ["a", "d"] as Array[String], "and W")
+	_close(main)
+
+
 func test_setting_for_the_light_quality() -> void:
 	var main: Main = _open()
 	main.open_menu()

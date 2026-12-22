@@ -14,6 +14,9 @@ var scene_move: bool = true
 ## The quality of the light in the 3D scenes: "high" or "low". The low one costs less than
 ## half on a slow computer.
 var light_quality: String = "high"
+## The letters of the places that the player used one time, from "awds". `KeyHints` shows the
+## others.
+var used_keys: String = ""
 
 var _path: String
 
@@ -30,8 +33,18 @@ static func open(folder: String) -> GameSettings:
 		var quality: Variant = file.get_value("game", "light_quality", "high")
 		if quality is String and ["high", "low"].has(quality):
 			made.light_quality = quality
+		var letters: Variant = file.get_value("game", "used_keys", "")
+		if letters is String:
+			made.used_keys = letters
 	active = made
 	return made
+
+
+## The player used the key of a place. Only the first use writes the file.
+func learn_key(letter: String) -> void:
+	if not used_keys.contains(letter):
+		used_keys += letter
+		save()
 
 
 func save() -> void:
@@ -39,6 +52,7 @@ func save() -> void:
 	var file: ConfigFile = ConfigFile.new()
 	file.set_value("game", "scene_move", scene_move)
 	file.set_value("game", "light_quality", light_quality)
+	file.set_value("game", "used_keys", used_keys)
 	var error: Error = file.save(_path)
 	if error != OK:
 		push_warning("The settings are not saved: %s" % error_string(error))

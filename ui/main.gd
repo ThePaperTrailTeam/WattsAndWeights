@@ -54,6 +54,7 @@ var toast: EventToast
 var guide: GuideLine
 var menu: GameMenu
 var speed_sign: SpeedSign
+var key_hints: KeyHints
 
 ## The texts have their own random numbers, so a text never changes the simulation.
 var _text_rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -170,6 +171,18 @@ func show_scene(name: String) -> void:
 	_open_scene(name, settings.scene_move)
 
 
+## Opens a scene with a key. After this, the letter of the key does not show any more.
+func _walk(name: String) -> void:
+	show_scene(name)
+	if scene_name == name:
+		settings.learn_key(KeyHints.SCENES[name])
+		_show_hints()
+
+
+func _show_hints() -> void:
+	key_hints.show_place(scene_name, settings.used_keys)
+
+
 ## Opens a path, such as `rack/12`.
 func go(path: String) -> void:
 	var fields: PackedStringArray = path.split("/", true, 1)
@@ -209,6 +222,7 @@ func _open_scene(name: String, has_move: bool) -> void:
 	if name == "workshop":
 		_slow_down()
 	status_bar.set_scene(name)
+	_show_hints()
 	status_bar.set_skin(new.skin())
 	if old != null and old != new and has_move and is_inside_tree():
 		# The picture moves to the side, as when a person turns. The new scene already works.
@@ -260,8 +274,8 @@ func handle_key(event: InputEventKey, is_writing: bool) -> bool:
 		return false
 	for name: String in StatusBar.SCENES:
 		if event.is_action("scene_" + name):
-			if not _is_busy():
-				show_scene(name)
+			if not _is_busy() and name != scene_name:
+				_walk(name)
 			return true
 	if event.is_action("speed_pause"):
 		clock.toggle_pause()
@@ -314,7 +328,7 @@ func press_escape() -> void:
 	elif scene_name == "garage":
 		open_menu()
 	else:
-		show_scene("garage")
+		_walk("garage")
 
 
 func open_menu() -> void:
@@ -425,6 +439,8 @@ func _make_screens() -> void:
 	add_child(alert_list)
 	computer.scheme_changed.connect(func(scheme: OsScheme) -> void: status_bar.scheme = scheme)
 	computer.menu_wanted.connect(open_menu)
+	key_hints = KeyHints.new()
+	add_child(key_hints)
 	speed_sign = SpeedSign.new()
 	add_child(speed_sign)
 	menu = GameMenu.new()
