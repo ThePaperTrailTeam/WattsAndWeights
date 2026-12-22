@@ -5,7 +5,8 @@ extends GameScene
 ##
 ## A topic is the id of a program, and then a topic of this program: `shop`, `shop/<type of
 ## part>`, `models`, `models/<id of a model>`, `chat/<id of a model>`,
-## `mail`, `mail/<id of a mail>`, `news`, `store`, or `display`.
+## `mail`, `mail/<id of a mail>`, `news`, `store`, `display`, or the id of a program
+## that the player bought.
 
 ## The player opened a shop, or bought a thing.
 signal shopping
@@ -32,6 +33,8 @@ var mail: MailApp
 var news: NewsApp
 var store: StoreApp
 var display: DisplayApp
+## The programs of the store, by the id of the item.
+var programs: Dictionary[String, ProgramApp] = {}
 ## The note on the black screen after a breaker trip, and its button.
 var dark_note: PanelContainer
 var garage_button: Button
@@ -85,6 +88,10 @@ func _init() -> void:
 		_show_looks())
 	display.saver_wanted.connect(func() -> void: desktop.saver.show_now())
 	_add_app(display)
+	for item: StoreItem in ItemCatalog.standard().all():
+		if item.kind in ["program", "joke"]:
+			programs[item.id] = ProgramApp.new(item)
+			_add_app(programs[item.id])
 	_make_dark_note()
 	resized.connect(_layout)
 	_layout()
@@ -103,7 +110,7 @@ func bind(state: GameState) -> void:
 	chat.book.restore(
 			(memory as Dictionary).duplicate(true) if memory is Dictionary else {})
 	_show_looks()
-	_count_windows()
+	_use_items()
 	var places: Variant = state.text_memory.get(MEMORY)
 	desktop.restore(places as Dictionary if places is Dictionary else {})
 	if not places is Dictionary:
@@ -127,7 +134,7 @@ func leave() -> bool:
 func refresh() -> void:
 	_art.items = _state.items
 	_show_looks()
-	_count_windows()
+	_use_items()
 	if _art.is_dark == _state.breaker_on:
 		_set_dark(not _state.breaker_on)
 	if is_dark():
@@ -234,7 +241,10 @@ func _show_looks() -> void:
 		OsCursor.use(cursor_id)
 
 
-func _count_windows() -> void:
+## Each program that the player owns is on the computer, and the second monitor gives space.
+func _use_items() -> void:
+	for id: String in programs:
+		desktop.set_installed(id, _state.items.has(id))
 	var count: int = MORE_WINDOWS if _state.items.has("desk_monitor") else WINDOWS
 	if desktop.max_open != count:
 		desktop.max_open = count

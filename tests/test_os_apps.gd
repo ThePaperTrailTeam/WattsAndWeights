@@ -200,3 +200,85 @@ func test_a_choice_ends_the_preview_of_the_store() -> void:
 	_choose(computer.display, "scheme", "scheme_teal")
 	equal(computer.desktop.scheme.id, "scheme_teal", "the choice shows")
 	_close(main)
+
+
+# ---------------------------------------------------------------- the programs of the store
+
+func test_a_program_is_there_after_the_purchase() -> void:
+	var main: Main = _open()
+	var desktop: OsDesktop = _computer(main).desktop
+	check(not desktop.icons["joke_memory"].visible, "no icon before the purchase")
+	main.go("computer/joke_memory")
+	check(desktop.front() != "joke_memory", "it does not open")
+	equal(main.state.buy_item("joke_memory"), "", "the purchase")
+	main.advance(0.0)
+	check(desktop.icons["joke_memory"].visible, "the icon")
+	main.go("computer/joke_memory")
+	equal(desktop.front(), "joke_memory", "it opens")
+	equal(main.save_now(), "", "the save")
+	main.play(GameState.create(main.catalog, 2))
+	check(not desktop.icons["joke_memory"].visible, "a new game does not have it")
+	main.play(main.store.load_latest(main.catalog))
+	equal(desktop.front(), "joke_memory", "the window is open after a load")
+	_close(main)
+
+
+func test_a_joke_program_runs_and_changes_nothing() -> void:
+	for id: String in ProgramApp.STEPS:
+		var main: Main = _with_items([id])
+		var computer: ComputerScene = _computer(main)
+		var app: ProgramApp = computer.programs[id]
+		main.go("computer/" + id)
+		var before: String = JSON.stringify(main.state.to_dict())
+		check(app.boxes.size() >= 6, "%s has its messages" % id)
+		var seen: Dictionary[String, bool] = {}
+		for time: int in app.boxes.size():
+			app.run_button.pressed.emit()
+			check(app.is_running, "%s runs" % id)
+			var last: float = 0.0
+			for step: int in 7:
+				app.advance(ProgramApp.SECONDS / 8.0)
+				check(app.bar.value > last, "the bar moves")
+				last = app.bar.value
+			check(not computer.desktop.is_asking(), "no message before the end")
+			app.advance(ProgramApp.SECONDS / 8.0 + 0.01)
+			check(computer.desktop.is_asking(), "%s has a message at the end" % id)
+			seen[computer.desktop.box.text()] = true
+			computer.desktop.box.answer(time % 2)
+		equal(seen.size(), app.boxes.size(), "each message comes one time")
+		equal(JSON.stringify(main.state.to_dict()), before, "%s changes nothing" % id)
+		_close(main)
+
+
+func test_a_run_stops_when_nobody_sees_it() -> void:
+	var main: Main = _with_items(["joke_registry"])
+	var computer: ComputerScene = _computer(main)
+	var app: ProgramApp = computer.programs["joke_registry"]
+	var ends: Dictionary[String, Callable] = {
+		"the button": func() -> void: app.run_button.pressed.emit(),
+		"the window closes": func() -> void: computer.desktop.close_app("joke_registry"),
+		"the task bar": func() -> void: computer.desktop.minimize_app("joke_registry"),
+		"a different scene": func() -> void: main.show_scene("garage"),
+		"a trip": func() -> void:
+			main.state.breaker_on = false
+			main.state.changed.emit()
+			main.advance(0.0),
+	}
+	for what: String in ends:
+		main.state.breaker_on = true
+		main.state.changed.emit()
+		main.advance(0.0)
+		main.go("computer/joke_registry")
+		app.run_button.pressed.emit()
+		app.advance(1.0)
+		ends[what].call()
+		check(not app.is_running and app.bar.value == 0.0, "it stops: %s" % what)
+		app.advance(100.0)
+		check(not computer.desktop.is_asking(), "no message comes later: %s" % what)
+	_close(main)
+
+
+func test_a_useful_program_has_no_run() -> void:
+	var main: Main = _with_items(["prog_power"])
+	check(not _computer(main).programs["prog_power"].run_button.visible, "it works all the time")
+	_close(main)

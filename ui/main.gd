@@ -353,6 +353,10 @@ func _make_screens() -> void:
 	computer.mail.empty_text = empty.get("mail", "")
 	computer.news.entries.assign(_read_texts(NEWS_FILE, []))
 	computer.news.empty_text = empty.get("news", "")
+	var boxes: Dictionary = system.get("boxes", {})
+	for id: String in computer.programs:
+		computer.programs[id].boxes = boxes.get(id, [])
+		computer.programs[id].line = (computer.store.lines.get(id, {}) as Dictionary).get("line", "")
 	computer.price_chosen.connect(_on_price_chosen)
 	computer.shopping.connect(_slow_down)
 	var workshop: WorkshopScene = WorkshopScene.new()
