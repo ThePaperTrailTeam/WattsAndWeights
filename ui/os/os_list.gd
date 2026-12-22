@@ -15,6 +15,7 @@ const HEAD: float = 23.0
 const LINE: float = 21.0
 const EDGE: float = 2.0
 const BAR: float = 16.0
+const SIZE: int = 14
 
 
 class Column:
@@ -258,6 +259,20 @@ func _draw() -> void:
 		_draw_head(to, index, places, text)
 
 
+## The text that the list draws in a cell. It ends with three dots if it is wider than its
+## column.
+func cell_text(index: int, column: int) -> String:
+	return _cell_text(index, column, _column_places())
+
+
+func _cell_text(index: int, column: int, places: PackedFloat32Array) -> String:
+	var text: String = rows[index].cells[column]
+	if columns[column].is_number:
+		return text
+	return OsWindow.short(get_theme_font("font", "Tree"), text, SIZE,
+			places[column + 1] - places[column] - 14.0)
+
+
 func _draw_row(to: RID, index: int, places: PackedFloat32Array, color: Color) -> void:
 	var row: Row = rows[index]
 	var y: float = EDGE + HEAD + float(index - first_index()) * LINE
@@ -273,9 +288,9 @@ func _draw_row(to: RID, index: int, places: PackedFloat32Array, color: Color) ->
 		var is_number: bool = columns[at].is_number
 		var font: Font = get_theme_font("font", "NumberLabel") if is_number \
 				else get_theme_font("font", "Tree")
-		draw_string(font, Vector2(places[at] + 7.0, y + 15.0), row.cells[at],
+		draw_string(font, Vector2(places[at] + 7.0, y + 15.0), _cell_text(index, at, places),
 				HORIZONTAL_ALIGNMENT_RIGHT if is_number else HORIZONTAL_ALIGNMENT_LEFT,
-				places[at + 1] - places[at] - 14.0, 14, color)
+				places[at + 1] - places[at] - 14.0, SIZE, color)
 
 
 func _draw_head(to: RID, index: int, places: PackedFloat32Array, color: Color) -> void:

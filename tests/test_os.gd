@@ -594,6 +594,16 @@ func test_a_list_finds_the_row_and_the_head_below_the_pointer() -> void:
 	list.free()
 
 
+func test_a_long_text_in_a_list_ends_with_dots() -> void:
+	var list: OsList = _list(2)
+	list.rows[0].cells[0] = "The Very Long Name of a Small Model That Knows Nothing"
+	var text: String = list.cell_text(0, 0)
+	check(text.ends_with("...") and text.begins_with("The Very"), text)
+	equal(list.cell_text(1, 0), "Row", "a short text stays")
+	equal(list.cell_text(1, 1), "1", "a number stays")
+	list.free()
+
+
 func test_a_list_tells_what_the_player_does() -> void:
 	var list: OsList = _list(30)
 	var told: Array[String] = []
