@@ -49,6 +49,9 @@ var _speed: float = 1.0
 var _light_key: String = ""
 var _tags_key: String = ""
 var _light_changes: int = 0
+## The desk items that the room shows, and the number of times that they changed.
+var _desk_items: Array[String] = []
+var _desk_changes: int = 0
 
 
 ## The tags, the keys, and the strips of tape. They lie above the light.
@@ -140,6 +143,7 @@ func refresh() -> void:
 	_clock.advance(0.0, _state.hour, _speed)
 	_show_light()
 	_show_tags()
+	_show_desk()
 
 
 ## Ends each move at once: a trip is over, and each machine has its last state.
@@ -252,6 +256,16 @@ func is_dark() -> bool:
 ## The number of times that the light of the room changed. A test reads it.
 func light_changes() -> int:
 	return _light_changes
+
+
+## The desk items that the room shows, in the order of the purchases.
+func desk_items() -> Array[String]:
+	return _desk_items.duplicate()
+
+
+## The number of times that the room drew the desk again for a change of its items.
+func desk_changes() -> int:
+	return _desk_changes
 
 
 ## The hour that the light shows now.
@@ -431,6 +445,21 @@ func _show_light() -> void:
 		art.queue_redraw()
 	_mask.shapes = shapes
 	_over.queue_redraw()
+
+
+## Gives the desk items of the player to the two pictures of the room. The pictures draw
+## again only after a change of these items.
+func _show_desk() -> void:
+	var owned: Array[String] = []
+	for id: String in _state.items:
+		if GarageArt.DESK_ITEMS.has(id) and not owned.has(id):
+			owned.append(id)
+	if owned == _desk_items:
+		return
+	_desk_items = owned
+	_desk_changes += 1
+	for art: GarageArt in [_base, _lit]:
+		art.items = owned
 
 
 # ------------------------------------------------------------------- the tags and the keys

@@ -6,6 +6,8 @@ extends Control
 ## wall has bricks in a few places only, and most objects are plain shapes.
 
 const BRICK: Vector2 = Vector2(30.0, 13.0)
+## The items that show on the desk or beside it.
+const DESK_ITEMS: Array[String] = ["desk_plant", "desk_keyboard", "desk_coffee", "desk_chair", "desk_monitor"]
 
 var tone: GarageTone
 ## The shapes of the light that the machines put on the wall, and their colors.
@@ -21,6 +23,11 @@ var sun: Vector2 = Vector2(-1.0, -1.0)
 var is_night: bool = true
 ## The hour that the clock on the wall shows.
 var hour: int = 22
+## The ids of the items of the player. The desk shows the ones of `DESK_ITEMS`.
+var items: Array[String] = []:
+	set(value):
+		items = value.duplicate()
+		queue_redraw()
 ## The wall and the floor that a wide or high window shows more: left, right, and top.
 var spare: Vector3 = Vector3.ZERO
 
@@ -343,24 +350,47 @@ func _desk() -> void:
 		_ink.line(s.position + Vector2(8.0, 30.0), s.position + Vector2(32.0, 6.0), _t.fine)
 	_ink.frame(s, _t.edge, Ink.THIN)
 	_ink.box(Rect2(m.end.x - 12.0, m.end.y - 7.0, 4.0, 3.0), _t.spot if power else _t.fine)
-	# A desk plant and a coffee machine: the player bought them.
-	_ink.fill(PackedVector2Array([Vector2(72.0, 430.0), Vector2(90.0, 430.0), Vector2(87.0, 446.0), Vector2(75.0, 446.0)]), _t.top)
-	for leaf: PackedVector2Array in [
-		PackedVector2Array([Vector2(80.0, 430.0), Vector2(68.0, 410.0), Vector2(76.0, 414.0)]),
-		PackedVector2Array([Vector2(81.0, 430.0), Vector2(80.0, 400.0), Vector2(86.0, 412.0)]),
-		PackedVector2Array([Vector2(82.0, 430.0), Vector2(96.0, 408.0), Vector2(91.0, 420.0)]),
-	]:
-		_ink.fill(leaf, _t.tool)
-		_ink.edge(leaf, _t.edge, Ink.THIN)
-	_obj(Ink.corners(Rect2(104.0, 404.0, 30.0, 42.0)), _t.body)
-	_ink.box(Rect2(108.0, 409.0, 22.0, 8.0), _t.fine)
-	_part(Rect2(111.0, 428.0, 14.0, 14.0), _t.top)
-	_ink.box(Rect2(126.0, 420.0, 3.0, 3.0), _t.spot if power else _t.fine)
-	# A cup, the keyboard, and the mouse.
+	# A desk plant and a coffee machine, if the player bought them.
+	if items.has("desk_plant"):
+		_ink.fill(PackedVector2Array([Vector2(72.0, 430.0), Vector2(90.0, 430.0), Vector2(87.0, 446.0), Vector2(75.0, 446.0)]), _t.top)
+		for leaf: PackedVector2Array in [
+			PackedVector2Array([Vector2(80.0, 430.0), Vector2(68.0, 410.0), Vector2(76.0, 414.0)]),
+			PackedVector2Array([Vector2(81.0, 430.0), Vector2(80.0, 400.0), Vector2(86.0, 412.0)]),
+			PackedVector2Array([Vector2(82.0, 430.0), Vector2(96.0, 408.0), Vector2(91.0, 420.0)]),
+		]:
+			_ink.fill(leaf, _t.tool)
+			_ink.edge(leaf, _t.edge, Ink.THIN)
+	if items.has("desk_coffee"):
+		_obj(Ink.corners(Rect2(104.0, 404.0, 30.0, 42.0)), _t.body)
+		_ink.box(Rect2(108.0, 409.0, 22.0, 8.0), _t.fine)
+		_part(Rect2(111.0, 428.0, 14.0, 14.0), _t.top)
+		_ink.box(Rect2(126.0, 420.0, 3.0, 3.0), _t.spot if power else _t.fine)
+	# A cup, the keyboard, and the mouse. The loud keyboard is higher and dark.
 	_ink.arc(Vector2(166.0, 438.0), 4.0, -PI / 2.0, PI / 2.0, _t.edge, 2.0)
 	_part(Rect2(152.0, 430.0, 14.0, 16.0), _t.top)
-	_part(Rect2(186.0, 440.0, 62.0, 6.0), _t.top)
+	if items.has("desk_keyboard"):
+		_part(Rect2(183.0, 436.0, 68.0, 10.0), _t.body)
+		for key: int in 9:
+			_ink.box(Rect2(186.0 + float(key) * 7.0, 438.0, 5.0, 4.0), _t.top)
+		_ink.box(Rect2(242.0, 438.0, 6.0, 4.0), _t.spot if power else _t.fine)
+	else:
+		_part(Rect2(186.0, 440.0, 62.0, 6.0), _t.top)
 	_part(Rect2(292.0, 441.0, 11.0, 5.0), _t.top)
+	# The second monitor stands in front of the first one, at the right end of the desk.
+	if items.has("desk_monitor"):
+		var second: Rect2 = Rect2(304.0, 410.0, 38.0, 28.0)
+		var glass: Rect2 = Rect2(307.0, 413.0, 32.0, 20.0)
+		_part(Rect2(319.0, 438.0, 8.0, 5.0), _t.body)
+		_part(Rect2(312.0, 443.0, 22.0, 3.0), _t.body)
+		_obj(Ink.corners(second), _t.body)
+		if power:
+			_ink.box(glass, Shutters.WALL)
+			_ink.box(Rect2(glass.position + Vector2(5.0, 4.0), Vector2(20.0, 11.0)), Shutters.GRAY)
+			_ink.box(Rect2(glass.position + Vector2(5.0, 4.0), Vector2(20.0, 3.0)), Tone.BLUE)
+			_ink.box(Rect2(glass.position.x, glass.end.y - 3.0, glass.size.x, 3.0), Shutters.GRAY)
+		else:
+			_ink.box(glass, Tone.NIGHT_0)
+		_ink.frame(glass, _t.edge, Ink.THIN)
 	# The desk.
 	_obj(Ink.corners(Rect2(56.0, top, 280.0, 10.0)), _t.top)
 	_part(Rect2(62.0, top + 10.0, 268.0, 14.0), _t.body)
@@ -389,17 +419,41 @@ func _lamp() -> void:
 	_ink.fill(PackedVector2Array([Vector2(214.0, 316.0), Vector2(221.0, 321.0), Vector2(215.0, 323.0)]), _t.body)
 
 
-## The chair. The player leaned back, so it stands away from the desk.
+## The seat of the player, away from the desk. It is a paint bucket until the player buys
+## the good chair.
 func _chair() -> void:
 	_shade(Ink.oval(Vector2(160.0, 645.0), Vector2(42.0, 5.0)))
+	if not items.has("desk_chair"):
+		_bucket()
+		return
 	_ink.line(Vector2(160.0, 540.0), Vector2(160.0, 626.0), _t.edge, 4.0)
 	_ink.line(Vector2(126.0, 641.0), Vector2(160.0, 624.0), _t.edge, 3.5)
 	_ink.line(Vector2(194.0, 641.0), Vector2(160.0, 624.0), _t.edge, 3.5)
-	_ink.disc(Vector2(126.0, 643.0), 3.5, _t.edge)
-	_ink.disc(Vector2(194.0, 643.0), 3.5, _t.edge)
+	_ink.line(Vector2(160.0, 643.0), Vector2(160.0, 624.0), _t.edge, 3.5)
+	for wheel: float in [126.0, 160.0, 194.0]:
+		_ink.disc(Vector2(wheel, 643.0), 3.5, _t.edge)
 	_ink.line(Vector2(128.0, 534.0), Vector2(124.0, 500.0), _t.edge, 3.5)
 	_obj(Ink.corners(Rect2(114.0, 452.0, 13.0, 52.0)), _t.body)
+	# The arm of the chair.
+	_ink.line(Vector2(168.0, 530.0), Vector2(168.0, 512.0), _t.edge, 3.0)
+	_part(Rect2(146.0, 507.0, 34.0, 6.0), _t.top)
 	_obj(Ink.corners(Rect2(122.0, 530.0, 74.0, 10.0)), _t.top)
+
+
+## A paint bucket with its bottom up. Paint ran down its side a long time ago.
+func _bucket() -> void:
+	_obj(PackedVector2Array([
+		Vector2(140.0, 598.0), Vector2(180.0, 598.0), Vector2(186.0, 642.0), Vector2(134.0, 642.0),
+	]), _t.body)
+	_ink.fill(PackedVector2Array([
+		Vector2(140.0, 598.0), Vector2(180.0, 598.0), Vector2(181.0, 606.0), Vector2(172.0, 606.0),
+		Vector2(171.0, 620.0), Vector2(165.0, 620.0), Vector2(164.0, 606.0), Vector2(152.0, 606.0),
+		Vector2(151.0, 612.0), Vector2(146.0, 612.0), Vector2(145.0, 606.0), Vector2(139.0, 606.0),
+	]), _t.top)
+	_ink.line(Vector2(140.0, 598.0), Vector2(180.0, 598.0), _t.edge, Ink.THICK)
+	_part(Rect2(132.0, 639.0, 56.0, 5.0), _t.body)
+	# The handle hangs down.
+	_ink.arc(Vector2(160.0, 612.0), 22.0, 0.35, PI - 0.35, _t.fine, 1.6)
 
 
 ## The right side of the garage: the large door, the workshop bench, and the lawnmower.

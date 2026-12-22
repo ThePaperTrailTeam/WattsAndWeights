@@ -421,3 +421,223 @@ func test_the_loss_never_goes_up_for_long() -> void:
 		step += 1700.0
 	check(OsSaver.loss_at(0.0) > OsSaver.loss_at(1.0e7), "it goes down for ever")
 
+
+# ------------------------------------------------------------------- the desk
+
+const ROOMS: Array[Vector2] = [Vector2(1280.0, 720.0), Vector2(1280.0, 960.0), Vector2(1720.0, 720.0)]
+## The things that stand on the desk at the computer. The chair is not one of them: the
+## player sits in it.
+const ON_DESK: Array[String] = ["desk_plant", "desk_coffee", "desk_monitor"]
+
+
+func _desk(items: Array[String], room: Vector2 = ROOMS[0], is_dark: bool = false) -> Trace:
+	var art: DeskArt = DeskArt.new()
+	art.size = room
+	art.items = items
+	art.is_dark = is_dark
+	var trace: Trace = Trace.new()
+	art.paint(trace)
+	art.free()
+	return trace
+
+
+func test_the_desk_with_no_item_has_a_mug_a_keyboard_and_a_mouse() -> void:
+	var art: DeskArt = DeskArt.new()
+	art.size = ROOMS[0]
+	equal(art.things(), ["mug", "keyboard", "mouse"] as Array[String], "the plain desk")
+	art.items = ["desk_keyboard"]
+	equal(art.things(), ["mug", "desk_keyboard", "mouse"] as Array[String], "the loud keyboard replaces the quiet one")
+	art.items = ["desk_chair", "prog_power", "wall_hill", "no such thing"]
+	equal(art.things(), ["mug", "keyboard", "mouse"] as Array[String],
+			"the chair, a program, a look, and an unknown id are not on the desk")
+	var all: Array[String] = []
+	all.assign(DESK)
+	all.reverse()
+	art.items = all
+	equal(art.things(), ["mug", "desk_keyboard", "mouse", "desk_plant", "desk_coffee", "desk_monitor"] as Array[String],
+			"a full desk, in the same order for each order of the purchases")
+	art.free()
+
+
+func test_each_thing_on_the_desk_has_its_own_place() -> void:
+	var names: Array[String] = ["mug", "keyboard", "desk_keyboard", "mouse"]
+	names.append_array(ON_DESK)
+	for room: Vector2 in ROOMS:
+		var glass: Rect2 = DeskArt.screen_rect(room)
+		for name: String in names:
+			var place: Rect2 = DeskArt.place(name, room)
+			check(place.size.x > 20.0 and place.size.y > 20.0, "%s has a place at %s" % [name, room])
+			check(not place.intersects(glass), "%s does not cover the screen at %s" % [name, room])
+			check(place.position.y < room.y and place.end.x > 0.0 and place.position.x < room.x,
+					"%s is in the picture at %s" % [name, room])
+			for other: String in names:
+				var is_pair: bool = name.ends_with("keyboard") and other.ends_with("keyboard")
+				if other != name and not is_pair:
+					check(not place.intersects(DeskArt.place(other, room)),
+							"%s and %s do not overlap at %s" % [name, other, room])
+		equal(DeskArt.place("keyboard", room), DeskArt.place("desk_keyboard", room),
+				"the two keyboards have the same place")
+		equal(DeskArt.place("desk_chair", room), Rect2(), "the chair has no place at the computer")
+		# The second monitor is partly out of the picture, at the right side.
+		var second: Rect2 = DeskArt.place("desk_monitor", room)
+		check(second.end.x > room.x + 20.0 and second.position.x > room.x * 0.75,
+				"the second monitor is partly out of the picture at %s" % room)
+		check(second.position.x < room.x - 100.0, "a large part of the second monitor shows at %s" % room)
+
+
+func test_each_item_draws_at_its_place_on_the_desk() -> void:
+	for room: Vector2 in ROOMS:
+		var plain: Trace = _desk([], room)
+		check(plain.calls > 20, "the plain desk draws")
+		for id: String in ON_DESK:
+			var trace: Trace = _desk([id], room)
+			check(trace.calls > plain.calls + 5, "%s adds a picture at %s" % [id, room])
+			var added: Rect2 = _added(plain, trace)
+			var place: Rect2 = DeskArt.place(id, room)
+			check(place.grow(2.0).encloses(added), "%s stays in its place at %s: %s in %s" % [id, room, added, place])
+			check(added.size.x > place.size.x * 0.5, "%s fills its place" % id)
+		var loud: Trace = _desk(["desk_keyboard"], room)
+		check("\n".join(loud.log) != "\n".join(plain.log), "the loud keyboard is a different picture")
+		check(DeskArt.place("desk_keyboard", room).grow(2.0).encloses(_added(plain, loud)),
+				"the loud keyboard stays in the place of the keyboard at %s" % room)
+		equal("\n".join(_desk(["desk_chair"], room).log), "\n".join(plain.log), "the chair changes nothing here")
+
+
+## The area of the lines that only the second picture has.
+func _added(before: Trace, after: Trace) -> Rect2:
+	var known: Dictionary[String, bool] = {}
+	for line: String in before.log:
+		known[line] = true
+	var area: Rect2 = Rect2()
+	var is_first: bool = true
+	for line: String in after.log:
+		if known.has(line):
+			continue
+		var fields: PackedStringArray = line.split(" ")
+		for index: int in range(1, fields.size() - 1):
+			var pair: PackedStringArray = fields[index].split(",")
+			var point: Vector2 = Vector2(pair[0].to_float(), pair[1].to_float()) / 4.0
+			area = Rect2(point, Vector2.ZERO) if is_first else area.expand(point)
+			is_first = false
+	return area
+
+
+func test_a_full_desk_is_dark_after_a_trip() -> void:
+	var all: Array[String] = []
+	all.assign(DESK)
+	for room: Vector2 in ROOMS:
+		var lit: Trace = _desk(all, room)
+		var dark: Trace = _desk(all, room, true)
+		check(dark.calls > 40, "the dark desk draws at %s" % room)
+		for color: Color in [Tone.SPOT, OsScheme.standard().wall, OsScheme.standard().title]:
+			check(lit.colors.has(color), "the lit desk has a light and a screen: %s" % color.to_html())
+			check(not dark.colors.has(color), "no light and no screen is on after a trip: %s" % color.to_html())
+		var brightest: float = 0.0
+		for color: Color in dark.colors:
+			brightest = maxf(brightest, color.get_luminance())
+		var lit_brightest: float = 0.0
+		for color: Color in lit.colors:
+			lit_brightest = maxf(lit_brightest, color.get_luminance())
+		check(brightest < lit_brightest * 0.75, "each thing is darker after a trip: %.2f and %.2f" % [brightest, lit_brightest])
+
+
+func test_the_second_monitor_shows_the_colors_of_the_scheme() -> void:
+	for scheme: OsScheme in OsScheme.all():
+		var art: DeskArt = DeskArt.new()
+		art.size = ROOMS[0]
+		art.items = ["desk_monitor"]
+		art.scheme = scheme
+		var trace: Trace = Trace.new()
+		art.paint(trace)
+		art.free()
+		check(trace.colors.has(scheme.wall) and trace.colors.has(scheme.title) and trace.colors.has(scheme.face),
+				"the small window has the colors of %s" % scheme.id)
+
+
+func test_the_desk_draws_again_only_after_a_change_of_its_things() -> void:
+	var art: DeskArt = DeskArt.new()
+	art.items = ["desk_plant", "prog_power"]
+	var before: int = art.changes
+	art.items = ["desk_plant", "prog_power", "joke_memory", "wall_brick"]
+	equal(art.changes, before, "a new program does not change the desk")
+	art.items = ["desk_plant", "prog_power", "desk_coffee"]
+	equal(art.changes, before + 1, "a new thing on the desk changes it")
+	art.free()
+
+
+# ------------------------------------------------------------------- the desk in the garage
+
+func _garage(items: Array[String], has_power: bool = true) -> Trace:
+	var art: GarageArt = GarageArt.new()
+	art.size = GaragePlan.BLOCK
+	art.tone = GarageTone.lit(22)
+	art.power = has_power
+	art.items = items
+	var trace: Trace = Trace.new()
+	art.paint(trace)
+	art.free()
+	return trace
+
+
+func test_each_item_shows_on_the_desk_in_the_garage() -> void:
+	var plain: Trace = _garage([])
+	var desk: Rect2 = GaragePlan.COMPUTER.grow(4.0)
+	for id: String in DESK:
+		var trace: Trace = _garage([id])
+		var added: Rect2 = _added(plain, trace)
+		check(added.size.x > 8.0 and added.size.y > 8.0, "%s shows in the garage: %s" % [id, added])
+		if id != "desk_chair":
+			check(desk.encloses(added), "%s is on the desk in the garage: %s" % [id, added])
+	equal("\n".join(_garage(["prog_power", "wall_hill", "no such thing"]).log), "\n".join(plain.log),
+			"a program and a look are not on the desk")
+	var all: Array[String] = []
+	all.assign(DESK)
+	check(_garage(all).calls > plain.calls + 30, "a full desk draws in the garage")
+	for hour: int in [3, 9, 14, 19]:
+		for tone: GarageTone in [GarageTone.base(hour), GarageTone.lit(hour)]:
+			var art: GarageArt = GarageArt.new()
+			art.size = GaragePlan.BLOCK
+			art.tone = tone
+			art.items = all
+			art.hour = hour
+			var trace: Trace = Trace.new()
+			art.paint(trace)
+			art.free()
+			check(trace.calls > 100, "a full desk draws at %d h" % hour)
+
+
+func test_the_desk_in_the_garage_is_dark_after_a_trip() -> void:
+	var all: Array[String] = []
+	all.assign(DESK)
+	var lit: Trace = _garage(all)
+	var dark: Trace = _garage(all, false)
+	var plain_dark: Trace = _garage([], false)
+	var added: Dictionary[Color, bool] = {}
+	for color: Color in dark.colors:
+		if not plain_dark.colors.has(color):
+			added[color] = true
+	check(lit.colors.has(Shutters.WALL), "the screens show the system with power")
+	check(not dark.colors.has(Shutters.WALL), "the screens are dark after a trip")
+	equal(added.size(), 0, "the things on the desk add no color to the dark room: %s" % str(added.keys()))
+
+
+func test_the_room_gives_the_items_of_the_player_to_the_desk() -> void:
+	var state: GameState = GameState.create(Catalog.new(), 1)
+	var room: GarageRoom = GarageRoom.new()
+	room.size = Vector2(1280.0, 720.0)
+	room.bind(state)
+	equal(room.desk_items(), [] as Array[String], "a new game has an empty desk")
+	state.items.append("desk_plant")
+	state.items.append("prog_power")
+	var before: int = room.desk_changes()
+	room.refresh()
+	equal(room.desk_items(), ["desk_plant"] as Array[String], "the room shows the plant")
+	equal(room.desk_changes(), before + 1, "the room draws the desk again after a purchase")
+	room.refresh()
+	state.items.append("joke_memory")
+	room.refresh()
+	equal(room.desk_changes(), before + 1, "the room draws the desk again only after a change of the desk")
+	state.items.append("desk_chair")
+	room.refresh()
+	equal(room.desk_items(), ["desk_plant", "desk_chair"] as Array[String], "and the chair")
+	room.free()
