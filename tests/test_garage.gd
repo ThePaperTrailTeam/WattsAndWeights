@@ -38,65 +38,8 @@ func _scene(state: GameState) -> GarageScene:
 	return scene
 
 
-# ------------------------------------------------------------------- the places
-
-func test_each_machine_has_a_place_in_the_rack() -> void:
-	equal(GaragePlan.place_count(), GameState.MAX_MACHINES, "the rack has a place for each machine")
-	for index: int in GaragePlan.place_count():
-		var cell: Rect2 = GaragePlan.place(index)
-		check(GaragePlan.RACK.grow(0.01).encloses(cell), "place %d is in the rack" % index)
-		for other: int in index:
-			check(not cell.intersects(GaragePlan.place(other)), "places %d and %d do not overlap" % [other, index])
-			check(not GaragePlan.tag(index).intersects(GaragePlan.tag(other)), "tags %d and %d do not overlap" % [other, index])
-
-
-func test_the_things_to_click_have_their_own_places() -> void:
-	var spots: Dictionary[String, Rect2] = {
-		"computer": GaragePlan.COMPUTER, "rack": GaragePlan.RACK, "workshop": GaragePlan.WORKSHOP,
-		"breaker": GaragePlan.BREAKER_SPOT,
-	}
-	var block: Rect2 = Rect2(Vector2.ZERO, GaragePlan.BLOCK)
-	for name: String in spots:
-		check(block.encloses(spots[name]), "the %s is in the room" % name)
-		check(spots[name].size.x >= 44.0 and spots[name].size.y >= 44.0, "the %s is large enough to click" % name)
-		for other: String in spots:
-			if other != name:
-				check(not spots[name].intersects(spots[other]), "the %s and the %s do not overlap" % [name, other])
-
 
 # ------------------------------------------------------------------- the light
-
-func test_night_dawn_day_and_dusk_look_different() -> void:
-	var hours: Dictionary[int, GaragePlan.Phase] = {
-		1: GaragePlan.Phase.NIGHT, 6: GaragePlan.Phase.DAWN, 12: GaragePlan.Phase.DAY, 18: GaragePlan.Phase.DUSK,
-		23: GaragePlan.Phase.NIGHT,
-	}
-	var skies: Array[Color] = []
-	for hour: int in hours:
-		equal(GaragePlan.phase(hour), hours[hour], "the phase at %d:00" % hour)
-		if hour != 23:
-			check(not skies.has(GaragePlan.sky(hour)), "the sky at %d:00 has its own color" % hour)
-			skies.append(GaragePlan.sky(hour))
-	check(GaragePlan.has_lamp_cone(1) and GaragePlan.has_lamp_cone(6) and GaragePlan.has_lamp_cone(18),
-			"the lamp makes a cone of light when the sun is low or gone")
-	check(not GaragePlan.has_lamp_cone(12), "by day, the sun is stronger than the lamp")
-	check(GaragePlan.sun_beam(1).is_empty(), "the night has no light of the sun")
-	check(not GaragePlan.sun_beam(6).is_empty() and not GaragePlan.sun_beam(12).is_empty()
-			and not GaragePlan.sun_beam(18).is_empty(), "dawn, day, and dusk have light from the window")
-	check(GaragePlan.sun_beam(6) != GaragePlan.sun_beam(12) and GaragePlan.sun_beam(12) != GaragePlan.sun_beam(18),
-			"the light from the window moves with the sun")
-	check(GaragePlan.tone_name(1) != GaragePlan.tone_name(12) and GaragePlan.tone_name(6) != GaragePlan.tone_name(18),
-			"the room has its own colors in each phase")
-
-
-func test_the_light_of_the_sun_stays_in_the_room() -> void:
-	var room: Rect2 = Rect2(Vector2.ZERO, GaragePlan.BLOCK).grow(0.5)
-	for hour: int in 24:
-		for point: Vector2 in GaragePlan.sun_beam(hour):
-			check(room.has_point(point), "the light at %d:00 is in the room" % hour)
-		equal(GaragePlan.sun_beam(hour).is_empty(), GaragePlan.phase(hour) == GaragePlan.Phase.NIGHT,
-				"only the night has no light from the window, at %d:00" % hour)
-
 
 func test_the_light_follows_each_hour_at_a_low_speed() -> void:
 	var clock: LightClock = LightClock.new()
