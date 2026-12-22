@@ -1,17 +1,20 @@
 class_name SaveStore
 extends RefCounted
 ## Safe save files in one folder. `save.json` is the newest save, and `save.bak` is the
-## save before it. A file that the game cannot read is kept as `save.bad`.
+## save before it. A file that the game cannot read is kept as `save.bad`. The last save of
+## version 0.1 of the game stays as `save.v1.bak`.
 ##
 ## Godot reads about one of three decimal numbers back from JSON with a small error, and it
 ## reads each integer as a float. Thus the file holds each float as its 8 bytes in hex, next
 ## to a value for people. A bare number in the file is an integer.
 
-const VERSION: int = 1
+## Version 2 added the orders and the ledger.
+const VERSION: int = 2
 const FILE: String = "save.json"
 const BACKUP: String = "save.bak"
 const TEMPORARY: String = "save.tmp"
 const BAD: String = "save.bad"
+const BACKUP_1: String = "save.v1.bak"
 ## JSON numbers hold each integer up to this one.
 const MAX_INTEGER: int = 9007199254740992
 
@@ -21,6 +24,8 @@ var notice: String = ""
 var _folder: String
 ## Why `_read_state` gave null.
 var _fault: String = ""
+## The version of the last file that `_read_state` read with success.
+var _version: int = 0
 
 
 func _init(folder: String) -> void:
@@ -36,13 +41,17 @@ func save(state: GameState) -> String:
 	# After a crash between the two renames, the newest save is still in the temporary file.
 	if not _exists(FILE) and _read_state(TEMPORARY, state.catalog) != null:
 		_rename(TEMPORARY, FILE)
+	var is_good: bool = _exists(FILE) and _read_state(FILE, state.catalog) != null
+	if is_good or (_exists(BACKUP) and _read_state(BACKUP, state.catalog) != null):
+		error = _keep_version_1(FILE if is_good else BACKUP, state.catalog)
+		if error != OK:
+			return "The game cannot copy the old save: %s." % error_string(error)
 	var problem: String = _write(TEMPORARY, _to_text(state))
 	if not problem.is_empty():
 		return problem
 	if _read_state(TEMPORARY, state.catalog) == null:
 		return "The game cannot read the new save, so it keeps the old one."
 	if _exists(FILE):
-		var is_good: bool = _read_state(FILE, state.catalog) != null
 		error = _rename(FILE, BACKUP if is_good else BAD)
 		if error != OK:
 			return "The game cannot move the old save: %s." % error_string(error)
@@ -73,6 +82,13 @@ func load_latest(parts: Catalog) -> GameState:
 	if _exists(FILE) or _exists(BACKUP):
 		notice = reason + " There is no good backup, so a new game starts."
 	return null
+
+
+## Copies a good save of version 1, one time only. `_read_state` read this file last.
+func _keep_version_1(file: String, parts: Catalog) -> Error:
+	if _version != 1 or (_exists(BACKUP_1) and _read_state(BACKUP_1, parts) != null):
+		return OK
+	return DirAccess.copy_absolute(_folder.path_join(file), _folder.path_join(BACKUP_1))
 
 
 func _exists(file: String) -> bool:
@@ -116,9 +132,17 @@ func _read_state(file: String, parts: Catalog) -> GameState:
 		return null
 	var data: Variant = parser.data.get("state")
 	var sum: Variant = parser.data.get("sha256")
-	if version != VERSION or not data is Dictionary or not sum is String or sum != _sum(data):
+	if not (version == 1 or version == VERSION) or not data is Dictionary \
+			or not sum is String or sum != _sum(data):
 		return null
-	return GameState.from_dict(_decode(data), parts)
+	var values: Dictionary = _decode(data)
+	if version == 1:
+		values["orders"] = []
+		values["ledger"] = []
+	var state: GameState = GameState.from_dict(values, parts)
+	if state != null:
+		_version = version
+	return state
 
 
 func _sum(data: Variant) -> String:

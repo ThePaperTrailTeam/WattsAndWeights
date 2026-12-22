@@ -3,6 +3,8 @@ extends TestCase
 const TYPES: Array[String] = [
 	"case", "motherboard", "cpu", "cooler", "memory", "storage", "gpu", "psu",
 ]
+## A save that version 0.1 wrote. Do not make it again with a newer version.
+const VERSION_1: String = "res://tests/data/save_v1.json"
 const BIG_SEED: int = 9007199254740993
 
 var _folder: String
@@ -280,6 +282,112 @@ func test_a_save_with_too_many_machines_is_not_valid() -> void:
 	d["next_id"] += 1
 	d["machines"].append(more)
 	equal(GameState.from_dict(d, s.catalog), null, "nine machines")
+
+
+func test_a_save_of_version_1_loses_nothing() -> void:
+	var s: GameState = _load_version_1()
+	if s == null:
+		return
+	equal(_store.notice, "", "no notice")
+	equal(s.hour, 1205, "hour")
+	near(s.cash, 392.6498, 0.0001, "cash")
+	near(s.users, 61.5235, 0.0001, "users")
+	equal(s.inventory, ["gpu", "gpu_2", "memory"] as Array[String], "the free parts")
+	equal(s.machines.map(func(m: Machine) -> String: return m.name), ["Kevin", "The Heater"],
+			"machines")
+	equal(s.machines[0].job, Machine.Job.SERVE, "one machine serves")
+	equal(s.machines[1].job, Machine.Job.TRAIN, "one machine trains")
+	equal(s.find_run(s.machines[1].id).done_hours, 333.0, "its run")
+	equal(s.models.map(func(m: AiModel) -> String: return m.name), ["Parrot 0.1", "Parrot 0.2"],
+			"models")
+	equal(s.live_model().name, "Parrot 0.2", "the model on sale")
+	check(s.text_memory["seen"].has("training_done"), "the texts that the player saw")
+	equal(s.orders.size(), 0, "no order")
+	equal(s.ledger.days().size(), 0, "an empty ledger")
+	# All other values are the values of the file, bit for bit.
+	var old: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(VERSION_1))
+	var want: Dictionary = _store._decode(old["state"])
+	want["orders"] = []
+	want["ledger"] = []
+	equal(s.to_dict(), want, "all values")
+
+
+func test_a_game_of_version_1_continues() -> void:
+	var s: GameState = _load_version_1()
+	if s == null:
+		return
+	for i: int in 48:
+		s.step_hour()
+	equal(s.inventory.size(), 3, "nothing arrives two times")
+	near(s.find_run(s.machines[1].id).done_hours, 381.0, 0.0001, "the run continues")
+	equal(s.buy("gpu"), "", "buy")
+	equal(_store.save(s), "", "save")
+	var again: GameState = _store.load_latest(s.catalog)
+	equal(again.to_dict() if again else {}, s.to_dict(), "the new save")
+
+
+func test_the_first_save_keeps_the_save_of_version_1() -> void:
+	var s: GameState = _load_version_1()
+	if s == null:
+		return
+	var old: String = FileAccess.get_file_as_string(VERSION_1)
+	for i: int in 3:
+		s.step_hour()
+		equal(_store.save(s), "", "save")
+		equal(_read("save.v1.bak"), old, "the old save stays after save %d" % (i + 1))
+	var saved: Dictionary = JSON.parse_string(_read("save.json"))
+	equal(saved["version"], 2, "the new version")
+	saved = JSON.parse_string(_read("save.bak"))
+	equal(saved["version"], 2, "the backup is also new")
+
+
+## The newest save is damaged, so the only good save of version 1 is the backup.
+func test_a_backup_of_version_1_is_also_kept() -> void:
+	var old: String = FileAccess.get_file_as_string(VERSION_1)
+	_write("save.bak", old)
+	_write("save.json", "{")
+	var s: GameState = _store.load_latest(_old_catalog())
+	equal(s.hour if s else -1, 1205, "the backup")
+	for i: int in 3:
+		equal(_store.save(s), "", "save")
+	equal(_read("save.v1.bak"), old, "the old save stays")
+
+
+func test_a_damaged_copy_of_version_1_is_written_again() -> void:
+	var s: GameState = _load_version_1()
+	_write("save.v1.bak", "{")
+	equal(_store.save(s), "", "save")
+	equal(_read("save.v1.bak"), FileAccess.get_file_as_string(VERSION_1), "a good copy")
+
+
+func test_a_new_game_has_no_save_of_version_1() -> void:
+	_two_saves()
+	check(not FileAccess.file_exists(_folder.path_join("save.v1.bak")), "no file")
+
+
+## An edited file of version 1 must not load.
+func test_a_damaged_save_of_version_1_does_not_load() -> void:
+	var old: String = FileAccess.get_file_as_string(VERSION_1)
+	_write("save.json", old.replace("\"hour\":1205", "\"hour\":1206"))
+	equal(_store.load_latest(_old_catalog()), null, "no state")
+	check(_store.notice.contains("damaged"), "says why: " + _store.notice)
+
+
+## The game of the file from version 0.1. The test fails if it does not load.
+func _load_version_1() -> GameState:
+	_write("save.json", FileAccess.get_file_as_string(VERSION_1))
+	var s: GameState = _store.load_latest(_old_catalog())
+	check(s != null, "the save of version 1 loads")
+	return s
+
+
+## The parts of the save from version 0.1.
+func _old_catalog() -> Catalog:
+	var c: Catalog = Catalog.new()
+	for type: String in TYPES:
+		c.add(TestParts.make(type, {"launch": "2019-01-01", "price": 33.3}))
+	c.add(TestParts.make("gpu", {"id": "gpu_2", "launch": "2019-01-01", "price": 55.5}))
+	return c
 
 
 ## Saves hour 1, then hour 2.
