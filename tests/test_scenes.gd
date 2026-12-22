@@ -616,7 +616,10 @@ func test_a_game_that_was_saved_with_no_power_starts_dark() -> void:
 # ---------------------------------------------------------------- the windows of the computer
 
 ## The runner has no tree, so a control does not find the theme of the game itself.
+## The warnings that the test saw.
+var _warnings: int = 0
 var _look: Theme = ThemeBuilder.build()
+var _scheme: OsScheme = OsScheme.standard()
 
 
 ## The first type of a control for which the theme has a value.
@@ -649,7 +652,7 @@ func _color_behind(control: Control) -> Color:
 				and (box as StyleBoxFlat).bg_color.a > 0.9:
 			return (box as StyleBoxFlat).bg_color
 		up = up.get_parent()
-	return OsScheme.standard().face
+	return _scheme.face
 
 
 func _is_shown(control: Control, top: Control) -> bool:
@@ -661,8 +664,15 @@ func _is_shown(control: Control, top: Control) -> bool:
 	return true
 
 
+## Looks at each text of a window in each color scheme.
 func _check_contrast(main: Main, name: String, state: String) -> void:
-	_look = OsTheme.build(OsScheme.standard())
+	for scheme: OsScheme in OsScheme.all():
+		_scheme = scheme
+		_look = OsTheme.build(scheme)
+		_check_texts(main, name, "%s, %s" % [state, scheme.name])
+
+
+func _check_texts(main: Main, name: String, state: String) -> void:
 	var window: OsWindow = _computer(main).desktop.windows[name]
 	var count: int = 0
 	for found: Node in window.find_children("*", "Control", true, false):
@@ -681,10 +691,14 @@ func _check_contrast(main: Main, name: String, state: String) -> void:
 				return _look.has_color("font_color", type)))
 		var ratio: float = Tone.contrast(color, _color_behind(control))
 		check(ratio >= 4.5, "%s, %s: '%s' has a contrast of %.1f" % [name, state, text, ratio])
+		if control.theme_type_variation == "BadLabel":
+			_warnings += 1
+			check(color.r > color.g * 1.5 and color.r > color.b * 1.5,
+					"%s, %s: the warning '%s' is red" % [name, state, text])
 	check(count > 0, "%s, %s: there is text" % [name, state])
 
 
-func test_text_on_the_gray_windows_is_easy_to_read() -> void:
+func test_each_text_of_each_window_is_easy_to_read_in_each_scheme() -> void:
 	var main: Main = _open()
 	var computer: ComputerScene = _computer(main)
 	_check_contrast(main, "shop", "the list")
@@ -724,4 +738,26 @@ func test_text_on_the_gray_windows_is_easy_to_read() -> void:
 	_check_contrast(main, "chat", "an answer")
 	main.go("computer/finances")
 	_check_contrast(main, "finances", "the sums")
+	main.go("computer/mail/%d" % main.state.mailbox.mails()[0]["id"])
+	_check_contrast(main, "mail", "a mail")
+	main.go("computer/news")
+	computer.news.show_text("A headline", "A paper", "A text")
+	_check_contrast(main, "news", "one item")
+	main.go("computer/display")
+	_check_contrast(main, "display", "the looks")
+	main.go("computer/store")
+	computer.store.select("scheme_teal")
+	_check_contrast(main, "store", "a look, and no cash")
+	main.state.cash = 1000.0
+	for id: String in computer.programs:
+		equal(main.state.buy_item(id), "", "a purchase")
+	computer.store.select("joke_toolbar")
+	computer.store.refresh()
+	_check_contrast(main, "store", "an item of the player")
+	main.advance(0.0)
+	for id: String in computer.programs:
+		main.go("computer/" + id)
+		_check_contrast(main, id, "the window")
+	# The wrong price, the shop with no cash, and the store with no cash.
+	check(_warnings >= 3 * OsScheme.all().size(), "%d warnings" % _warnings)
 	_close(main)
