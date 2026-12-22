@@ -781,6 +781,10 @@ func _hint(problem: String, is_from_rack: bool) -> String:
 				return GuideLine.delivery_text(_state, _speed_index)
 			"buy":
 				_hint_type = type
+			"free":
+				if type == "case":
+					# The first move of a new player on the bench.
+					return "Start with the case. Drag it to the right, or click it and then the green place."
 		return BuildDesk.STEPS[type]
 	if desk.is_repair:
 		return problem if not problem.is_empty() else "The PC works. The customer can have it back."

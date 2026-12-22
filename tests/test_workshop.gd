@@ -554,6 +554,16 @@ func test_a_repair_that_completes_a_goal_ends_as_each_other_one() -> void:
 	_close(main)
 
 
+func test_the_first_hint_says_how_to_move_a_part() -> void:
+	var main: Main = _open()
+	main.show_scene("workshop")
+	var scene: WorkshopScene = _shop_floor(main)
+	check(scene.hint_label.text.contains("Drag it"), scene.hint_label.text)
+	_build_all(main, ["case"])
+	equal(scene.hint_label.text, BuildDesk.STEPS["motherboard"], "the next step")
+	_close(main)
+
+
 func test_the_customer_keeps_the_closed_parts() -> void:
 	var main: Main = _repair([_part("gpu", "gpu_2")])
 	var scene: WorkshopScene = _shop_floor(main)
