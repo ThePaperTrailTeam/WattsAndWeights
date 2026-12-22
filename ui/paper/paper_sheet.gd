@@ -40,9 +40,6 @@ func _init() -> void:
 
 
 func _draw() -> void:
-	var ink: Ink = Ink.new(self)
+	# Two strips of old tape hold the sheet: half of each strip is on the thing behind it.
 	for side: float in [30.0, size.x - 88.0]:
-		var strip: Rect2 = Rect2(side, -9.0, 58.0, 18.0)
-		ink.tilt(strip.get_center(), -3.0 if side < 100.0 else 2.0)
-		ink.box(strip, Color(Metal.MASKING, 0.92))
-		ink.upright()
+		PaperArt.tape(get_canvas_item(), Vector2(side + 29.0, 0.0), Vector2(62.0, 22.0), -4.0 if side < 100.0 else 3.0)

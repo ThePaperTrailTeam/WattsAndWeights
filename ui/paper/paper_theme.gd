@@ -27,15 +27,11 @@ static func build() -> Theme:
 	return _made
 
 
-## The sheet itself, with a soft shadow on the thing behind it.
-static func sheet(margin: float) -> StyleBoxFlat:
-	var box: StyleBoxFlat = StyleBoxFlat.new()
-	box.bg_color = SHEET
-	box.set_content_margin_all(margin)
-	box.shadow_color = Color(0.0, 0.0, 0.0, 0.45)
-	box.shadow_size = 9
-	box.shadow_offset = Vector2(3.0, 6.0)
-	return box
+## The sheet itself: paper with fibers, soft creases, and edges that are not exactly
+## straight, with a soft shadow on the thing behind it.
+static func sheet(margin: float) -> StyleBox:
+	return PaperBox.make(PaperBox.Kind.SHEET, SHEET, INK, margin)
+
 
 
 static func _fill(theme: Theme) -> void:
@@ -55,7 +51,7 @@ static func _fill(theme: Theme) -> void:
 	for type: String in ["PrimaryButton", "DangerButton"]:
 		theme.set_type_variation(type, "Button")
 	theme.set_type_variation("Well", "PanelContainer")
-	theme.set_stylebox("panel", "Well", _box(SHEET_HIGH, LINE, 1, 9.0))
+	theme.set_stylebox("panel", "Well", PaperBox.make(PaperBox.Kind.PRINT, SHEET_HIGH, LINE, 9.0, 13.0))
 	_field(theme)
 	_slider(theme)
 
@@ -69,10 +65,11 @@ static func _label(theme: Theme, type: String, font: Font, size: int, color: Col
 
 
 static func _button(theme: Theme, type: String, face: Color) -> void:
-	theme.set_stylebox("normal", type, _box(face, INK, 1, 6.0))
-	theme.set_stylebox("hover", type, _box(MARKER.lightened(0.45) if face != MARKER else MARKER.darkened(0.12), INK, 1, 6.0))
-	theme.set_stylebox("pressed", type, _box(MARKER.darkened(0.12), INK, 1, 6.0))
-	theme.set_stylebox("disabled", type, _box(SHEET, LINE, 1, 6.0))
+	# A button is a box that a pen drew. The usual choice has the stroke of a marker in it.
+	theme.set_stylebox("normal", type, PaperBox.make(PaperBox.Kind.MARKER if face == MARKER else PaperBox.Kind.PEN, face, INK, 6.0, 10.0))
+	theme.set_stylebox("hover", type, PaperBox.make(PaperBox.Kind.MARKER, MARKER.lightened(0.45) if face != MARKER else MARKER.darkened(0.12), INK, 6.0, 10.0))
+	theme.set_stylebox("pressed", type, PaperBox.make(PaperBox.Kind.MARKER, MARKER.darkened(0.12), INK, 6.0, 10.0))
+	theme.set_stylebox("disabled", type, PaperBox.make(PaperBox.Kind.PRINT, Color(SHEET, 0.0), LINE, 6.0, 10.0))
 	theme.set_stylebox("focus", type, _focus())
 	theme.set_font("font", type, ArtFonts.sans_bold())
 	theme.set_font_size("font_size", type, 14)

@@ -41,11 +41,12 @@ func _paint(ink: Ink, _me: Button) -> void:
 	var is_down: bool = get_draw_mode() in [DRAW_PRESSED, DRAW_HOVER_PRESSED]
 	var box: Rect2 = Rect2(1.0, 1.0, size.x - 2.0, size.y - 2.0)
 	if not disabled:
-		var face: Color = PaperTheme.MARKER if is_main else PaperTheme.SHEET_HIGH
-		if is_hovered() or is_down:
-			face = PaperTheme.MARKER.darkened(0.12) if is_down or is_main else PaperTheme.MARKER.lightened(0.45)
-		ink.box(box, face)
-		ink.frame(box, PaperTheme.INK, 1.5)
+		# A box that a pen drew. The usual choice, and the choice below the pointer, have
+		# the stroke of a marker.
+		if is_main or is_hovered() or is_down:
+			PaperArt.marker(get_canvas_item(), box, PaperTheme.MARKER.darkened(0.12) if is_down or (is_main and is_hovered())
+					else (PaperTheme.MARKER if is_main else PaperTheme.MARKER.lightened(0.45)))
+		PaperArt.pen_frame(get_canvas_item(), box, PaperTheme.INK, 1.5)
 	else:
 		ink.frame(box, PaperTheme.LINE, 1.0)
 	var color: Color = PaperTheme.INK if not disabled else PaperTheme.FAINT
