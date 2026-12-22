@@ -477,8 +477,9 @@ static func bench_mat() -> StandardMaterial3D:
 				way = way.rotated(rng.randf_range(-0.2, 0.2))
 			at += way
 	for cup: Vector2 in [Vector2(0.71, 0.18), Vector2(0.2, 0.8)]:
-		for step: int in 700:
-			var angle: float = TAU * float(step) / 700.0
+		# One step for each point of the ring, so that no point gets dark from many steps.
+		for step: int in 120:
+			var angle: float = TAU * float(step) / 120.0
 			if sin(angle * 3.0 + cup.x * 9.0) < -0.35:
 				continue
 			for ring: int in 3:
