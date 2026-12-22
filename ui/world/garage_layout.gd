@@ -21,7 +21,11 @@ const MONITOR_TURN: float = 66.0
 ## The glass of the monitor is a flat rectangle: its middle from the foot of the monitor,
 ## and its size. The picture of the system sits on it.
 const GLASS_AT: Vector3 = Vector3(0.0, 0.272, 0.2012)
-const GLASS: Vector2 = Vector2(0.325, 0.245)
+const GLASS: Vector2 = Vector2(0.32, 0.24)
+## At the place `computer`, the glass has this part of the height of the view.
+const GLASS_PART: float = 0.92
+## The smallest side of the surface for a sticky note, in a view that is 720 high.
+const NOTE_SIDE: float = 96.0
 ## The window in the back wall: its left side, its low side, and its size.
 const WINDOW: Rect2 = Rect2(-1.5, 1.38, 0.74, 0.74)
 const BREAKER: AABB = AABB(Vector3(-2.05, 1.42, 0.0), Vector3(0.36, 0.5, 0.1))
@@ -69,7 +73,8 @@ static func view(name: String) -> Transform3D:
 	var at: Vector3 = CAMERA_AT
 	match name:
 		"computer":
-			at = to + monitor_place().basis.z * 0.92
+			# The camera looks straight at the glass, so the glass is a rectangle in the view.
+			at = to + monitor_place().basis.z * (GLASS.y / 2.0 / (tan(deg_to_rad(view_fov(name)) / 2.0) * GLASS_PART))
 		"rack":
 			at = Vector3(to.x, 1.12, 3.1)
 		"workshop":
@@ -87,6 +92,44 @@ static func view_fov(name: String) -> float:
 		"workshop":
 			return 46.0
 	return FOV
+
+
+## The glass of the monitor in the view of the place `computer`, in whole pixels. It has
+## the shape 4:3, and its sides are level.
+static func glass_rect(size: Vector2) -> Rect2:
+	var eye: Transform3D = view("computer")
+	var corners: PackedVector3Array = glass_corners()
+	var top_left: Vector2 = project_from(eye, view_fov("computer"), corners[0], size)
+	var low_right: Vector2 = project_from(eye, view_fov("computer"), corners[2], size)
+	return Rect2(top_left.round(), (low_right - top_left).round())
+
+
+## The middle of the free surface for a sticky note at each place, in the room.
+static func note_point(place: String) -> Vector3:
+	match place:
+		"rack":
+			return Vector3(RACK.position.x + 0.22, TOP_SHELF + 0.17, RACK.end.z)
+		"workshop":
+			return Vector3(BENCH.get_center().x, BENCH.end.y, BENCH.end.z - 0.2)
+	# In the garage, the note is on the left wall above the monitor.
+	return Vector3(ROOM.position.x, 1.62, 0.95)
+
+
+## The free surface for a sticky note in the view of one place. At the computer it is on
+## the edge of the monitor, to the right of the glass. It is fully in the view.
+static func note_rect(place: String, size: Vector2) -> Rect2:
+	var side: float = roundf(NOTE_SIDE * size.y / 720.0)
+	var out: Rect2
+	if place == "computer":
+		var glass: Rect2 = glass_rect(size)
+		side = clampf(size.x - glass.end.x - 16.0, side * 0.5, side * 1.8)
+		out = Rect2(glass.end.x + 8.0, glass.position.y + glass.size.y * 0.08, side, side)
+	else:
+		var middle: Vector2 = project_from(view(place), view_fov(place), note_point(place), size)
+		out = Rect2(middle - Vector2(side, side) / 2.0, Vector2(side, side))
+	out.position.x = clampf(out.position.x, 4.0, maxf(size.x - side - 4.0, 4.0))
+	out.position.y = clampf(out.position.y, 4.0, maxf(size.y - side - 4.0, 4.0))
+	return Rect2(out.position.round(), out.size.round())
 
 
 ## The place of a point of the room in the picture of one camera, in pixels.

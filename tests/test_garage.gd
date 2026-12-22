@@ -761,3 +761,82 @@ func test_the_garage_uses_the_settings_for_motion_and_light() -> void:
 	check(not scene.room.still().is_low and scene.room.motion, "a change shows at the next refresh")
 	scene.free()
 	GameSettings.active = null
+
+
+# ------------------------------------------------------------------- the stage
+
+func _stage(state: GameState, window: Vector2 = Vector2(1280.0, 720.0)) -> WorldStage:
+	var stage: WorldStage = WorldStage.new()
+	stage.size = window
+	stage.bind(state)
+	stage.refresh()
+	return stage
+
+
+func test_the_stage_goes_to_each_place_and_tells_when_it_is_there() -> void:
+	var stage: WorldStage = _stage(_state(1))
+	equal(stage.place, "garage", "the player starts in the garage")
+	equal(WorldStage.PLACES, ["garage", "computer", "rack", "workshop"] as Array[String], "the four places")
+	var came: Array[String] = []
+	stage.arrived.connect(func(place: String) -> void: came.append(place))
+	for place: String in ["computer", "rack", "workshop", "garage"]:
+		stage.go_to(place, true)
+		equal(stage.place, place, "the stage is at the place %s" % place)
+		check(not stage.is_moving(), "a move at once is complete")
+	equal(came, ["computer", "rack", "workshop", "garage"] as Array[String], "the stage tells each place one time")
+	stage.go_to("cellar", true)
+	equal(stage.place, "garage", "a name that is not a place does nothing")
+	equal(came.size(), 4, "and it tells nothing")
+	stage.free()
+
+
+func test_the_stage_tells_each_thing_that_the_player_clicks() -> void:
+	var state: GameState = _state(2)
+	var stage: WorldStage = _stage(state)
+	var pressed: Array[String] = []
+	stage.thing_pressed.connect(func(path: String) -> void: pressed.append(path))
+	stage.room.spot("computer").pressed.emit()
+	stage.room.spot("rack").pressed.emit()
+	stage.room.spot("workshop").pressed.emit()
+	stage.room.machine_spot(state.machines[1].id).pressed.emit()
+	equal(pressed, ["computer", "rack", "workshop", "rack/%d" % state.machines[1].id] as Array[String], "each thing has its path")
+	state.breaker_on = false
+	stage.refresh()
+	stage.room.spot("breaker").pressed.emit()
+	check(state.breaker_on, "a click on the breaker box resets the breaker")
+	equal(pressed[pressed.size() - 1], "breaker", "and the stage tells it")
+	stage.free()
+
+
+func test_the_glass_of_the_monitor_is_a_level_rectangle_that_fills_the_view() -> void:
+	# The camera of the computer looks straight at the glass.
+	var eye: Transform3D = GarageLayout.view("computer")
+	var corners: PackedVector3Array = GarageLayout.glass_corners()
+	near(absf(eye.basis.z.dot((corners[1] - corners[0]).normalized())), 0.0, 0.0001, "the camera looks straight at the glass, to the side")
+	near(absf(eye.basis.z.dot((corners[3] - corners[0]).normalized())), 0.0, 0.0001, "and up and down")
+	near(GarageLayout.GLASS.x / GarageLayout.GLASS.y, 4.0 / 3.0, 0.0001, "the glass has the shape 4:3")
+	for window: Vector2 in WINDOWS:
+		var stage: WorldStage = _stage(_state(1), window)
+		var glass: Rect2 = stage.glass_rect()
+		var points: PackedVector2Array = PackedVector2Array()
+		for corner: Vector3 in corners:
+			points.append(GarageLayout.project_from(eye, GarageLayout.view_fov("computer"), corner, window))
+		near(points[0].y, points[1].y, 0.01, "the top side of the glass is level at %s" % window)
+		near(points[0].x, points[3].x, 0.01, "the left side of the glass is upright at %s" % window)
+		check(points[0].distance_to(glass.position) < 1.0 and points[2].distance_to(glass.end) < 1.0, "the rectangle is on the glass at %s" % window)
+		check(glass.size.y >= window.y * 0.9, "the glass is 90 percent or more of the height at %s: %s" % [window, glass])
+		near(glass.size.x / glass.size.y, 4.0 / 3.0, 0.01, "the rectangle has the shape 4:3 at %s" % window)
+		check(Rect2(Vector2.ZERO, window).grow(-8.0).encloses(glass), "the edge of the monitor shows around the glass at %s" % window)
+		equal(glass.position, glass.position.round(), "the glass starts on a whole pixel at %s" % window)
+		stage.free()
+
+
+func test_each_place_has_a_free_surface_for_a_note_in_the_view() -> void:
+	for window: Vector2 in WINDOWS:
+		var stage: WorldStage = _stage(_state(1), window)
+		for place: String in WorldStage.PLACES:
+			var note: Rect2 = stage.note_rect(place)
+			check(Rect2(Vector2.ZERO, window).encloses(note), "the note of the %s is in the view at %s: %s" % [place, window, note])
+			check(note.size.x >= 48.0 * window.y / 720.0 and note.size.y >= 48.0 * window.y / 720.0, "the note of the %s has room for text at %s" % [place, window])
+		check(not stage.note_rect("computer").intersects(stage.glass_rect()), "the note at the computer is not on the glass at %s" % window)
+		stage.free()

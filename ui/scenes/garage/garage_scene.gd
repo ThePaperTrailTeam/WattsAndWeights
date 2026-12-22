@@ -3,37 +3,37 @@ extends GameScene
 ## The garage: the full room, when the player leans back from the desk. It is the only
 ## place where the player resets the breaker. Each thing in it opens its own scene.
 
+## The stage has the room. `room` is the room of the stage.
+var stage: WorldStage
 var room: GarageRoom
 
 var _state: GameState
 
 
 func _init() -> void:
-	room = GarageRoom.new()
-	room.computer_selected.connect(func() -> void: go_wanted.emit("computer"))
-	room.rack_selected.connect(func() -> void: go_wanted.emit("rack"))
-	room.bench_selected.connect(func() -> void: go_wanted.emit("workshop"))
-	room.machine_selected.connect(func(id: int) -> void: go_wanted.emit("rack/%d" % id))
-	room.breaker_selected.connect(_on_breaker)
-	add_child(room)
+	stage = WorldStage.new()
+	room = stage.room
+	stage.thing_pressed.connect(_on_thing)
+	add_child(stage)
 
 
 func _notification(what: int) -> void:
 	# The room is below the status bar. The scene gives it its place, in a window and in a test.
-	if what == NOTIFICATION_RESIZED and room != null:
+	if what == NOTIFICATION_RESIZED and stage != null:
 		_fit()
 
 
 ## Puts the room below the status bar.
 func _fit() -> void:
-	room.position = Vector2(0.0, TOP)
-	room.size = Vector2(size.x, maxf(size.y - TOP, 0.0))
+	stage.position = Vector2(0.0, TOP)
+	stage.size = Vector2(size.x, maxf(size.y - TOP, 0.0))
+	stage.fit()
 
 
 func bind(state: GameState) -> void:
 	_state = state
 	_fit()
-	room.bind(state)
+	stage.bind(state)
 
 
 func enter() -> void:
@@ -74,6 +74,7 @@ func card_place() -> Rect2:
 	return Rect2(size.x - wide, TOP, wide, size.y - TOP)
 
 
-func _on_breaker() -> void:
-	if _state != null and not _state.breaker_on:
-		_state.reset_breaker()
+## The stage resets the breaker itself. Each other thing is a place to go to.
+func _on_thing(path: String) -> void:
+	if path != "breaker":
+		go_wanted.emit(path)
