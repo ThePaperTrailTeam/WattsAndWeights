@@ -38,6 +38,7 @@ const MONTHS: Array[String] = [
 ]
 
 var catalog: Catalog
+var item_catalog: ItemCatalog
 var cash: float = START_CASH
 ## The game hours since the start.
 var hour: int = 0
@@ -66,6 +67,19 @@ var earned: float = 0.0
 ## The money of the last 90 days. Each change of the cash has an entry.
 var ledger: Ledger = Ledger.new()
 
+## The ids of the items that the player owns, in the order of the purchases. Only the commands
+## change this list.
+var items: Array[String] = []
+## The look of the computer: the id for each kind in `ItemCatalog.STANDARD_LOOKS`.
+var active: Dictionary[String, String] = ItemCatalog.STANDARD_LOOKS.duplicate()
+## What the player must know after a load, or an empty text.
+var load_notice: String = ""
+
+## The name and the price of each item at its purchase, for the day when the game has no such
+## item any more.
+var _receipts: Dictionary[String, Dictionary] = {}
+## Each value of `Buffs.VALUES`. The step reads it, so it must be fast.
+var _buffs: Dictionary[String, float] = {}
 ## False after `cash_negative`, until the cash is above zero.
 var _can_warn: bool = true
 ## The data of a `TextDeck`. The simulation does not read it. Use only values that JSON has,
@@ -77,10 +91,13 @@ var _events: Array[Dictionary] = []
 var _next_id: int = 1
 
 
-static func create(parts: Catalog, seed_value: int) -> GameState:
+## `shop` has the items of the store. With null, these are the items of the game.
+static func create(parts: Catalog, seed_value: int, shop: ItemCatalog = null) -> GameState:
 	var state: GameState = GameState.new()
 	state.catalog = parts
+	state.item_catalog = ItemCatalog.standard() if shop == null else shop
 	state.rng.seed = seed_value
+	state._update_buffs()
 	return state
 
 
@@ -93,6 +110,7 @@ func to_dict() -> Dictionary:
 		"can_warn": _can_warn, "breaker_on": breaker_on, "live_model_id": live_model_id,
 		"inventory": inventory.duplicate(), "orders": orders.duplicate(true),
 		"ledger": ledger.to_list(),
+		"items": items.map(_item_to_dict), "active": active.duplicate(),
 		"machines": machines.map(_machine_to_dict),
 		"models": models.map(_model_to_dict),
 		"runs": runs.map(_run_to_dict),
@@ -101,9 +119,11 @@ func to_dict() -> Dictionary:
 
 
 ## Null if a value is absent, has the wrong type, or does not agree with the other values.
-static func from_dict(d: Dictionary, parts: Catalog) -> GameState:
+## An item that does not exist any more gives its price back, and `load_notice` says so.
+static func from_dict(d: Dictionary, parts: Catalog, shop: ItemCatalog = null) -> GameState:
 	var state: GameState = GameState.new()
 	state.catalog = parts
+	state.item_catalog = ItemCatalog.standard() if shop == null else shop
 	var read: Reader = Reader.new()
 	state.rng.seed = read.big_integer(d, "seed")
 	state.rng.state = read.big_integer(d, "rng_state")
@@ -137,7 +157,11 @@ static func from_dict(d: Dictionary, parts: Catalog) -> GameState:
 		run.done_hours = read.number(entry, "done_hours", 0.0, INF)
 		state.runs.append(run)
 	state.text_memory = read.dictionary(d, "text_memory").duplicate(true)
-	return state if read.ok and state._is_consistent() else null
+	state._read_items(d, read)
+	if not read.ok or not state._is_consistent():
+		return null
+	state._remove_lost_items()
+	return state
 
 
 ## The date of the current hour, such as "29 February 2020".
@@ -177,8 +201,7 @@ func buy_problem(part_id: String) -> String:
 	if part.launch > _iso_date(hour):
 		return "%s goes on sale on %s." % [part.name, _long_date(part.launch)]
 	if part.price > cash:
-		return "%s costs %.2f dollars, but you have %.2f dollars." % [
-			part.name, part.price, floorf(cash * 100.0) / 100.0]
+		return _price_text(part.name, part.price)
 	return ""
 
 
@@ -215,8 +238,68 @@ func sell_part(part_id: String) -> String:
 			return _way_text(part)
 		return "You do not own a free %s." % part.name
 	inventory.erase(part_id)
-	_pay("sales", part.price * SELL_SHARE)
+	_pay("sales", part.price * sell_share())
 	return _done()
+
+
+## Why the player cannot buy this item now, or an empty text.
+func item_problem(id: String) -> String:
+	var item: StoreItem = item_catalog.find(id)
+	if item == null:
+		return "The store has no item with the id %s." % id
+	if items.has(id):
+		return "You already own %s." % item.name
+	# A free item is also there for a player with a debt.
+	if item.price > maxf(cash, 0.0):
+		return _price_text(item.name, item.price)
+	return ""
+
+
+## The item is here at once and stays for ever. A look does not change before `use_item`.
+func buy_item(id: String) -> String:
+	var problem: String = item_problem(id)
+	if not problem.is_empty():
+		return problem
+	var item: StoreItem = item_catalog.find(id)
+	_pay("items", -item.price)
+	items.append(id)
+	_receipts[id] = {"name": item.name, "price": item.price}
+	_update_buffs()
+	return _done()
+
+
+## Changes the look of the computer to this scheme, wallpaper, cursor, or screen saver.
+func use_item(id: String) -> String:
+	var kind: String = _look_kind(id)
+	if not kind.is_empty():
+		active[kind] = id
+		return _done()
+	var item: StoreItem = item_catalog.find(id)
+	if item == null:
+		return "The store has no item with the id %s." % id
+	if not items.has(id):
+		return "You do not own %s." % item.name
+	return "%s does not change the look of the computer." % item.name
+
+
+## The share that all items add to a value of `Buffs.VALUES`, such as 0.02 for 2 percent more.
+func buff(value: String) -> float:
+	return _buffs.get(value, 0.0)
+
+
+## The part of the price that the player gets back.
+func sell_share() -> float:
+	return SELL_SHARE * (1.0 + buff("sell_share"))
+
+
+## The hours of training work that a machine of this temperature does in one hour.
+func training_speed(machine_c: float) -> float:
+	return RoomPower.speed_factor(machine_c) * (1.0 + buff("training_speed"))
+
+
+## The temperature of the room if the machines draw this many watts.
+func temperature_at(watts: float) -> float:
+	return RoomPower.temperature(watts, buff("room_heat"))
 
 
 ## Why these parts do not make a machine, or an empty text.
@@ -262,6 +345,7 @@ func assemble(build: PcBuild, name: String) -> String:
 	machine.name = clean_name
 	machine.build = own_build
 	machine.is_on = breaker_on
+	machine.idle_buff = buff("idle_watts")
 	machines.append(machine)
 	return _done()
 
@@ -318,7 +402,7 @@ func sell_machine(machine_id: int) -> String:
 	if machine.job != Machine.Job.IDLE:
 		return "%s is busy. You must stop it before you sell it." % machine.name
 	machines.erase(machine)
-	_pay("sales", machine.build.price() * SELL_SHARE)
+	_pay("sales", machine.build.price() * sell_share())
 	return _done()
 
 
@@ -464,9 +548,9 @@ func step_hour() -> void:
 	_step_power()
 	# A run that ends in this hour used its power for the full hour.
 	var watts: float = power_watts()
-	_step_training(RoomPower.temperature(watts))
+	_step_training(temperature_at(watts))
 	var limit: float = _user_limit()
-	users = Market.next_users(users, limit)
+	users = Market.next_users(users, limit, buff("user_growth"))
 	_step_money(watts, limit)
 	hour += 1
 	_take_delivery()
@@ -523,7 +607,7 @@ func power_watts() -> float:
 
 ## The temperature of the room in degrees Celsius.
 func temperature() -> float:
-	return RoomPower.temperature(power_watts())
+	return temperature_at(power_watts())
 
 
 ## No more users than this can pay.
@@ -553,7 +637,7 @@ func _step_training(room_c: float) -> void:
 		var machine: Machine = find_machine(run.machine_id)
 		if not machine.is_on:
 			continue
-		run.done_hours += RoomPower.speed_factor(machine.temperature(room_c))
+		run.done_hours += training_speed(machine.temperature(room_c))
 		if run.done_hours >= run.total_hours:
 			_finish_run(run, machine)
 
@@ -572,6 +656,27 @@ func _step_money(watts: float, limit: float) -> void:
 func _set_rates(watts: float, limit: float) -> void:
 	income_per_hour = Market.income(minf(users, limit), price)
 	cost_per_hour = Market.electricity(watts)
+
+
+func _update_buffs() -> void:
+	var owned: Array[StoreItem] = []
+	for id: String in items:
+		owned.append(item_catalog.find(id))
+	for value: String in Buffs.VALUES:
+		_buffs[value] = Buffs.total(owned, value)
+	for machine: Machine in machines:
+		machine.idle_buff = buff("idle_watts")
+
+
+## The kind of a look that the player can use, or an empty text.
+func _look_kind(id: String) -> String:
+	for kind: String in ItemCatalog.STANDARD_LOOKS:
+		if ItemCatalog.STANDARD_LOOKS[kind] == id:
+			return kind
+	var item: StoreItem = item_catalog.find(id)
+	if item != null and items.has(id) and ItemCatalog.STANDARD_LOOKS.has(item.kind):
+		return item.kind
+	return ""
 
 
 ## A change of the cash by a command. `kind` is one of `Ledger.KINDS`.
@@ -640,6 +745,11 @@ func _next_morning() -> int:
 func _way_text(part: Part) -> String:
 	return "%s is on its way. It arrives at %02d:00 on %s." % [
 		part.name, DELIVERY_HOUR, _long_date(_iso_date(next_delivery_hour()))]
+
+
+func _price_text(name: String, amount: float) -> String:
+	return "%s costs %.2f dollars, but you have %.2f dollars." % [
+		name, amount, floorf(cash * 100.0) / 100.0]
 
 
 ## Why this machine cannot start a job, or an empty text.
@@ -712,6 +822,10 @@ func _send() -> void:
 	changed.emit()
 
 
+func _item_to_dict(id: String) -> Dictionary:
+	return {"id": id, "name": _receipts[id]["name"], "price": _receipts[id]["price"]}
+
+
 static func _machine_to_dict(machine: Machine) -> Dictionary:
 	return {
 		"id": machine.id, "name": machine.name, "job": int(machine.job), "is_on": machine.is_on,
@@ -773,6 +887,42 @@ static func _model_from_dict(d: Dictionary, read: Reader) -> AiModel:
 	if model.params_b == 0.0 or model.tokens_b == 0.0:
 		read.ok = false
 	return model
+
+
+func _read_items(d: Dictionary, read: Reader) -> void:
+	for entry: Dictionary in read.dictionaries(d, "items"):
+		var id: String = read.text(entry, "id")
+		if items.has(id):
+			read.ok = false
+			continue
+		items.append(id)
+		_receipts[id] = {
+			"name": read.text(entry, "name"),
+			"price": read.number(entry, "price", 0.0, MAX_MONEY),
+		}
+	var looks: Dictionary = read.dictionary(d, "active")
+	for kind: String in ItemCatalog.STANDARD_LOOKS:
+		active[kind] = read.text(looks, kind)
+
+
+## Takes the items out that the game does not have any more, and gives their price back.
+func _remove_lost_items() -> void:
+	var names: PackedStringArray = PackedStringArray()
+	var sum: float = 0.0
+	for id: String in items.duplicate():
+		if item_catalog.find(id) == null:
+			names.append(_receipts[id]["name"])
+			sum += _receipts[id]["price"]
+			items.erase(id)
+			_receipts.erase(id)
+	if not names.is_empty():
+		_pay("items", sum)
+		load_notice = "The game does not have this any more: %s. You get %.2f dollars back." % [
+			", ".join(names), sum]
+	for kind: String in ItemCatalog.STANDARD_LOOKS:
+		if _look_kind(active[kind]) != kind:
+			active[kind] = ItemCatalog.STANDARD_LOOKS[kind]
+	_update_buffs()
 
 
 ## True if the parts of a loaded state agree. The step depends on each of these rules.

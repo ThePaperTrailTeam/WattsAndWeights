@@ -27,7 +27,7 @@ func _notification(what: int) -> void:
 func test_same_future() -> void:
 	var s: GameState = _busy_game(500)
 	equal(_store.save(s), "", "save")
-	var loaded: GameState = _store.load_latest(s.catalog)
+	var loaded: GameState = _store.load_latest(s.catalog, s.item_catalog)
 	equal(_store.notice, "", "no notice")
 	if loaded == null:
 		check(false, "no state")
@@ -50,7 +50,7 @@ func test_a_save_keeps_each_bit_of_a_number() -> void:
 		s.cash = rng.randf_range(-1e6, 1e6)
 		s.text_memory["x"] = rng.randf()
 		_store.save(s)
-		var loaded: GameState = _store.load_latest(s.catalog)
+		var loaded: GameState = _store.load_latest(s.catalog, s.item_catalog)
 		check(loaded != null and loaded.cash == s.cash, "cash %s" % s.cash)
 		equal(loaded.text_memory if loaded else {}, s.text_memory, "text memory")
 
@@ -78,7 +78,7 @@ func test_a_tripped_breaker_and_warnings_survive() -> void:
 	s.step_hour()
 	check(not s.breaker_on, "tripped")
 	_store.save(s)
-	var loaded: GameState = _store.load_latest(s.catalog)
+	var loaded: GameState = _store.load_latest(s.catalog, s.item_catalog)
 	equal(loaded.to_dict() if loaded else {}, s.to_dict(), "equal")
 
 
@@ -90,7 +90,7 @@ func test_events_do_not_come_again_after_a_load() -> void:
 		s.step_hour()
 	check(s.cash < 0.0, "negative cash")
 	_store.save(s)
-	var loaded: GameState = _store.load_latest(s.catalog)
+	var loaded: GameState = _store.load_latest(s.catalog, s.item_catalog)
 	var events: Array[Dictionary] = []
 	loaded.happened.connect(func(event: Dictionary) -> void: events.append(event))
 	for i: int in 24:
@@ -105,7 +105,7 @@ func test_text_memory_is_kept_as_it_is() -> void:
 		"big": BIG_SEED, "none": null, "yes": true, "f64": "a text", "list": [1, 1.0, [], {}],
 	}
 	_store.save(s)
-	var loaded: GameState = _store.load_latest(s.catalog)
+	var loaded: GameState = _store.load_latest(s.catalog, s.item_catalog)
 	equal(loaded.text_memory if loaded else {}, s.text_memory, "text memory")
 
 
@@ -164,7 +164,7 @@ func test_two_bad_files_give_null_and_a_notice() -> void:
 func test_a_crash_between_the_renames() -> void:
 	var s: GameState = _two_saves()
 	DirAccess.rename_absolute(_folder.path_join("save.json"), _folder.path_join("save.tmp"))
-	var loaded: GameState = _store.load_latest(s.catalog)
+	var loaded: GameState = _store.load_latest(s.catalog, s.item_catalog)
 	equal(loaded.hour if loaded else -1, 2, "the newest state")
 	_write("save.tmp", "{")
 	_expect_backup(s, "a cut save.tmp")
@@ -177,7 +177,7 @@ func test_a_save_after_a_crash_keeps_the_newest_state() -> void:
 	s.step_hour()
 	equal(_store.save(s), "", "save")
 	_write("save.json", "")
-	var loaded: GameState = _store.load_latest(s.catalog)
+	var loaded: GameState = _store.load_latest(s.catalog, s.item_catalog)
 	equal(loaded.hour if loaded else -1, 2, "the backup is the state from before the crash")
 
 
@@ -186,7 +186,7 @@ func test_a_state_that_is_not_valid_is_not_saved() -> void:
 	var s: GameState = _two_saves()
 	s.cash = NAN
 	check(_store.save(s) != "", "reason")
-	var loaded: GameState = _store.load_latest(s.catalog)
+	var loaded: GameState = _store.load_latest(s.catalog, s.item_catalog)
 	equal(loaded.hour if loaded else -1, 2, "the newest good state")
 	equal(_store.notice, "", "no notice")
 
@@ -222,7 +222,7 @@ func test_a_folder_that_cannot_exist_gives_a_reason() -> void:
 
 func test_from_dict_accepts_its_own_data() -> void:
 	var s: GameState = _busy_game(300)
-	var again: GameState = GameState.from_dict(s.to_dict(), s.catalog)
+	var again: GameState = GameState.from_dict(s.to_dict(), s.catalog, s.item_catalog)
 	equal(again.to_dict() if again else {}, s.to_dict(), "equal")
 
 
@@ -242,6 +242,10 @@ func test_bad_values() -> void:
 		[["ledger", 0, "day"], 1], [["ledger", -1, "day"], s.hour / 24 + 1],
 		[["ledger", 0, "electricity"], NAN], [["ledger", 0, "electricity"], "x"],
 		[["ledger", 0, "candy"], 1.0],
+		[["items"], "desk"], [["items"], ["desk"]], [["items", 0, "id"], 7],
+		[["items", 0, "price"], -1.0], [["items", 0, "price"], NAN], [["items", 0, "name"], null],
+		[["items", 0, "id"], "desk"], [["active"], []], [["active"], {}],
+		[["active"], {"scheme": 7}],
 		[["inventory"], ["toaster"]], [["inventory"], "gpu"], [["inventory"], [7]],
 		[["machines"], {}], [["machines"], [7]], [["machines", 0, "parts"], ["toaster"]],
 		[["machines", 0, "parts"], ["gpu"]], [["machines", 0, "job"], 9],
@@ -262,11 +266,11 @@ func test_bad_values() -> void:
 		for key: Variant in path.slice(0, -1):
 			place = place[key]
 		place[path[-1]] = change[1]
-		equal(GameState.from_dict(d, s.catalog), null, "%s = %s" % change)
+		equal(GameState.from_dict(d, s.catalog, s.item_catalog), null, "%s = %s" % change)
 	for key: String in s.to_dict():
 		var d: Dictionary = s.to_dict()
 		d.erase(key)
-		equal(GameState.from_dict(d, s.catalog), null, "without " + key)
+		equal(GameState.from_dict(d, s.catalog, s.item_catalog), null, "without " + key)
 	equal(GameState.from_dict({}, s.catalog), null, "empty")
 	equal(GameState.from_dict(s.to_dict(), Catalog.new()), null, "no part is known")
 
@@ -276,12 +280,12 @@ func test_a_save_with_too_many_machines_is_not_valid() -> void:
 	for i: int in 8:
 		_add(s)
 	var d: Dictionary = s.to_dict()
-	check(GameState.from_dict(d, s.catalog) != null, "eight machines")
+	check(GameState.from_dict(d, s.catalog, s.item_catalog) != null, "eight machines")
 	var more: Dictionary = d["machines"][0].duplicate(true)
 	more["id"] = d["next_id"]
 	d["next_id"] += 1
 	d["machines"].append(more)
-	equal(GameState.from_dict(d, s.catalog), null, "nine machines")
+	equal(GameState.from_dict(d, s.catalog, s.item_catalog), null, "nine machines")
 
 
 func test_a_save_of_version_1_loses_nothing() -> void:
@@ -309,6 +313,8 @@ func test_a_save_of_version_1_loses_nothing() -> void:
 	var want: Dictionary = _store._decode(old["state"])
 	want["orders"] = []
 	want["ledger"] = []
+	want["items"] = []
+	want["active"] = ItemCatalog.STANDARD_LOOKS
 	equal(s.to_dict(), want, "all values")
 
 
@@ -322,7 +328,7 @@ func test_a_game_of_version_1_continues() -> void:
 	near(s.find_run(s.machines[1].id).done_hours, 381.0, 0.0001, "the run continues")
 	equal(s.buy("gpu"), "", "buy")
 	equal(_store.save(s), "", "save")
-	var again: GameState = _store.load_latest(s.catalog)
+	var again: GameState = _store.load_latest(s.catalog, s.item_catalog)
 	equal(again.to_dict() if again else {}, s.to_dict(), "the new save")
 
 
@@ -336,9 +342,9 @@ func test_the_first_save_keeps_the_save_of_version_1() -> void:
 		equal(_store.save(s), "", "save")
 		equal(_read("save.v1.bak"), old, "the old save stays after save %d" % (i + 1))
 	var saved: Dictionary = JSON.parse_string(_read("save.json"))
-	equal(saved["version"], 2, "the new version")
+	equal(saved["version"], 3, "the new version")
 	saved = JSON.parse_string(_read("save.bak"))
-	equal(saved["version"], 2, "the backup is also new")
+	equal(saved["version"], 3, "the backup is also new")
 
 
 ## The newest save is damaged, so the only good save of version 1 is the backup.
@@ -373,6 +379,21 @@ func test_a_damaged_save_of_version_1_does_not_load() -> void:
 	check(_store.notice.contains("damaged"), "says why: " + _store.notice)
 
 
+## Both files are good here, so the only thing to say is the item.
+func test_the_notice_names_an_item_that_does_not_exist_any_more() -> void:
+	var s: GameState = _two_saves()
+	s.buy_item("desk")
+	equal(_store.save(s), "", "save")
+	var loaded: GameState = _store.load_latest(s.catalog, ItemCatalog.new())
+	near(loaded.cash if loaded else 0.0, s.cash + 2.2, 1e-9, "the price comes back")
+	check(_store.notice.contains("Desk") and _store.notice.contains("2.20"), _store.notice)
+	_store.save(s)
+	_write("save.json", "{")
+	_store.load_latest(s.catalog, ItemCatalog.new())
+	check(_store.notice.contains("backup") and _store.notice.contains("Desk"),
+			"both facts: " + _store.notice)
+
+
 ## The game of the file from version 0.1. The test fails if it does not load.
 func _load_version_1() -> GameState:
 	_write("save.json", FileAccess.get_file_as_string(VERSION_1))
@@ -401,7 +422,7 @@ func _two_saves() -> GameState:
 
 
 func _expect_backup(s: GameState, message: String) -> void:
-	var loaded: GameState = _store.load_latest(s.catalog)
+	var loaded: GameState = _store.load_latest(s.catalog, s.item_catalog)
 	equal(loaded.hour if loaded else -1, 1, message + ": the older state")
 	check(_store.notice != "", message + ": notice")
 
@@ -430,6 +451,9 @@ func _busy_game(hours: int) -> GameState:
 	equal(s.start_training(s.machines[1].id, "Second", 0.123, 7.7), "", "train")
 	s.set_price(7.3)
 	s.inventory.append("gpu")
+	equal(s.buy_item("contrast"), "", "buy an item")
+	equal(s.buy_item("desk"), "", "buy an item")
+	equal(s.use_item("contrast"), "", "use an item")
 	for i: int in hours:
 		s.step_hour()
 	equal(s.buy("gpu"), "", "buy")
@@ -438,7 +462,9 @@ func _busy_game(hours: int) -> GameState:
 
 
 func _game() -> GameState:
-	return GameState.create(_catalog(), BIG_SEED)
+	return GameState.create(_catalog(), BIG_SEED, ItemCatalog.from_text(
+			'[{"id":"contrast","kind":"scheme","name":"Contrast","price":1.1},'
+			+ '{"id":"desk","kind":"desk","name":"Desk","price":2.2,"value":"room_heat","amount":-0.02}]'))
 
 
 func _catalog() -> Catalog:

@@ -23,6 +23,8 @@ var build: PcBuild:
 		_read_build()
 var job: Job = Job.IDLE
 var is_on: bool = true
+## The buff of the idle watts. `GameState` sets it.
+var idle_buff: float = 0.0
 
 ## The sum of the speed of all cards, each multiplied by its efficiency.
 var speed_tflops: float
@@ -48,7 +50,12 @@ func is_overloaded() -> bool:
 func watts() -> float:
 	if not is_on:
 		return 0.0
-	return load_watts * IDLE_SHARE if job == Job.IDLE else load_watts
+	return idle_watts() if job == Job.IDLE else load_watts
+
+
+## The watts with no job, also when the machine has a job now.
+func idle_watts() -> float:
+	return load_watts * IDLE_SHARE * (1.0 + idle_buff)
 
 
 ## The temperature in degrees Celsius, in a room of `room_c`.

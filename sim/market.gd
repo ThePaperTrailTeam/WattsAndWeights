@@ -31,10 +31,10 @@ static func capacity(bandwidth_gbs: float, params_b: float) -> float:
 	return bandwidth_gbs / (2.0 * params_b) * 0.5
 
 
-## The users after one hour.
-static func next_users(users: float, goal: float) -> float:
+## The users after one hour. `growth` is the buff of the rise. It does not change the fall.
+static func next_users(users: float, goal: float, growth: float = 0.0) -> float:
 	if goal >= users:
-		return users + (goal - users) * RISE_PER_HOUR
+		return users + (goal - users) * RISE_PER_HOUR * (1.0 + growth)
 	var next: float = users + (goal - users) * FALL_PER_HOUR
 	return 0.0 if next < NOBODY else next
 

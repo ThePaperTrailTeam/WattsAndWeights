@@ -13,9 +13,14 @@ const SLOWEST_C: float = 100.0
 const SLOWEST_FACTOR: float = 0.5
 
 
-## The temperature of the room.
-static func temperature(watts: float) -> float:
-	return ROOM_C + watts * C_PER_WATT
+## The temperature of the room. `buff` is the buff of the heat.
+static func temperature(watts: float, buff: float = 0.0) -> float:
+	return ROOM_C + warming(watts, buff)
+
+
+## The degrees that these watts add to the room.
+static func warming(watts: float, buff: float) -> float:
+	return watts * C_PER_WATT * (1.0 + buff)
 
 
 ## The speed of a machine at its own temperature, from 0.5 to 1.

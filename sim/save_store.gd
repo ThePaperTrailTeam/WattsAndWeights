@@ -8,8 +8,8 @@ extends RefCounted
 ## reads each integer as a float. Thus the file holds each float as its 8 bytes in hex, next
 ## to a value for people. A bare number in the file is an integer.
 
-## Version 2 added the orders and the ledger.
-const VERSION: int = 2
+## Version 2 added the orders and the ledger. Version 3 added the items.
+const VERSION: int = 3
 const FILE: String = "save.json"
 const BACKUP: String = "save.bak"
 const TEMPORARY: String = "save.tmp"
@@ -39,17 +39,17 @@ func save(state: GameState) -> String:
 	if error != OK:
 		return "The game cannot create the save folder: %s." % error_string(error)
 	# After a crash between the two renames, the newest save is still in the temporary file.
-	if not _exists(FILE) and _read_state(TEMPORARY, state.catalog) != null:
+	if not _exists(FILE) and _read_state(TEMPORARY, state.catalog, state.item_catalog) != null:
 		_rename(TEMPORARY, FILE)
-	var is_good: bool = _exists(FILE) and _read_state(FILE, state.catalog) != null
-	if is_good or (_exists(BACKUP) and _read_state(BACKUP, state.catalog) != null):
-		error = _keep_version_1(FILE if is_good else BACKUP, state.catalog)
+	var is_good: bool = _exists(FILE) and _read_state(FILE, state.catalog, state.item_catalog) != null
+	if is_good or (_exists(BACKUP) and _read_state(BACKUP, state.catalog, state.item_catalog) != null):
+		error = _keep_version_1(FILE if is_good else BACKUP, state)
 		if error != OK:
 			return "The game cannot copy the old save: %s." % error_string(error)
 	var problem: String = _write(TEMPORARY, _to_text(state))
 	if not problem.is_empty():
 		return problem
-	if _read_state(TEMPORARY, state.catalog) == null:
+	if _read_state(TEMPORARY, state.catalog, state.item_catalog) == null:
 		return "The game cannot read the new save, so it keeps the old one."
 	if _exists(FILE):
 		error = _rename(FILE, BACKUP if is_good else BAD)
@@ -62,20 +62,27 @@ func save(state: GameState) -> String:
 
 
 ## The newest save that is good. Null if there is none.
-func load_latest(parts: Catalog) -> GameState:
+func load_latest(parts: Catalog, shop: ItemCatalog = null) -> GameState:
 	notice = ""
+	var state: GameState = _load(parts, shop)
+	if state != null and not state.load_notice.is_empty():
+		notice = (notice + " " + state.load_notice).strip_edges()
+	return state
+
+
+func _load(parts: Catalog, shop: ItemCatalog) -> GameState:
 	var reason: String = "The newest save is missing."
 	if _exists(FILE):
-		var state: GameState = _read_state(FILE, parts)
+		var state: GameState = _read_state(FILE, parts, shop)
 		if state != null:
 			return state
 		reason = _fault
 	if _exists(TEMPORARY):
-		var state: GameState = _read_state(TEMPORARY, parts)
+		var state: GameState = _read_state(TEMPORARY, parts, shop)
 		if state != null:
 			return state
 	if _exists(BACKUP):
-		var state: GameState = _read_state(BACKUP, parts)
+		var state: GameState = _read_state(BACKUP, parts, shop)
 		if state != null:
 			notice = reason + " The game loaded the backup, which is a little older."
 			return state
@@ -85,8 +92,9 @@ func load_latest(parts: Catalog) -> GameState:
 
 
 ## Copies a good save of version 1, one time only. `_read_state` read this file last.
-func _keep_version_1(file: String, parts: Catalog) -> Error:
-	if _version != 1 or (_exists(BACKUP_1) and _read_state(BACKUP_1, parts) != null):
+func _keep_version_1(file: String, state: GameState) -> Error:
+	if _version != 1 or (_exists(BACKUP_1)
+			and _read_state(BACKUP_1, state.catalog, state.item_catalog) != null):
 		return OK
 	return DirAccess.copy_absolute(_folder.path_join(file), _folder.path_join(BACKUP_1))
 
@@ -117,7 +125,7 @@ func _to_text(state: GameState) -> String:
 
 
 ## Null if the file is not a good save. `_fault` then says why.
-func _read_state(file: String, parts: Catalog) -> GameState:
+func _read_state(file: String, parts: Catalog, shop: ItemCatalog) -> GameState:
 	_fault = "The newest save is damaged."
 	var parser: JSON = JSON.new()
 	if parser.parse(FileAccess.get_file_as_string(_folder.path_join(file))) != OK:
@@ -132,14 +140,17 @@ func _read_state(file: String, parts: Catalog) -> GameState:
 		return null
 	var data: Variant = parser.data.get("state")
 	var sum: Variant = parser.data.get("sha256")
-	if not (version == 1 or version == VERSION) or not data is Dictionary \
+	if version < 1 or version != floorf(version) or not data is Dictionary \
 			or not sum is String or sum != _sum(data):
 		return null
 	var values: Dictionary = _decode(data)
-	if version == 1:
+	if version < 2:
 		values["orders"] = []
 		values["ledger"] = []
-	var state: GameState = GameState.from_dict(values, parts)
+	if version < 3:
+		values["items"] = []
+		values["active"] = ItemCatalog.STANDARD_LOOKS.duplicate()
+	var state: GameState = GameState.from_dict(values, parts, shop)
 	if state != null:
 		_version = version
 	return state
