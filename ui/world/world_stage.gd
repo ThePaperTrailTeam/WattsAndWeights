@@ -14,6 +14,9 @@ signal arrived(place: String)
 ## The player clicked a thing: `computer`, `rack`, `workshop`, `rack/12` (a machine), or
 ## `breaker`. The stage resets the breaker itself.
 signal thing_pressed(path: String)
+## The player clicked the paper of the sticky note, or its small cross.
+signal note_pressed
+signal note_hidden
 
 const PLACES: Array[String] = ["garage", "computer", "rack", "workshop"]
 ## The seconds of a turn of the camera, and of the fades at its start and its end.
@@ -67,6 +70,8 @@ func _init() -> void:
 	room.bench_selected.connect(func() -> void: thing_pressed.emit("workshop"))
 	room.machine_selected.connect(func(id: int) -> void: thing_pressed.emit("rack/%d" % id))
 	room.breaker_selected.connect(_on_breaker)
+	room.note_pressed.connect(func() -> void: note_pressed.emit())
+	room.note_hidden.connect(func() -> void: note_hidden.emit())
 	add_child(room)
 	bench = WorldBench.new()
 	add_child(bench)
@@ -141,6 +146,7 @@ func view_name() -> String:
 func _turn() -> void:
 	var still: StillView = room.still()
 	room.set_active(false)
+	room.set_note_active(false)
 	var is_turning: bool = _move == Move.TURN or _move == Move.WAIT or _move == Move.FADE
 	_eye_from = _eye_now if is_turning else still.eye()
 	_fov_from = _fov_now if is_turning else still.fov()
@@ -209,6 +215,15 @@ func advance(delta: float) -> void:
 	room.repaint()
 
 
+## Puts the sticky note on the frame of the monitor: a paper with a text, one line for
+## an action below it, and a small cross if the player can hide it. An empty text takes
+## the paper away. The paper is at the right of the glass and covers no part of it. A
+## new text makes no new picture of the room. The player clicks the paper only at the
+## place `computer`.
+func set_note(text: String, action: String = "", can_hide: bool = false) -> void:
+	room.set_note(text, action, can_hide)
+
+
 ## The glass of the monitor at the place `computer`, in the units of the stage. It has the
 ## shape 4:3, its sides are level, and it does not move with the sway. It changes only
 ## with the size of the stage.
@@ -250,6 +265,7 @@ func _end() -> void:
 	_move = Move.NONE
 	_show_place()
 	room.still().set_live(false)
+	room.set_note_active(place == "computer")
 	room.set_active(place == "garage")
 	room.repaint()
 	arrived.emit(place)

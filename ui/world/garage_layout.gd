@@ -24,6 +24,11 @@ const GLASS_AT: Vector3 = Vector3(0.0, 0.272, 0.2012)
 const GLASS: Vector2 = Vector2(0.32, 0.24)
 ## At the place `computer`, the glass has this part of the height of the view.
 const GLASS_PART: float = 0.92
+## The sticky note is a paper on the frame of the monitor, at the right of the glass: its
+## width and its height, and the gap between the glass and the paper. The paper hangs
+## over the outer edge of the frame.
+const NOTE: Vector2 = Vector2(0.07, 0.07)
+const NOTE_GAP: float = 0.004
 ## The smallest side of the surface for a sticky note, in a view that is 720 high.
 const NOTE_SIDE: float = 96.0
 ## The window in the back wall: its left side, its low side, and its size.
@@ -65,7 +70,9 @@ static func camera() -> Transform3D:
 static func view_target(name: String) -> Vector3:
 	match name:
 		"computer":
-			return monitor_place() * GLASS_AT
+			# The camera looks at the middle of the glass and the paper together, so that
+			# the paper has room in a narrow window.
+			return monitor_place() * (GLASS_AT + Vector3((NOTE.x + NOTE_GAP) / 2.0, 0.0, 0.0))
 		"rack":
 			return Vector3(RACK.get_center().x, 1.02, RACK.end.z)
 		"workshop":
@@ -146,6 +153,19 @@ static func glass_rect(size: Vector2) -> Rect2:
 	return Rect2(top_left.round(), (low_right - top_left).round())
 
 
+## The four corners of the paper of the sticky note in the room: top left, top right,
+## bottom right, bottom left. The paper lies flat on the front of the monitor.
+static func note_corners() -> PackedVector3Array:
+	var base: Transform3D = monitor_place()
+	var left: float = GLASS_AT.x + GLASS.x / 2.0 + NOTE_GAP
+	var top: float = GLASS_AT.y + GLASS.y / 2.0 - 0.012
+	var front: float = GLASS_AT.z + 0.0025
+	return PackedVector3Array([
+		base * Vector3(left, top, front), base * Vector3(left + NOTE.x, top, front),
+		base * Vector3(left + NOTE.x, top - NOTE.y, front), base * Vector3(left, top - NOTE.y, front),
+	])
+
+
 ## The middle of the free surface for a sticky note at each place, in the room.
 static func note_point(place: String) -> Vector3:
 	match place:
@@ -164,9 +184,11 @@ static func note_rect(place: String, size: Vector2) -> Rect2:
 	var side: float = roundf(NOTE_SIDE * size.y / 720.0)
 	var out: Rect2
 	if place == "computer":
-		var glass: Rect2 = glass_rect(size)
-		side = clampf(size.x - glass.end.x - 16.0, side * 0.5, side * 1.8)
-		out = Rect2(glass.end.x + 8.0, glass.position.y + glass.size.y * 0.08, side, side)
+		# At the computer, the surface is the paper on the frame of the monitor.
+		var corners: PackedVector3Array = note_corners()
+		var top_left: Vector2 = project_from(view(place), view_fov(place), corners[0], size)
+		var low_right: Vector2 = project_from(view(place), view_fov(place), corners[2], size)
+		return Rect2(top_left.round(), (low_right - top_left).round())
 	else:
 		var middle: Vector2 = project_from(view(place), view_fov(place), note_point(place), size)
 		out = Rect2(middle - Vector2(side, side) / 2.0, Vector2(side, side))

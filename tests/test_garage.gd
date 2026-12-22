@@ -1170,3 +1170,80 @@ func test_each_place_has_a_free_surface_for_a_note_in_the_view() -> void:
 		check(not note.has_point(GarageLayout.project(GarageLayout.CLOCK_AT, window)), "and not on the clock")
 		check(note.get_center().y < GarageLayout.project(GarageLayout.BENCH.position + GarageLayout.BENCH.size * Vector3(0.5, 1.0, 0.0), window).y, "and above the top of the bench")
 		stage.free()
+
+
+# ------------------------------------------------------------------- the sticky note
+
+func test_the_sticky_note_is_a_paper_on_the_frame_of_the_monitor() -> void:
+	var corners: PackedVector3Array = GarageLayout.note_corners()
+	var glass: PackedVector3Array = GarageLayout.glass_corners()
+	var eye: Transform3D = GarageLayout.view("computer")
+	# The paper is flat on the front of the monitor, so its face points straight at the camera.
+	var face: Vector3 = (corners[1] - corners[0]).cross(corners[3] - corners[0]).normalized()
+	near(absf(face.dot(eye.basis.z)), 1.0, 0.0001, "the face of the paper points straight at the camera of the computer")
+	var plane: Plane = Plane(glass[0], glass[1], glass[2])
+	check(absf(plane.distance_to(corners[0])) < 0.006 and absf(plane.distance_to(corners[2])) < 0.006, "the paper lies on the front of the monitor")
+	near(corners[0].distance_to(corners[1]), GarageLayout.NOTE.x, 0.0001, "the paper has its width")
+	for window: Vector2 in WINDOWS:
+		var stage: WorldStage = _stage(_state(1), window)
+		var paper: Rect2 = stage.room.note_area()
+		var pane: Rect2 = stage.glass_rect()
+		check(not paper.intersects(pane) and paper.position.x >= pane.end.x, "the paper is at the right of the glass and covers no part of it at %s" % window)
+		check(paper.position.x - pane.end.x < 24.0 * window.y / 720.0, "the paper is at the frame, near the glass at %s" % window)
+		check(Rect2(Vector2.ZERO, window).encloses(paper), "the full paper shows at the computer at %s: %s" % [window, paper])
+		check(pane.size.y >= window.y * 0.9 and Rect2(Vector2.ZERO, window).grow(-8.0).encloses(pane), "the glass keeps its size and shows fully at %s" % window)
+		# The letters are 16 pixels or more at 1280 x 720, and a long text with its action fits.
+		var px: int = GarageRoom.note_letter(paper.size.x)
+		check(float(px) >= 16.0 * window.y / 720.0, "the letters of the note are large enough to read at %s: %d" % [window, px])
+		var text: String = "Buy a second graphics card in the shop when you have the money for it."
+		check(text.length() >= 70, "the test text has 70 letters")
+		var lines: PackedStringArray = GarageRoom.note_lines(text, paper.size.x, px)
+		check(float(lines.size() + 1) * float(px) * 1.16 + float(px) <= paper.size.y, "a text of 70 letters and one action line fit on the paper at %s: %d lines" % [window, lines.size()])
+		for line: String in lines:
+			check(ArtFonts.hand().get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x <= paper.size.x, "the line '%s' is not wider than the paper" % line)
+		equal(" ".join(lines), text, "the lines have each word of the text one time")
+		# From the garage it is the same paper, small, on the monitor.
+		var far: Rect2 = Rect2()
+		for index: int in corners.size():
+			var at: Vector2 = GarageLayout.project(corners[index], window)
+			far = Rect2(at, Vector2.ZERO) if index == 0 else far.expand(at)
+		check(far.size.x < 40.0 * window.y / 720.0, "from the garage the paper is small, and nobody reads its text at %s" % window)
+		check(Rect2(stage.room.spot("computer").position, stage.room.spot("computer").size).grow(4.0).encloses(far), "and it is on the monitor")
+		stage.free()
+
+
+func test_the_stage_sets_the_note_and_tells_a_click_on_it() -> void:
+	var stage: WorldStage = _stage(_state(1))
+	var room: GarageRoom = stage.room
+	var asked: int = room.still().requests
+	var key: String = room.world().key()
+	equal(room.note_text(), "", "at the start the monitor has no note")
+	stage.set_note("Build your first PC.", "Go to the workshop", true)
+	equal(room.note_text(), "Build your first PC.", "the stage puts the note on the monitor")
+	stage.set_note("Now rent it out.", "", false)
+	equal(room.note_text(), "Now rent it out.", "a new text replaces the old one")
+	stage.refresh()
+	equal(room.still().requests, asked, "a new text makes no new picture of the room")
+	equal(room.world().key(), key, "and it does not change the shapes of the world")
+	var events: Array[String] = []
+	stage.note_pressed.connect(func() -> void: events.append("pressed"))
+	stage.note_hidden.connect(func() -> void: events.append("hidden"))
+	stage.set_note("Read your mail.", "Open the mail", true)
+	check(not room.get("_note_spot").visible, "in the garage the player cannot click the paper")
+	stage.go_to("computer", true)
+	var paper: GarageSpot = room.get("_note_spot")
+	var cross: GarageSpot = room.get("_hide_spot")
+	check(paper.visible and cross.visible, "at the computer the paper and its cross take a click")
+	equal(Rect2(paper.position, paper.size), room.note_area(), "the click area is the paper")
+	check(room.note_area().encloses(room.hide_area()) and room.hide_area().size.x >= 20.0, "the cross is on the paper, and it is large enough to click")
+	paper.pressed.emit()
+	cross.pressed.emit()
+	equal(events, ["pressed", "hidden"] as Array[String], "the stage tells each click")
+	stage.set_note("No cross.", "", false)
+	check(paper.visible and not cross.visible, "a note that the player cannot hide has no cross")
+	stage.set_note("")
+	check(not paper.visible and not cross.visible, "an empty text takes the paper away")
+	stage.set_note("Back.", "")
+	stage.go_to("garage", true)
+	check(not paper.visible, "away from the computer the paper takes no click")
+	stage.free()

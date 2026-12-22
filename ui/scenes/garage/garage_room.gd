@@ -15,6 +15,9 @@ signal bench_selected
 signal breaker_selected
 signal computer_selected
 signal rack_selected
+## The player clicked the paper of the sticky note, or its small cross.
+signal note_pressed
+signal note_hidden
 
 ## The time in which the fans stop after the breaker trips. Then the machines are dark.
 const TRIP_SECONDS: float = 2.7
@@ -100,6 +103,12 @@ var _minute: float = 0.0
 var _clock_hour: int = -1
 var _is_near_limit: bool = false
 var _label_rect: Rect2 = Rect2()
+var _note_text: String = ""
+var _note_action: String = ""
+var _note_can_hide: bool = false
+var _note_is_active: bool = false
+var _note_spot: GarageSpot
+var _hide_spot: GarageSpot
 
 
 ## What the room knows about one machine: its place, its fans, and its state.
@@ -668,6 +677,8 @@ func _reset() -> void:
 
 func _layout() -> void:
 	_laid_size = size
+	if _note_spot != null:
+		_place_note()
 	_still.position = Vector2.ZERO
 	_still.size = size
 	_live.size = size
@@ -768,6 +779,7 @@ func paint_live(item: CanvasItem) -> void:
 					_paint_air(item, _units[machine.id])
 	_paint_clock(item, level)
 	_paint_breaker(item)
+	_paint_note(item, level)
 	for id: String in _equipment:
 		var fans: Array[Transform3D] = GarageLayout.equipment_fans(id)
 		for index: int in fans.size():
@@ -971,3 +983,143 @@ func paint_over(ink: Ink) -> void:
 	ink.text(ArtFonts.typed_bold(), plate.position + Vector2(10.0, 15.5), texts[0], 12, Tone.BONE)
 	if state_wide > 0.0:
 		ink.text(ArtFonts.typed(), plate.position + Vector2(20.0 + name_wide, 15.5), texts[1], 12, Tone.BONE)
+
+
+# ------------------------------------------------------------------- the sticky note
+
+## Puts a sticky note on the frame of the monitor, or takes it away with an empty text.
+## `action` is one line below the text. With `can_hide`, the note has a small cross. The
+## note is a thing that draws in 2D, so a new text makes no new picture of the room.
+func set_note(text: String, action: String = "", can_hide: bool = false) -> void:
+	_note_text = text
+	_note_action = action
+	_note_can_hide = can_hide
+	_place_note()
+	_live.queue_redraw()
+
+
+func note_text() -> String:
+	return _note_text
+
+
+## Turns the click area of the note on or off. It is on only at the computer.
+func set_note_active(is_on: bool) -> void:
+	_note_is_active = is_on
+	_place_note()
+
+
+## The area of the paper at the computer, and of its cross. A click on the paper is `note_pressed`.
+func note_area() -> Rect2:
+	return GarageLayout.note_rect("computer", size)
+
+
+func hide_area() -> Rect2:
+	var paper: Rect2 = note_area()
+	var side: float = maxf(paper.size.x * 0.16, 20.0)
+	return Rect2(paper.end.x - side, paper.position.y, side, side)
+
+
+## The size of the letters of the note for a paper of this width, in pixels.
+static func note_letter(wide: float) -> int:
+	return maxi(roundi(wide * 0.098), 6)
+
+
+## The lines of a text on a paper of this width, with letters of this size. A word that
+## is longer than a line gets a line of its own.
+static func note_lines(text: String, wide: float, px: int) -> PackedStringArray:
+	var font: Font = ArtFonts.hand()
+	var room: float = wide - float(px) * 0.9
+	var lines: PackedStringArray = PackedStringArray()
+	var line: String = ""
+	for word: String in text.split(" ", false):
+		var longer: String = word if line.is_empty() else line + " " + word
+		if line.is_empty() or font.get_string_size(longer, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x <= room:
+			line = longer
+		else:
+			lines.append(line)
+			line = word
+	if not line.is_empty():
+		lines.append(line)
+	return lines
+
+
+func _place_note() -> void:
+	if _note_spot == null:
+		_note_spot = GarageSpot.new()
+		_note_spot.pressed.connect(func() -> void: note_pressed.emit())
+		add_child(_note_spot)
+		_hide_spot = GarageSpot.new()
+		_hide_spot.pressed.connect(func() -> void: note_hidden.emit())
+		add_child(_hide_spot)
+	var is_on: bool = _note_is_active and not _note_text.is_empty()
+	_note_spot.visible = is_on
+	_note_spot.position = note_area().position
+	_note_spot.size = note_area().size
+	_hide_spot.visible = is_on and _note_can_hide
+	_hide_spot.position = hide_area().position
+	_hide_spot.size = hide_area().size
+
+
+## The paper of the note: a soft shadow, the paper with one corner that lifts, and its
+## text if the paper is large enough to read. It is one object at each camera.
+func _paint_note(item: CanvasItem, level: float) -> void:
+	if _note_text.is_empty():
+		return
+	var corners: PackedVector3Array = GarageLayout.note_corners()
+	if not _shows(corners[0]):
+		return
+	var points: PackedVector2Array = PackedVector2Array()
+	for corner: Vector3 in corners:
+		points.append(_see(corner))
+	var wide: float = points[0].distance_to(points[1])
+	var is_near: bool = wide >= 110.0 and absf(points[0].y - points[1].y) < 1.0
+	if is_near:
+		# At the computer, the paper is on whole pixels, so that its text is sharp.
+		var paper: Rect2 = note_area()
+		points = PackedVector2Array([paper.position, Vector2(paper.end.x, paper.position.y), paper.end, Vector2(paper.position.x, paper.end.y)])
+		wide = paper.size.x
+	var light: float = 0.2 + 0.8 * level
+	var fold: float = 0.2
+	# The corner at the bottom right lifts: the paper ends before it, and its back shows.
+	var cut_a: Vector2 = points[2].lerp(points[1], fold)
+	var cut_b: Vector2 = points[2].lerp(points[3], fold)
+	var tip: Vector2 = points[2].lerp(points[0], fold * 0.62)
+	var shade: Vector2 = Vector2(wide * 0.02, wide * 0.035)
+	for step: int in 3:
+		var grow: Vector2 = shade * (0.6 + float(step) * 0.5)
+		item.draw_colored_polygon(PackedVector2Array([points[0] + grow * Vector2(0.4, 0.6), points[1] + grow, points[2] + grow * 1.3, points[3] + grow * Vector2(0.4, 1.0)]),
+				Color(0.0, 0.0, 0.0, 0.09 * light))
+	var face: Color = Color(0.95 * light, 0.86 * light, 0.42 * light)
+	item.draw_colored_polygon(PackedVector2Array([points[0], points[1], cut_a, cut_b, points[3]]), face)
+	item.draw_colored_polygon(PackedVector2Array([cut_a, tip, cut_b]), Color(0.99 * light, 0.93 * light, 0.62 * light))
+	item.draw_line(cut_a, cut_b, Color(0.55 * light, 0.48 * light, 0.2 * light, 0.8), maxf(wide * 0.006, 1.0), true)
+	# The thickness of the paper: a darker line at its low side.
+	item.draw_line(points[3], cut_b, Color(0.6 * light, 0.52 * light, 0.22 * light), maxf(wide * 0.008, 1.0), true)
+	var ink: Color = Color(0.08 * light, 0.08 * light, 0.14 * light)
+	if not is_near:
+		# From far, the text is only some thin lines.
+		if wide >= 9.0:
+			for line: int in 3:
+				var from: Vector2 = points[0].lerp(points[3], 0.25 + float(line) * 0.2).lerp(points[1].lerp(points[2], 0.25 + float(line) * 0.2), 0.15)
+				var to: Vector2 = points[0].lerp(points[3], 0.25 + float(line) * 0.2).lerp(points[1].lerp(points[2], 0.25 + float(line) * 0.2), 0.85 - float(line) * 0.15)
+				item.draw_line(from, to, Color(ink.r, ink.g, ink.b, 0.6), maxf(wide * 0.04, 1.0))
+		return
+	var font: Font = ArtFonts.hand()
+	var px: int = note_letter(wide)
+	var pad: float = float(px) * 0.45
+	var lines: PackedStringArray = note_lines(_note_text, wide, px)
+	var y: float = points[0].y + pad + float(px) * 0.95
+	for line: String in lines:
+		item.draw_string(font, Vector2(points[0].x + pad, roundf(y)), line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px, ink)
+		y += float(px) * 1.16
+	if not _note_action.is_empty():
+		# The action is the last line, with a line below it.
+		var base: float = roundf(points[3].y - pad - float(px) * 0.3)
+		var action_wide: float = font.get_string_size(_note_action, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x
+		var tone: Color = Color(0.1 * light, 0.2 * light, 0.5 * light)
+		item.draw_string(font, Vector2(points[0].x + pad, base), _note_action, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px, tone)
+		item.draw_line(Vector2(points[0].x + pad, base + 3.0), Vector2(points[0].x + pad + action_wide, base + 3.0), tone, 1.5)
+	if _note_can_hide:
+		var cross: Rect2 = hide_area().grow(-hide_area().size.x * 0.3)
+		item.draw_line(cross.position, cross.end, Color(ink.r, ink.g, ink.b, 0.7), 1.8, true)
+		item.draw_line(Vector2(cross.end.x, cross.position.y), Vector2(cross.position.x, cross.end.y), Color(ink.r, ink.g, ink.b, 0.7), 1.8, true)
