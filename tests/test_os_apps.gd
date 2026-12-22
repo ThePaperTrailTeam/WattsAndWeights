@@ -102,3 +102,30 @@ func test_the_icon_has_the_number_of_new_mails_after_a_load() -> void:
 	check(main.state.mailbox.mails()[0]["is_read"], "this mail is still read")
 	check(not main.state.mailbox.mails()[1]["is_read"], "and this one is new")
 	_close(main)
+
+
+# ---------------------------------------------------------------- the news
+
+func test_a_load_gives_the_same_news() -> void:
+	var main: Main = _open()
+	var news: NewsApp = _computer(main).news
+	main.go("computer/news")
+	equal(news.list.rows.size(), 0, "no news on the first day")
+	check(not news.list.empty_text.is_empty(), "the list says so")
+	for hour: int in 40 * 24:
+		main.state.step_hour()
+	main.advance(0.0)
+	equal(news.list.rows.size(), 13, "one in each 3 days")
+	var before: Array[PackedStringArray] = []
+	for row: OsList.Row in news.list.rows:
+		before.append(row.cells)
+	equal(main.save_now(), "", "the save")
+	main.play(GameState.create(main.catalog, 99))
+	main.play(main.store.load_latest(main.catalog))
+	main.go("computer/news")
+	for index: int in before.size():
+		equal(news.list.rows[index].cells, before[index], "line %d" % index)
+	equal(news.head_label.text, before[0][0], "the newest one shows")
+	news.list.picked.emit("0")
+	equal(news.head_label.text, before[-1][0], "the first one")
+	_close(main)

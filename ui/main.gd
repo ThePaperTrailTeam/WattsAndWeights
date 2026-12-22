@@ -10,6 +10,7 @@ const PARTS_FOLDER: String = "res://data/parts"
 const TEXT_FILE: String = "res://data/text/events.json"
 const CHAT_FILE: String = "res://data/text/chat.json"
 const MAIL_FILE: String = "res://data/text/mail.json"
+const NEWS_FILE: String = "res://data/text/news.json"
 const SYSTEM_FILE: String = "res://data/text/os.json"
 const ITEM_FILE: String = "res://data/text/items.json"
 ## The game starts here.
@@ -350,6 +351,8 @@ func _make_screens() -> void:
 	computer.store.lines = _read_texts(ITEM_FILE)
 	computer.mail.texts = _read_texts(MAIL_FILE)
 	computer.mail.empty_text = empty.get("mail", "")
+	computer.news.entries.assign(_read_texts(NEWS_FILE, []))
+	computer.news.empty_text = empty.get("news", "")
 	computer.price_chosen.connect(_on_price_chosen)
 	computer.shopping.connect(_slow_down)
 	var workshop: WorkshopScene = WorkshopScene.new()
