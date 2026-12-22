@@ -8,13 +8,20 @@ extends RefCounted
 ## this PC. The PC makes the garage warmer, and the test includes this heat. `heat_buff` is
 ## `GameState.heat_change()`, and `machine_cut` is `GameState.machine_cut()`.
 ## A PC with one of these issues can still go to the rack: `supply_too_small`, `too_hot`.
-## A build that cannot start gives the issues that block it.
+## A build that cannot start gives the issues that block it. `dead` has the ids of the parts that
+## do not work, such as `RepairJob.dead_ids`, and each of them blocks.
 static func run(build: PcBuild, room_c: float, heat_buff: float = 0.0,
-		machine_cut: float = 0.0) -> Array[BuildIssue]:
+		machine_cut: float = 0.0, dead: Array[String] = []) -> Array[BuildIssue]:
 	var found: Array[BuildIssue] = []
 	if not build.can_start():
 		found.assign(build.issues().filter(
 				func(issue: BuildIssue) -> bool: return issue.blocks))
+		return found
+	for part: Part in build.all_parts():
+		if dead.has(part.id):
+			found.append(BuildIssue.make("dead_part", part.type, true,
+					"%s is dead. The PC does not work with it." % part.name))
+	if not found.is_empty():
 		return found
 	var machine: Machine = Machine.new()
 	machine.build = build

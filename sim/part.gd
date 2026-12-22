@@ -31,6 +31,16 @@ static func from_dict(d: Dictionary) -> Part:
 	return part
 
 
+## The same part with a different id.
+func copy(new_id: String) -> Part:
+	var part: Part = Part.new()
+	for field: String in ["type", "name", "maker", "launch", "source", "price", "watts"]:
+		part.set(field, get(field))
+	part.id = new_id
+	part.specs = specs.duplicate(true)
+	return part
+
+
 ## Zero if the spec is absent or is not a number.
 func num(key: String) -> float:
 	return _to_number(specs.get(key))
