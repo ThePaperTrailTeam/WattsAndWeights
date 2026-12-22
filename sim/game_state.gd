@@ -614,7 +614,10 @@ func rent_out(machine_id: int) -> String:
 
 ## The money that all rentals give in one hour now. A hot machine gives less.
 func rent_per_hour() -> float:
-	var room_c: float = temperature()
+	return _rent_in(temperature())
+
+
+func _rent_in(room_c: float) -> float:
 	var total: float = 0.0
 	for machine: Machine in machines:
 		if machine.is_on and machine.job == Machine.Job.RENT:
@@ -828,13 +831,14 @@ func reset_breaker() -> String:
 
 ## Moves the game by one hour.
 func step_hour() -> void:
-	_step_power()
 	# A run that ends in this hour used its power for the full hour.
-	var watts: float = power_watts()
+	var watts: float = _step_power()
 	_step_training(temperature_at(watts))
-	var limit: float = _user_limit()
+	# The room is the same for the users and for the rentals, so the step reads it one time.
+	var room_c: float = temperature()
+	var limit: float = minf(target_users(), _capacity_in(room_c))
 	users = Market.next_users(users, limit, buff("user_growth"))
-	_step_money(watts, limit)
+	_step_money(watts, limit, _rent_in(room_c))
 	hour += 1
 	if hour % 24 == 0:
 		_send_bill()
@@ -863,10 +867,13 @@ func target_users() -> float:
 
 ## The users that the machines can serve now. A hot machine serves fewer users.
 func capacity() -> float:
+	return _capacity_in(temperature())
+
+
+func _capacity_in(room_c: float) -> float:
 	var model: AiModel = live_model()
 	if model == null:
 		return 0.0
-	var room_c: float = temperature()
 	var bandwidth: float = 0.0
 	for machine: Machine in machines:
 		if machine.is_on and machine.job == Machine.Job.SERVE:
@@ -920,19 +927,21 @@ func _user_limit() -> float:
 	return minf(target_users(), capacity())
 
 
-func _step_power() -> void:
+## The watts of this hour. A garage that needs too many of them gets none.
+func _step_power() -> float:
 	for machine: Machine in machines:
 		_check_supply(machine)
 	var watts: float = power_watts()
 	var limit: float = power_limit()
 	if watts <= limit:
-		return
+		return watts
 	breaker_on = false
 	for machine: Machine in machines:
 		machine.is_on = false
 	_events.append({
 		"type": "breaker_tripped", "watts": ceili(watts), "limit": floori(limit),
 	})
+	return 0.0
 
 
 func _step_training(room_c: float) -> void:
@@ -948,14 +957,13 @@ func _step_training(room_c: float) -> void:
 			_finish_run(run, machine)
 
 
-func _step_money(watts: float, limit: float) -> void:
+func _step_money(watts: float, limit: float, rent: float) -> void:
 	_set_rates(watts, limit)
 	var had_dollar: bool = earned >= 1.0
 	earned += income_per_hour
 	if earned >= 1.0 and not had_dollar:
 		_events.append({"type": "first_dollar", "name": live_model().name})
 	ledger.add(hour / 24, "income", income_per_hour)
-	var rent: float = rent_per_hour()
 	ledger.add(hour / 24, "rent", rent)
 	ledger.add(hour / 24, "electricity", -cost_per_hour)
 	_add_cash(income_per_hour + rent - cost_per_hour)
