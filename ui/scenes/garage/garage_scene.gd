@@ -18,15 +18,15 @@ func _init() -> void:
 
 
 func _notification(what: int) -> void:
-	# The room is below the status bar. The scene gives it its place, in a window and in a test.
+	# The scene gives the stage its size, in a window and in a test.
 	if what == NOTIFICATION_RESIZED and stage != null:
 		_fit()
 
 
-## Puts the room below the status bar.
+## The stage fills the scene.
 func _fit() -> void:
-	stage.position = Vector2(0.0, TOP)
-	stage.size = Vector2(size.x, maxf(size.y - TOP, 0.0))
+	stage.position = Vector2.ZERO
+	stage.size = size
 	stage.fit()
 
 
@@ -66,12 +66,6 @@ func set_clock_speed(speed: float) -> void:
 func shows_step(step: String) -> bool:
 	# The room has its own sign for the breaker.
 	return step == "breaker"
-
-
-## The tags of the events hang at the right, above the large door.
-func card_place() -> Rect2:
-	var wide: float = minf(EventToast.WIDTH + 40.0, size.x)
-	return Rect2(size.x - wide, TOP, wide, size.y - TOP)
 
 
 ## The stage resets the breaker itself. Each other thing is a place to go to.
