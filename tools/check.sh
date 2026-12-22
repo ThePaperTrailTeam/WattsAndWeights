@@ -26,4 +26,5 @@ run() {
 
 run --import
 run --script res://tests/run_tests.gd
+run --script res://tests/run_live.gd
 echo "check: OK"
