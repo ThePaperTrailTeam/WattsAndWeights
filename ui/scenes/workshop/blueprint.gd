@@ -8,8 +8,8 @@ extends Control
 signal place_pushed(place: PlaceView)
 
 ## The paper and the area of the case in a window of 1280 x 720.
-const SHEET_AT: Vector2 = Vector2(10.0, 62.0)
-const CASE_AREA: Rect2 = Rect2(326.0, 96.0, 465.0, 510.0)
+const SHEET_AT: Vector2 = Vector2(10.0, 10.0)
+const CASE_AREA: Rect2 = Rect2(326.0, 60.0, 465.0, 546.0)
 const BASE: Vector2 = Vector2(1280.0, 720.0)
 ## A part that the player lets go this near to its place goes in, in pixels.
 const REACH: float = 44.0

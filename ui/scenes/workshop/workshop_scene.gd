@@ -6,7 +6,7 @@ extends GameScene
 ## The player drags a part to its place, or clicks the part and then the place. `BuildDesk`
 ## has the rules. All parts stay in the state until the PC goes to the rack.
 
-const TRAY: Rect2 = Rect2(30.0, 82.0, 270.0, 612.0)
+const TRAY: Rect2 = Rect2(30.0, 74.0, 270.0, 620.0)
 const COLUMN_X: float = 832.0
 const LINE: Rect2 = Rect2(326.0, 652.0, 486.0, 42.0)
 const BASE: Vector2 = Vector2(1280.0, 720.0)
@@ -71,10 +71,6 @@ func _init() -> void:
 	_make_question()
 	resized.connect(_layout)
 	_layout()
-
-
-func skin() -> StatusSkin.Kind:
-	return StatusSkin.Kind.PAPER
 
 
 func bind(state: GameState) -> void:
@@ -563,9 +559,9 @@ func _make_question() -> void:
 func _layout() -> void:
 	var extra: Vector2 = (size - BASE).max(Vector2.ZERO)
 	_put(tray, Rect2(TRAY.position, TRAY.size + Vector2(0.0, extra.y)))
-	table.position = Vector2(COLUMN_X + extra.x, 82.0)
-	bench.position = Vector2(COLUMN_X + extra.x, 330.0 + extra.y)
-	block.position = Vector2(COLUMN_X + extra.x, 524.0 + extra.y)
+	table.position = Vector2(COLUMN_X + extra.x, 34.0)
+	bench.position = Vector2(COLUMN_X + extra.x, 300.0 + extra.y)
+	block.position = Vector2(COLUMN_X + extra.x, 512.0 + extra.y)
 	_put(_line, Rect2(LINE.position + Vector2(extra.x / 2.0, extra.y), LINE.size))
 	# The blueprint finds the place of the case first.
 	if _state != null:
@@ -577,7 +573,7 @@ func _layout() -> void:
 
 
 func _place_corner() -> void:
-	_corner.position = Vector2(blueprint.case_box().end.x - _corner.size.x, 73.0)
+	_corner.position = Vector2(blueprint.case_box().end.x - _corner.size.x, 25.0)
 
 
 func _put(control: Control, rect: Rect2) -> void:

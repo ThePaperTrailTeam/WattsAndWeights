@@ -1,7 +1,7 @@
 class_name GameScene
 extends Control
 ## One place of the game: the computer, the workshop, the rack, or the garage. It fills the
-## window, and the status bar is on top of its first `TOP` pixels.
+## window.
 ##
 ## `Main` makes each scene one time and shows one of them. A scene reads the state and sends
 ## commands to it. It never opens a different scene itself: it emits `go_wanted` with a path,
@@ -16,12 +16,8 @@ signal view_changed
 ## Something that `remember` writes changed.
 signal memory_changed
 
-const TOP: float = StatusBar.HIGH
-
-
-## The look of the status bar in this scene.
-func skin() -> StatusSkin.Kind:
-	return StatusSkin.Kind.METAL
+## Nothing stands above a scene.
+const TOP: float = 0.0
 
 
 ## Shows a game, a new one or one from a save.
@@ -74,11 +70,6 @@ func handle_key(_event: InputEventKey) -> bool:
 
 ## Closes the thing on top, for Esc. False if there is nothing to close.
 func go_back() -> bool:
-	return false
-
-
-## True while the screen with the status bar has no power.
-func is_dark() -> bool:
 	return false
 
 

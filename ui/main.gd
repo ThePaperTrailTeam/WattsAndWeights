@@ -15,6 +15,8 @@ const SYSTEM_FILE: String = "res://data/text/os.json"
 const ITEM_FILE: String = "res://data/text/items.json"
 const REPAIR_FILE: String = "res://data/text/repairs.json"
 const GOAL_FILE: String = "res://data/text/goals.json"
+## The places, in the order in which the picture moves.
+const PLACES: Array[String] = ["computer", "workshop", "rack", "garage"]
 ## The game starts here.
 const FIRST_SCENE: String = "computer"
 ## The index of 1x in `SimClock.SPEEDS`.
@@ -48,8 +50,8 @@ var scenes: Dictionary[String, GameScene] = {}
 ## The name of the open scene.
 var scene_name: String = ""
 
+## The numbers of the company, on the screen of the computer.
 var status_bar: StatusBar
-var alert_list: AlertList
 var toast: EventToast
 var guide: GuideLine
 var menu: GameMenu
@@ -112,7 +114,6 @@ func play(new_state: GameState) -> void:
 	_guide_memory = (memory as Dictionary).duplicate(true) if memory is Dictionary else {}
 	_had_power = state.breaker_on
 	_is_back = false
-	status_bar.bind(state)
 	for scene: GameScene in scenes.values():
 		scene.bind(state)
 	(scenes["computer"] as ComputerScene).goals.line_box.set_pressed_no_signal(
@@ -211,19 +212,16 @@ func tell(text: String, is_important: bool = false, action: String = "",
 
 func _open_scene(name: String, has_move: bool) -> void:
 	_end_move()
-	alert_list.visible = false
 	var old: GameScene = scenes.get(scene_name)
 	var new: GameScene = scenes[name]
-	var way: float = float(signi(StatusBar.SCENES.find(name) - StatusBar.SCENES.find(scene_name)))
+	var way: float = float(signi(PLACES.find(name) - PLACES.find(scene_name)))
 	scene_name = name
 	new.visible = true
 	new.process_mode = Node.PROCESS_MODE_INHERIT
 	new.enter()
 	if name == "workshop":
 		_slow_down()
-	status_bar.set_scene(name)
 	_show_hints()
-	status_bar.set_skin(new.skin())
 	if old != null and old != new and has_move and is_inside_tree():
 		# The picture moves to the side, as when a person turns. The new scene already works.
 		var wide: float = _place.size.x
@@ -272,7 +270,7 @@ func handle_key(event: InputEventKey, is_writing: bool) -> bool:
 		return false
 	if event.ctrl_pressed or event.alt_pressed or event.meta_pressed:
 		return false
-	for name: String in StatusBar.SCENES:
+	for name: String in PLACES:
 		if event.is_action("scene_" + name):
 			if not _is_busy() and name != scene_name:
 				_walk(name)
@@ -296,9 +294,9 @@ func handle_key(event: InputEventKey, is_writing: bool) -> bool:
 	return _is_scene_key() and scenes[scene_name].handle_key(event)
 
 
-## False while the keyboard is on a control outside the open scene, or on the alerts.
+## False while the keyboard is on a control outside the open scene.
 func _is_scene_key() -> bool:
-	if menu.visible or alert_list.visible:
+	if menu.visible:
 		return false
 	if not is_inside_tree():
 		return true
@@ -321,8 +319,6 @@ func press_escape() -> void:
 			menu.ask.close()
 		else:
 			menu.close()
-	elif alert_list.visible:
-		alert_list.visible = false
 	elif scenes[scene_name].go_back():
 		return
 	elif scene_name == "garage":
@@ -363,10 +359,6 @@ func _input(event: InputEvent) -> void:
 		# A click next to a text field ends the writing.
 		if field != null and not field.get_global_rect().has_point(at):
 			field.release_focus()
-		# A click next to the list of the alerts closes it. The number on the bar does this too.
-		if not alert_list.get_global_rect().has_point(at) \
-				and not status_bar.alert_button.get_global_rect().has_point(at):
-			alert_list.visible = false
 
 
 # ---------------------------------------------------------------- the controls
@@ -423,21 +415,9 @@ func _make_screens() -> void:
 	toast = EventToast.new()
 	toast.go_wanted.connect(go)
 	add_child(toast)
-	status_bar = StatusBar.new()
+	status_bar = computer.bar
 	status_bar.clock = clock
-	status_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	status_bar.offset_bottom = StatusBar.HIGH
-	status_bar.scene_chosen.connect(show_scene)
-	status_bar.speed_chosen.connect(set_speed)
-	status_bar.menu_pressed.connect(open_menu)
-	status_bar.alerts_pressed.connect(_on_alerts_pressed)
-	add_child(status_bar)
-	alert_list = AlertList.new()
-	alert_list.go_wanted.connect(func(path: String) -> void:
-		alert_list.visible = false
-		go(path))
-	add_child(alert_list)
-	computer.scheme_changed.connect(func(scheme: OsScheme) -> void: status_bar.scheme = scheme)
+	computer.speed_chosen.connect(set_speed)
 	computer.menu_wanted.connect(open_menu)
 	key_hints = KeyHints.new()
 	add_child(key_hints)
@@ -514,21 +494,8 @@ func _refresh() -> void:
 	if state.breaker_on and not _had_power:
 		_is_back = true
 	_had_power = state.breaker_on
-	status_bar.refresh()
-	_show_alerts()
 	scenes[scene_name].refresh()
-	status_bar.is_dark = scenes[scene_name].is_dark()
 	_show_lines()
-
-
-func _show_alerts() -> void:
-	var alerts: Array[Alerts.Alert] = Alerts.list(state)
-	status_bar.set_alerts(alerts.size(), alerts.any(
-			func(alert: Alerts.Alert) -> bool: return alert.is_red))
-	if alert_list.visible:
-		alert_list.show_alerts(alerts)
-		var place: Rect2 = status_bar.alert_button.get_rect()
-		alert_list.position = Vector2(place.end.x - alert_list.size.x, StatusBar.HIGH - 2.0)
 
 
 ## Each change of the speed ends here, so that the bar and the scenes agree with the clock.
@@ -609,11 +576,6 @@ func _on_goal_line_chosen(is_on: bool) -> void:
 		_guide_memory["no_goals"] = true
 	_remember_texts()
 	_show_lines()
-
-
-func _on_alerts_pressed() -> void:
-	alert_list.visible = not alert_list.visible
-	_show_alerts()
 
 
 func _on_price_chosen() -> void:

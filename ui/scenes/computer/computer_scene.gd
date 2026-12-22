@@ -14,8 +14,8 @@ signal shopping
 signal price_chosen
 ## The player selected "Shut down..." in the Begin menu.
 signal menu_wanted
-## The bar at the top of the screen takes the colors of the scheme.
-signal scheme_changed(scheme: OsScheme)
+## The player selected a speed on the task bar.
+signal speed_chosen(index: int)
 
 ## The key of the windows in the memory of the save.
 const MEMORY: String = "desktop"
@@ -24,6 +24,9 @@ const WINDOWS: int = 2
 const MORE_WINDOWS: int = 3
 
 var desktop: OsDesktop
+## The numbers of the company on the task bar, and the list of what needs attention.
+var bar: StatusBar
+var alert_list: AlertList
 var shop: ShopApp
 var inventory: InventoryApp
 var finances: FinancesApp
@@ -58,6 +61,17 @@ func _init() -> void:
 	desktop.add_tray("power", "The breaker is in the garage").pressed.connect(
 			func() -> void: go_wanted.emit("garage"))
 	add_child(desktop)
+	bar = StatusBar.new()
+	bar.speed_chosen.connect(func(index: int) -> void: speed_chosen.emit(index))
+	bar.alerts_pressed.connect(func() -> void:
+		alert_list.visible = not alert_list.visible
+		_show_alerts())
+	desktop.set_line(bar, StatusBar.HIGH)
+	alert_list = AlertList.new()
+	alert_list.go_wanted.connect(func(path: String) -> void:
+		alert_list.visible = false
+		go_wanted.emit(path))
+	desktop.add_popup(alert_list)
 	shop = ShopApp.new()
 	shop.bought.connect(func() -> void: shopping.emit())
 	_add_app(shop)
@@ -104,13 +118,11 @@ func _init() -> void:
 	_layout()
 
 
-func skin() -> StatusSkin.Kind:
-	return StatusSkin.Kind.SHUTTERS
-
-
 func bind(state: GameState) -> void:
 	_state = state
 	desktop.drop_questions()
+	alert_list.visible = false
+	bar.bind(state)
 	for app: OsApp in desktop.apps.values():
 		app.bind(state)
 	var memory: Variant = state.text_memory.get("chat")
@@ -133,6 +145,7 @@ func leave() -> bool:
 	if not is_dark() and desktop.is_asking():
 		return false
 	desktop.leave_screen()
+	alert_list.visible = false
 	cursor_id = ""
 	OsCursor.release()
 	return true
@@ -146,6 +159,8 @@ func refresh() -> void:
 		_set_dark(not _state.breaker_on)
 	if is_dark():
 		return
+	bar.refresh()
+	_show_alerts()
 	desktop.clock = "%02d:00" % (_state.hour % 24)
 	desktop.refresh()
 
@@ -178,7 +193,12 @@ func shows_step(step: String) -> bool:
 
 
 func go_back() -> bool:
-	return not is_dark() and desktop.go_back()
+	if is_dark():
+		return false
+	if alert_list.visible and not desktop.is_asking():
+		alert_list.visible = false
+		return true
+	return desktop.go_back()
 
 
 func guide_place() -> Rect2:
@@ -211,7 +231,7 @@ func set_scheme(scheme_id: String) -> void:
 	var scheme: OsScheme = OsScheme.find(scheme_id)
 	desktop.set_scheme(scheme)
 	_art.scheme = scheme
-	scheme_changed.emit(scheme)
+	bar.scheme = scheme
 
 
 ## The look of a kind that the screen shows now: the one of the player, or the preview of the
@@ -257,6 +277,27 @@ func _use_items() -> void:
 		desktop.max_open = count
 
 
+func _show_alerts() -> void:
+	var alerts: Array[Alerts.Alert] = Alerts.list(_state)
+	bar.set_alerts(alerts.size(), alerts.any(
+			func(alert: Alerts.Alert) -> bool: return alert.is_red))
+	if alert_list.visible:
+		alert_list.show_alerts(alerts)
+		alert_list.position = Vector2(desktop.size.x - alert_list.size.x - 4.0,
+				desktop.area().end.y - alert_list.size.y - 2.0)
+
+
+## A push next to the list of the alerts closes it. Its key on the bar does this too.
+func _input(event: InputEvent) -> void:
+	var push: InputEventMouseButton = event as InputEventMouseButton
+	if push == null or not push.pressed or not alert_list.is_visible_in_tree():
+		return
+	var at: Vector2 = make_input_local(event).position + global_position
+	if not alert_list.get_global_rect().has_point(at) \
+			and not bar.alert_button.get_global_rect().has_point(at):
+		alert_list.visible = false
+
+
 func _enter_tree() -> void:
 	get_viewport().size_changed.connect(_on_view_changed)
 
@@ -289,6 +330,7 @@ func _set_dark(is_off: bool) -> void:
 	_art.is_dark = is_off
 	if is_off:
 		desktop.leave_screen()
+		alert_list.visible = false
 	desktop.visible = not is_off
 	dark_note.visible = is_off
 	view_changed.emit()
@@ -333,7 +375,7 @@ func _place_dark_note() -> void:
 
 func _layout() -> void:
 	var glass: Rect2 = DeskArt.screen_rect(size)
-	desktop.position = Vector2(glass.position.x, glass.position.y + StatusSkin.BAR_HIGH)
-	desktop.size = (glass.size - Vector2(0.0, StatusSkin.BAR_HIGH)).max(Vector2.ZERO)
+	desktop.position = glass.position
+	desktop.size = glass.size.max(Vector2.ZERO)
 	desktop.arrange()
 	_place_dark_note()

@@ -55,10 +55,13 @@ var begin_button: OsButton
 ## The small pictures beside the clock.
 var tray: Array[OsButton] = []
 var begin_menu: OsBeginMenu
+## A second line of the task bar, above the first one, or null. `set_line` sets it.
+var line: Control
 var box: OsBox
 
 var _layer: Control
 var _bar: Control
+var _line_high: float = 0.0
 var _clock: Control
 ## The open programs from the back to the front, and in the order of the task bar.
 var _order: Array[String] = []
@@ -211,6 +214,24 @@ func add_tray(picture: String, tip: String) -> OsButton:
 	_bar.add_child(item)
 	arrange()
 	return item
+
+
+## Gives the task bar a second line, as on an old PC with a high task bar. It is always there.
+func set_line(content: Control, high: float) -> void:
+	line = content
+	_line_high = high
+	_bar.add_child(line)
+	arrange()
+
+
+func bar_high() -> float:
+	return TASK_BAR + _line_high
+
+
+## Puts a panel above the windows and the task bar, but below a message box.
+func add_popup(popup: Control) -> void:
+	add_child(popup)
+	move_child(popup, box.get_index())
 
 
 ## Opens a program, or brings it to the front, and shows the topic in it. With no topic, the
@@ -405,7 +426,7 @@ func is_busy() -> bool:
 
 ## The part of the desktop above the task bar.
 func area() -> Rect2:
-	return Rect2(0.0, 0.0, maxf(size.x, 0.0), maxf(size.y - TASK_BAR, 0.0))
+	return Rect2(0.0, 0.0, maxf(size.x, 0.0), maxf(size.y - bar_high(), 0.0))
 
 
 ## The place of a window on the screen now.
@@ -416,7 +437,7 @@ func window_rect(app_id: String) -> Rect2:
 ## The low frame with the tray and the clock, from the corner of the task bar.
 func tray_rect() -> Rect2:
 	var wide: float = CLOCK_WIDTH + float(tray.size()) * TRAY_ITEM + (4.0 if tray.size() > 0 else 0.0)
-	return Rect2(size.x - wide - 4.0, 3.0, wide, 24.0)
+	return Rect2(size.x - wide - 4.0, _line_high + 3.0, wide, 24.0)
 
 
 ## Moves a window as near to this place as possible. The title bar stays on the screen.
@@ -721,8 +742,10 @@ func arrange() -> void:
 	var room: Rect2 = area()
 	_put(wallpaper, room)
 	_put(_layer, room)
-	_put(_bar, Rect2(0.0, room.end.y, size.x, TASK_BAR))
-	_put(begin_button, BEGIN)
+	_put(_bar, Rect2(0.0, room.end.y, size.x, bar_high()))
+	if line != null:
+		_put(line, Rect2(0.0, 1.0, size.x, _line_high))
+	_put(begin_button, Rect2(BEGIN.position + Vector2(0.0, _line_high), BEGIN.size))
 	_put(_clock, tray_rect())
 	for index: int in tray.size():
 		_put(tray[index], Rect2(tray_rect().position + Vector2(4.0 + float(index) * TRAY_ITEM, 3.0),
@@ -751,7 +774,7 @@ func _arrange_tasks() -> void:
 	for id: String in tasks:
 		var place: int = _task_order.find(id)
 		tasks[id].visible = place >= 0
-		_put(tasks[id], Rect2(left + float(maxi(place, 0)) * (wide + 4.0), 3.0, maxf(wide, 0.0), 24.0))
+		_put(tasks[id], Rect2(left + float(maxi(place, 0)) * (wide + 4.0), _line_high + 3.0, maxf(wide, 0.0), 24.0))
 		tasks[id].queue_redraw()
 
 
@@ -797,6 +820,10 @@ static func _icon_of(app: OsApp) -> String:
 
 func _draw_bar(ink: Ink) -> void:
 	Shutters.raised(ink, Rect2(Vector2.ZERO, _bar.size), scheme)
+	if line != null:
+		# A groove between the two lines.
+		ink.box(Rect2(4.0, _line_high, _bar.size.x - 8.0, 1.0), scheme.shadow)
+		ink.box(Rect2(4.0, _line_high + 1.0, _bar.size.x - 8.0, 1.0), scheme.light)
 
 
 func _draw_clock(ink: Ink) -> void:

@@ -9,53 +9,28 @@ const ORDER: Array[String] = [
 ]
 
 
-## Writes down where a text stands, and draws nothing.
-class Recorder:
-	extends Ink
-	var places: Dictionary[String, Vector2] = {}
-
-	func _init() -> void:
-		super(null)
-
-	func text(_font: Font, at: Vector2, value: String, _size: int, _color: Color) -> void:
-		calls += 1
-		places[value] = at
-
-
 # ---------------------------------------------------------------- the status bar
+
+## The screen of the computer is 4:3, so the task bar is not wide.
+const WIDE: float = 864.0
+
 
 func _bar(state: GameState = null) -> StatusBar:
 	var bar: StatusBar = StatusBar.new()
 	bar.clock = SimClock.new()
-	bar.size = Vector2(1280.0, StatusBar.HIGH)
+	bar.size = Vector2(WIDE, StatusBar.HIGH)
 	bar.bind(GameState.create(Catalog.new(), 1) if state == null else state)
 	return bar
 
 
-func test_each_number_stays_at_its_place_in_each_look() -> void:
-	var bar: StatusBar = _bar()
-	var want: Dictionary[String, Vector2] = {}
-	for kind: StatusSkin.Kind in StatusSkin.Kind.values():
-		bar.set_skin(kind)
-		for name: String in StatusBar.VALUES:
-			var ink: Recorder = Recorder.new()
-			bar.draw_value(ink, name)
-			var number: String = bar.number(name)
-			check(ink.places.has(number), "%s shows %s in look %d" % [name, number, kind])
-			var at: Vector2 = bar.value_rect(name).position + ink.places.get(number, Vector2.ZERO)
-			if want.has(name):
-				equal(at, want[name], "%s in look %d" % [name, kind])
-			want[name] = at
-	bar.free()
-
-
 func test_the_parts_of_the_bar_do_not_overlap() -> void:
-	for wide: float in [1280.0, 1600.0]:
+	for wide: float in [WIDE, 1160.0]:
 		var bar: StatusBar = _bar()
 		bar.size.x = wide
+		bar._layout()
 		var rects: Array[Rect2] = bar.item_rects()
 		for index: int in rects.size():
-			check(rects[index].position.x >= 34.0 and rects[index].end.x <= wide - 34.0,
+			check(rects[index].position.x >= 0.0 and rects[index].end.x <= wide,
 					"item %d is on the screen of the computer: %s" % [index, rects[index]])
 			if index > 0:
 				check(rects[index].position.x >= rects[index - 1].end.x,
@@ -84,8 +59,7 @@ func test_bar_shows_the_state() -> void:
 	equal(bar.number("cash"), "$1,000.00", "cash")
 	equal(bar.number("rate"), "$0.00", "rate")
 	equal(bar.number("power"), "0 / 3,680 W", "power")
-	equal(bar.number("time"), "22:00", "hour")
-	equal(bar.head("time"), "SAT 1 FEB 2020", "date")
+	equal(bar.number("time"), "SAT 1 FEB 2020", "date")
 	state.cash = -12.5
 	bar.refresh()
 	bar.advance(10.0)
@@ -114,28 +88,21 @@ func test_cash_reaches_its_value_during_a_pause() -> void:
 func test_bar_sends_what_the_player_chose() -> void:
 	var bar: StatusBar = _bar()
 	var got: Array = []
-	bar.scene_chosen.connect(func(name: String) -> void: got.append(name))
 	bar.speed_chosen.connect(func(index: int) -> void: got.append(index))
 	bar.alerts_pressed.connect(func() -> void: got.append("alerts"))
-	bar.menu_pressed.connect(func() -> void: got.append("menu"))
-	bar.scene_buttons["rack"].pressed.emit()
 	bar.speed_buttons[4].pressed.emit()
 	bar.alert_button.pressed.emit()
-	bar.menu_button.pressed.emit()
-	equal(got, ["rack", 4, "alerts", "menu"], "the signals")
+	equal(got, [4, "alerts"], "the signals")
 	equal(bar.speed_buttons.size(), SimClock.SPEEDS.size(), "one button for each speed")
 	bar.free()
 
 
 func test_text_of_the_bar_is_easy_to_read() -> void:
-	for pair: Array in [
-		[StatusSkin.K0, Metal.PLATE], [StatusSkin.K0, Metal.KEY], [StatusSkin.K0, Metal.KEY_DOWN],
-		[StatusSkin.K0, Tone.SPOT], [Metal.TAPE_TEXT, Tone.NIGHT_2], [Tone.PRINT, Tone.PAPER],
-		[Tone.PAPER, Tone.RED_PRINT], [StatusSkin.K0, Tone.RED], [Tone.RED_PRINT, Metal.PLATE],
-		[StatusSkin.OFF_TEXT, Shutters.GLASS_OFF], [Tone.BONE, Metal.STEEL_HIGH],
-	]:
-		check(Tone.contrast(pair[0], pair[1]) >= 4.5, "%s on %s: %.1f" % [
-			pair[0], pair[1], Tone.contrast(pair[0], pair[1])])
+	for scheme: OsScheme in OsScheme.all():
+		for pair: Array in [[scheme.text, scheme.face], [scheme.text, scheme.field],
+				[scheme.bad, scheme.field], [scheme.text, scheme.face_high]]:
+			check(Tone.contrast(pair[0], pair[1]) >= 4.5, "%s: %s on %s: %.1f" % [
+				scheme.id, pair[0], pair[1], Tone.contrast(pair[0], pair[1])])
 
 
 # ---------------------------------------------------------------- the scenes and the keys
@@ -337,12 +304,9 @@ func test_each_key_opens_its_scene() -> void:
 		equal(main.scene_name, keys[code], "the scene")
 		for name: String in main.scenes:
 			equal(main.scenes[name].visible, name == keys[code], "%s at %s" % [name, keys[code]])
-		equal(main.status_bar.skin, main.scenes[keys[code]].skin(), "the look of the bar")
 	for code: Key in [KEY_Q, KEY_E, KEY_R]:
 		check(not main.handle_key(_key(code), false), "the old key does nothing")
 	equal(main.scene_name, "computer", "the player stays")
-	main.status_bar.scene_buttons["rack"].pressed.emit()
-	equal(main.scene_name, "rack", "a click on the bar")
 	_close(main)
 
 
@@ -359,7 +323,7 @@ func test_scene_keys_do_nothing_while_the_player_is_busy() -> void:
 	_rack(main).keys.sell_key.pressed.emit()
 	main.handle_key(_key(KEY_A), false)
 	equal(main.scene_name, "rack", "a question is open")
-	main.status_bar.scene_buttons["computer"].pressed.emit()
+	main.go("computer")
 	equal(main.scene_name, "rack", "a click waits for the answer too")
 	equal(main.toast.card_count(), 1, "the game says why")
 	equal(main.state.machines.size(), 1, "nothing is sold")
@@ -378,8 +342,8 @@ func test_a_part_in_the_hand_goes_back_before_the_scene_changes() -> void:
 	main.handle_key(_key(KEY_A), false)
 	equal(main.scene_name, "workshop", "a key does nothing during a drag")
 	check(bench.desk.hand != null, "the part is still in the hand")
-	main.status_bar.scene_buttons["computer"].pressed.emit()
-	equal(main.scene_name, "computer", "a click on the bar opens the scene")
+	main.go("computer")
+	equal(main.scene_name, "computer", "a path opens the scene")
 	equal(bench.desk.hand, null, "the hand is empty")
 	equal(bench.desk.free_count("case"), 1, "the part is on the table")
 	_close(main)
@@ -534,25 +498,26 @@ func test_a_click_on_an_alert_goes_to_its_place() -> void:
 	var main: Main = _open()
 	var machine: Machine = _add_machine(main)
 	main.status_bar.alerts_pressed.emit()
-	check(main.alert_list.visible, "the list opens")
-	equal(main.alert_list.buttons.size(), 1, "one alert")
-	main.alert_list.buttons[0].pressed.emit()
+	check(_computer(main).alert_list.visible, "the list opens")
+	equal(_computer(main).alert_list.buttons.size(), 1, "one alert")
+	_computer(main).alert_list.buttons[0].pressed.emit()
 	equal(main.scene_name, "rack", "the place")
 	equal(_rack(main).selected_id(), machine.id, "the machine")
-	check(not main.alert_list.visible, "the list closes")
+	check(not _computer(main).alert_list.visible, "the list closes")
+	main.show_scene("computer")
 	main.status_bar.alerts_pressed.emit()
 	main.press_escape()
-	check(not main.alert_list.visible and not main.menu.visible, "Esc closes the list only")
+	check(not _computer(main).alert_list.visible and not main.menu.visible, "Esc closes the list only")
 	main.status_bar.alerts_pressed.emit()
 	main.status_bar.alerts_pressed.emit()
-	check(not main.alert_list.visible, "a second click closes it")
+	check(not _computer(main).alert_list.visible, "a second click closes it")
 	_close(main)
 
 
 func test_the_empty_list_of_alerts_says_so() -> void:
 	var main: Main = _open()
 	main.status_bar.alerts_pressed.emit()
-	check(main.alert_list.empty_label.visible, "no alert")
+	check(_computer(main).alert_list.empty_label.visible, "no alert")
 	_close(main)
 
 
@@ -564,14 +529,13 @@ func test_a_trip_turns_the_computer_off() -> void:
 	main.state.buy("case")
 	_trip(main)
 	check(computer.is_dark(), "the screen is black in the same frame")
-	check(main.status_bar.is_dark, "the bar on the screen is black too")
+	check(not main.status_bar.is_visible_in_tree(), "and no number")
 	check(not computer.desktop.visible, "no window, no icon, and no task bar")
 	check(computer.dark_note.visible, "a note says what to do")
 	check(not main.guide.visible, "one line is sufficient")
 	equal(main.state.ordered_count("case"), 1, "the purchase is complete")
 	computer.garage_button.pressed.emit()
 	equal(main.scene_name, "garage", "the way to the breaker")
-	check(not main.status_bar.is_dark, "the bar of the garage has light")
 	main.press_escape()
 	check(main.menu.visible, "the menu works")
 	main.menu.close()
@@ -642,7 +606,6 @@ func test_a_game_that_was_saved_with_no_power_starts_dark() -> void:
 	main.state.breaker_on = false
 	main.play(main.state)
 	check(_computer(main).is_dark(), "the computer has no power")
-	check(main.status_bar.is_dark, "the bar")
 	_close(main)
 
 

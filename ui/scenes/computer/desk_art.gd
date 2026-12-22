@@ -51,8 +51,7 @@ func _init() -> void:
 
 ## The glass of the monitor in a window of this size.
 static func screen_rect(room: Vector2) -> Rect2:
-	return Rect2(StatusSkin.SCREEN_X, StatusSkin.SCREEN_Y, room.x - StatusSkin.SCREEN_X * 2.0,
-			room.y - StatusSkin.SCREEN_Y - BELOW)
+	return Rect2(34.0, 12.0, room.x - 68.0, room.y - 12.0 - BELOW)
 
 
 ## The sticker on the frame of the monitor. It and the buttons leave the two ends of the frame
