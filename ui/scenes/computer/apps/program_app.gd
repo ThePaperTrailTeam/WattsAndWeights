@@ -36,7 +36,7 @@ func _init(item: StoreItem) -> void:
 	app_id = item.id
 	title = item.name
 	var is_joke: bool = STEPS.has(item.id)
-	first_size = Vector2(430.0, 262.0 if is_joke else 176.0)
+	first_size = Vector2(430.0, 262.0 if is_joke else 188.0)
 	smallest = Vector2(380.0, first_size.y)
 	var margin: MarginContainer = MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

@@ -74,9 +74,11 @@ func _init() -> void:
 	_columns = UiKit.row(6)
 	margin.add_child(_columns)
 	list = OsList.new()
-	list.columns = [OsList.Column.make("Model", 90.0, 1.0),
-		OsList.Column.make("State", 90.0, 0.0), OsList.Column.make("Quality", 62.0, 0.0, true)]
-	list.custom_minimum_size.x = 268.0
+	list.columns = [OsList.Column.make("Model", 58.0, 1.0),
+		OsList.Column.make("State", 78.0, 0.0), OsList.Column.make("Quality", 56.0, 0.0, true)]
+	list.custom_minimum_size.x = 196.0
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.size_flags_stretch_ratio = 0.75
 	list.picked.connect(_on_picked)
 	_columns.add_child(list)
 	var page: PanelContainer = UiKit.panel()
