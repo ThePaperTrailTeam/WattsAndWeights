@@ -511,6 +511,19 @@ func test_the_free_parts_stay_where_they_are_while_one_is_in_the_hand() -> void:
 	_close(main)
 
 
+func test_a_pc_that_works_can_still_be_too_weak_for_the_customer() -> void:
+	var main: Main = _repair()
+	var scene: WorkshopScene = _shop_floor(main)
+	main.state.repair.dead.clear()
+	main.state.repair.min_vram_gb = 500.0
+	main.go("workshop/repair")
+	scene.start_test()
+	scene.bench.advance(2.1)
+	equal(scene.bench.stamp, "PASSED", "the PC works")
+	check(scene.hint_label.text.contains("needs 500 GB"), scene.hint_label.text)
+	_close(main)
+
+
 ## The state tells about the goal while it still ends the repair.
 func test_a_repair_that_completes_a_goal_ends_as_each_other_one() -> void:
 	var main: Main = _repair()

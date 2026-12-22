@@ -736,6 +736,8 @@ func _hint(problem: String, is_from_rack: bool) -> String:
 			end = " It can still go to the rack."
 		elif bench.stamp == "HOT":
 			end = " The customer does not mind."
+		elif bench.stamp == "PASSED" and desk.is_repair and not problem.is_empty():
+			return "The PC works, but the job is not complete. " + problem
 		elif bench.stamp == "PASSED" and desk.build.parts_in("gpu").is_empty():
 			return "The PC works. With no graphics card, it cannot train or serve."
 		return bench.note + end
