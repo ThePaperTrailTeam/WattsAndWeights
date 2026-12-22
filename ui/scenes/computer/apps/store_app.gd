@@ -28,6 +28,8 @@ var effect_label: Label
 var line_label: Label
 ## What a garage item changes with the PCs of now.
 var facts_label: Label
+## The warning before a purchase that trips the breaker.
+var trip_label: Label
 var try_button: Button
 ## The way to the settings, for a look that the player owns.
 var display_button: Button
@@ -146,17 +148,43 @@ func buy() -> void:
 	bought.emit()
 
 
+## The button. Only a purchase that trips the breaker needs an answer.
+func _on_buy_pressed() -> void:
+	var each: StoreItem = item()
+	if each != null and not trip_warning(each).is_empty():
+		_ask_to_buy(each)
+	else:
+		buy()
+
+
 ## Return, or two clicks on a row. Nothing goes back to the store, so this needs an answer.
 func _on_activated(id: String) -> void:
 	select(id)
 	var each: StoreItem = item()
-	if each == null or not _state.item_problem(id).is_empty():
-		return
-	ask(title, "Buy %s for %s?" % [each.name, UiKit.money(each.price)], ["Buy it", "Cancel"],
-			func(index: int) -> void:
-				if index == 0:
-					select(id)
-					buy())
+	if each != null and _state.item_problem(id).is_empty():
+		_ask_to_buy(each)
+
+
+func _ask_to_buy(each: StoreItem) -> void:
+	var text: String = "Buy %s for %s?" % [each.name, UiKit.money(each.price)]
+	var warning: String = trip_warning(each)
+	if not warning.is_empty():
+		text = warning + "\n" + text
+	ask(title, text, ["Buy it", "Cancel"], func(index: int) -> void:
+		if index == 0:
+			select(each.id)
+			buy())
+
+
+## Why the breaker trips with this item, or an empty text. The PCs keep their present jobs.
+func trip_warning(each: StoreItem) -> String:
+	if each.watts <= 0.0 or _state.items.has(each.id):
+		return ""
+	var then: Dictionary = _state.equipment_preview(each.id)
+	if then["watts"] <= then["limit_w"]:
+		return ""
+	return "This trips the breaker. The garage then needs %s W, and the limit is %s W. Stop a PC first." % [
+		UiKit.count(ceili(then["watts"])), UiKit.count(floori(then["limit_w"]))]
 
 
 func _show_tab(index: int) -> void:
@@ -216,6 +244,8 @@ func _show_side() -> void:
 	line_label.text = (lines.get(each.id, {}) as Dictionary).get("line", "")
 	facts_label.text = facts
 	facts_label.visible = not facts.is_empty()
+	trip_label.text = trip_warning(each)
+	trip_label.visible = not trip_label.text.is_empty()
 	var is_owned: bool = _state.items.has(each.id)
 	try_button.visible = ItemWords.is_look(each) and not is_owned
 	display_button.visible = ItemWords.is_look(each) and is_owned
@@ -274,6 +304,8 @@ func _make_side() -> Control:
 	for label: Label in [name_label, effect_label, facts_label, line_label]:
 		side.add_child(label)
 	side.add_child(UiKit.spring())
+	trip_label = UiKit.paragraph("", "BadLabel")
+	side.add_child(trip_label)
 	reason_label = UiKit.paragraph("", "BadLabel")
 	side.add_child(reason_label)
 	try_button = UiKit.button("")
@@ -283,7 +315,7 @@ func _make_side() -> Control:
 	display_button.pressed.connect(func() -> void: go_wanted.emit("computer/display"))
 	side.add_child(display_button)
 	buy_button = UiKit.button("", "", "PrimaryButton")
-	buy_button.pressed.connect(buy)
+	buy_button.pressed.connect(_on_buy_pressed)
 	side.add_child(buy_button)
 	after_label = UiKit.label("")
 	after_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

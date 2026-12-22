@@ -133,6 +133,36 @@ func test_the_garage_tab_shows_what_an_item_changes() -> void:
 	app.free()
 
 
+func test_the_store_warns_before_a_purchase_that_trips_the_breaker() -> void:
+	var app: StoreApp = _garage_store(2900.0)
+	var state: GameState = app._state
+	var questions: Array[String] = []
+	var answers: Array[Callable] = []
+	app.asked.connect(func(_head: String, text: String, _buttons: PackedStringArray,
+			answer: Callable) -> void:
+		questions.append(text)
+		answers.append(answer))
+	app.select("ac")
+	check(state.power_watts() < 3680.0, "the breaker holds now")
+	check(app.trip_label.visible and app.trip_label.text.contains("the limit is 3,680 W"),
+			app.trip_label.text)
+	app.buy_button.pressed.emit()
+	equal(state.items.size(), 0, "nothing is bought before the answer")
+	check(questions[0].contains("trips the breaker"), questions[0])
+	answers[0].call(1)
+	equal(state.items.size(), 0, "Cancel")
+	app.select("circuit")
+	check(not app.trip_label.visible, "a circuit has no warning")
+	app.buy_button.pressed.emit()
+	equal(state.items, ["circuit"] as Array[String], "it needs no answer")
+	app.select("ac")
+	check(not app.trip_label.visible, "the second circuit holds it")
+	app.buy_button.pressed.emit()
+	equal(state.items.size(), 2, "both are there")
+	equal(questions.size(), 1, "one question")
+	app.free()
+
+
 func test_a_second_purchase_has_a_reason() -> void:
 	var state: GameState = _state(100.0)
 	var app: StoreApp = _store(state)
