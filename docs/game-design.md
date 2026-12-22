@@ -447,6 +447,34 @@ and the part drawings stay.
 - **Cash, $/s, power, time, and alerts show in each scene.** Each scene can draw them in
   its own style, at the same place.
 
+### The work computer
+
+The human decided that it feels like an old Windows PC from about 1998 to 2003: gray
+bevels, a task bar, small icons, message boxes, and a screen saver. The system has an
+invented name and its own logo, icons, and sounds. It copies no logo, icon, sound, or
+wallpaper of Microsoft.
+
+The player can change its look for a reasonable amount of money.
+
+| Kind | Examples | Price | Effect |
+|---|---|---|---|
+| Look | Wallpapers, color schemes, cursors, sounds, screen savers | $5 to $40 | None |
+| Desk item | Better monitor, loud keyboard, chair, coffee machine, desk plant | $60 to $400 | One small buff |
+| Program | Power manager, price tracker, download manager | $30 to $250 | One small buff |
+| Joke program | "Download more memory", a registry cleaner, a toolbar that nobody wants | $1 to $15 | None, or a very small bad one |
+
+Rules for the buffs:
+
+- **A look never has a buff.** Thus each player can use the look that they like.
+- One buff is 1 to 3 percent. All buffs on one value together are 10 percent or less.
+- A buff changes one clear value, and the tooltip of that value shows it. Examples: an
+  idle PC draws less power, a part sells for a little more, users arrive a little faster.
+- Some items give comfort and not a number. A second monitor holds one more open window,
+  and the price tracker shows when a part becomes cheaper.
+- An item shows on the desk or on the screen, so the player sees each purchase.
+- The first cheap items are possible in the first hour. No item is necessary to win.
+- A color scheme in red and yellow is a small greeting to HotDogStand.
+
 Order of work: choose the art style, draw one still picture of each scene, get the
 approval of the human, and then build the scenes one at a time. The game stays playable
 after each one.
