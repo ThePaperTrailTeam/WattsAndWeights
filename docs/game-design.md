@@ -450,7 +450,7 @@ and the part drawings stay.
 ### The work computer: Shutters 99
 
 The human decided that it feels like an old Windows PC from about 1998 to 2003: gray
-bevels, a task bar, small icons, message boxes, and a screen saver. The system has an
+bevels, a task bar, small icons, message boxes, and a screen saver. The system has the
 name Shutters 99, and its own logo, icons, and sounds. It copies no logo, icon, sound, or
 wallpaper of Microsoft.
 
