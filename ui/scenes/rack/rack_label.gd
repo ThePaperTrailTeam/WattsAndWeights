@@ -23,8 +23,12 @@ static func of(state: GameState, machine: Machine) -> RackLabel:
 	made.is_on = machine.is_on
 	made.watts = "%d" % roundi(machine.watts())
 	made.job = "No job"
-	if not machine.is_on:
-		made.job = "Off"
+	if not state.breaker_on:
+		# The breaker turned all machines off. Each one keeps its job for later.
+		made.is_on = false
+		made.watts = "0"
+	if not made.is_on:
+		made.job = "Off" if state.breaker_on else "No power"
 		made.heat = "--"
 		return made
 	var run: TrainingRun = state.find_run(machine.id)
@@ -47,7 +51,7 @@ static func of(state: GameState, machine: Machine) -> RackLabel:
 ## All values in one line, for the small label below the pointer.
 func line() -> String:
 	if not is_on:
-		return "Off"
+		return job
 	var parts: PackedStringArray = PackedStringArray([job])
 	if share >= 0.0:
 		parts[0] += " %d %%" % floori(share * 100.0)

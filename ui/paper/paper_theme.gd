@@ -10,6 +10,8 @@ const FAINT: Color = Color("5b5545")
 const SHEET: Color = Color("f1ecdd")
 const SHEET_HIGH: Color = Color("fbf8ee")
 const LINE: Color = Color("a89f88")
+## The light on a paper while the garage has no power. Each text still has enough contrast.
+const DARK_ROOM: Color = Color(0.72, 0.73, 0.78)
 const MARKER: Color = Color("f7cf4a")
 ## A reason or a warning, and the frame of the control that has the keyboard.
 const BAD: Color = Color("a3281c")

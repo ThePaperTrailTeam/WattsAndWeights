@@ -82,12 +82,15 @@ func refresh() -> void:
 	var label: RackLabel = RackLabel.of(_state, machine)
 	title_label.text = label.name
 	detail_label.text = label.job
-	var values: String = "Off" if not label.is_on else "%s °C   %s W" % [label.heat, label.watts]
+	var values: String = "0 W" if not label.is_on else "%s °C   %s W" % [label.heat, label.watts]
 	state_label.text = values + ("   hot, %s" % label.slower if label.is_hot else "")
 	state_label.add_theme_color_override("font_color",
 			PaperTheme.BAD if label.is_hot else PaperTheme.INK)
-	power_label.text = "The garage uses %s of %s W." % [
-		UiKit.count(roundi(_state.power_watts())), UiKit.count(roundi(_state.power_limit()))]
+	if not _state.breaker_on:
+		power_label.text = "The breaker in the garage is off."
+	else:
+		power_label.text = "The garage uses %s of %s W." % [
+			UiKit.count(roundi(_state.power_watts())), UiKit.count(roundi(_state.power_limit()))]
 	var is_idle: bool = machine.job == Machine.Job.IDLE
 	var run: TrainingRun = _state.find_run(machine_id)
 	if ask.is_asking() and stop_key.visible == is_idle:

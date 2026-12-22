@@ -271,6 +271,25 @@ func test_the_paper_shows_the_power_of_the_garage() -> void:
 	_close(main)
 
 
+func test_with_no_power_the_paper_is_dark_and_easy_to_read() -> void:
+	var main: Main = _open()
+	var machine: Machine = _add_machine(main)
+	main.state.release(_add_model(main, "Kevin").id)
+	main.state.serve(machine.id)
+	main.go("rack/%d" % machine.id)
+	main.state.breaker_on = false
+	main.state.changed.emit()
+	main.advance(0.0)
+	var keys: JobPaper = _rack(main).keys
+	equal(keys.detail_label.text, "No power", "the state")
+	equal(keys.modulate, PaperTheme.DARK_ROOM, "less light")
+	for color: Color in [PaperTheme.INK, PaperTheme.FAINT, PaperTheme.BAD, PaperTheme.FOCUS]:
+		for light: Color in [Color.WHITE, PaperTheme.DARK_ROOM]:
+			var ratio: float = Tone.contrast(color * light, PaperTheme.SHEET * light)
+			check(ratio >= 4.5, "%s has a contrast of %.1f" % [color.to_html(), ratio])
+	_close(main)
+
+
 func test_s_goes_one_step_back() -> void:
 	var main: Main = _open()
 	main.go("rack/%d" % _add_machine(main).id)

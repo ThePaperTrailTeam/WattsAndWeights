@@ -137,6 +137,8 @@ func refresh() -> void:
 		place.machine_id = id
 	if is_new:
 		_layout()
+	for paper: PaperSheet in _papers():
+		paper.modulate = Color.WHITE if _state.breaker_on else PaperTheme.DARK_ROOM
 	_refresh_open()
 	if _hovered >= 0 or _is_by_key:
 		_over.queue_redraw()
