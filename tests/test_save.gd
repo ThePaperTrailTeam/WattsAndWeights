@@ -8,6 +8,15 @@ const TYPES: Array[String] = [
 const OLD_SAVE: String = "res://tests/data/save_v%d.json"
 const BIG_SEED: int = 9007199254740993
 
+
+## Counts the times that the store reads the newest save.
+class CountingStore extends SaveStore:
+	var reads: int = 0
+
+	func _read_state(file: String, parts: Catalog, shop: ItemCatalog) -> GameState:
+		reads += int(file == FILE)
+		return super(file, parts, shop)
+
 var _folder: String
 var _store: SaveStore
 
@@ -200,6 +209,23 @@ func test_a_bad_file_does_not_replace_a_good_backup() -> void:
 	equal(_read("save.bad"), "{", "the bad file is kept")
 	_write("save.json", "{")
 	_expect_backup(s, "the good backup is still there")
+
+
+## The game saves while the player plays, so a save must be quick.
+func test_a_save_does_not_read_its_own_last_file_again() -> void:
+	var store: CountingStore = CountingStore.new(_folder)
+	var s: GameState = _game()
+	for i: int in 3:
+		s.step_hour()
+		equal(store.save(s), "", "save")
+	equal(store.reads, 0, "no read")
+	_write("save.json", _read("save.json").replace("\"hour\":3", "\"hour\":9"))
+	equal(store.save(s), "", "save")
+	equal(store.reads, 1, "it reads a file that changed")
+	check(_read("save.bad").contains("\"hour\":9"), "the changed file is kept as a bad file")
+	_write("save.json", "")
+	var loaded: GameState = store.load_latest(s.catalog, s.item_catalog)
+	equal(loaded.hour if loaded else -1, 2, "the backup is still the good one")
 
 
 ## A player can open an old version of the game with a save of a new version.

@@ -25,6 +25,9 @@ var notice: String = ""
 var _folder: String
 ## Why `_read_state` gave null.
 var _fault: String = ""
+## The MD5 of the last file that this store wrote and read back with success. While the file
+## still has it, the file is good, and a save does not read it again.
+var _good_md5: String = ""
 ## The version of the last file that `_read_state` read with success.
 var _version: int = 0
 
@@ -42,7 +45,8 @@ func save(state: GameState) -> String:
 	# After a crash between the two renames, the newest save is still in the temporary file.
 	if not _exists(FILE) and _read_state(TEMPORARY, state.catalog, state.item_catalog) != null:
 		_rename(TEMPORARY, FILE)
-	var is_good: bool = _exists(FILE) and _read_state(FILE, state.catalog, state.item_catalog) != null
+	var is_good: bool = _exists(FILE) and (_is_last_file()
+			or _read_state(FILE, state.catalog, state.item_catalog) != null)
 	if is_good or (_exists(BACKUP) and _read_state(BACKUP, state.catalog, state.item_catalog) != null):
 		error = _keep_old_version(FILE if is_good else BACKUP, state)
 		if error != OK:
@@ -52,6 +56,7 @@ func save(state: GameState) -> String:
 		return problem
 	if _read_state(TEMPORARY, state.catalog, state.item_catalog) == null:
 		return "The game cannot read the new save, so it keeps the old one."
+	var md5: String = FileAccess.get_md5(_folder.path_join(TEMPORARY))
 	if _exists(FILE):
 		error = _rename(FILE, BACKUP if is_good else BAD)
 		if error != OK:
@@ -59,7 +64,16 @@ func save(state: GameState) -> String:
 	error = _rename(TEMPORARY, FILE)
 	if error != OK:
 		return "The game cannot move the new save: %s." % error_string(error)
+	_good_md5 = md5
 	return ""
+
+
+## True if the newest save is the one that this store wrote, with no change since then.
+func _is_last_file() -> bool:
+	if _good_md5.is_empty() or FileAccess.get_md5(_folder.path_join(FILE)) != _good_md5:
+		return false
+	_version = VERSION
+	return true
 
 
 ## The newest save that is good. Null if there is none.
@@ -121,11 +135,10 @@ func _write(file: String, text: String) -> String:
 
 
 func _to_text(state: GameState) -> String:
-	var data: Variant = _encode(state.to_dict())
+	var data: String = JSON.stringify(_encode(state.to_dict()), "", true, true)
 	# The sum must come from the data as a reader sees it.
-	var seen: Variant = JSON.parse_string(JSON.stringify(data, "", true, true))
-	return JSON.stringify(
-			{"version": VERSION, "sha256": _sum(seen), "state": data}, "", true, true)
+	return '{"sha256":"%s","state":%s,"version":%d}' % [
+		_sum(JSON.parse_string(data)), data, VERSION]
 
 
 ## Null if the file is not a good save. `_fault` then says why.
