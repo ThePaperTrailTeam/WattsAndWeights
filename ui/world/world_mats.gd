@@ -11,6 +11,9 @@ static var _maps: Dictionary[String, Texture2D] = {}
 ## The light that the paper of the sticky note gives itself, so that its text is easy to
 ## read in a dark room.
 const NOTE_GLOW: float = 0.37
+## The fold of the corner at the bottom right of the note: its two ends on the paper,
+## from 0 to 1.
+const NOTE_FOLD: Array[Vector2] = [Vector2(0.77, 1.0), Vector2(1.0, 0.79)]
 
 
 ## A scanned material of `assets/3d/<id>/`. `meters` is the real size of the picture.
@@ -296,8 +299,15 @@ static func note_paper() -> StandardMaterial3D:
 			# The paper is a little darker at its edges, where hands held it.
 			var edge: float = minf(minf(u, 1.0 - u), minf(v, 1.0 - v))
 			tone -= 0.07 * (1.0 - smoothstep(0.0, 0.09, edge))
+			# The corner at the bottom right has a fold: the corner turns up and gets more
+			# light, and it makes a soft shadow on the paper at the other side of the fold.
+			var past: float = (Vector2(u, v) - NOTE_FOLD[0]).dot(_fold_normal())
+			if past > 0.0:
+				tone += 0.06
+			else:
+				tone -= 0.1 * (1.0 - smoothstep(0.0, 0.07, -past))
 			# The finger mark: an oval at the right edge, with weak lines.
-			var finger: Vector2 = (Vector2(u, v) - Vector2(0.88, 0.5)) / Vector2(0.09, 0.13)
+			var finger: Vector2 = (Vector2(u, v) - Vector2(0.88, 0.42)) / Vector2(0.09, 0.13)
 			if finger.length() < 1.0:
 				tone -= (0.045 + 0.02 * sin(finger.length() * 26.0)) * (1.0 - finger.length())
 			# The lower part lifts and gets more light. The paper is a little darker where the bend starts.
@@ -342,16 +352,28 @@ static func note_paper() -> StandardMaterial3D:
 			_tint(height, at, 1.6)
 			_tint(height, at + across, 0.5)
 			_tint(height, at + across * 2.0, 0.75)
-	# A part of a coffee ring comes in at the corner at the bottom right.
-	var cup: Vector2 = Vector2(1.13, 1.2) * float(side)
-	for step: int in 900:
-		var angle: float = lerpf(PI * 0.98, PI * 1.56, float(step) / 900.0)
-		var wobble: float = 2.0 * sin(angle * 9.0)
-		# The ring is dark and thin at its outer edge, and weak and wide to the inside.
-		var part: float = 0.55 + 0.45 * sin(angle * 23.0 + 1.0) * sin(angle * 5.0)
-		for ring: int in 12:
-			var strength: float = 1.0 - [0.1, 0.2, 0.16, 0.1, 0.07, 0.05, 0.04, 0.035, 0.03, 0.02, 0.015, 0.01][ring] * clampf(part + 0.35, 0.0, 1.0)
-			_tint(image, cup + Vector2.from_angle(angle) * (0.47 * float(side) + wobble - float(ring)), strength, Color(1.0, 0.985, 0.93))
+	# The line of the fold: light on the side of the corner, and dark on the other side.
+	var fold_from: Vector2 = NOTE_FOLD[0] * float(side)
+	var fold_to: Vector2 = NOTE_FOLD[1] * float(side)
+	var fold_across: Vector2 = _fold_normal()
+	for step: int in int(fold_from.distance_to(fold_to)):
+		var at: Vector2 = fold_from.lerp(fold_to, float(step) / fold_from.distance_to(fold_to))
+		_tint(image, at + fold_across, 1.06)
+		_tint(image, at, 1.03)
+		_tint(image, at - fold_across, 0.86)
+		_tint(image, at - fold_across * 2.0, 0.9)
+		_tint(height, at + fold_across, 1.6)
+		_tint(height, at - fold_across, 0.5)
+	# The stain of a cup at the left edge: a pale area with a thin darker rim that has gaps.
+	var cup: Vector2 = Vector2(-0.2, 0.62) * float(side)
+	var rim: float = 0.36 * float(side)
+	for y: int in range(int(0.3 * float(side)), int(0.94 * float(side))):
+		for x: int in int(0.18 * float(side)):
+			var far: float = Vector2(float(x), float(y)).distance_to(cup)
+			if far < rim:
+				var near_rim: float = 1.0 - smoothstep(0.0, 5.0, rim - far)
+				var gap: float = 0.5 + 0.5 * sin(atan2(float(y) - cup.y, float(x) - cup.x) * 17.0)
+				_tint(image, Vector2(float(x), float(y)), 1.0 - 0.02 - 0.07 * near_rim * gap, Color(1.0, 0.99, 0.95))
 	# The edge is worn: it is paler, and small pieces are away. The corners are a little round.
 	var wear: FastNoiseLite = FastNoiseLite.new()
 	wear.seed = 3
@@ -388,6 +410,13 @@ static func note_paper() -> StandardMaterial3D:
 	made.emission_energy_multiplier = 0.0
 	_made["note paper"] = made
 	return made
+
+
+## The direction across the fold of the note, to the corner.
+static func _fold_normal() -> Vector2:
+	var along: Vector2 = (NOTE_FOLD[1] - NOTE_FOLD[0]).normalized()
+	var across: Vector2 = along.orthogonal()
+	return across if across.dot(Vector2.ONE) > 0.0 else -across
 
 
 ## Makes one point of a picture lighter or darker, with the tone of a color.
