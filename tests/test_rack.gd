@@ -205,7 +205,6 @@ func test_empty_rack_tells_what_to_do() -> void:
 	var main: Main = _open()
 	main.show_scene("rack")
 	check(_rack(main).empty_sign.visible, "the sign")
-	check(main.guide.visible and main.guide.button.visible, "the first step has a button")
 	_add_machine(main)
 	check(not _rack(main).empty_sign.visible, "the sign goes away with the first machine")
 	_close(main)

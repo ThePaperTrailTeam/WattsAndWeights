@@ -222,12 +222,6 @@ func handle_key(event: InputEventKey) -> bool:
 	return false
 
 
-func guide_place() -> Rect2:
-	var area: Rect2 = super()
-	area.end.y = origin(size).y + BASE.y
-	return _beside_paper(area)
-
-
 func remember(memory: Dictionary) -> void:
 	memory["rack"] = _idle_since.duplicate()
 
@@ -355,18 +349,6 @@ func _count_idle() -> void:
 
 
 # ---------------------------------------------------------------- the picture
-
-func _beside_paper(area: Rect2) -> Rect2:
-	if _open != Open.FORM and _open != Open.RUN:
-		return area
-	var paper: Rect2 = paper_rect(selected, size)
-	if paper.get_center().x > size.x / 2.0:
-		area.size.x = paper.position.x
-	else:
-		area.position.x = paper.end.x
-		area.size.x = size.x - paper.end.x
-	return area
-
 
 func _layout() -> void:
 	for place: RackPlace in places:

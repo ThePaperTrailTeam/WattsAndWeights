@@ -153,20 +153,6 @@ func go_back() -> bool:
 	return false
 
 
-func shows_step(step: String) -> bool:
-	# The blueprint has its own line for the next part.
-	return step != "breaker"
-
-
-## A note lies on the low part of the tray, and it covers no place of the blueprint.
-func guide_place() -> Rect2:
-	return tray.get_rect().grow_individual(0.0, 0.0, 0.0, 6.0)
-
-
-func note_width() -> float:
-	return 190.0
-
-
 ## The parts with this id on the blueprint that are in the inventory, for the shop.
 func on_bench(part_id: String) -> int:
 	return desk.from_inventory(part_id)

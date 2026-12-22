@@ -6,7 +6,7 @@ func test_a_click_on_the_panel_resets_the_breaker() -> void:
 	var main: Main = await start()
 	main.go("computer/shop")
 	await trip(main)
-	await click(main.guide.button)
+	await click_note(main)
 	await arrive(main)
 	var spot: GarageSpot = (main.scenes["garage"] as GarageScene).room.spot("breaker")
 	main.state.stop(main.state.machines[1].id)

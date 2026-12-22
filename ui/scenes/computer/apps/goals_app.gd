@@ -3,7 +3,7 @@ extends OsApp
 ## The goals of the garage: all of them with their progress, and a stamp on each one that is
 ## done. Below the list is the text of the selected goal.
 
-## The player shows or hides the line with the present goal.
+## The player shows or hides the present goal on the note.
 signal line_chosen(is_on: bool)
 
 const STAMP: String = "DONE"
@@ -67,7 +67,7 @@ func _init() -> void:
 	for each: Control in [name_label, text_label, problem_label, bar, progress_label, end_label]:
 		side.add_child(each)
 	line_box = CheckBox.new()
-	line_box.text = "Show the present goal in a line at the bottom of the game"
+	line_box.text = "Show the present goal on the note on the monitor"
 	line_box.set_pressed_no_signal(true)
 	line_box.toggled.connect(func(is_on: bool) -> void: line_chosen.emit(is_on))
 	body.add_child(line_box)

@@ -340,21 +340,6 @@ func test_the_keys_of_the_case_stand_above_the_case() -> void:
 	_close(main)
 
 
-func test_the_note_does_not_cover_the_blueprint() -> void:
-	var main: Main = _open()
-	var scene: WorkshopScene = _shop_floor(main)
-	for shape: Vector2 in [Vector2(1280.0, 720.0), Vector2(1280.0, 800.0), Vector2(1720.0, 720.0)]:
-		scene.set_anchors_preset(Control.PRESET_TOP_LEFT)
-		scene.size = shape
-		scene._layout()
-		main.tell("Something occurred, and this text needs more than one line on the note.")
-		main._place_lines()
-		var note: Rect2 = main.guide.get_rect()
-		check(main.guide.visible and note.has_area(), "the note shows")
-		check(scene.tray.get_rect().encloses(note), "%s is on the tray at %s" % [note, shape])
-	_close(main)
-
-
 ## One trip to the shop for each part is enough, also while the first part is on the way.
 func test_the_line_offers_the_next_part_while_one_is_on_the_way() -> void:
 	var main: Main = _open()

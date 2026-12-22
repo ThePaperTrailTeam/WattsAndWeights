@@ -66,9 +66,6 @@ func spot(letter: String) -> Vector2:
 		"workshop":
 			# The free corner of the blueprint, beside the sign of the speed.
 			return Vector2(200.0, 44.0)
-		"rack":
-			# The strip with the text of the guide is in the middle.
-			return Vector2(62.0, size.y - 40.0)
 	return Vector2(size.x / 2.0, size.y - 40.0)
 
 

@@ -532,7 +532,9 @@ func label_text(thing: String) -> PackedStringArray:
 		return state_text(thing.get_slice("/", 1).to_int())
 	match thing:
 		"computer":
-			return PackedStringArray(["Work computer", "On" if _has_power else "No power"])
+			# The paper is too far away to read, so the label tells its text.
+			var state_now: String = "On" if _has_power else "No power"
+			return PackedStringArray(["Work computer", state_now if _note_text.is_empty() else _note_text])
 		"rack":
 			return PackedStringArray(["Rack", "%d of %d places in use" % [_state.machines.size(), GarageLayout.place_count()]])
 		"workshop":

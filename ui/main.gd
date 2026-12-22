@@ -24,15 +24,13 @@ const NORMAL_SPEED: int = 2
 const SAVE_SECONDS: float = 30.0
 ## A player saw a message on the screen that is older than this.
 const CARD_SEEN_SECONDS: float = 1.5
-## The smallest sticky note in the room that a person can read.
-const NOTE_WIDE: float = 164.0
 ## An event of these types returns a higher speed to 1x.
 const IMPORTANT: Array[String] = [
 	"breaker_tripped", "supply_overload", "training_done", "first_dollar", "cash_negative",
 ]
 
-## What the note in the room says about an event: a few words, the text of its button, and the
-## place. The computer has the full text.
+## What the note on the monitor says about an event while the player is not at the computer: a
+## few words, the way to the place, and the place. The computer has the full text.
 const NOTES: Dictionary[String, Array] = {
 	"training_done": ["{name} is ready.", "Go to the models", "computer/models"],
 	"delivery": ["The parts are here.", "Go to the workshop", "workshop"],
@@ -86,9 +84,10 @@ var _had_power: bool = true
 var _is_back: bool = false
 ## What `GuideLine` remembers. It is in the save.
 var _guide_memory: Dictionary = {}
-## The message that the note in the room shows now, with its text, action, path, and the
-## seconds that are left.
+## The message that is on the note now, with its text, action, and path.
 var _message: Dictionary = {}
+## What is on the note now: its text, its action, and true if the player can hide it.
+var _note: Array = []
 
 
 func _ready() -> void:
@@ -152,11 +151,6 @@ func advance(delta: float) -> void:
 	# At 100x the state changes 240 times each second, but a screen draws one time each frame.
 	if _is_changed:
 		_refresh()
-	if not _message.is_empty():
-		_message["left"] -= delta
-		if _message["left"] <= 0.0:
-			_message = {}
-			_show_lines()
 	_save_wait += minf(delta, 1.0)
 	# The save has two parts, one for each frame, because the two in one frame are slow.
 	if store.is_prepared():
@@ -226,16 +220,15 @@ func is_at(path: String) -> bool:
 			fields[1] if fields.size() > 1 else "")
 
 
-## A short text for the player. It shows where the player is: on the screen of the computer, or
-## on the note in the room. With `path`, it has a button that goes there.
+## A short text for the player: on the screen of the computer, or on the small line of a
+## different place. With `path`, it has a button on the screen that goes there. An important one
+## also waits on the computer.
 func tell(text: String, is_important: bool = false, action: String = "",
 		path: String = "") -> void:
-	if _is_at_screen():
+	if not _is_at_screen():
+		speed_sign.say(text)
+	if _is_at_screen() or is_important:
 		_post(text, is_important, action, path)
-	else:
-		_say(text, action, path)
-		if is_important:
-			_post(text, true, action, path)
 
 
 ## Puts a message on the screen of the computer. In the room, the monitor shows that it waits.
@@ -247,10 +240,9 @@ func _post(text: String, is_important: bool, action: String, path: String) -> vo
 	_show_lines()
 
 
-## Puts a few words on the note in the room for some seconds.
+## Puts a few words on the note, until the player comes to the computer.
 func _say(text: String, action: String, path: String) -> void:
-	_message = {"text": OsNotices.split(text)[0], "action": action, "path": path,
-		"left": OsNotices.seconds_for(text) + 2.0}
+	_message = {"text": text, "action": action, "path": path}
 	_show_lines()
 
 
@@ -268,6 +260,7 @@ func _open_scene(name: String, has_move: bool) -> void:
 	if name == "workshop":
 		_slow_down()
 	_show_hints()
+	speed_sign.stand_at(name)
 	# The new scene already works during the move. The stage tells when the player is there.
 	# In a test with no tree, the stage has no size and no picture.
 	if stage.size.x > 0.0:
@@ -456,15 +449,12 @@ func _make_screens() -> void:
 	_place.move_child(garage, 0)
 	stage = garage.stage
 	stage.arrived.connect(_on_arrived)
-	guide = GuideLine.new()
-	guide.visible = false
-	guide.goals = _goals
-	guide.pressed.connect(_on_guide_pressed)
-	guide.hide_pressed.connect(func() -> void:
+	stage.note_pressed.connect(_on_note_pressed)
+	stage.note_hidden.connect(func() -> void:
 		(scenes["computer"] as ComputerScene).goals.line_box.button_pressed = false
-		tell("The line is hidden. The program Goals can show it again."))
-	guide.minimum_size_changed.connect(_place_lines)
-	add_child(guide)
+		tell("The goal is off the note. The program Goals can show it again."))
+	guide = GuideLine.new()
+	guide.goals = _goals
 	notices = computer.desktop.notices
 	status_bar = computer.bar
 	status_bar.clock = clock
@@ -490,7 +480,7 @@ func _make_screens() -> void:
 	add_child(menu)
 	loading = LoadingScreen.new()
 	add_child(loading)
-	resized.connect(_place_lines)
+	resized.connect(func() -> void: speed_sign.stand_at(scene_name))
 
 
 ## The texts of a file. With a damaged file, the game works with no text.
@@ -513,7 +503,7 @@ func _add_scene(name: String, scene: GameScene) -> void:
 	scenes[name] = scene
 
 
-## Shows the line of the guide, if the open scene has an area for it.
+## Writes the present step on the paper note on the monitor. It is the only place of the guide.
 func _show_lines() -> void:
 	if state == null or scene_name.is_empty():
 		return
@@ -525,29 +515,14 @@ func _show_lines() -> void:
 	if not _message.is_empty() and not guide.step in ["breaker", "power", "paused"]:
 		guide.say(_message["text"], _message["action"], _message["path"])
 	stage.is_waiting = notices.card_count() > 0 and not _is_at_screen()
-	guide.visible = not guide.step.is_empty() and not stage.is_moving() \
-			and (guide.step == "message" or not scenes[scene_name].shows_step(guide.step))
-	if not guide.path.is_empty() and is_at(guide.path):
-		guide.button.visible = false
-	_place_lines()
-
-
-## In the 3D room, the note is at the place that the stage gives. A small place is still large
-## enough for a text that a person can read. In a flat scene, the scene gives the area.
-func _place_lines() -> void:
-	if scene_name.is_empty():
-		return
-	var is_room: bool = scene_name in ["garage", "computer"]
-	var area: Rect2 = stage.note_rect(scene_name) if is_room else scenes[scene_name].guide_place()
-	guide.set_note(maxf(area.size.x, NOTE_WIDE) if is_room else scenes[scene_name].note_width())
-	var box: Vector2 = guide.get_combined_minimum_size()
-	guide.size = box
-	if is_room:
-		guide.position = (area.get_center() - box / 2.0).clamp(Vector2(4.0, 4.0),
-				(size - box - Vector2(4.0, 4.0)).max(Vector2(4.0, 4.0))).round()
-	else:
-		guide.position = Vector2(area.get_center().x - box.x / 2.0,
-				area.end.y - box.y - Palette.S12).round()
+	var action: String = "" if not guide.path.is_empty() and is_at(guide.path) else guide.action()
+	var note: Array = [guide.text(), action, guide.can_hide]
+	if note != _note:
+		_note = note
+		stage.set_note(guide.text(), action, guide.can_hide)
+	# The rack and the workshop have no note, and a dark scene does not say what to do.
+	speed_sign.warning = "The breaker is off. Reset it in the garage." \
+			if not state.breaker_on and scene_name in ["rack", "workshop"] else ""
 
 
 func _refresh() -> void:
@@ -627,8 +602,10 @@ func _remember_texts() -> void:
 	state.text_memory["guide"] = _guide_memory.duplicate()
 
 
-func _on_guide_pressed(step: String) -> void:
-	if step in ["wait", "save"]:
+func _on_note_pressed() -> void:
+	if guide.action().is_empty():
+		return
+	if guide.step in ["wait", "save"]:
 		set_speed(GuideLine.FAST)
 	elif not guide.path.is_empty():
 		go(guide.path)

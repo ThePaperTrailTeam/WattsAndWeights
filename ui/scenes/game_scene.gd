@@ -73,21 +73,6 @@ func go_back() -> bool:
 	return false
 
 
-## True if the scene shows this step of the guide itself. Then the line of the guide hides.
-func shows_step(_step: String) -> bool:
-	return false
-
-
-## The area for the text of the guide. The text is at the bottom of the area.
-func guide_place() -> Rect2:
-	return Rect2(Vector2.ZERO, size)
-
-
-## The width of the sticky note with the text of the guide, or 0 for a strip of tape.
-func note_width() -> float:
-	return 0.0
-
-
 ## Writes the things that a save keeps for this scene. Use only values that JSON has.
 func remember(_memory: Dictionary) -> void:
 	pass

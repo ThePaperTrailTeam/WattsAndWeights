@@ -74,7 +74,7 @@ func trip(main: Main) -> void:
 
 ## The player goes to the garage with the mouse, resets the breaker, and comes back with A.
 func restart(main: Main) -> void:
-	await click(main.guide.button)
+	await click_note(main)
 	equal(main.scene_name, "garage", "the note leads to the garage")
 	main.state.stop(main.state.machines[1].id)
 	(main.scenes["garage"] as GarageScene).room.breaker_selected.emit()
@@ -113,6 +113,11 @@ func wait_until(test: Callable, what: String) -> void:
 			return
 		await tree.process_frame
 	check(false, "it did not occur: %s" % what)
+
+
+## Clicks on the paper note on the monitor.
+func click_note(main: Main) -> void:
+	await click_at(main.stage.get_global_transform() * main.stage.room.note_area().get_center())
 
 
 func click(control: Control) -> void:

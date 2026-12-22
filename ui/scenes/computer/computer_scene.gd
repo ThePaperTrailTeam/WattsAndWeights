@@ -157,6 +157,11 @@ func glass_rect() -> Rect2:
 	return GarageLayout.glass_rect(size)
 
 
+## The paper note is on the frame of the monitor in the room below, and it takes its own clicks.
+func _has_point(point: Vector2) -> bool:
+	return not GarageLayout.note_rect("computer", size).has_point(point)
+
+
 ## A click on the desk or on the wall is a step back from the monitor.
 func _gui_input(event: InputEvent) -> void:
 	var push: InputEventMouseButton = event as InputEventMouseButton

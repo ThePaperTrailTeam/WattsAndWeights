@@ -325,7 +325,7 @@ func test_scene_keys_do_nothing_while_the_player_is_busy() -> void:
 	equal(main.scene_name, "rack", "a question is open")
 	main.go("computer")
 	equal(main.scene_name, "rack", "a click waits for the answer too")
-	equal(main.guide.text(), "Answer the question first.", "the game says why")
+	equal(main.speed_sign.line(), "Answer the question first.", "the game says why")
 	equal(main.state.machines.size(), 1, "nothing is sold")
 	_rack(main).keys.ask.no_button.pressed.emit()
 	main.handle_key(_key(KEY_A), false)
@@ -356,7 +356,7 @@ func test_orders_in_a_pause_need_the_time() -> void:
 		_computer(main).shop.select(type)
 		_computer(main).shop.buy_button.pressed.emit()
 	main.advance(0.25)
-	check(main.guide.visible and main.guide.text().contains("paused"), main.guide.text())
+	check(main.guide.text().contains("paused"), main.guide.text())
 	_close(main)
 
 
@@ -404,12 +404,15 @@ func test_setting_for_the_light_quality() -> void:
 	_close(main)
 
 
-func test_one_line_at_a_time_tells_the_next_step() -> void:
+func test_an_answer_goes_away_after_some_seconds() -> void:
 	var main: Main = _open()
-	main.show_scene("garage")
-	check(main.guide.visible, "the guide shows")
 	main.show_scene("rack")
-	check(main.guide.visible, "the rack")
+	main.tell("Answer the question first.")
+	equal(main.notices.card_count(), 0, "it does not wait on the computer")
+	main.speed_sign._process(1.0)
+	equal(main.speed_sign.line(), "Answer the question first.", "the player reads it")
+	main.speed_sign._process(60.0)
+	equal(main.speed_sign.line(), "", "it goes away")
 	_close(main)
 
 
@@ -531,10 +534,9 @@ func test_a_trip_turns_the_computer_off() -> void:
 	check(computer.is_dark(), "the screen is black in the same frame")
 	check(not main.status_bar.is_visible_in_tree(), "and no number")
 	check(not computer.desktop.visible, "no window, no icon, and no task bar")
-	check(main.guide.visible and main.guide.step == "breaker", "a note says what to do")
+	check(main.guide.step == "breaker", "a note says what to do")
 	equal(main.state.ordered_count("case"), 1, "the purchase is complete")
-	main.guide.button.pressed.emit()
-	check(not main.guide.visible, "no note says it in the garage")
+	main.stage.note_pressed.emit()
 	equal(main.scene_name, "garage", "the way to the breaker")
 	main.press_escape()
 	check(main.menu.visible, "the menu works")
@@ -554,10 +556,9 @@ func test_a_trip_in_the_other_scenes_leads_to_the_garage() -> void:
 		main.show_scene(name)
 		_trip(main)
 		equal(main.scene_name, name, "the player stays at the %s" % name)
-		check(main.guide.visible, "a line shows at the %s" % name)
-		equal(main.guide.path, "garage", "it leads to the garage")
-		main.guide.button.pressed.emit()
-		equal(main.scene_name, "garage", "one click")
+		check(main.speed_sign.line().contains("garage"), "a line at the %s tells the place" % name)
+		main.show_scene("garage")
+		equal(main.speed_sign.line(), "", "the garage shows it itself")
 		_close(main)
 
 
