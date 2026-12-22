@@ -60,8 +60,9 @@ var _task_order: Array[String] = []
 ## The open programs that are only on the task bar, and the ones that fill the screen.
 var _small: Dictionary[String, bool] = {}
 var _full: Dictionary[String, bool] = {}
-## The places that the player gave to the windows, also of closed ones.
+## The places of the windows, also of closed ones, and the windows that the player moved.
 var _wanted: Dictionary[String, Rect2] = {}
+var _moved: Dictionary[String, bool] = {}
 var _drag_id: String = ""
 var _drag_kind: String = ""
 var _drag_from: Vector2 = Vector2.ZERO
@@ -376,7 +377,14 @@ func end_drag() -> void:
 		changed.emit()
 
 
-## The nearest place at which the player can use the window.
+## The nearest place that is fully on the screen. A window that nobody moved stands there.
+func fit_inside(rect: Rect2) -> Rect2:
+	var room: Rect2 = area()
+	var new_size: Vector2 = rect.size.min(room.size)
+	return Rect2(rect.position.clamp(Vector2.ZERO, room.size - new_size).round(), new_size.round())
+
+
+## The nearest place at which the player can use a window that they moved.
 func fit(rect: Rect2, smallest: Vector2) -> Rect2:
 	var room: Rect2 = area()
 	var low: Vector2 = smallest.min(room.size)
@@ -393,6 +401,7 @@ func _give_place(app_id: String, rect: Rect2) -> void:
 	if not apps.has(app_id):
 		return
 	_full.erase(app_id)
+	_moved[app_id] = true
 	_wanted[app_id] = fit(rect, apps[app_id].smallest)
 	_place_window(app_id)
 
@@ -407,7 +416,8 @@ func _place_window(app_id: String) -> void:
 	var window: OsWindow = windows[app_id]
 	var rect: Rect2 = area()
 	if not _full.has(app_id):
-		rect = fit(_wanted.get(app_id, Rect2()), apps[app_id].smallest)
+		rect = _wanted.get(app_id, Rect2())
+		rect = fit(rect, apps[app_id].smallest) if _moved.has(app_id) else fit_inside(rect)
 	window.is_full = _full.has(app_id)
 	window.position = rect.position
 	window.size = rect.size
@@ -450,7 +460,7 @@ func to_dict() -> Dictionary:
 		places[id] = [rect.position.x, rect.position.y, rect.size.x, rect.size.y]
 	return {
 		"open": _order.duplicate(), "tasks": _task_order.duplicate(), "small": _small.keys(),
-		"full": _full.keys(), "places": places,
+		"full": _full.keys(), "places": places, "moved": _moved.keys(),
 	}
 
 
@@ -471,6 +481,9 @@ func restore(d: Dictionary) -> void:
 	_full.clear()
 	for id: String in _known(d.get("full")):
 		_full[id] = true
+	_moved.clear()
+	for id: String in _known(d.get("moved")):
+		_moved[id] = true
 	_wanted.clear()
 	var places: Variant = d.get("places")
 	if places is Dictionary:

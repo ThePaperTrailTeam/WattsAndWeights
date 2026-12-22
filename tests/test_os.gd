@@ -185,6 +185,32 @@ func test_each_title_bar_stays_on_the_screen() -> void:
 	desktop.free()
 
 
+func test_a_window_that_nobody_moved_is_fully_on_the_screen() -> void:
+	var desktop: OsDesktop = _desktop()
+	desktop.max_open = 3
+	desktop.apps["b"].first_size = Vector2(980.0, 480.0)
+	desktop.apps["c"].first_size = Vector2(3000.0, 2000.0)
+	for id: String in ["a", "b", "c"]:
+		desktop.open_app(id)
+		check(desktop.area().encloses(desktop.window_rect(id)), "%s: %s" % [id, desktop.window_rect(id)])
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(desktop.to_dict()))
+	for shape: Vector2 in [Vector2(700.0, 400.0), Vector2(180.0, 140.0), ROOM]:
+		desktop.size = shape
+		desktop.arrange()
+		for id: String in ["a", "b", "c"]:
+			check(desktop.area().encloses(desktop.window_rect(id)), "%s in %s" % [id, shape])
+	var small: OsDesktop = _desktop()
+	small.max_open = 3
+	small.size = Vector2(500.0, 330.0)
+	small.restore(saved)
+	for id: String in ["a", "b", "c"]:
+		check(small.area().encloses(small.window_rect(id)), "%s after a load" % id)
+	desktop.move_window("a", Vector2(900.0, 100.0))
+	check(not desktop.area().encloses(desktop.window_rect("a")), "the player can move it partly out")
+	desktop.free()
+	small.free()
+
+
 func test_the_task_bar_keeps_its_order() -> void:
 	var desktop: OsDesktop = _desktop()
 	desktop.max_open = 3
