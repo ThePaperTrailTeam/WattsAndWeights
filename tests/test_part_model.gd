@@ -135,3 +135,19 @@ func test_the_label_of_a_free_part_tells_its_values_and_no_name() -> void:
 	for type: String in ["gpu", "psu", "storage", "memory", "cpu"]:
 		var part: Part = TestParts.make(type, {"name": "Brand Name 9000", "maker": "Brandco"})
 		check(not PartModel.label_text(part).contains("Brand"), "the label of a %s has no name of a maker" % type)
+
+
+func test_the_picture_of_a_part_is_one_texture_for_each_part_and_size() -> void:
+	PartPictures.clear()
+	var card: Part = TestParts.make("gpu", {"id": "picture_card"})
+	var first: Texture2D = PartPictures.picture(card)
+	check(first != null, "a part has a picture at once")
+	equal(Vector2i(first.get_size()), PartPictures.USUAL_SIZE, "the picture has the usual size")
+	check(PartPictures.picture(card) == first, "the same part gives the same texture")
+	var small: Texture2D = PartPictures.picture(card, Vector2i(96, 64))
+	check(small != first, "a different size is a different texture")
+	equal(Vector2i(small.get_size()), Vector2i(96, 64), "with its size")
+	check(PartPictures.picture(TestParts.make("psu", {"id": "picture_supply"})) != first, "a different part has a different texture")
+	equal(PartPictures.waiting(), 3, "three pictures wait for their turn")
+	PartPictures.clear()
+	equal(PartPictures.waiting(), 0, "a test can forget all pictures")

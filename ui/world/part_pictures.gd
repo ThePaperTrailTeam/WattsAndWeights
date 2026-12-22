@@ -1,0 +1,127 @@
+class_name PartPictures
+extends Node
+## Still pictures of the parts, for the shop and the inventory. They come from the same
+## 3D shapes as the parts on the bench, so a part looks the same in each place.
+##
+## `picture` gives a texture at once. The texture is clear at first, and it gets its
+## picture some frames later: the pictures draw one after the other, one in each frame,
+## so that no frame is long. Each part and size draws only one time.
+
+## The size of a picture if the caller gives none.
+const USUAL_SIZE: Vector2i = Vector2i(256, 192)
+
+static var _made: Dictionary[String, ImageTexture] = {}
+static var _queue: Array[Array] = []
+static var _worker: PartPictures
+
+var _view: SubViewport
+var _holder: Node3D
+var _camera: Camera3D
+var _job: Array = []
+var _wait: int = 0
+
+
+## The picture of a free part, as it lies on a table, with a clear background.
+static func picture(part: Part, size: Vector2i = USUAL_SIZE) -> Texture2D:
+	var key: String = "%s|%dx%d" % [part.id, size.x, size.y]
+	if not _made.has(key):
+		_made[key] = ImageTexture.create_from_image(Image.create_empty(maxi(size.x, 1), maxi(size.y, 1), false, Image.FORMAT_RGBA8))
+		_queue.append([part, size, key])
+		_start()
+	return _made[key]
+
+
+## The number of pictures that still wait. A picture that waits is clear.
+static func waiting() -> int:
+	return _queue.size() + (1 if is_instance_valid(_worker) and not _worker._job.is_empty() else 0)
+
+
+## Forgets all pictures. A test calls this.
+static func clear() -> void:
+	_made.clear()
+	_queue.clear()
+
+
+static func _start() -> void:
+	if is_instance_valid(_worker) or DisplayServer.get_name() == "headless":
+		return
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	if tree == null:
+		return
+	_worker = PartPictures.new()
+	tree.root.add_child.call_deferred(_worker)
+
+
+func _ready() -> void:
+	_view = SubViewport.new()
+	_view.own_world_3d = true
+	_view.transparent_bg = true
+	_view.msaa_3d = Viewport.MSAA_4X
+	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(_view)
+	var world: Node3D = Node3D.new()
+	_view.add_child(world)
+	var env: Environment = Environment.new()
+	env.background_mode = Environment.BG_CLEAR_COLOR
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.75, 0.8, 0.9)
+	env.ambient_light_energy = 0.55
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	env.ssao_enabled = true
+	env.ssao_radius = 0.15
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	_camera = Camera3D.new()
+	_camera.environment = env
+	_camera.fov = 26.0
+	_camera.near = 0.02
+	_camera.far = 10.0
+	world.add_child(_camera)
+	_camera.current = true
+	var key: DirectionalLight3D = DirectionalLight3D.new()
+	key.light_color = Color(1.0, 0.95, 0.88)
+	key.light_energy = 2.4
+	key.shadow_enabled = true
+	world.add_child(key)
+	key.look_at_from_position(Vector3.ZERO, Vector3(0.5, -1.0, -0.45), Vector3.UP)
+	var fill: DirectionalLight3D = DirectionalLight3D.new()
+	fill.light_color = Color(0.7, 0.8, 1.0)
+	fill.light_energy = 0.7
+	world.add_child(fill)
+	fill.look_at_from_position(Vector3.ZERO, Vector3(0.6, -0.4, 0.7), Vector3.UP)
+	_holder = Node3D.new()
+	world.add_child(_holder)
+
+
+func _process(_delta: float) -> void:
+	if not _job.is_empty():
+		_wait -= 1
+		if _wait > 0:
+			return
+		# The picture of the last job is ready.
+		var texture: ImageTexture = _made.get(_job[2])
+		if texture != null:
+			texture.set_image(_view.get_texture().get_image())
+		_job = []
+		for child: Node in _holder.get_children():
+			_holder.remove_child(child)
+			child.queue_free()
+	if _queue.is_empty():
+		if _view.size != Vector2i(2, 2):
+			# The viewport gives its video memory back while no picture waits.
+			_view.size = Vector2i(2, 2)
+		return
+	_job = _queue.pop_front()
+	var part: Part = _job[0]
+	var model: Node3D = PartModel.make(part, false)
+	_holder.add_child(model)
+	var size: Vector3 = model.get_meta("size")
+	_view.size = _job[1]
+	# The camera looks from the side of the person at the table, and the part fills the picture.
+	var middle: Vector3 = Vector3(0.0, size.y / 2.0, 0.0)
+	var radius: float = size.length() / 2.0
+	var aspect: float = float(_view.size.x) / float(maxi(_view.size.y, 1))
+	var half: float = deg_to_rad(_camera.fov) / 2.0
+	var far: float = radius / sin(atan(tan(half) * minf(aspect, 1.0))) * 0.95
+	_camera.look_at_from_position(middle + Vector3(-0.62, 0.78, 0.0).normalized() * far, middle, Vector3.UP)
+	_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_wait = 2
