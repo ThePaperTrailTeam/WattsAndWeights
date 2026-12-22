@@ -6,7 +6,8 @@ extends RefCounted
 ## Type variations (set `theme_type_variation` on the control, or use the helpers of `UiKit`):
 ## - Label: HeadLabel, DimLabel, SmallLabel, NumberLabel, CapsLabel, BadLabel
 ## - Button: PrimaryButton (the default answer), DangerButton, FlatButton, MenuItem
-## - PanelContainer: Well (a low field), Raised, Plain (no surface)
+## - PanelContainer: Well (a low field), Raised, Plain (no surface), Status (the line
+##   at the bottom of a window), Picture (a dark ground)
 ## - ScrollContainer: PlainScroll (no field)
 ##
 ## A list with column heads is a `Tree` with `column_titles_visible`.
@@ -206,10 +207,13 @@ static func _panels(theme: Theme, s: OsScheme) -> void:
 	theme.set_stylebox("panel", "Panel", OsBevel.make(Shutters.Shape.GROOVE, s, s.face))
 	theme.set_stylebox("panel", "PanelContainer",
 			OsBevel.make(Shutters.Shape.GROOVE, s, s.face, 8.0, 8.0))
-	for type: String in ["Well", "Raised", "Plain"]:
+	for type: String in ["Well", "Raised", "Plain", "Status", "Picture"]:
 		theme.set_type_variation(type, "PanelContainer")
 	theme.set_stylebox("panel", "Well", OsBevel.make(Shutters.Shape.SUNKEN, s, s.field, 8.0, 6.0))
 	theme.set_stylebox("panel", "Raised", OsBevel.make(Shutters.Shape.RAISED, s, s.face, 4.0, 4.0))
+	theme.set_stylebox("panel", "Picture",
+			OsBevel.make(Shutters.Shape.SUNKEN, s, Tone.INSIDE, 4.0, 4.0))
+	theme.set_stylebox("panel", "Status", OsBevel.make(Shutters.Shape.GROOVE, s, s.face, 6.0, 2.0))
 	theme.set_stylebox("panel", "Plain", StyleBoxEmpty.new())
 	theme.set_stylebox("separator", "HSeparator",
 			OsBevel.special(OsBevel.Extra.LINE_ACROSS, s, s.shadow))

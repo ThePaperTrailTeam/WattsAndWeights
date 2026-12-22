@@ -479,3 +479,53 @@ func test_the_begin_menu_opens_programs() -> void:
 	desktop.begin_menu.shut_down.pressed.emit()
 	equal(counts[0], 1, "Shut down...")
 	desktop.free()
+
+
+# ---------------------------------------------------------------- the list and the keys
+
+func _list(count: int) -> OsList:
+	var list: OsList = OsList.new()
+	list.columns = [OsList.Column.make("Name", 100.0, 1.0), OsList.Column.make("Price", 80.0, 0.0, true)]
+	list.size = Vector2(300.0, OsList.EDGE * 2.0 + OsList.HEAD + OsList.LINE * 10.0)
+	var rows: Array[OsList.Row] = []
+	for number: int in count:
+		rows.append(OsList.Row.make("r%d" % number, PackedStringArray(["Row", str(number)])))
+	list.show_rows(rows)
+	return list
+
+
+func test_a_list_finds_the_row_and_the_head_below_the_pointer() -> void:
+	var list: OsList = _list(200)
+	equal(list.visible_count(), 10, "ten rows fit")
+	equal(list.head_at(Vector2(10.0, 10.0)), 0, "the first head")
+	equal(list.head_at(Vector2(260.0, 10.0)), 1, "the last head")
+	equal(list.row_at(Vector2(10.0, 10.0)), -1, "a head is no row")
+	equal(list.row_at(Vector2(10.0, OsList.HEAD + 5.0)), 0, "the first row")
+	list.select("r150")
+	check(150 >= list.first_index() and 150 < list.first_index() + 10, "the selected row shows")
+	equal(list.row_at(Vector2(10.0, OsList.HEAD + 5.0)), list.first_index(), "the list moved")
+	list.show_rows([])
+	equal(list.selected, "", "a row that is gone is not selected")
+	equal(list.row_at(Vector2(10.0, OsList.HEAD + 5.0)), -1, "an empty list has no row")
+	list.free()
+
+
+func test_a_list_tells_what_the_player_does() -> void:
+	var list: OsList = _list(30)
+	var told: Array[String] = []
+	list.picked.connect(func(id: String) -> void: told.append(id))
+	list.activated.connect(func(id: String) -> void: told.append("use " + id))
+	list.head_pressed.connect(func(column: int) -> void: told.append("head %d" % column))
+	var push: InputEventMouseButton = InputEventMouseButton.new()
+	push.button_index = MOUSE_BUTTON_LEFT
+	push.pressed = true
+	push.position = Vector2(10.0, OsList.HEAD + OsList.LINE * 2.0 + 5.0)
+	list._gui_input(push)
+	push.double_click = true
+	list._gui_input(push)
+	push.position = Vector2(10.0, 8.0)
+	list._gui_input(push)
+	list.move(1)
+	equal(told, ["r2", "use r2", "head 0", "r3"] as Array[String], "the signals")
+	list.free()
+
