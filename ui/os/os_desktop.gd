@@ -43,6 +43,7 @@ var clock: String = "":
 			_clock.queue_redraw()
 
 var wallpaper: OsWallpaper
+var saver: OsSaver
 var apps: Dictionary[String, OsApp] = {}
 var windows: Dictionary[String, OsWindow] = {}
 ## The icons on the desktop and the buttons on the task bar, by the id of the program.
@@ -119,6 +120,8 @@ func _init() -> void:
 	box = OsBox.new()
 	box.answered.connect(_on_answered)
 	add_child(box)
+	saver = OsSaver.new()
+	add_child(saver)
 	theme = OsTheme.build(scheme)
 	resized.connect(arrange)
 	# A question that waits during a trip gets the keyboard back with the power.
@@ -538,6 +541,7 @@ func set_scheme(new_scheme: OsScheme) -> void:
 		window.scheme = scheme
 	begin_menu.show_apps(apps, scheme)
 	box.scheme = scheme
+	saver.scheme = scheme
 	theme = OsTheme.build(scheme)
 	draw_again()
 
@@ -665,6 +669,7 @@ func arrange() -> void:
 	var menu: Vector2 = begin_menu.get_combined_minimum_size()
 	_put(begin_menu, Rect2(Vector2(BEGIN.position.x, room.end.y - menu.y + 2.0), menu))
 	_put(box, Rect2(Vector2.ZERO, size))
+	_put(saver, Rect2(Vector2.ZERO, size))
 
 
 func _arrange_tasks() -> void:

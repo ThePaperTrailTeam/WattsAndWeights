@@ -375,6 +375,15 @@ func test_the_menu_has_the_colors_of_the_scheme() -> void:
 	desktop.free()
 
 
+func test_the_saver_covers_the_desktop() -> void:
+	var desktop: OsDesktop = _desktop()
+	desktop.arrange()
+	equal(desktop.saver.get_rect(), Rect2(Vector2.ZERO, ROOM), "all of it")
+	desktop.set_scheme(OsScheme.find("scheme_teal"))
+	equal(desktop.saver.scheme.id, "scheme_teal", "the colors")
+	desktop.free()
+
+
 # ---------------------------------------------------------------- the schemes and the theme
 
 func test_the_schemes_have_their_ids() -> void:
