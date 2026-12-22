@@ -1332,3 +1332,88 @@ func test_an_important_message_stays_until_the_player_closes_it() -> void:
 	notices.show_event("   ", false)
 	equal(notices.waiting_count(), 0, "an empty text is no message")
 	notices.free()
+
+
+## Each text must fit on the paper on the monitor, also with the longest names and numbers.
+func test_each_text_of_the_guide_fits_on_the_note() -> void:
+	var main: Main = _open()
+	var line: GuideLine = main.guide
+	var state: GameState = main.state
+	var texts: Dictionary[String, String] = {}
+	var look: Callable = func(speed: int, memory: Dictionary, is_back: bool = false) -> void:
+		line.refresh(state, speed, memory, is_back)
+		texts[line.text()] = line.action()
+	for count: int in ORDER.size():
+		look.call(2, {})
+		state.cash = 1.0
+		look.call(2, {})
+		state.cash = 1000.0
+		state.inventory.append(ORDER[count])
+	look.call(2, {})
+	for type: String in ORDER:
+		state.inventory = [] as Array[String]
+		for other: String in ORDER:
+			if other != type:
+				state.inventory.append(other)
+		look.call(2, {})
+		state.cash = 1.0
+		look.call(2, {})
+		state.cash = 1000.0
+	state.inventory = [] as Array[String]
+	for type: String in ORDER:
+		equal(state.buy(type), "", "an order")
+	look.call(1, {})
+	look.call(0, {})
+	state.orders.clear()
+	var long: String = "The Very Loud Machine 24"
+	var first: Machine = _add_machine(main, 100.0)
+	first.name = long.left(20)
+	look.call(2, {})
+	var card: PcBuild = first.build
+	first.build = PcBuild.new()
+	look.call(2, {})
+	first.build = card
+	var model: AiModel = _add_model(main, long, 10.0)
+	look.call(2, {})
+	state.release(model.id)
+	look.call(2, {})
+	state.serve(first.id)
+	state.price = 2.0
+	look.call(2, {})
+	for part: Part in first.build.all_parts():
+		part.price = 1249.99
+	look.call(2, {"price": true})
+	look.call(5, {"price": true})
+	state.cash = 100000.0
+	look.call(2, {"price": true})
+	state.inventory.assign(ORDER)
+	look.call(2, {"price": true})
+	_add_machine(main, 100.0).name = long.left(20)
+	look.call(2, {"price": true})
+	_add_model(main, long, 60.0)
+	look.call(2, {"price": true})
+	state.breaker_on = false
+	look.call(2, {})
+	state.breaker_on = true
+	look.call(0, {}, true)
+	for machine: Machine in state.machines:
+		machine.load_watts = 12500.0
+		machine.job = Machine.Job.SERVE
+	look.call(2, {})
+	check(texts.size() >= 28, "each step gave its text: %d" % texts.size())
+	for machine: Machine in state.machines:
+		machine.load_watts = 100.0
+	state.cash = 99999.99
+	for id: String in Goals.LIST:
+		state.goals_done.assign(Goals.LIST.filter(func(other: String) -> bool: return other != id))
+		line.can_repair = true
+		look.call(2, {"done": true})
+		equal(line.step, "goal", "the goal %s" % id)
+	for type: String in Main.NOTES:
+		var note: Array = Main.NOTES[type]
+		var words: Dictionary = {"name": GuideLine.short(long), "machine": GuideLine.short(long)}
+		texts[(note[0] as String).format(words)] = note[1]
+	for text: String in texts:
+		check(text.length() <= GuideLine.MOST_LETTERS, "%d letters: %s" % [text.length(), text])
+		check(texts[text].length() <= GuideLine.MOST_ACTION, "%d letters: %s" % [texts[text].length(), texts[text]])
+	_close(main)

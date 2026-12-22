@@ -13,6 +13,11 @@ signal hide_pressed
 
 ## The index of 10x in `SimClock.SPEEDS`. At this speed a player knows how to wait.
 const FAST: int = 4
+## The space on the note: the letters of a text, and of the action below it.
+const MOST_LETTERS: int = 70
+const MOST_ACTION: int = 20
+## A longer name of a PC or of a model loses its end on the note.
+const NAME_LETTERS: int = 14
 const NOTE: Color = Color("f3d96b")
 ## The names of the types in a sentence.
 const THINGS: Dictionary[String, String] = {
@@ -134,6 +139,16 @@ func text() -> String:
 	return _label.text
 
 
+## The words of the button, or an empty text.
+func action() -> String:
+	return button.text if button.visible else ""
+
+
+## A name that is short enough for the note.
+static func short(name: String) -> String:
+	return name if name.length() <= NAME_LETTERS else name.left(NAME_LETTERS - 1).strip_edges() + "…"
+
+
 ## When the parts on the way arrive. There must be an order.
 static func delivery_text(state: GameState, speed_index: int) -> String:
 	var count: int = state.orders.size()
@@ -187,7 +202,7 @@ func refresh(state: GameState, speed_index: int, memory: Dictionary,
 		_show_goal(state, memory)
 		return
 	if is_first:
-		_show("build", "All parts are here. Now build your first PC.", "Go to the workshop",
+		_show("build", "All parts are here. Build your first PC.", "Go to the workshop",
 				"workshop")
 		return
 	var first: Machine = _machine_to_train(state)
@@ -197,40 +212,40 @@ func refresh(state: GameState, speed_index: int, memory: Dictionary,
 	if state.models.is_empty():
 		if not state.runs.is_empty():
 			if speed_index < FAST:
-				_show("wait", "%s is in training. You can make the time go faster." % \
-						state.runs[0].model.name, "Use 10x")
+				_show("wait", "%s is in training. Make the time go faster." % \
+						short(state.runs[0].model.name), "Use 10x")
 		elif first.has_card():
-			_show("train", "Now train your first model on %s." % first.name, "Go to the rack", rack)
+			_show("train", "Train your first model on %s." % short(first.name), "Go to the rack", rack)
 		else:
-			_show("train", "%s needs a graphics card to train a model." % first.name,
+			_show("train", "%s needs a graphics card to train a model." % short(first.name),
 					"Go to the rack", rack)
 	elif state.live_model() == null:
-		_show("release", "%s is ready. Release it, so that users can pay for it." % \
-				state.models[-1].name, "Go to the models", "computer/models")
+		_show("release", "%s is ready. Release it, so that users can pay." % \
+				short(state.models[-1].name), "Go to the models", "computer/models")
 	elif not state.machines.any(_serves) and (memory.get("served") != true or state.machines.any(
 			func(machine: Machine) -> bool: return machine.job == Machine.Job.IDLE)):
-		_show("serve", "%s is on sale, but no PC serves it to the users." % \
-				state.live_model().name, "Go to the models", "computer/models")
+		_show("serve", "%s is on sale, but no PC serves it." % \
+				short(state.live_model().name), "Go to the models", "computer/models")
 	elif memory.get("price") != true and not Market.is_fair(state.price, state.fair_price()):
 		_show("price", "Set the price of %s. A good price brings more money." % \
-				state.live_model().name, "Go to the models", "computer/models")
+				short(state.live_model().name), "Go to the models", "computer/models")
 	elif state.machines.size() < 2:
 		var price: float = first.build.price()
 		if missing.is_empty():
-			_show("second", "The parts of a second PC are here.", "Go to the workshop", "workshop")
+			_show("second", "The parts of a second PC are here. Build it.", "Go to the workshop", "workshop")
 		elif state.cash >= price:
-			_show("second", "You can pay for a second PC now. One can train while the other serves.",
+			_show("second", "You can pay for a second PC now. Buy its parts.",
 					"Go to the shop", "computer/shop")
 		else:
-			_show_saving(state, speed_index, first.name, price)
+			_show_saving(state, speed_index, price)
 	elif state.models.size() < 2:
 		if state.runs.is_empty():
 			var free: Machine = _free_machine(state)
-			_show("better", "A better model brings more users. Train one on %s." % free.name,
+			_show("better", "A better model brings more users. Train it on %s." % short(free.name),
 					"Go to the rack", "rack/%d" % free.id)
 	elif _best_model(state) != state.live_model():
 		_show("release", "%s is better than %s. Release it." % [
-			_best_model(state).name, state.live_model().name], "Go to the models",
+			short(_best_model(state).name), short(state.live_model().name)], "Go to the models",
 				"computer/models/%d" % _best_model(state).id)
 	else:
 		memory["done"] = true
@@ -238,18 +253,18 @@ func refresh(state: GameState, speed_index: int, memory: Dictionary,
 
 
 ## While the player saves for the second PC, a repair brings money. With no repair, only time does.
-func _show_saving(state: GameState, speed_index: int, name: String, price: float) -> void:
+func _show_saving(state: GameState, speed_index: int, price: float) -> void:
 	if can_repair and state.repair != null:
-		_show("repair", "Finish the repair. It pays %s, and a second PC costs about %s." % [
-			UiKit.money(state.repair.pay), UiKit.money(price)], "Go to the workshop",
+		_show("repair", "Finish the repair. It pays %s." % \
+				UiKit.money(state.repair.pay), "Go to the workshop",
 				JobsApp.WORKSHOP)
 		return
 	var offer: RepairJob = state.repair_offer() if can_repair else null
 	if offer != null:
-		_show("repair", "A repair pays %s. That helps, because a second PC costs about %s." % [
-			UiKit.money(offer.pay), UiKit.money(price)], "Go to Odd Jobs", "computer/jobs")
+		_show("repair", "A repair pays %s. That helps to buy a second PC." % \
+				UiKit.money(offer.pay), "Go to Odd Jobs", "computer/jobs")
 		return
-	var text: String = "Save money for a second PC. %s cost %s." % [name, UiKit.money(price)]
+	var text: String = "Save %s for a second PC." % UiKit.money(price)
 	if speed_index < FAST:
 		_show("save", text + " A higher speed shortens the wait.", "Use 10x")
 	else:
@@ -298,18 +313,16 @@ func _show_buy(state: GameState, missing: Array[String]) -> void:
 	var type: String = missing[0]
 	for each: String in missing:
 		if not state.inventory.is_empty() and not _can_pay(state, each):
-			_show("buy", "You do not have the money for %s. Sell a part that you do not need." % \
+			_show("buy", "No money for %s. Sell a part that you do not need." % \
 					THINGS[each], "Go to the inventory", "computer/inventory")
 			return
-	var text: String = "Welcome. For your first PC, buy one part of each type."
+	var text: String = "Welcome. Buy one part of each type for your first PC."
 	if missing.size() < PcBuild.SLOTS.size():
-		var names: PackedStringArray = PackedStringArray()
-		for name: String in missing:
-			names.append(THINGS[name])
-		text = "Your first PC still needs %s." % names[0]
-		if names.size() > 1:
-			text = "Your first PC still needs %s and %s." % [
-				", ".join(names.slice(0, -1)), names[-1]]
+		text = "Your first PC still needs %s." % THINGS[missing[0]]
+		if missing.size() == 2:
+			text = "Your first PC still needs %s and %s." % [THINGS[missing[0]], THINGS[missing[1]]]
+		elif missing.size() > 2:
+			text = "Your first PC still needs %d parts. Next: %s." % [missing.size(), THINGS[missing[0]]]
 	_show("buy", text, "Show %s" % PartFacts.PLURALS[type].to_lower(), "computer/shop/" + type)
 
 
@@ -321,16 +334,16 @@ func _can_pay(state: GameState, type: String) -> bool:
 ## The lines about the breaker come at any time, also after the guide is complete.
 func _show_power(state: GameState, speed_index: int, is_back: bool) -> bool:
 	if not state.breaker_on:
-		_show("breaker", "The breaker is off, so no machine has power.", "Go to the garage", "garage")
+		_show("breaker", "The breaker is off. Reset it in the garage.", "Go to the garage", "garage")
 		return true
 	var watts: float = state.power_watts()
 	if watts > state.power_limit():
-		_show("power", "The garage needs %s W, but the breaker trips above %s W. Stop one of them." % [
+		_show("power", "The PCs need %s W. The breaker trips above %s W. Stop one." % [
 			UiKit.count(ceili(watts)), UiKit.count(floori(state.power_limit()))], "Go to the rack",
 				"rack")
 		return true
 	if is_back and speed_index == 0:
-		_show("paused", "The power is back, but the time is still paused.", "Continue")
+		_show("paused", "The power is back, but the time is paused.", "Continue")
 		return true
 	return false
 

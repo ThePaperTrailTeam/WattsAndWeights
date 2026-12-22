@@ -605,7 +605,11 @@ func _on_happened(event: Dictionary) -> void:
 		_post(text, is_important, note[1], path)
 		# After a trip, the dark room and the red light say it, and the guide says what to do.
 		if not _is_at_screen() and not (note[0] as String).is_empty():
-			_say((note[0] as String).format(values), note[1], path)
+			var words: Dictionary = values.duplicate()
+			for key: String in ["name", "machine"]:
+				if words.has(key) and type != "goal_done":
+					words[key] = GuideLine.short(str(words[key]))
+			_say((note[0] as String).format(words), note[1], path)
 	_wants_save = _wants_save or is_important
 	if is_important and clock.index > NORMAL_SPEED:
 		clock.select(NORMAL_SPEED)
