@@ -315,6 +315,58 @@ func test_a_busy_machine_cannot_be_taken_apart() -> void:
 	check(s.take_apart(99) != "", "unknown machine")
 
 
+func test_rebuild_changes_the_parts_and_loses_none() -> void:
+	var s: GameState = _state([TestParts.make("gpu", {"id": "gpu_2", "launch": PAST})])
+	_buy_all(s)
+	s.assemble(_build(s), "Rig")
+	s.inventory.append("gpu_2")
+	var m: Machine = s.machines[0]
+	var id: int = m.id
+	var b: PcBuild = _build(s)
+	b.remove("gpu", 0)
+	b.place(s.catalog.find("gpu_2"))
+	_changed = 0
+	equal(s.rebuild(id, b, "  New  "), "", "rebuild")
+	equal(_changed, 1, "one signal")
+	equal(s.machines, [m] as Array[Machine], "the same machine")
+	equal([m.id, m.name], [id, "New"], "the id stays, and the name is new")
+	equal(m.build.parts_in("gpu")[0].id, "gpu_2", "the new card")
+	equal(s.inventory, ["gpu"] as Array[String], "the old card is free")
+	b.remove("gpu", 0)
+	equal(m.build.parts_in("gpu").size(), 1, "the machine has its own build")
+	equal(s.rebuild(id, b, "New"), "", "with no card")
+	equal(s.inventory, ["gpu", "gpu_2"] as Array[String], "both cards are free")
+
+
+func test_a_refused_rebuild_changes_nothing() -> void:
+	var s: GameState = _state()
+	_buy_all(s)
+	s.assemble(_build(s), "Rig")
+	var id: int = s.machines[0].id
+	var before: String = JSON.stringify(s.to_dict())
+	var two: PcBuild = _build(s)
+	two.place(s.catalog.find("gpu"))
+	var bare: PcBuild = _build(s)
+	bare.remove("cpu", 0)
+	for wrong: Array in [[id, two, "Rig"], [id, bare, "Rig"], [id, _build(s), " "], [99, _build(s), "Rig"]]:
+		check(not s.rebuild(wrong[0], wrong[1], wrong[2]).is_empty(), "a reason")
+	equal(JSON.stringify(s.to_dict()), before, "nothing changed")
+	s.machines[0].job = Machine.Job.SERVE
+	check(s.rebuild_problem(id, _build(s)).contains("busy"), "a PC at work")
+
+
+func test_a_rebuild_turns_on_a_pc_with_a_weak_supply() -> void:
+	var s: GameState = _state()
+	_buy_all(s)
+	s.assemble(_build(s), "Rig")
+	s.machines[0].is_on = false
+	s.rebuild(s.machines[0].id, _build(s), "Rig")
+	check(s.machines[0].is_on, "it can try again")
+	s.breaker_on = false
+	s.rebuild(s.machines[0].id, _build(s), "Rig")
+	check(not s.machines[0].is_on, "not with the breaker off")
+
+
 func test_the_garage_holds_eight_machines() -> void:
 	var s: GameState = _state()
 	s.cash = 100000.0

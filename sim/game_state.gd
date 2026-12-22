@@ -223,10 +223,15 @@ func sell_part(part_id: String) -> String:
 func assemble_problem(build: PcBuild) -> String:
 	if machines.size() >= MAX_MACHINES:
 		return "The garage is full. It has places for %d machines." % MAX_MACHINES
+	return _parts_problem(build, inventory)
+
+
+## Why a PC cannot be made from these ids, or an empty text.
+func _parts_problem(build: PcBuild, ids: Array[String]) -> String:
 	for issue: BuildIssue in build.issues():
 		if issue.blocks:
 			return issue.message
-	var left: Array[String] = inventory.duplicate()
+	var left: Array[String] = ids.duplicate()
 	for part: Part in build.all_parts():
 		if not left.has(part.id):
 			if ordered_count(part.id) > 0:
@@ -259,6 +264,51 @@ func assemble(build: PcBuild, name: String) -> String:
 	machine.is_on = breaker_on
 	machines.append(machine)
 	return _done()
+
+
+## Why this machine cannot get these parts, or an empty text. The parts can come from the
+## inventory and from the machine itself.
+func rebuild_problem(machine_id: int, build: PcBuild) -> String:
+	var machine: Machine = find_machine(machine_id)
+	if machine == null:
+		return _no_machine(machine_id)
+	if machine.job != Machine.Job.IDLE:
+		return "%s is busy. You must stop it before you change it." % machine.name
+	return _parts_problem(build, _parts_for(machine))
+
+
+## Changes the parts and the name of a machine in one step. It keeps its id. The parts that
+## it does not use any more go to the inventory. The machine gets its own copy of `build`.
+func rebuild(machine_id: int, build: PcBuild, name: String) -> String:
+	var problem: String = rebuild_problem(machine_id, build)
+	if not problem.is_empty():
+		return problem
+	var clean_name: String = name.strip_edges()
+	if clean_name.is_empty():
+		return "Give the PC a name."
+	var ids: Array[String] = []
+	for part: Part in build.all_parts():
+		ids.append(part.id)
+	var own_build: PcBuild = _build_from(ids, catalog)
+	if own_build == null:
+		return "The parts do not fit together."
+	var machine: Machine = find_machine(machine_id)
+	var left: Array[String] = _parts_for(machine)
+	for id: String in ids:
+		left.erase(id)
+	inventory = left
+	machine.name = clean_name
+	machine.build = own_build
+	machine.is_on = breaker_on
+	return _done()
+
+
+## The ids of the free parts, and then the ids of the parts in this machine.
+func _parts_for(machine: Machine) -> Array[String]:
+	var ids: Array[String] = inventory.duplicate()
+	for part: Part in machine.build.all_parts():
+		ids.append(part.id)
+	return ids
 
 
 func sell_machine(machine_id: int) -> String:
