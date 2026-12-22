@@ -52,10 +52,10 @@ world around it is not.
 
 **You start in January 2020 with 1,000 dollars and an empty garage.** You
 stand in the garage and look at one place at a time: the PC, the rack, or
-the workbench. The PC runs Shutters 99, an old gray operating system with
+the workshop. The PC runs Shutters 99, an old gray operating system with
 your shop, mail, money, and models.
 
-Build a PC at the workbench. The game refuses a part that does not fit, and
+Build a PC at the workshop. The game refuses a part that does not fit, and
 says why. Train a model at the rack, set a price at the PC, and watch the
 electricity. If the PCs draw too much power, the breaker trips and the room
 goes dark. You must go to the garage and reset it.
@@ -69,7 +69,7 @@ The game is free, offline, and has no account. It sends nothing to anyone.
 | | |
 |:---:|:---:|
 | ![The shop of Shutters 99 on the PC, with 12 parts and a sticky note with the next goal](docs/media/pc.png) | ![The workshop seen from above: an open case with a board, and the parts on the table](docs/media/bench.png) |
-| The shop on the PC | The workbench |
+| The shop on the PC | The workshop |
 | ![The near view of a PC on the rack, with a paper to stop serving or to sell it](docs/media/rack.png) | ![The dark garage after a breaker trip, with a red light on the breaker box](docs/media/breaker-off.png) |
 | A PC on the rack | The breaker is off |
 
@@ -78,7 +78,7 @@ The game is free, offline, and has no account. It sends nothing to anyone.
 1. **Look at the sticky note** on the monitor. It holds the guide and your
    next goal.
 2. **Buy parts** in the shop on the PC. It sells 12 real parts.
-3. **Build a PC** at the workbench, and test it on the bench.
+3. **Build a PC** at the workshop, and test it on the bench.
 4. **Train a model** at the rack. A bigger model needs more memory and more
    time.
 5. **Set a price** at the PC and sell access, or rent a PC out.
@@ -90,7 +90,7 @@ The game saves by itself and when you quit.
 |---|---|
 | A | Go to the PC on the left |
 | W | Go to the rack, straight ahead |
-| D | Go to the workbench on the right |
+| D | Go to the workshop on the right |
 | S | Go back to the garage |
 | Escape | Go back one step. In the garage it opens the menu |
 | Space | Pause and continue |
@@ -129,7 +129,7 @@ is slow, lower the light quality in the menu.
 
 ## Features
 
-- A 3D garage with a PC, a rack, a workbench, and a breaker box, seen as
+- A 3D garage with a PC, a rack, a workshop, and a breaker box, seen as
   a person who stands there sees it
 - 12 real parts, with real names and specifications, and the real rules:
   socket, memory type, card length, cooler height, case form, and power
@@ -183,7 +183,7 @@ Found a fault? Open an issue and use the form.
 | Folder | What it holds |
 |---|---|
 | `sim/` | The rules of the game: parts, builds, money, power, and models. No scene |
-| `ui/` | The 3D garage, the rack, the workbench, and Shutters 99 |
+| `ui/` | The 3D garage, the rack, the workshop, and Shutters 99 |
 | `data/` | The parts, the items, the repairs, and all texts, as JSON |
 | `tests/` | The tests, with their own parts and texts |
 | `tools/` | `check.sh`, `release.sh`, and the code that makes the sounds |
