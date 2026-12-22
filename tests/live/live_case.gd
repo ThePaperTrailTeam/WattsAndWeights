@@ -142,6 +142,18 @@ func click_at(point: Vector2) -> void:
 		await frames(2)
 
 
+## Turns the wheel down by one step at a point of the game.
+func turn_wheel(point: Vector2) -> void:
+	for is_down: bool in [true, false]:
+		var push: InputEventMouseButton = InputEventMouseButton.new()
+		push.button_index = MOUSE_BUTTON_WHEEL_DOWN
+		push.pressed = is_down
+		push.position = tree.root.get_final_transform() * point
+		push.global_position = push.position
+		Input.parse_input_event(push)
+		await frames(1)
+
+
 func press(code: Key, letter: String = "") -> void:
 	for is_down: bool in [true, false]:
 		var event: InputEventKey = InputEventKey.new()

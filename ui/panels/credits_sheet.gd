@@ -78,6 +78,14 @@ func texts_shown() -> PackedStringArray:
 	return found
 
 
+func titles_shown() -> PackedStringArray:
+	var found: PackedStringArray = PackedStringArray()
+	for child: Node in _lines.get_children():
+		if child is Label and (child as Label).theme_type_variation == "TitleLabel":
+			found.append((child as Label).text)
+	return found
+
+
 func _on_key(event: InputEvent) -> void:
 	var way: int = 0
 	if event.is_action_pressed("ui_down", true):

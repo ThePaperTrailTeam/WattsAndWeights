@@ -68,3 +68,38 @@ func test_the_menu_works_with_the_keyboard_alone() -> void:
 	await press(KEY_ESCAPE)
 	check(not main.menu.visible, "the menu closes")
 	await close(main)
+
+
+## The real file, from the real menu, to its last line with the wheel and with the keys.
+func test_a_player_reads_the_credits() -> void:
+	var main: Main = await start()
+	var sections: Array = JSON.parse_string(FileAccess.get_file_as_string(Main.CREDITS_FILE))
+	await press(KEY_S, "s")
+	await press(KEY_ESCAPE)
+	check(main.menu.credits_button.is_visible_in_tree(), "the menu has the button")
+	await click(main.menu.credits_button)
+	await frames(3)
+	var sheet: CreditsSheet = main.menu.credits
+	var texts: PackedStringArray = sheet.texts_shown()
+	check("\n".join(texts).contains("Paper Trail Development"), "the name of the maker")
+	var titles: Array = sections.map(func(section: Dictionary) -> String: return section["title"])
+	equal(sheet.titles_shown(), PackedStringArray(titles), "each section of the file")
+	var area: Rect2 = sheet.scroll.get_global_rect()
+	for label: Label in sheet.find_children("*", "Label", true, false):
+		if sheet.scroll.is_ancestor_of(label):
+			check(label.get_global_rect().end.x <= area.end.x, "it wraps: " + label.text)
+	var bar: VScrollBar = sheet.scroll.get_v_scroll_bar()
+	var most: float = bar.max_value - bar.page
+	check(most > 0.0, "the content is longer than the sheet")
+	for turn: int in 200:
+		if bar.value >= most - 1.0:
+			break
+		await turn_wheel(area.get_center())
+	near(bar.value, most, 1.0, "the wheel reaches the last line")
+	for each: int in 60:
+		await press(KEY_PAGEUP)
+	near(bar.value, 0.0, 1.0, "the keys go back to the first line")
+	for each: int in 60:
+		await press(KEY_PAGEDOWN)
+	near(bar.value, most, 1.0, "and to the last one")
+	await close(main)
