@@ -182,25 +182,21 @@ func test_a_machine_in_the_garage_shows_its_real_state() -> void:
 		var art: GarageRoom.Unit = scene.room.unit(machine.id)
 		check(art != null and art.build == machine.build, "%s shows its own parts" % machine.name)
 		equal(art.powered, machine.is_on, "%s has power: %s" % [machine.name, machine.is_on])
-		equal(scene.room.tag_text(machine.id)[0], machine.name, "the tag of %s has its name" % machine.name)
+		equal(scene.room.state_text(machine.id)[0], machine.name, "the label of %s has its name" % machine.name)
 	check(scene.room.unit(busy.id).load > scene.room.unit(idle.id).load, "a machine that trains works harder")
-	equal(scene.room.tag_text(busy.id)[1], "Training 43 %", "the tag of a run shows the progress")
-	equal(scene.room.tag_text(idle.id)[1], "No job", "the tag of a machine with no job")
-	equal(scene.room.tag_text(off.id)[1], "Off", "the tag of a machine that is off")
+	equal(scene.room.state_text(busy.id)[1], "Training 43 %", "the label of a run shows the progress")
+	equal(scene.room.state_text(idle.id)[1], "No job", "the label of a machine with no job")
+	equal(scene.room.state_text(off.id)[1], "Off", "the label of a machine that is off")
 	check(hot.temperature(state.temperature()) >= RoomPower.HOT_C, "the test machine is hot")
-	check(scene.room.tag_is_red(hot.id), "the tag of a hot machine is red")
-	check(not scene.room.unit(hot.id).hot, "a hot machine has no red frame in the garage")
-	var marks: Array[Rect2] = scene.room.heat_marks()
-	equal(marks.size(), 1, "one small heat mark for the one hot machine")
-	if marks.size() == 1:
-		var body: Rect2 = scene.room.machine_rect(hot.id)
-		check(marks[0].end.y <= body.position.y + 0.01, "the heat mark is above the case")
-		check(marks[0].position.x >= body.position.x and marks[0].end.x <= body.end.x, "the heat mark is not wider than the case")
-		check(marks[0].size.x <= body.size.x / 3.0 and marks[0].size.y <= 12.0, "the heat mark is small")
-		var rack: Rect2 = Rect2(scene.room.spot("rack").position, scene.room.spot("rack").size)
-		check(rack.grow(0.01).encloses(marks[0]), "the heat mark stays in the rack")
-	check(scene.room.tag_text(hot.id)[1].contains("°C"), "the tag of a hot machine shows its temperature")
-	check(not scene.room.tag_is_red(busy.id) and not scene.room.unit(busy.id).hot, "a machine that is not hot is not red")
+	check(scene.room.is_hot(hot.id) and not scene.room.is_hot(busy.id), "only the hot machine is hot")
+	check(scene.room.state_text(hot.id)[1].contains("°C"), "the label of a hot machine shows its temperature")
+	# The lights and the air tell the same on the machine itself.
+	equal(scene.room.lights(idle.id), ["power"] as Array[String], "a machine with no job has only its power light")
+	equal(scene.room.lights(busy.id), ["power", "train"] as Array[String], "a machine that trains has the light of training")
+	equal(scene.room.lights(hot.id), ["power", "serve", "hot"] as Array[String], "a hot machine that serves has the light of serving and the red light")
+	equal(scene.room.lights(off.id), [] as Array[String], "a machine that is off has no light")
+	check(scene.room.has_air(hot.id), "air moves above the hot machine")
+	check(not scene.room.has_air(busy.id) and not scene.room.has_air(off.id), "and above no other machine")
 	check(scene.room.lit_machines() == 2, "two machines work")
 	scene.free()
 
@@ -594,27 +590,138 @@ func test_each_click_area_is_on_its_object_in_each_window_and_with_the_sway() ->
 		scene.free()
 
 
-func test_the_labels_and_the_tags_cover_no_machine() -> void:
+func test_the_tape_with_the_name_is_on_the_shelf_below_its_machine() -> void:
 	for window: Vector2 in WINDOWS:
-		for has_power: bool in [true, false]:
-			var state: GameState = _state(8)
-			state.breaker_on = has_power
-			var scene: GarageScene = _window_scene(state, window)
-			var room: GarageRoom = scene.room
-			var labels: Dictionary[String, Rect2] = room.label_areas()
-			equal(labels.size(), 4, "each thing to click has a label")
-			for machine: Machine in state.machines:
-				var body: Rect2 = room.machine_rect(machine.id)
-				for name: String in labels:
-					check(not labels[name].intersects(body), "the label of the %s does not cover %s at %s" % [name, machine.name, window])
-				for other: int in state.machines.size():
-					check(not room.tag_rect(other).intersects(body.grow(-4.0)), "the tag %d does not cover %s at %s" % [other, machine.name, window])
-			for name: String in labels:
-				check(Rect2(Vector2.ZERO, room.size).encloses(labels[name]), "the label of the %s is in the picture at %s" % [name, window])
-			for index: int in 8:
-				for other: int in index:
-					check(not room.tag_rect(index).intersects(room.tag_rect(other)), "the tags %d and %d do not overlap at %s" % [index, other, window])
-			scene.free()
+		var state: GameState = _state(8)
+		var scene: GarageScene = _window_scene(state, window)
+		var room: GarageRoom = scene.room
+		var rack: Rect2 = GarageLayout.box_rect(GarageLayout.RACK, room.size)
+		for index: int in 8:
+			var tape: Rect2 = room.tape_rect(index)
+			var body: Rect2 = room.machine_rect(state.machines[index].id)
+			check(rack.grow(2.0).encloses(tape), "the tape %d is on the rack at %s" % [index, window])
+			check(tape.position.y >= body.end.y - body.size.y * 0.12, "the tape %d is below its machine at %s" % [index, window])
+			var place: Vector3 = GarageLayout.pc_place(index).origin
+			check(absf(tape.get_center().x - GarageLayout.project(Vector3(place.x, place.y, GarageLayout.RACK.end.z), room.size).x) < 4.0, "the tape %d is at the middle of its place at %s" % [index, window])
+			check(tape.size.y >= 9.0 * window.y / 720.0, "the tape %d has room for a name that a player can read at %s: %s" % [index, window, tape.size])
+			check(Rect2(room.machine_spot(state.machines[index].id).position, room.machine_spot(state.machines[index].id).size).grow(1.0).encloses(tape),
+					"a click on the tape %d opens its machine at %s" % [index, window])
+			for other: int in index:
+				check(not tape.intersects(room.tape_rect(other)), "the tapes %d and %d do not overlap at %s" % [index, other, window])
+			for other: int in 8:
+				if other != index:
+					check(not tape.intersects(room.machine_rect(state.machines[other].id).grow(-4.0)), "the tape %d covers no other machine at %s" % [index, window])
+		scene.free()
+
+
+func test_the_lights_of_a_machine_differ_in_place_and_in_rhythm() -> void:
+	var state: GameState = _state(1)
+	var scene: GarageScene = _scene(state)
+	var room: GarageRoom = scene.room
+	var id: int = state.machines[0].id
+	equal(GarageRoom.JOB_LIGHTS.size(), Machine.Job.size(), "each job has a light or no light")
+	# Each light has its own place on the machine.
+	var places: Array[Vector2] = []
+	for light: String in GarageRoom.LIGHTS:
+		var at: Vector2 = GarageLayout.project(room.light_point(id, light), room.size)
+		check(room.machine_rect(id).grow(3.0).has_point(at), "the light %s is on the machine" % light)
+		for other: Vector2 in places:
+			check(at.distance_to(other) >= 5.0, "the light %s has its own place: %s" % [light, at])
+		places.append(at)
+	# Each light has its own rhythm: in 6 seconds, the time that each one is bright is different.
+	var bright: Dictionary[String, int] = {}
+	var changes: Dictionary[String, int] = {}
+	for light: String in GarageRoom.LIGHTS:
+		bright[light] = 0
+		changes[light] = 0
+		var before: bool = GarageRoom.rhythm(light, 0.0) > 0.6
+		for step: int in 600:
+			var is_on: bool = GarageRoom.rhythm(light, float(step) * 0.01) > 0.6
+			bright[light] += 1 if is_on else 0
+			changes[light] += 1 if is_on != before else 0
+			before = is_on
+			check(GarageRoom.rhythm(light, float(step) * 0.01, true) == 1.0, "with less motion, the light %s is steady" % light)
+	equal(changes["power"], 0, "the power light is steady")
+	for light: String in ["train", "serve", "rent", "hot"]:
+		check(changes[light] >= 4, "the light %s changes: %d times in 6 seconds" % [light, changes[light]])
+		for other: String in ["train", "serve", "rent", "hot"]:
+			if other < light:
+				check(changes[light] != changes[other] or bright[light] != bright[other], "the lights %s and %s do not have the same rhythm" % [light, other])
+	check(changes["hot"] <= 6 * 2 * 3, "the red light flashes 3 times each second or less")
+	scene.free()
+
+
+func test_a_small_label_tells_the_thing_below_the_pointer() -> void:
+	var state: GameState = _state(2)
+	var scene: GarageScene = _scene(state)
+	var room: GarageRoom = scene.room
+	equal(room.pointed_thing(), "", "with no pointer on a thing, there is no label")
+	check(room.label_text("").is_empty(), "and no text")
+	for name: String in GarageRoom.SPOT_NAMES:
+		room.spot(name).pointed.emit(true)
+		room.spot(name).is_pointed = true
+		equal(room.pointed_thing(), name, "the pointer is on the %s" % name)
+		check(not room.label_text(name)[0].is_empty(), "the %s has a name" % name)
+		room.spot(name).is_pointed = false
+	var id: int = state.machines[1].id
+	room.machine_spot(id).is_pointed = true
+	equal(room.pointed_thing(), "machine/%d" % id, "the pointer is on a machine")
+	equal(room.label_text(room.pointed_thing()), room.state_text(id), "the label tells the name and the state of the machine")
+	var ink: Ink = Ink.new(null)
+	room.paint_over(ink)
+	check(ink.calls >= 2 and ink.calls <= 4, "the label is one small plate with its text: %d calls" % ink.calls)
+	room.machine_spot(id).is_pointed = false
+	ink = Ink.new(null)
+	room.paint_over(ink)
+	equal(ink.calls, 0, "nothing more is above the room: no plate, no tag, and no arrow")
+	equal(room.label_text("breaker")[1], "%s of %s W" % [Money.count(roundi(state.power_watts())), Money.count(roundi(state.power_limit()))], "the breaker box tells the power")
+	state.breaker_on = false
+	scene.refresh()
+	check(room.label_text("breaker")[1].contains("reset"), "after a trip, the label of the breaker box tells what to do")
+	scene.free()
+
+
+func test_the_clock_on_the_wall_shows_the_hour_of_the_game() -> void:
+	var state: GameState = _state(1)
+	state.hour = 3
+	var scene: GarageScene = _scene(state)
+	var room: GarageRoom = scene.room
+	near(room.clock_hands().x, 3.0 / 12.0, 0.001, "at 3:00 the short hand is at the 3")
+	near(room.clock_hands().y, 0.0, 0.001, "and the long hand is at the 12")
+	scene.set_clock_speed(1.0)
+	room.advance(0.5 / SimClock.HOURS_PER_SECOND)
+	near(room.clock_hands().y, 0.5, 0.001, "after half an hour of the game, the long hand is at the 6")
+	near(room.clock_hands().x, 3.5 / 12.0, 0.001, "and the short hand is between the 3 and the 4")
+	state.hour = 15
+	scene.refresh()
+	near(room.clock_hands().x, 3.0 / 12.0, 0.001, "at 15:00 the short hand is at the 3 again")
+	for window: Vector2 in WINDOWS:
+		var at: Vector2 = GarageLayout.project(GarageLayout.CLOCK_AT, window)
+		var radius: float = GarageLayout.CLOCK_RADIUS * 2.0 * window.y / 720.0 * 100.0
+		check(Rect2(Vector2.ZERO, window).grow(-radius * 0.2).has_point(at), "the clock is in the picture at %s: %s" % [window, at])
+		check(not GarageLayout.box_rect(GarageLayout.RACK, window).has_point(at), "and it is not behind the rack")
+	scene.free()
+
+
+func test_the_breaker_box_warns_near_the_limit() -> void:
+	var state: GameState = _state(1)
+	var scene: GarageScene = _scene(state)
+	var room: GarageRoom = scene.room
+	equal(room.breaker_lights(), [] as Array[String], "with little power in use, the breaker box has no light")
+	state.machines[0].job = Machine.Job.TRAIN
+	state.machines[0].load_watts = state.power_limit() * 0.95 - state.equipment_watts()
+	check(state.power_watts() > state.power_limit() * GarageRoom.NEAR_LIMIT and state.power_watts() <= state.power_limit(), "the test uses 95 percent of the limit")
+	scene.refresh()
+	equal(room.breaker_lights(), ["warn"] as Array[String], "above 90 percent of the limit, the warning light is on")
+	state.breaker_on = false
+	scene.refresh()
+	equal(room.breaker_lights(), ["trip"] as Array[String], "after a trip, the red light is on")
+	var warn: Vector2 = GarageLayout.project(GarageLayout.breaker_lamp("warn"), room.size)
+	var trip: Vector2 = GarageLayout.project(GarageLayout.breaker_lamp("trip"), room.size)
+	check(warn.distance_to(trip) >= 8.0, "the two lights are at different places")
+	var box: Rect2 = Rect2(room.spot("breaker").position, room.spot("breaker").size)
+	check(box.has_point(warn) and box.has_point(trip), "and both are on the breaker box")
+	scene.free()
 
 
 func test_a_trip_turns_off_the_lamps_at_once_and_the_breaker_stays_visible() -> void:
@@ -627,10 +734,9 @@ func test_a_trip_turns_off_the_lamps_at_once_and_the_breaker_stays_visible() -> 
 	scene.refresh()
 	equal(view.weight("power"), Color.BLACK, "all lamps of the circuit are dark in the same frame")
 	check(view.weight("night").r > 0.9, "the light of the night stays")
-	var label: Rect2 = scene.room.label_areas()["breaker"]
-	var box: Rect2 = Rect2(scene.room.spot("breaker").position, scene.room.spot("breaker").size)
-	check(Rect2(Vector2.ZERO, scene.room.size).encloses(label) and label.size.x > 100.0, "the way to the breaker shows")
-	check(absf(label.get_center().x - box.get_center().x) < 80.0 and label.position.y - box.end.y < 40.0, "the label is at the breaker box")
+	equal(scene.room.breaker_lights(), ["trip"] as Array[String], "the red light of the breaker box shows the way")
+	var lamp: Vector2 = GarageLayout.project(GarageLayout.breaker_lamp("trip"), scene.room.size)
+	check(Rect2(Vector2.ZERO, scene.room.size).grow(-8.0).has_point(lamp), "the red light is in the picture")
 	state.breaker_on = true
 	scene.refresh()
 	equal(view.weight("power"), Color.WHITE, "a reset turns the lamps on at once")

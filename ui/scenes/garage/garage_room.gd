@@ -3,7 +3,12 @@ extends Control
 ## The garage as a 3D room. A still view shows the room in pictures that it makes only
 ## after a change of the shapes. The light of the day, the lamps, and a breaker trip only
 ## mix these pictures. The fans, the small lights, and the screen draw in 2D in each frame.
-## The labels and the click areas are 2D, and their places come from `GarageLayout`.
+## The click areas are 2D, and their places come from `GarageLayout`.
+##
+## The room shows the state as a person in it sees it: tape with the name of each PC on
+## the shelf, small lights on each PC, moving air above a hot PC, a clock on the wall, and
+## two lights on the breaker box. No plate, tag, or arrow is in the picture. One small
+## label tells the name and the state of the thing below the pointer.
 
 signal machine_selected(machine_id: int)
 signal bench_selected
@@ -20,14 +25,20 @@ const RESET_STEP: float = 0.4
 const START_SECONDS: float = 1.2
 ## The load of a machine for each job: idle, train, serve, rent.
 const LOADS: Array[float] = [0.06, 0.8, 0.5, 0.7]
-## The size of the heat mark above a hot machine, and of the tag below a machine.
-const HEAT_MARK: Vector2 = Vector2(20.0, 8.0)
-const TAG: Vector2 = Vector2(104.0, 36.0)
 const SPOT_NAMES: Array[String] = ["computer", "rack", "workshop", "breaker"]
-const HINTS: Dictionary[String, String] = {
-	"computer": "Open the work computer (Q)", "rack": "Open the rack (E)",
-	"workshop": "Open the workshop (W)", "breaker": "The breaker panel",
+## The small lights of a PC. Each job has its own place in the row and its own rhythm, so
+## that the color is never the only sign.
+const LIGHTS: Array[String] = ["power", "train", "serve", "rent", "hot"]
+const LIGHT_COLORS: Dictionary[String, Color] = {
+	"power": Color(0.35, 1.0, 0.5), "train": Color(1.0, 0.72, 0.2), "serve": Color(0.3, 0.95, 1.0),
+	"rent": Color(0.75, 0.8, 1.0), "hot": Color(1.0, 0.22, 0.16),
 }
+## The light of a job for each value of `Machine.Job`.
+const JOB_LIGHTS: Array[String] = ["", "train", "serve", "rent"]
+## The breaker box warns above this part of the limit.
+const NEAR_LIMIT: float = 0.9
+const TAPE_PAPER: Color = Color(0.86, 0.8, 0.62)
+const TAPE_INK: Color = Color(0.1, 0.1, 0.16)
 ## The things of the desk that the player can buy.
 const DESK_ITEMS: Array[String] = ["desk_plant", "desk_keyboard", "desk_coffee", "desk_chair", "desk_monitor"]
 ## The turns in one second of the fans of the equipment, and of a PC at full load.
@@ -71,6 +82,12 @@ var _equipment_changes: int = 0
 var _gear_level: float = 0.0
 var _gear_angle: float = 0.0
 var _blades: ArrayMesh
+## The seconds of the room, for the rhythm of the small lights and for the air.
+var _seconds: float = 0.0
+## The part of the hour that is over, for the long hand of the clock.
+var _minute: float = 0.0
+var _clock_hour: int = -1
+var _is_near_limit: bool = false
 
 
 ## What the room knows about one machine: its place, its fans, and its state.
@@ -86,7 +103,9 @@ class Unit:
 	## True when the room is dark and the fans do not turn.
 	var dark: bool = false
 	var load: float = 0.0
-	## The garage shows heat with a red tag and a small mark, and never on the machine.
+	## The job of the machine, as `Machine.Job`.
+	var job: int = 0
+	## A hot machine has a red light that blinks, and moving air above it.
 	var hot: bool = false
 	## The part of the full speed that the fans have now, and their angle.
 	var turns: float = 0.0
@@ -154,7 +173,6 @@ func _init() -> void:
 	add_child(_over)
 	for name: String in SPOT_NAMES:
 		var area: GarageSpot = GarageSpot.new()
-		area.tooltip_text = HINTS[name]
 		area.pointed.connect(func(_is_on: bool) -> void: _over.queue_redraw())
 		add_child(area)
 		_spots[name] = area
@@ -183,6 +201,8 @@ func _notification(what: int) -> void:
 
 func _process(delta: float) -> void:
 	advance(delta)
+	if not pointed_thing().is_empty():
+		_over.queue_redraw()
 
 
 # ------------------------------------------------------------------- what the scene calls
@@ -232,6 +252,10 @@ func refresh() -> void:
 	for machine: Machine in _state.machines:
 		_show_machine(machine)
 	_clock.advance(0.0, _state.hour, _speed)
+	if _state.hour != _clock_hour:
+		_clock_hour = _state.hour
+		_minute = 0.0
+	_is_near_limit = _has_power and _state.power_watts() > _state.power_limit() * NEAR_LIMIT
 	_show_things()
 	_world.set_machines(builds)
 	_world.set_items(_equipment)
@@ -286,14 +310,16 @@ func advance(delta: float) -> void:
 			if machine != null and _units.has(id):
 				_units[id].powered = _is_on(machine)
 				_show_light()
+	_seconds += delta
+	_minute = minf(_minute + delta * _speed * SimClock.HOURS_PER_SECOND, 0.98)
 	var is_moving: bool = false
 	for unit: Unit in _units.values():
 		unit.advance(delta, TRIP_SECONDS)
-		is_moving = is_moving or unit.turns > 0.0
+		is_moving = is_moving or unit.turns > 0.0 or unit.powered
 	var goal: float = 1.0 if _has_power and motion and not _equipment.is_empty() else 0.0
 	_gear_level = move_toward(_gear_level, goal, delta / (START_SECONDS if goal > _gear_level else TRIP_SECONDS)) if motion else 0.0
 	_gear_angle = fposmod(_gear_angle + _gear_level * TAU * delta, TAU * 1000.0)
-	if ((is_moving or _gear_level > 0.0) and motion) or _still.is_live():
+	if ((is_moving or _gear_level > 0.0 or _is_near_limit) and motion) or _still.is_live():
 		_live.queue_redraw()
 	if _clock.advance(delta, _state.hour, _speed):
 		_show_light()
@@ -335,8 +361,8 @@ func still() -> StillView:
 	return _still
 
 
-## The name and the job of a machine, as its tag shows them.
-func tag_text(machine_id: int) -> PackedStringArray:
+## The name and the state of a machine, as the label below the pointer tells them.
+func state_text(machine_id: int) -> PackedStringArray:
 	var machine: Machine = _state.find_machine(machine_id)
 	var job: String = "No job"
 	var run: TrainingRun = _state.find_run(machine_id)
@@ -355,10 +381,62 @@ func tag_text(machine_id: int) -> PackedStringArray:
 	return PackedStringArray([machine.name, job])
 
 
-## True if the tag of a machine is red: the machine is hot.
-func tag_is_red(machine_id: int) -> bool:
+## True if a machine is on and hot.
+func is_hot(machine_id: int) -> bool:
 	var machine: Machine = _state.find_machine(machine_id)
 	return machine != null and _is_on(machine) and _is_hot(machine)
+
+
+## The small lights of a machine that are on: names of `LIGHTS`. A machine that is off has none.
+func lights(machine_id: int) -> Array[String]:
+	var out: Array[String] = []
+	var unit_now: Unit = _units.get(machine_id)
+	if unit_now == null or not unit_now.powered:
+		return out
+	out.append("power")
+	var job: String = JOB_LIGHTS[clampi(unit_now.job, 0, JOB_LIGHTS.size() - 1)]
+	if not job.is_empty():
+		out.append(job)
+	if unit_now.hot:
+		out.append("hot")
+	return out
+
+
+## How bright one light is at a time, from 0 to 1. Each light has its own rhythm. With
+## `is_still`, for the setting for less motion, each light is steady.
+static func rhythm(light: String, seconds: float, is_still: bool = false) -> float:
+	if is_still:
+		return 1.0
+	match light:
+		"train":
+			# Slow, as a breath.
+			return 0.3 + 0.7 * (0.5 + 0.5 * sin(seconds * TAU / 1.8))
+		"serve":
+			# Quick and not even, as the traffic of a network.
+			var step: int = floori(seconds * 9.0)
+			return 1.0 if fposmod(sin(float(step) * 12.9898) * 43758.5453, 1.0) > 0.38 else 0.15
+		"rent":
+			# Steady, with one short gap.
+			return 0.1 if fposmod(seconds, 2.4) < 0.14 else 1.0
+		"hot":
+			# On and off, two times each second.
+			return 1.0 if fposmod(seconds, 0.5) < 0.25 else 0.0
+	return 1.0
+
+
+## The place of one light of a machine in the room.
+func light_point(machine_id: int, light: String) -> Vector3:
+	var unit_now: Unit = _units[machine_id]
+	var place: Transform3D = GarageLayout.pc_place(unit_now.index)
+	if light == "power":
+		return place * unit_now.lamp
+	return place * GarageLayout.pc_light(unit_now.body, LIGHTS.find(light) - 1)
+
+
+## True if air moves above a machine: it is on and hot.
+func has_air(machine_id: int) -> bool:
+	var unit_now: Unit = _units.get(machine_id)
+	return unit_now != null and unit_now.powered and unit_now.hot
 
 
 ## The place of one machine in the picture.
@@ -367,24 +445,63 @@ func machine_rect(machine_id: int) -> Rect2:
 	return GarageLayout.pc_rect(unit_now.index, unit_now.body, size)
 
 
-## The place of the tag of the machine at one place of the rack. It hangs below the shelf.
-func tag_rect(index: int) -> Rect2:
-	var place: Transform3D = GarageLayout.pc_place(index)
-	var hook: Vector2 = GarageLayout.project(place.origin + Vector3(0.0, -0.07, GarageLayout.RACK.end.z - place.origin.z), size)
-	var cell: float = (GarageLayout.project(place.origin + Vector3(0.25, 0.0, 0.0), size) - GarageLayout.project(place.origin - Vector3(0.25, 0.0, 0.0), size)).x
-	var wide: float = maxf(minf(TAG.x, cell - 6.0), 8.0)
-	return Rect2(roundf(hook.x - wide / 2.0), roundf(hook.y), wide, TAG.y)
+## The tape with the name of the machine at one place of the rack, in the picture. It is
+## on the front of the shelf below the machine.
+func tape_rect(index: int) -> Rect2:
+	var middle: Vector3 = GarageLayout.tape_place(index)
+	var half: Vector3 = Vector3(GarageLayout.TAPE.x / 2.0, GarageLayout.TAPE.y / 2.0, 0.0)
+	var top_left: Vector2 = GarageLayout.project(middle + Vector3(-half.x, half.y, 0.0), size)
+	var low_right: Vector2 = GarageLayout.project(middle + Vector3(half.x, -half.y, 0.0), size)
+	return Rect2(top_left, low_right - top_left)
 
 
-## The place of the small heat mark above each hot machine.
-func heat_marks() -> Array[Rect2]:
-	var out: Array[Rect2] = []
-	for machine: Machine in _state.machines:
-		if tag_is_red(machine.id) and _units.has(machine.id):
-			var body: Rect2 = machine_rect(machine.id)
-			var wide: float = minf(HEAT_MARK.x, body.size.x / 3.0)
-			out.append(Rect2(body.position.x + body.size.x * 0.6 - wide / 2.0, body.position.y - HEAT_MARK.y, wide, HEAT_MARK.y))
+## The lights of the breaker box that are on: `warn` near the limit, and `trip` after a trip.
+func breaker_lights() -> Array[String]:
+	var out: Array[String] = []
+	if not _has_power:
+		out.append("trip")
+	elif _is_near_limit:
+		out.append("warn")
 	return out
+
+
+## The turn of the short hand and of the long hand of the clock, from 0 to 1.
+func clock_hands() -> Vector2:
+	var hour: float = float(_clock_hour if _clock_hour >= 0 else 0) + _minute
+	return Vector2(fposmod(hour / 12.0, 1.0), fposmod(_minute, 1.0))
+
+
+## The thing below the pointer or with the focus: a name of `SPOT_NAMES`, `machine/12`, or nothing.
+func pointed_thing() -> String:
+	if not _over.visible:
+		return ""
+	for id: int in _machine_spots:
+		if _machine_spots[id].is_pointed:
+			return "machine/%d" % id
+	for name: String in ["breaker", "computer", "workshop", "rack"]:
+		if _spots[name].is_pointed:
+			return name
+	return ""
+
+
+## The name and the state of a thing, for the small label below the pointer.
+func label_text(thing: String) -> PackedStringArray:
+	if _state == null:
+		return PackedStringArray()
+	if thing.begins_with("machine/"):
+		return state_text(thing.get_slice("/", 1).to_int())
+	match thing:
+		"computer":
+			return PackedStringArray(["Work computer", "On" if _has_power else "No power"])
+		"rack":
+			return PackedStringArray(["Rack", "%d of %d places in use" % [_state.machines.size(), GarageLayout.place_count()]])
+		"workshop":
+			return PackedStringArray(["Workbench", ""])
+		"breaker":
+			if not _has_power:
+				return PackedStringArray(["Breaker box", "Tripped. Click to reset it."])
+			return PackedStringArray(["Breaker box", "%s of %s W" % [Money.count(roundi(_state.power_watts())), Money.count(roundi(_state.power_limit()))]])
+	return PackedStringArray()
 
 
 ## The number of machines that work, and so show a second light.
@@ -434,29 +551,6 @@ func gear_level() -> float:
 	return _gear_level
 
 
-## The places of the labels that tell the keys, in the room. No label covers a machine.
-func label_areas() -> Dictionary[String, Rect2]:
-	var out: Dictionary[String, Rect2] = {}
-	var texts: Dictionary[String, String] = {"computer": "COMPUTER", "rack": "RACK", "workshop": "WORKSHOP"}
-	for name: String in texts:
-		var wide: float = 24.0 + Ink.width_of(ArtFonts.head(), texts[name], 13) + 14.0
-		var area: Rect2 = GarageLayout.spot_rect(name, size)
-		var at: Vector2 = Vector2(area.get_center().x - wide / 2.0, area.position.y - 24.0)
-		if name == "rack":
-			at = area.position + Vector2(10.0, 8.0)
-		elif name == "computer":
-			# The label is on the front of the desk, so that it is far from the breaker box.
-			at.y = area.position.y + area.size.y * 0.62
-		at.x = clampf(at.x, 6.0, maxf(size.x - wide - 6.0, 6.0))
-		at.y = maxf(at.y, 6.0)
-		out[name] = Rect2(at.round(), Vector2(wide, 20.0))
-	var box: Rect2 = GarageLayout.spot_rect("breaker", size)
-	var long: float = 130.0 if not _has_power else 62.0
-	out["breaker"] = Rect2(Vector2(clampf(box.get_center().x - long / 2.0, 6.0, maxf(size.x - long - 6.0, 6.0)), box.end.y + 18.0).round(),
-			Vector2(long, 22.0 if not _has_power else 18.0))
-	return out
-
-
 # ------------------------------------------------------------------- the machines
 
 func _is_on(machine: Machine) -> bool:
@@ -477,7 +571,6 @@ func _add(machine: Machine) -> void:
 	made.dark = not _has_power
 	_units[machine.id] = made
 	var area: GarageSpot = GarageSpot.new()
-	area.tooltip_text = "Open %s in the rack" % machine.name
 	area.pressed.connect(func() -> void: machine_selected.emit(machine.id))
 	area.pointed.connect(func(_is_on_now: bool) -> void: _over.queue_redraw())
 	area.visible = _over.visible
@@ -513,6 +606,8 @@ func _show_machine(machine: Machine) -> void:
 	var unit_now: Unit = _units[machine.id]
 	var is_on: bool = _is_on(machine)
 	unit_now.load = LOADS[mini(machine.job, LOADS.size() - 1)] if is_on else 0.0
+	unit_now.job = machine.job
+	unit_now.hot = is_on and _is_hot(machine)
 	# A machine that waits for its turn after a reset, or that plays its start, stays as it is.
 	if not _waiting.has(machine.id) and unit_now.powered != is_on:
 		unit_now.powered = is_on
@@ -633,11 +728,15 @@ func paint_live(item: CanvasItem) -> void:
 			continue
 		for fan: Transform3D in unit_now.fans:
 			item.draw_mesh(_blades, null, _disc(place * fan) * Transform2D(unit_now.angle, Vector2.ZERO), blade)
-		if unit_now.powered:
-			var at: Vector2 = _see(place * unit_now.lamp)
-			var color: Color = Tone.SPOT if unit_now.load >= 0.4 else Color(0.3, 1.0, 0.45)
-			item.draw_circle(at, 3.2, Color(color.r, color.g, color.b, 0.25))
-			item.draw_circle(at, 1.3, color)
+	if _state != null:
+		for machine: Machine in _state.machines:
+			if _units.has(machine.id) and _shows(GarageLayout.pc_place(_units[machine.id].index).origin):
+				_paint_tape(item, machine, level)
+				_paint_lights(item, machine.id)
+				if has_air(machine.id):
+					_paint_air(item, _units[machine.id])
+	_paint_clock(item, level)
+	_paint_breaker(item)
 	for id: String in _equipment:
 		var fans: Array[Transform3D] = GarageLayout.equipment_fans(id)
 		for index: int in fans.size():
@@ -645,16 +744,116 @@ func paint_live(item: CanvasItem) -> void:
 				continue
 			var angle: float = _gear_angle * GEAR_TURNS.get(id, 1.0) + float(index) * 0.9
 			item.draw_mesh(_blades, null, _disc(fans[index]) * Transform2D(angle, Vector2.ZERO), blade)
-	if _has_power:
+	if _has_power and (_still.shown_place() != "computer" or _still.live_alpha() > 0.0):
 		# At the computer, the glass is empty: the system itself shows there.
-		if _still.shown_place() != "computer" or _still.live_alpha() > 0.0:
-			_paint_screen(item)
-	else:
-		# After a trip, one small red light shows the way to the breaker.
-		var box: AABB = GarageLayout.BREAKER
-		var lamp: Vector2 = _see(box.position + box.size * Vector3(0.8, 0.86, 1.0))
-		item.draw_circle(lamp, 5.0, Color(Tone.RED.r, Tone.RED.g, Tone.RED.b, 0.3))
-		item.draw_circle(lamp, 2.4, Tone.RED)
+		_paint_screen(item)
+
+
+## The pixels of one meter at a point of the room.
+func _pixels(point: Vector3) -> float:
+	return maxf(_see(point + Vector3(0.0, 0.5, 0.0)).distance_to(_see(point - Vector3(0.0, 0.5, 0.0))), 1.0)
+
+
+## A small light: a dark socket, and a core with a glow if it is on.
+func _lamp(item: CanvasItem, point: Vector3, color: Color, level: float, wide: float = 0.008) -> void:
+	var at: Vector2 = _see(point)
+	var radius: float = maxf(_pixels(point) * wide, 1.7)
+	item.draw_circle(at, radius, Color(0.03, 0.03, 0.035, 0.9))
+	if level <= 0.01:
+		return
+	item.draw_circle(at, radius * 3.2, Color(color.r, color.g, color.b, 0.16 * level))
+	item.draw_circle(at, radius * 1.9, Color(color.r, color.g, color.b, 0.3 * level))
+	item.draw_circle(at, radius, Color(color.r, color.g, color.b, 0.35 + 0.65 * level))
+
+
+## The small lights of one machine. Each socket shows also while its light is off.
+func _paint_lights(item: CanvasItem, machine_id: int) -> void:
+	var on: Array[String] = lights(machine_id)
+	var unit_now: Unit = _units[machine_id]
+	for light: String in LIGHTS:
+		var level: float = rhythm(light, _seconds + float(unit_now.index) * 0.37, not motion) if on.has(light) else 0.0
+		if light == "power":
+			if level > 0.0:
+				_lamp(item, light_point(machine_id, light), LIGHT_COLORS[light], level * 0.8, 0.005)
+			continue
+		_lamp(item, light_point(machine_id, light), LIGHT_COLORS[light], level, 0.011 if light == "hot" else 0.008)
+
+
+## Warm air above a hot machine: thin lines that wave and go up. Each line is a light
+## line with a dark line at its side, as air that bends the light, so that it shows on a
+## light wall and on a dark wall.
+func _paint_air(item: CanvasItem, unit_now: Unit) -> void:
+	var place: Transform3D = GarageLayout.pc_place(unit_now.index)
+	var time: float = _seconds if motion else 0.0
+	for line: int in 5:
+		var x: float = (float(line) - 2.0) * unit_now.body.x * 0.17
+		# Each line is a short piece of air that goes up, fades, and starts again.
+		var start: float = fposmod(time * 0.4 + float(line) * 0.27, 1.0)
+		var points: PackedVector2Array = PackedVector2Array()
+		var shade: PackedVector2Array = PackedVector2Array()
+		var light: PackedColorArray = PackedColorArray()
+		var dark: PackedColorArray = PackedColorArray()
+		for step: int in 8:
+			var rise: float = start * 0.65 + float(step) / 7.0 * 0.35
+			var wave: float = sin(rise * 12.0 + time * 2.4 + float(line) * 1.7) * 0.016 * (0.4 + rise)
+			var at: Vector2 = _see(place * Vector3(x + wave, unit_now.body.y + 0.015 + rise * 0.22, unit_now.body.z * 0.25))
+			var level: float = sin(start * PI) * sin(float(step) / 7.0 * PI)
+			points.append(at)
+			shade.append(at + Vector2(1.6, 0.0))
+			light.append(Color(1.0, 0.93, 0.84, 0.6 * level))
+			dark.append(Color(0.1, 0.05, 0.02, 0.38 * level))
+		item.draw_polyline_colors(shade, dark, 1.4, true)
+		item.draw_polyline_colors(points, light, 1.4, true)
+
+
+## The tape with the name of one machine, on the front of its shelf.
+func _paint_tape(item: CanvasItem, machine: Machine, level: float) -> void:
+	var index: int = _units[machine.id].index
+	var middle: Vector3 = GarageLayout.tape_place(index)
+	var half: float = GarageLayout.TAPE.x / 2.0
+	var left: Vector2 = _see(middle - Vector3(half, 0.0, 0.0))
+	var right: Vector2 = _see(middle + Vector3(half, 0.0, 0.0))
+	var high: float = _pixels(middle) * GarageLayout.TAPE.y
+	var wide: float = left.distance_to(right)
+	var tilt: float = (right - left).angle() + deg_to_rad([-1.5, 0.9, -0.7, 1.2, -1.0, 0.6, -1.3, 0.8][index % 8])
+	item.draw_set_transform((left + right) / 2.0, tilt, Vector2.ONE)
+	var light: float = 0.12 + 0.88 * level
+	item.draw_rect(Rect2(-wide / 2.0, -high / 2.0, wide, high), Color(TAPE_PAPER.r * light, TAPE_PAPER.g * light, TAPE_PAPER.b * light))
+	var font: Font = ArtFonts.hand()
+	var px: int = maxi(roundi(high * 0.78), 6)
+	var text: String = machine.name
+	while text.length() > 3 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x > wide - high * 0.5:
+		text = text.substr(0, text.length() - 1)
+	var text_wide: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x
+	item.draw_string(font, Vector2(-text_wide / 2.0, float(px) * 0.34), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px,
+			Color(TAPE_INK.r * light, TAPE_INK.g * light, TAPE_INK.b * light))
+	item.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## The two hands of the clock on the wall.
+func _paint_clock(item: CanvasItem, level: float) -> void:
+	var middle: Vector3 = GarageLayout.CLOCK_AT
+	if not _shows(middle):
+		return
+	var at: Vector2 = _see(middle)
+	var radius: float = _pixels(middle) * GarageLayout.CLOCK_RADIUS
+	var hands: Vector2 = clock_hands()
+	var ink: Color = Color(0.05, 0.05, 0.06).lerp(Color(0.0, 0.0, 0.0), 1.0 - level)
+	ink.a = 0.95
+	item.draw_line(at, at + Vector2.UP.rotated(hands.x * TAU) * radius * 0.5, ink, maxf(radius * 0.11, 1.6), true)
+	item.draw_line(at, at + Vector2.UP.rotated(hands.y * TAU) * radius * 0.78, ink, maxf(radius * 0.07, 1.1), true)
+	item.draw_circle(at, maxf(radius * 0.07, 1.2), ink)
+
+
+## The two lights of the breaker box: a yellow one that blinks near the limit, and a red
+## one after a trip. They are at different places.
+func _paint_breaker(item: CanvasItem) -> void:
+	var on: Array[String] = breaker_lights()
+	if not _shows(GarageLayout.BREAKER.get_center()):
+		return
+	var warn: float = (1.0 if not motion or fposmod(_seconds, 1.0) < 0.5 else 0.12) if on.has("warn") else 0.0
+	_lamp(item, GarageLayout.breaker_lamp("warn"), Tone.SPOT, warn, 0.011)
+	_lamp(item, GarageLayout.breaker_lamp("trip"), Tone.RED, 1.0 if on.has("trip") else 0.0, 0.013)
 
 
 ## The desktop of Shutters 99 on the glass of the monitor, in the colors that the player uses.
@@ -688,88 +887,37 @@ func _on_glass(item: CanvasItem, corners: PackedVector2Array, part: Rect2, color
 	item.draw_colored_polygon(points, color)
 
 
-# ------------------------------------------------------------------- the tags and the keys
+# ------------------------------------------------------------------- the label below the pointer
 
-## Draws the tags again only if a name, a job, or the power changed.
+## Draws the 2D things again only if a name, a state, or the power changed.
 func _show_tags() -> void:
-	var key: String = str(_has_power)
+	var key: String = "%s %s" % [_has_power, _is_near_limit]
 	for machine: Machine in _state.machines:
-		key += "|" + "/".join(tag_text(machine.id)) + str(tag_is_red(machine.id))
+		key += "|" + "/".join(state_text(machine.id))
 	if key != _tags_key:
 		_tags_key = key
 		_over.queue_redraw()
+		_live.queue_redraw()
 
 
+## The small label with the name and the state of the thing below the pointer.
 func paint_over(ink: Ink) -> void:
-	if _state != null:
-		for index: int in _state.machines.size():
-			_paint_tag(ink, index)
-		# Hot air above a hot machine: three short red lines.
-		for mark: Rect2 in heat_marks():
-			for line: int in 3:
-				var x: float = mark.position.x + mark.size.x * (0.2 + 0.3 * float(line))
-				ink.edge(PackedVector2Array([
-					Vector2(x - 1.5, mark.end.y - 1.0), Vector2(x + 1.5, mark.end.y - mark.size.y * 0.5),
-					Vector2(x - 1.5, mark.position.y),
-				]), Tone.RED, 1.6, false)
-	var labels: Dictionary[String, Rect2] = label_areas()
-	if _has_power:
-		_invite(ink, labels["computer"].position, "Q", "COMPUTER", _spots["computer"].is_pointed)
-		_invite(ink, labels["rack"].position, "E", "RACK", _spots["rack"].is_pointed)
-		_invite(ink, labels["workshop"].position, "W", "WORKSHOP", _spots["workshop"].is_pointed)
-		_tape(ink, labels["breaker"], "BREAKER", 12, _spots["breaker"].is_pointed)
-	else:
-		# The one thing to do now has the spot color.
-		_tape(ink, labels["breaker"], "RESET THE BREAKER", 14, true)
-	for name: String in SPOT_NAMES:
-		if _spots[name].is_pointed:
-			_brackets(ink, Rect2(_spots[name].position, _spots[name].size))
-	for id: int in _machine_spots:
-		if _machine_spots[id].is_pointed:
-			_brackets(ink, Rect2(_machine_spots[id].position, _machine_spots[id].size).grow(1.0))
-
-
-## The tag of one machine on the front of the shelf: its name on tape, and its job on a slip.
-func _paint_tag(ink: Ink, index: int) -> void:
-	var machine: Machine = _state.machines[index]
-	var tag: Rect2 = tag_rect(index)
-	var texts: PackedStringArray = tag_text(machine.id)
-	var title: String = texts[0].to_upper()
-	var wide: float = minf(Ink.width_of(ArtFonts.head(), title, 12) + 14.0, tag.size.x - 4.0)
-	var tape: Rect2 = Rect2(tag.position + Vector2(2.0, 1.0), Vector2(wide, 15.0))
-	ink.tilt(tape.get_center(), [-1.5, 0.8, -0.6, 1.0, -0.9, 0.5, -1.1, 0.7][index % 8])
-	Metal.label_tape(ink, tape, title, 12, Tone.NIGHT_2)
-	ink.upright()
-	var slip: Rect2 = Rect2(tag.position + Vector2(2.0, 19.0), Vector2(tag.size.x - 6.0, 17.0))
-	var paper: Color = Tone.BONE
-	if tag_is_red(machine.id):
-		# Red is a warning: this machine is hot.
-		paper = Tone.RED
-	elif not _is_on(machine):
-		paper = Metal.KEY_SIDE
-	ink.box(slip, paper)
-	ink.text(ArtFonts.typed_bold(), slip.position + Vector2(5.0, 12.5), texts[1].to_upper(), 11, Tone.NIGHT_0)
-
-
-## A key and a strip of tape: this thing opens with this key.
-func _invite(ink: Ink, at: Vector2, key: String, text: String, is_pointed: bool) -> void:
-	var face: Rect2 = Metal.key(ink, Rect2(at, Vector2(20.0, 19.0)), false, is_pointed)
-	ink.text_center(ArtFonts.typed_bold(), Vector2(face.get_center().x, face.position.y + 14.5), key, 13, Tone.NIGHT_0)
-	_tape(ink, Rect2(at + Vector2(24.0, 1.0), Vector2(Ink.width_of(ArtFonts.head(), text, 13) + 14.0, 19.0)), text, 13,
-			is_pointed)
-
-
-## A strip of label tape. It has the spot color while the pointer is on its thing.
-func _tape(ink: Ink, rect: Rect2, text: String, size_px: int, is_strong: bool) -> void:
-	ink.tilt(rect.position, -1.5)
-	Metal.label_tape(ink, rect, text, size_px, Tone.SPOT if is_strong else Tone.NIGHT_0)
-	ink.upright()
-
-
-func _brackets(ink: Ink, area: Rect2) -> void:
-	var arm: float = 12.0
-	for corner: Vector2 in [Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(0.0, 1.0), Vector2(1.0, 1.0)]:
-		var at: Vector2 = area.position + area.size * corner
-		var way: Vector2 = Vector2(1.0, 1.0) - corner * 2.0
-		ink.box(Rect2(minf(at.x, at.x + way.x * arm), at.y - 1.5, arm, 3.0), Tone.SPOT)
-		ink.box(Rect2(at.x - 1.5, minf(at.y, at.y + way.y * arm), 3.0, arm), Tone.SPOT)
+	var thing: String = pointed_thing()
+	var texts: PackedStringArray = label_text(thing)
+	if texts.is_empty():
+		return
+	var name_wide: float = Ink.width_of(ArtFonts.typed_bold(), texts[0], 12)
+	var state_wide: float = Ink.width_of(ArtFonts.typed(), texts[1], 12) if not texts[1].is_empty() else 0.0
+	var wide: float = 10.0 + name_wide + (10.0 + state_wide if state_wide > 0.0 else 0.0) + 10.0
+	var area: GarageSpot = _machine_spots[thing.get_slice("/", 1).to_int()] if thing.begins_with("machine/") else _spots[thing]
+	# With the keyboard, the label is at the thing.
+	var at: Vector2 = area.position + Vector2(8.0, 8.0)
+	if is_inside_tree() and not area.has_focus() and Rect2(Vector2.ZERO, size).has_point(_over.get_local_mouse_position()):
+		at = _over.get_local_mouse_position() + Vector2(14.0, 18.0)
+	at.x = clampf(at.x, 4.0, maxf(size.x - wide - 4.0, 4.0))
+	at.y = clampf(at.y, 4.0, maxf(size.y - 26.0, 4.0))
+	var plate: Rect2 = Rect2(at.round(), Vector2(wide, 22.0))
+	ink.box(plate, Color(Tone.NIGHT_0.r, Tone.NIGHT_0.g, Tone.NIGHT_0.b, 0.9))
+	ink.text(ArtFonts.typed_bold(), plate.position + Vector2(10.0, 15.5), texts[0], 12, Tone.BONE)
+	if state_wide > 0.0:
+		ink.text(ArtFonts.typed(), plate.position + Vector2(20.0 + name_wide, 15.5), texts[1], 12, Tone.BONE)

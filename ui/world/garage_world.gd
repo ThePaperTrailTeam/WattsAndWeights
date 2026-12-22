@@ -437,6 +437,7 @@ func _rack_and_bench() -> void:
 	var batch: WorldBatch = WorldBatch.new()
 	WorldProps.rack(batch)
 	WorldProps.bench(batch)
+	WorldProps.clock(batch)
 	var bench: AABB = GarageLayout.BENCH
 	var board: Vector3 = Vector3(bench.get_center().x - 0.04, 1.72, 0.007)
 	WorldProps.pegboard(batch, board, Vector2(0.64, 0.52))

@@ -43,6 +43,11 @@ const AC: AABB = AABB(Vector3(-1.34, 0.0, 0.1), Vector3(0.38, 0.74, 0.34))
 const BOX_FAN: AABB = AABB(Vector3(-1.26, 0.0, 0.62), Vector3(0.5, 0.56, 0.16))
 const BOX_FAN_TURN: float = 152.0
 const RACK_FANS_AT: Vector3 = Vector3(0.32, 2.1, 0.5)
+## The clock hangs on the back wall, above the pegboard.
+const CLOCK_AT: Vector3 = Vector3(1.77, 2.26, 0.035)
+const CLOCK_RADIUS: float = 0.15
+## The tape with the name of a PC on the front of its shelf: its width and its height.
+const TAPE: Vector2 = Vector2(0.3, 0.06)
 ## The things that the player clicks.
 const SPOTS: Array[String] = ["computer", "rack", "workshop", "breaker"]
 const EQUIPMENT: Array[String] = ["garage_fan", "garage_vent", "garage_rackfans", "garage_ac", "garage_circuit"]
@@ -212,6 +217,26 @@ static func pc_place(index: int) -> Transform3D:
 	@warning_ignore("integer_division")
 	var y: float = SHELVES[safe / COLUMNS]
 	return Transform3D(Basis(Vector3.UP, deg_to_rad(PC_TURN)), Vector3(x, y, RACK.position.z + 0.27))
+
+
+## The middle of the tape with the name of the PC at one place, on the front of its shelf.
+static func tape_place(index: int) -> Vector3:
+	var place: Vector3 = pc_place(index).origin
+	return Vector3(place.x, place.y - 0.042, RACK.end.z - 0.005)
+
+
+## The place of one small light of a PC of this size, in the space of the PC. The lights
+## 0, 1, and 2 are a row on the top bar of the open side, from the front. The light 3 is
+## at the other end of that bar.
+static func pc_light(body: Vector3, slot: int) -> Vector3:
+	if slot >= 3:
+		return Vector3(-body.x / 2.0 + 0.05, body.y - 0.016, body.z / 2.0 + 0.002)
+	return Vector3(body.x / 2.0 - 0.05 - float(slot) * 0.045, body.y - 0.016, body.z / 2.0 + 0.002)
+
+
+## The place of a light of the breaker box: `warn` or `trip`.
+static func breaker_lamp(kind: String) -> Vector3:
+	return BREAKER.position + BREAKER.size * Vector3(0.6 if kind == "warn" else 0.84, 0.9, 1.0)
 
 
 ## The box of the PC at one place, for a PC of this size (depth, height, width).

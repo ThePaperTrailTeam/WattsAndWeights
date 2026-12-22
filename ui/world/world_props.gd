@@ -207,6 +207,20 @@ static func box_fan(batch: WorldBatch, base: Transform3D) -> void:
 	batch.box(Vector3(0.09, 0.05, 0.152), WorldMats.paint(Color(0.55, 0.52, 0.4), 0.6, 0.0, 6.0, 0.5, 60.0), Vector3(-0.215, 0.21, 0.0), 0.002, Vector3(0.0, 0.0, 8.0), up)
 
 
+## The clock on the wall: a dark ring, a pale face, and twelve marks. Its hands are not here.
+static func clock(batch: WorldBatch) -> void:
+	var at: Vector3 = GarageLayout.CLOCK_AT
+	var radius: float = GarageLayout.CLOCK_RADIUS
+	var back: Vector3 = at + Vector3(0.0, 0.0, -0.02)
+	batch.rod(radius, 0.03, dark(), back, Vector3(90.0, 0.0, 0.0), 32)
+	batch.rod(radius - 0.012, 0.032, WorldMats.paint(Color(0.82, 0.8, 0.72), 0.7, 0.0, 6.0, 0.2, 4.0), back, Vector3(90.0, 0.0, 0.0), 32)
+	for mark: int in 12:
+		var angle: float = TAU * float(mark) / 12.0
+		var is_main: bool = mark % 3 == 0
+		batch.box(Vector3(0.01 if is_main else 0.006, 0.034 if is_main else 0.022, 0.002), dark(),
+				at + Vector3(sin(angle), cos(angle), 0.0) * (radius - 0.034) + Vector3(0.0, 0.0, -0.003), 0.0, Vector3(0.0, 0.0, -rad_to_deg(angle)))
+
+
 ## The window vent: a board in one pane of the window, with a fan in it.
 static func vent(batch: WorldBatch) -> void:
 	var window: Rect2 = GarageLayout.WINDOW
