@@ -599,23 +599,21 @@ func test_a_machine_with_few_parts_has_no_error() -> void:
 
 # ------------------------------------------------------------------- the screens that show a part
 
-func _pictures(node: Node, out: Array[Node]) -> void:
-	if node is PartArt:
-		out.append(node)
-	for child: Node in node.get_children():
-		if not child is PartArt.Live and not child is PartArt.Fan:
-			_pictures(child, out)
-
-
-func test_the_shop_shows_the_free_part_in_the_new_style() -> void:
+func test_the_shop_and_the_inventory_show_the_picture_of_the_part() -> void:
 	var shop: ShopApp = ShopApp.new()
 	var part: Part = TestParts.make("gpu")
 	shop._show_part(part)
-	var found: Array[Node] = []
-	_pictures(shop, found)
-	equal(found.size(), 1, "the shop has one picture")
-	if found.size() == 1:
-		var art: PartArt = found[0] as PartArt
-		check(art.part == part and art.view == PartArt.View.FREE, "it shows the free part")
-		check(art.px_per_mm == 0.0, "the picture fills its place")
+	check(shop._picture.texture == PartPictures.picture(part, PartView.PIXELS), "the shop")
 	shop.free()
+	var catalog: Catalog = Catalog.new()
+	catalog.add(part)
+	var state: GameState = GameState.create(catalog, 1)
+	var inventory: InventoryApp = InventoryApp.new()
+	inventory.bind(state)
+	equal(inventory.picture.texture, null, "no part, no picture")
+	state.inventory.append(part.id)
+	inventory.refresh()
+	inventory.select("free/gpu")
+	check(inventory.picture.texture == PartPictures.picture(part, PartView.PIXELS), "the inventory")
+	inventory.free()
+	PartPictures.clear()

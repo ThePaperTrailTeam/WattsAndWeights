@@ -51,7 +51,7 @@ var _list_key: String = ""
 ## The hour in which the parts of the last message arrive, or -1.
 var _message_end: int = -1
 var _side_key: String = ""
-var _picture: PartArt
+var _picture: PartView
 var _facts: VBoxContainer
 var _list_page: VBoxContainer
 var _side: Control
@@ -469,9 +469,8 @@ func _make_side(parent: Container) -> void:
 	_side = UiKit.column(5)
 	frame.add_child(_side)
 	var well: PanelContainer = UiKit.panel("Picture")
-	well.custom_minimum_size.y = 100.0
-	_picture = PartArt.new()
-	_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	well.custom_minimum_size.y = 136.0
+	_picture = PartView.new()
 	well.add_child(_picture)
 	_side.add_child(well)
 	name_label = UiKit.paragraph("", "HeadLabel")

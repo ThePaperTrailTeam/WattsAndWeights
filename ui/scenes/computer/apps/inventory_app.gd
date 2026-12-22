@@ -11,6 +11,7 @@ var on_bench: Callable = func(_part_id: String) -> int: return 0
 var draft_name: Callable = func() -> String: return "Rig 1"
 
 var list: OsList
+var picture: PartView
 var name_label: Label
 var note_label: Label
 var action_button: Button
@@ -60,8 +61,13 @@ func _init() -> void:
 	var frame: PanelContainer = UiKit.panel()
 	body.add_child(frame)
 	var row: HBoxContainer = UiKit.row(10)
-	row.custom_minimum_size.y = 40.0
+	row.custom_minimum_size.y = 72.0
 	frame.add_child(row)
+	var well: PanelContainer = UiKit.panel("Picture")
+	well.custom_minimum_size.x = 104.0
+	picture = PartView.new()
+	well.add_child(picture)
+	row.add_child(well)
 	var texts: VBoxContainer = UiKit.column(0)
 	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(texts)
@@ -242,6 +248,8 @@ func _show_side() -> void:
 	action_button.visible = line != null and line.kind != Kind.WAY
 	action_button.disabled = false
 	action_button.tooltip_text = ""
+	picture.part = null if line == null else line.part
+	(picture.get_parent() as Control).visible = line != null
 	if line == null:
 		name_label.text = ""
 		note_label.text = "The list shows each part that you buy."
