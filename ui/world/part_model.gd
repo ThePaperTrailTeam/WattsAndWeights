@@ -3,6 +3,50 @@ extends RefCounted
 ## The 3D shape of each PC part, from the values of `Part`. All functions are static.
 ## A PC adds its parts to one batch with `add_build`. `make` gives one part alone, for a
 ## picture or for the hand of the player. No part has a logo or the design of a maker.
+## The marks of a part come from its values: the watts, the fans, the length, the memory,
+## the cores, and the year.
+
+## The numbers of the things that the last shapes have, such as `stick` or `card_fan`. A
+## test sets it to an empty dictionary, builds a shape, and reads it.
+static var tally: Dictionary[String, int] = {}
+
+
+static func _count(name: String) -> void:
+	tally[name] = tally.get(name, 0) + 1
+
+
+## How a free part lies on a table, for each type: the three axes of the shape as the
+## person at the table sees them. The long side of each part is along Z.
+static func free_basis(type: String) -> Basis:
+	match type:
+		"gpu":
+			# The fans look up.
+			return Basis(Vector3(0.0, 0.0, 1.0), Vector3(0.0, -1.0, 0.0), Vector3(1.0, 0.0, 0.0))
+		"memory":
+			# The sticks lie flat, one at the side of the other.
+			return Basis(Vector3(0.0, 1.0, 0.0), Vector3(0.0, 0.0, 1.0), Vector3(1.0, 0.0, 0.0))
+		"psu":
+			# The fan looks up.
+			return Basis(Vector3(0.0, 0.0, 1.0), Vector3(0.0, 1.0, 0.0), Vector3(-1.0, 0.0, 0.0))
+	# The side that a person sees in an open case looks up.
+	return Basis(Vector3(0.0, 0.0, 1.0), Vector3(1.0, 0.0, 0.0), Vector3(0.0, 1.0, 0.0))
+
+
+## The text of the small label of a free part, from its values. Empty for a part with no label.
+static func label_text(part: Part) -> String:
+	match part.type:
+		"cpu":
+			return "%d cores\n%s" % [int(part.num("cores")), part.launch.left(4)]
+		"gpu":
+			return "%d GB  %d W" % [int(part.num("vram_gb")), int(part.watts)]
+		"psu":
+			return "%d W" % int(part.num("capacity_w"))
+		"storage":
+			return "%d GB" % int(part.num("size_gb"))
+		"memory":
+			var sticks: int = PartSizes.stick_count(part)
+			return "%d x %d GB" % [sticks, int(part.num("size_gb")) / sticks]
+	return ""
 
 static func steel() -> StandardMaterial3D:
 	return WorldMats.paint(Color(0.075, 0.078, 0.086), 0.52, 0.3, 10.0, 0.3, 50.0, 0.7)
@@ -46,7 +90,9 @@ static func blade() -> StandardMaterial3D:
 	return made
 
 
-## One part alone. Its place is the place that it has in a usual PC, moved to the middle.
+## One part alone, with its middle at the origin. An installed part has the axes of a PC:
+## the front is +X and the open side is +Z. A free part lies on the plane Y = 0 as
+## `free_basis` tells, and it has a small label with its values.
 static func make(part: Part, is_installed: bool) -> Node3D:
 	var pc: PcModel = PcModel.new()
 	var holder: PcBuild = PcBuild.new()
@@ -60,7 +106,7 @@ static func make(part: Part, is_installed: bool) -> Node3D:
 		"motherboard":
 			add_board(batch, pc, part)
 		"cpu":
-			add_cpu(batch, pc, null)
+			add_cpu(batch, pc, null, part)
 		"cooler":
 			add_cooler(batch, pc, null, part)
 		"memory":
@@ -68,18 +114,76 @@ static func make(part: Part, is_installed: bool) -> Node3D:
 		"gpu":
 			add_card(batch, pc, null, part, 0)
 		"storage":
-			add_drive(batch, pc, 0)
+			add_drive(batch, pc, 0, part)
 		"psu":
-			add_supply(batch, pc, part)
+			add_supply(batch, part)
 	var out: Node3D = Node3D.new()
-	var mesh: MeshInstance3D = batch.node(out)
+	var body: Node3D = Node3D.new()
+	out.add_child(body)
+	var mesh: MeshInstance3D = batch.node(body)
 	var box: AABB = mesh.get_aabb()
 	mesh.position = -box.get_center()
+	var size: Vector3 = box.size
 	if not is_installed:
-		mesh.position.y = -box.position.y
-	out.set_meta("size", box.size)
+		body.basis = free_basis(part.type)
+		var lying: AABB = Transform3D(body.basis, Vector3.ZERO) * AABB(-box.size / 2.0, box.size)
+		body.position.y = -lying.position.y
+		size = lying.size
+		_add_label(out, part, size)
+	out.set_meta("size", size)
 	pc.free()
 	return out
+
+
+## A small label of paper on the top of a free part, with its values.
+static func _add_label(out: Node3D, part: Part, size: Vector3) -> void:
+	var text: String = label_text(part)
+	if text.is_empty():
+		return
+	# The place on the top, as parts of the size, and the width of the label.
+	var at: Vector2 = Vector2.ZERO
+	var wide: float = 0.05
+	match part.type:
+		"cpu":
+			wide = 0.024
+		"gpu":
+			at = Vector2(0.22, -0.3)
+			wide = 0.07
+		"psu":
+			at = Vector2(-0.26, -0.3)
+			wide = 0.05
+		"memory":
+			at = Vector2(0.0, 0.1)
+			wide = 0.062
+	var lines: PackedStringArray = text.split("\n")
+	var longest: int = 1
+	for line: String in lines:
+		longest = maxi(longest, line.length())
+	var high: float = wide / float(longest) * 1.9 * float(lines.size()) + wide * 0.12
+	var top: Vector3 = Vector3(at.x * size.x, size.y + 0.0004, at.y * size.z)
+	var paper: MeshInstance3D = MeshInstance3D.new()
+	paper.mesh = WorldKit.bevel_box(Vector3(high, 0.0005, wide + 0.006), 0.0)
+	paper.material_override = WorldMats.paint(Color(0.86, 0.85, 0.78), 0.8, 0.0, 8.0, 0.2, 30.0)
+	paper.position = top
+	paper.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	out.add_child(paper)
+	var label: Label3D = Label3D.new()
+	label.text = text
+	label.font = ArtFonts.typed_bold()
+	label.font_size = 96
+	label.outline_size = 0
+	label.line_spacing = -18.0
+	label.pixel_size = wide / (float(longest) * 60.0)
+	label.modulate = Color(0.06, 0.06, 0.08)
+	label.shaded = true
+	label.double_sided = false
+	label.alpha_cut = Label3D.ALPHA_CUT_DISCARD
+	label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# The text lies on the part, and a person at the table reads it.
+	label.basis = Basis(Vector3(0.0, 0.0, 1.0), Vector3(1.0, 0.0, 0.0), Vector3(0.0, 1.0, 0.0))
+	label.position = top + Vector3(0.0, 0.0005, 0.0)
+	out.add_child(label)
 
 
 ## The number of steps in which a scene builds one PC, so that no frame is long.
@@ -106,7 +210,7 @@ static func add_step(batch: WorldBatch, pc: PcModel, step: int) -> void:
 			if board != null and pc.part("cooler") != null:
 				add_cooler(batch, pc, board, pc.part("cooler"))
 			elif board != null and pc.part("cpu") != null:
-				add_cpu(batch, pc, board)
+				add_cpu(batch, pc, board, pc.part("cpu"))
 		_:
 			if board != null:
 				add_memory(batch, pc, board, pc.build.parts_in("memory"))
@@ -114,8 +218,14 @@ static func add_step(batch: WorldBatch, pc: PcModel, step: int) -> void:
 				for index: int in cards.size():
 					add_card(batch, pc, board, cards[index], index)
 				add_cables(batch, pc, board)
-			for index: int in mini(pc.build.parts_in("storage").size(), 2):
-				add_drive(batch, pc, index)
+			var drives: Array[Part] = pc.build.parts_in("storage")
+			for index: int in mini(drives.size(), 2):
+				add_drive(batch, pc, index, drives[index])
+			var supply: Part = pc.part("psu")
+			if supply != null:
+				# In a case, the fan of the supply looks down.
+				add_supply(batch, supply, Transform3D(Basis(Vector3.RIGHT, PI), pc.slot_box("psu").get_center()
+						- Vector3((0.165 - PartSizes.supply_depth(supply) / 1000.0) / 2.0, 0.0, 0.0)))
 
 
 # ------------------------------------------------------------------- the case
@@ -144,8 +254,10 @@ static func add_case(batch: WorldBatch, pc: PcModel) -> void:
 	for y: float in [y0 + h - 0.1, y0 + h - 0.23]:
 		batch.box(Vector3(0.024, 0.075, 0.004), rubber(), Vector3(d / 2.0 - 0.115, y, tray + 0.002), 0.002)
 	# The cover of the power supply, with a sheet of mesh and dust on it.
+	# The cover is open at the side, behind the cage of the drives, so that the supply shows.
 	var cover: float = pc.floor_y() - y0 - t
-	batch.box(Vector3(d - 0.03, cover, w - 0.03), steel(), Vector3(-0.003, y0 + t + cover / 2.0, 0.004), 0.003)
+	batch.box(Vector3(d - 0.03, 0.003, w - 0.03), steel(), Vector3(-0.003, pc.floor_y() - 0.0015, 0.004), 0.001)
+	batch.box(Vector3(0.15, cover, w - 0.03), steel(), Vector3(d / 2.0 - 0.1, y0 + t + cover / 2.0, 0.004), 0.003)
 	batch.box(Vector3(0.16, 0.0015, 0.09), mesh_sheet(), Vector3(-0.07, pc.floor_y() + 0.0005, 0.02), 0.0005)
 	batch.box(Vector3(d - 0.04, 0.0005, w - 0.04), WorldMats.dust(), Vector3(-0.01, pc.floor_y() + 0.0015, 0.004), 0.0)
 	# The top: a filter, the button, the ports, and dust.
@@ -169,6 +281,7 @@ static func add_case(batch: WorldBatch, pc: PcModel) -> void:
 
 ## The frame of one fan with its hub and its arms. Its axis is Z. The blades are not here.
 static func add_fan(batch: WorldBatch, at: Transform3D, side: float) -> void:
+	_count("fan")
 	batch.add(WorldKit.fan_frame(side, 0.025, side * 0.47), plastic(), at)
 	batch.rod(side * 0.17, 0.02, plastic(), Vector3.ZERO, Vector3(90.0, 0.0, 0.0), 20, at)
 	batch.rod(side * 0.13, 0.0006, WorldMats.paint(Color(0.3, 0.31, 0.33), 0.35, 0.6), Vector3(0.0, 0.0, 0.0102),
@@ -196,10 +309,12 @@ static func add_board(batch: WorldBatch, pc: PcModel, board: Part) -> void:
 	batch.box(Vector3(0.05, 0.05, 0.004), WorldMats.paint(Color(0.12, 0.12, 0.13), 0.4, 0.2), pc.from_board(socket.x, socket.y, 0.002), 0.001)
 	# The slots of the memory and of the cards, and the plugs of the power.
 	for slot: int in PartSizes.memory_count(board):
+		_count("memory_slot")
 		var place: Rect2 = PartSizes.memory_slot(board, slot)
 		batch.box(Vector3(0.0065, place.size.y / 1000.0 + 0.008, 0.009), plastic() if slot % 2 == 0 else gray(),
 				pc.from_board(place.get_center().x, place.get_center().y, 0.0045), 0.0008)
 	for slot: int in PartSizes.card_count(board):
+		_count("card_slot")
 		var bar: Rect2 = PartSizes.card_slot_bar(board, slot)
 		batch.box(Vector3(bar.size.x / 1000.0, bar.size.y / 1000.0, 0.011), plastic(),
 				pc.from_board(bar.get_center().x, bar.get_center().y, 0.0055), 0.0008)
@@ -228,11 +343,22 @@ static func _fins(batch: WorldBatch, at: Vector3, size: Vector3, count: int, axi
 		batch.box(fin, gray(), at + move, 0.0006)
 
 
-## A processor with no cooler: the lid shows.
-static func add_cpu(batch: WorldBatch, pc: PcModel, board: Part) -> void:
+## A processor with no cooler: the lid shows. Its marks come from its values: one small
+## dot for each year after 2015, and one line for each two cores.
+static func add_cpu(batch: WorldBatch, pc: PcModel, board: Part, cpu: Part = null) -> void:
 	var at: Vector3 = pc.slot_center("cpu") if board != null else Vector3.ZERO
 	batch.box(Vector3(0.04, 0.04, 0.002), WorldMats.board(Vector2(0.04, 0.04)), at - Vector3(0.0, 0.0, 0.016), 0.0003)
 	batch.box(Vector3(0.034, 0.034, 0.003), alu(), at - Vector3(0.0, 0.0, 0.0135), 0.0015)
+	batch.box(Vector3(0.0045, 0.0045, 0.0005), copper(), at + Vector3(-0.0125, 0.0125, -0.0119), 0.0, Vector3(0.0, 0.0, 45.0))
+	var year: int = cpu.launch.left(4).to_int() if cpu != null else 2016
+	for dot: int in clampi(year - 2015, 1, 8):
+		_count("cpu_dot")
+		batch.rod(0.0012, 0.0005, steel(), at + Vector3(-0.011 + float(dot) * 0.0036, -0.0125, -0.0119), Vector3(90.0, 0.0, 0.0), 8)
+	@warning_ignore("integer_division")
+	var lines: int = clampi(int(cpu.num("cores")) / 2 if cpu != null else 2, 1, 8)
+	for line: int in lines:
+		_count("cpu_line")
+		batch.box(Vector3(0.014, 0.0009, 0.0004), steel(), at + Vector3(0.004, 0.009 - float(line) * 0.003, -0.0119), 0.0)
 
 
 static func add_cooler(batch: WorldBatch, pc: PcModel, board: Part, cooler: Part) -> void:
@@ -280,7 +406,9 @@ static func add_memory(batch: WorldBatch, pc: PcModel, board: Part, kits: Array[
 	var cover: StandardMaterial3D = WorldMats.paint(Color(0.07, 0.07, 0.075), 0.36, 0.85, 30.0, 0.2, 30.0)
 	var places: PackedInt32Array = PartSizes.memory_places(board, sticks) if board != null else PackedInt32Array(range(sticks))
 	for index: int in places.size():
-		var at: Vector3 = Vector3(float(index) * 0.0095, 0.0, 0.0)
+		_count("stick")
+		# The sticks of a free kit lie at the side of each other.
+		var at: Vector3 = Vector3(0.0, 0.0, float(index) * 0.037)
 		var long: float = PartSizes.STICK_EDGE.y / 1000.0
 		if board != null:
 			var place: Rect2 = PartSizes.memory_slot(board, places[index])
@@ -291,7 +419,10 @@ static func add_memory(batch: WorldBatch, pc: PcModel, board: Part, kits: Array[
 
 
 ## One card. Its fans look down, to the cover of the power supply, as in a real tower.
+## The watts give the cover, the plate on the back, and the plugs. The data gives the
+## length and the fans. A strong card with one fan has the fan at its end.
 static func add_card(batch: WorldBatch, pc: PcModel, board: Part, card: Part, index: int) -> void:
+	_count("card")
 	var length: float = PartSizes.size_mm(card, PartArt.View.INSTALLED).x / 1000.0
 	var thick: float = PartSizes.card_thick(card) / 1000.0
 	var top_left: Vector3 = Vector3(-length / 2.0, thick / 2.0, 0.0)
@@ -299,33 +430,114 @@ static func add_card(batch: WorldBatch, pc: PcModel, board: Part, card: Part, in
 		var at: Vector2 = PartSizes.card_slot(board, index)
 		top_left = pc.from_board(at.x, at.y, 0.008)
 	var mid: Vector3 = top_left + Vector3(length / 2.0, -thick / 2.0, 0.054)
-	batch.box(Vector3(length, 0.0022, 0.108), gray(), Vector3(mid.x, top_left.y + 0.002, mid.z), 0.0008)
-	batch.box(Vector3(length - 0.002, thick - 0.004, 0.11), plastic(), Vector3(mid.x, mid.y - 0.002, mid.z + 0.001), 0.006)
-	batch.box(Vector3(length * 0.45, 0.005, 0.0015), alu(), Vector3(mid.x + length * 0.1, mid.y, mid.z + 0.0562), 0.0005)
+	var is_strong: bool = card.watts >= 200.0
+	var shell: StandardMaterial3D = alu() if is_strong else (gray() if card.watts >= 150.0 else plastic())
+	var fans: int = clampi(int(card.num("fans")), 0, 3)
+	batch.box(Vector3(length, 0.0016, 0.106), WorldMats.board(Vector2(length, 0.106)), Vector3(mid.x, top_left.y - 0.0008, mid.z), 0.0005)
+	if is_strong:
+		batch.box(Vector3(length - 0.004, 0.0016, 0.1), steel(), Vector3(mid.x, top_left.y + 0.0012, mid.z), 0.001)
+	batch.box(Vector3(length - 0.002, thick - 0.006, 0.108), shell, Vector3(mid.x, mid.y - 0.003, mid.z + 0.001), 0.006)
+	# The stripes on the edge that a person sees in an open case: one, two, or a dark band.
+	var stripe: StandardMaterial3D = plastic() if is_strong else alu()
+	for line: int in (1 if card.watts < 150.0 or is_strong else 2):
+		batch.box(Vector3(length * (0.7 if is_strong else 0.45), 0.012 if is_strong else 0.004, 0.0015), stripe,
+				Vector3(mid.x + length * 0.08, mid.y + 0.004 - float(line) * 0.009, mid.z + 0.0552), 0.0005)
 	batch.box(Vector3(0.0015, thick + 0.004, 0.12), alu(), Vector3(top_left.x - 0.001, mid.y, mid.z), 0.0004)
 	for screw: Vector2 in [Vector2(0.1, -0.04), Vector2(0.1, 0.04), Vector2(0.5, -0.03), Vector2(0.5, 0.03), Vector2(0.92, -0.04), Vector2(0.92, 0.04)]:
 		batch.rod(0.0025, 0.001, steel(), Vector3(top_left.x + length * screw.x, top_left.y + 0.0035, mid.z + screw.y), Vector3.ZERO, 8)
-	# Each fan shows as a ring on the lower side.
-	for fan: int in clampi(int(card.num("fans")), 0, 3):
-		var x: float = top_left.x + length * (float(fan) + 0.5) / float(maxi(int(card.num("fans")), 1))
-		batch.rod(minf(0.045, length / float(maxi(int(card.num("fans")), 1)) * 0.42), 0.002, rubber(),
-				Vector3(x, mid.y - thick / 2.0 + 0.001, mid.z), Vector3.ZERO, 20)
-	batch.box(Vector3(0.016, 0.012, 0.01), plastic(), Vector3(top_left.x + length * 0.8, top_left.y - 0.006, mid.z + 0.058), 0.001)
+	# The fans, on the lower side.
+	var low: float = mid.y - thick / 2.0
+	var is_blower: bool = fans == 1 and is_strong
+	for fan: int in fans:
+		_count("card_fan")
+		var x: float = top_left.x + length * (0.78 if is_blower else (float(fan) + 0.5) / float(fans))
+		var radius: float = minf(0.046, length / float(fans) * 0.42)
+		batch.rod(radius, 0.003, rubber(), Vector3(x, low + 0.0008, mid.z), Vector3.ZERO, 24)
+		batch.rod(radius * 0.32, 0.006, gray() if shell != gray() else plastic(), Vector3(x, low - 0.001, mid.z), Vector3.ZERO, 16)
+		batch.add(WorldKit.fan_blades(9, radius * 0.3, radius * 0.95, 0.004), blade(),
+				WorldBatch.place(Vector3(x, low - 0.0012, mid.z), Vector3(90.0, 0.0, float(fan) * 20.0)))
+	if is_blower:
+		# A card with a fan at its end has slits for the air along its cover.
+		for slit: int in 8:
+			batch.box(Vector3(0.004, 0.0012, 0.07), plastic(), Vector3(top_left.x + length * (0.1 + float(slit) * 0.06), low - 0.0003, mid.z), 0.0003)
+	elif fans == 1:
+		# A weak card with one fan shows the plates of its cooler at the two sides of the fan.
+		for side: float in [0.14, 0.86]:
+			for plate: int in 6:
+				batch.box(Vector3(0.0012, 0.004, 0.08), alu(), Vector3(top_left.x + length * side + (float(plate) - 2.5) * 0.006, low + 0.0005, mid.z), 0.0)
+	# The plugs for the power: more watts need more of them.
+	var plugs: Array[float] = []
+	if card.watts > 225.0:
+		plugs = [0.019, 0.014]
+	elif card.watts > 150.0:
+		plugs = [0.019]
+	elif card.watts > 75.0:
+		plugs = [0.014]
+	for plug: int in plugs.size():
+		_count("card_plug")
+		batch.box(Vector3(plugs[plug], 0.011, 0.009), cream(), Vector3(top_left.x + length * 0.84 - float(plug) * 0.025, top_left.y - 0.008, mid.z + 0.0575), 0.001)
 
 
-static func add_drive(batch: WorldBatch, pc: PcModel, index: int) -> void:
+## A drive of the small kind: a case of metal with a label, a band, a plug, and four
+## screws. A drive of 1,000 GB or more has a red band.
+static func add_drive(batch: WorldBatch, pc: PcModel, index: int, drive: Part = null) -> void:
+	_count("drive")
 	var at: Vector3 = pc.slot_center("storage", index)
-	batch.box(Vector3(0.07, 0.1, 0.007), plastic(), at, 0.002)
-	batch.box(Vector3(0.05, 0.06, 0.0004), WorldMats.paint(Color(0.3, 0.3, 0.29), 0.6), at + Vector3(0.0, 0.005, 0.0037), 0.0)
+	batch.box(Vector3(0.07, 0.1, 0.007), alu(), at, 0.002)
+	batch.box(Vector3(0.056, 0.05, 0.0004), WorldMats.paint(Color(0.8, 0.8, 0.76), 0.6, 0.0, 8.0, 0.2, 30.0), at + Vector3(0.0, 0.006, 0.0037), 0.0)
+	var is_large: bool = drive != null and drive.num("size_gb") >= 1000.0
+	batch.box(Vector3(0.056, 0.009, 0.0005), WorldMats.paint(Color(0.72, 0.16, 0.1) if is_large else Color(0.14, 0.3, 0.6), 0.6), at + Vector3(0.0, 0.036, 0.0038), 0.0)
+	batch.box(Vector3(0.042, 0.006, 0.004), plastic(), at + Vector3(0.008, -0.0485, -0.001), 0.0005)
+	for x: float in [-0.03, 0.03]:
+		for y: float in [-0.04, 0.043]:
+			batch.rod(0.0018, 0.0006, steel(), at + Vector3(x, y, 0.0037), Vector3(90.0, 0.0, 0.0), 8)
 
 
-## A power supply alone: a box of steel with a fan grid.
-static func add_supply(batch: WorldBatch, pc: PcModel, supply: Part) -> void:
+## A power supply, with its middle at `at`. Its fan looks to +Y. A supply with more
+## watts is longer, has a band of a different color, and has one bar for each 150 W. A
+## supply of 650 W or more has plugs for its cables, and a weaker one has fixed cables.
+static func add_supply(batch: WorldBatch, supply: Part, at: Transform3D = Transform3D.IDENTITY) -> void:
+	_count("supply")
 	var long: float = PartSizes.supply_depth(supply) / 1000.0
-	batch.box(Vector3(long, PartSizes.SUPPLY_HIGH / 1000.0, 0.15), steel(), Vector3(0.0, PartSizes.SUPPLY_HIGH / 2000.0, 0.0), 0.002)
-	batch.rod(0.06, 0.002, mesh_sheet(), Vector3(0.0, PartSizes.SUPPLY_HIGH / 1000.0 + 0.0005, 0.0), Vector3.ZERO, 24)
-	if pc == null:
-		return
+	var high: float = PartSizes.SUPPLY_HIGH / 1000.0
+	var wide: float = 0.15
+	var capacity: float = supply.num("capacity_w")
+	batch.box(Vector3(long, high, wide), steel(), Vector3.ZERO, 0.002, Vector3.ZERO, at)
+	# The fan, below rings of wire.
+	batch.rod(0.062, 0.002, rubber(), Vector3(0.0, high / 2.0 + 0.0002, 0.0), Vector3.ZERO, 28, at)
+	batch.add(WorldKit.fan_blades(7, 0.018, 0.058, 0.004), blade(), at * WorldBatch.place(Vector3(0.0, high / 2.0 + 0.0014, 0.0), Vector3(90.0, 0.0, 0.0)))
+	for ring: float in [0.022, 0.04, 0.058]:
+		var points: PackedVector3Array = PackedVector3Array()
+		for step: int in 25:
+			points.append(Vector3(cos(TAU * float(step) / 24.0) * ring, high / 2.0 + 0.004, sin(TAU * float(step) / 24.0) * ring))
+		batch.add(WorldKit.tube(points, 0.0012, 4, 0.03), alu(), at)
+	batch.rod(0.017, 0.005, gray(), Vector3(0.0, high / 2.0 + 0.003, 0.0), Vector3.ZERO, 16, at)
+	# The band on the two long sides, and the bars.
+	var tone: Color = Color(0.42, 0.43, 0.45) if capacity < 500.0 else (Color(0.16, 0.36, 0.7) if capacity < 700.0 else Color(0.8, 0.62, 0.16))
+	var band: StandardMaterial3D = WorldMats.paint(tone, 0.5, 0.0, 8.0, 0.15, 20.0)
+	var bars: int = clampi(roundi(capacity / 150.0), 1, 10)
+	for side: float in [-1.0, 1.0]:
+		batch.box(Vector3(long * 0.86, high * 0.44, 0.0008), band, Vector3(0.0, 0.0, side * (wide / 2.0 + 0.0003)), 0.0, Vector3.ZERO, at)
+		for bar: int in bars:
+			if side > 0.0:
+				_count("supply_bar")
+			batch.box(Vector3(0.007, high * 0.3, 0.0008), plastic(), Vector3(-long * 0.36 + float(bar) * 0.013, 0.0, side * (wide / 2.0 + 0.0009)), 0.0, Vector3.ZERO, at)
+	# The back: the socket and the switch.
+	batch.box(Vector3(0.0012, 0.024, 0.032), plastic(), Vector3(-long / 2.0 - 0.0004, 0.0, 0.035), 0.0005, Vector3.ZERO, at)
+	batch.box(Vector3(0.0012, 0.014, 0.022), WorldMats.paint(Color(0.6, 0.1, 0.08), 0.4), Vector3(-long / 2.0 - 0.0004, 0.0, -0.015), 0.0005, Vector3.ZERO, at)
+	if capacity >= 650.0:
+		for row: int in 2:
+			for column: int in 4:
+				_count("supply_plug")
+				batch.box(Vector3(0.002, 0.013, 0.021), plastic(), Vector3(long / 2.0 + 0.0008, -0.017 + float(row) * 0.032, -0.046 + float(column) * 0.03), 0.0005, Vector3.ZERO, at)
+	else:
+		for cable: int in 3:
+			_count("supply_cable")
+			batch.add(WorldKit.tube(PackedVector3Array([
+				Vector3(long / 2.0 - 0.004, -0.012 + float(cable) * 0.012, -0.024 + float(cable) * 0.022),
+				Vector3(long / 2.0 + 0.03, -0.016 + float(cable) * 0.01, -0.03 + float(cable) * 0.03),
+				Vector3(long / 2.0 + 0.06, -0.034, -0.036 + float(cable) * 0.04),
+			]), 0.006, 6, 0.02), sleeve(), at)
 
 
 # ------------------------------------------------------------------- the cables
