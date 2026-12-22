@@ -413,3 +413,185 @@ func test_installed_memory_shows_one_edge_for_each_place() -> void:
 	check(not edges[0].intersects(edges[1]), "two edges do not overlap")
 	equal(art.get_minimum_size().x, 4.0 * PartSizes.STICK_PITCH + PartArt.PAD * 2.0, "the picture reaches from slot 0 to slot 3")
 	art.free()
+
+
+# ------------------------------------------------------------------- the picture of a machine
+
+## A build with 2 memory kits, 2 cards, and 2 drives on a board with 4 memory slots.
+func _full_build() -> PcBuild:
+	var build: PcBuild = PcBuild.new()
+	for part: Part in [
+		TestParts.make("case"), TestParts.make("motherboard", {"pcie_slots": 2, "memory_slots": 4}),
+		TestParts.make("cpu"), TestParts.make("cooler"), TestParts.make("psu", {"capacity_w": 750}),
+		TestParts.make("memory", {"id": "kit_a", "sticks": 2}), TestParts.make("memory", {"id": "kit_b", "sticks": 2}),
+		TestParts.make("gpu", {"id": "card_a"}), TestParts.make("gpu", {"id": "card_b"}),
+		TestParts.make("storage", {"id": "drive_a"}), TestParts.make("storage", {"id": "drive_b"}),
+	]:
+		build.place(part)
+	return build
+
+
+func _machine(build: PcBuild) -> MachineArt:
+	var machine: MachineArt = MachineArt.new()
+	machine.px_per_mm = 0.5
+	machine.build = build
+	return machine
+
+
+func _arts_of(machine: MachineArt, type: String) -> Array[PartArt]:
+	var out: Array[PartArt] = []
+	for art: PartArt in machine.arts():
+		if art.part.type == type:
+			out.append(art)
+	return out
+
+
+func test_a_machine_shows_each_part_of_its_build_in_the_case() -> void:
+	var build: PcBuild = _full_build()
+	equal(build.parts_in("memory").size(), 2, "the test build has 2 memory kits")
+	equal(build.parts_in("gpu").size(), 2, "the test build has 2 cards")
+	var machine: MachineArt = _machine(build)
+	equal(machine.arts().size(), build.all_parts().size(), "one picture for each part")
+	equal(machine.size, PartSizes.size_mm(build.parts_in("case")[0], PartArt.View.FREE) * 0.5, "the machine has the size of its case")
+	var shell: Rect2 = Rect2(Vector2.ZERO, machine.size).grow(0.01)
+	for art: PartArt in machine.arts():
+		var thin: bool = art.part.type in ["memory", "gpu", "storage"]
+		equal(art.view, PartArt.View.INSTALLED if thin else PartArt.View.FREE, "the view of a %s in a machine" % art.part.type)
+		var body: Rect2 = Rect2(art.position + Vector2(PartArt.PAD, PartArt.PAD), art.size - Vector2(PartArt.PAD, PartArt.PAD) * 2.0)
+		check(shell.encloses(body), "the picture of the %s is in the case" % art.part.id)
+	machine.free()
+
+
+func test_two_kits_of_two_sticks_show_four_edges_in_four_slots() -> void:
+	var machine: MachineArt = _machine(_full_build())
+	var kits: Array[PartArt] = _arts_of(machine, "memory")
+	equal(kits.size(), 2, "two kits")
+	equal(Array(kits[0].places), [1, 3], "the first kit is in the slots 1 and 3")
+	equal(Array(kits[1].places), [0, 2], "the second kit is in the slots 0 and 2")
+	var seen: Array[float] = []
+	for kit: PartArt in kits:
+		for edge: Rect2 in kit.edges():
+			var x: float = kit.position.x + edge.position.x * 0.5
+			check(not seen.has(snappedf(x, 0.01)), "each stick has its own slot")
+			seen.append(snappedf(x, 0.01))
+	equal(seen.size(), 4, "four edges show")
+	machine.free()
+
+
+func test_two_cards_in_a_machine_lie_one_below_the_other() -> void:
+	var machine: MachineArt = _machine(_full_build())
+	var cards: Array[PartArt] = _arts_of(machine, "gpu")
+	equal(cards.size(), 2, "two cards")
+	near(cards[1].position.y - cards[0].position.y, PartSizes.CARD_PITCH * 0.5, 0.01, "the second card is two slots lower")
+	var cooler: PartArt = _arts_of(machine, "cooler")[0]
+	check(cooler.position.y + cooler.size.y - PartArt.PAD <= cards[0].position.y + PartArt.PAD + 0.01,
+			"the first card is below the cooler")
+	machine.free()
+
+
+func test_a_machine_starts_in_six_seconds_and_in_order() -> void:
+	near(MachineArt.START_SECONDS, 6.0, 0.001, "a start has the length of its sound")
+	var machine: MachineArt = _machine(_full_build())
+	check(not machine.powered and not machine.is_starting(), "a new machine is off")
+	machine.load = 0.5
+	machine.start()
+	check(machine.is_starting(), "the machine starts")
+	machine.advance(0.5)
+	for art: PartArt in machine.arts():
+		check(art.powered, "the fan of the %s has power from the start" % art.part.id)
+		check(not art.lit, "the lights of the %s wait" % art.part.id)
+	var order: Array[String] = ["psu", "motherboard", "cpu", "memory", "storage", "gpu", "case"]
+	var came: Array[String] = []
+	var time: float = 0.5
+	while time < 5.9:
+		machine.advance(0.1)
+		time += 0.1
+		for type: String in order:
+			if not came.has(type) and _arts_of(machine, type)[0].lit:
+				came.append(type)
+	equal(came, order, "the lights come on in this order")
+	check(machine.is_starting(), "the start is not over before 6 seconds")
+	machine.advance(0.3)
+	check(not machine.is_starting() and machine.powered, "the machine is on after 6 seconds")
+	machine.free()
+
+
+func test_a_machine_stops_in_2_7_seconds() -> void:
+	near(MachineArt.STOP_SECONDS, 2.7, 0.001, "the fans turn down in 2.7 seconds")
+	var machine: MachineArt = _machine(_full_build())
+	machine.load = 0.8
+	machine.powered = true
+	for art: PartArt in machine.arts():
+		art.settle()
+	var cooler: PartArt = _arts_of(machine, "cooler")[0]
+	check(cooler.fan_turns() > 0.0, "the fan of a machine at work turns")
+	machine.stop()
+	check(not machine.powered, "a stopped machine has no power")
+	for art: PartArt in machine.arts():
+		art.advance(0.01)
+		check(art.lamp_colors().is_empty(), "the lights of the %s go out at once" % art.part.id)
+	check(cooler.fan_turns() > 0.0, "the fan still turns just after the stop")
+	cooler.advance(MachineArt.STOP_SECONDS)
+	near(cooler.fan_turns(), 0.0, 0.001, "the fan stands still after 2.7 seconds")
+	machine.free()
+
+
+func test_power_with_no_start_turns_all_lights_on_at_once() -> void:
+	var machine: MachineArt = _machine(_full_build())
+	machine.load = 1.0
+	machine.powered = true
+	check(not machine.is_starting(), "a machine of a loaded game does not play the start")
+	for art: PartArt in machine.arts():
+		check(art.powered and art.lit, "the %s is on" % art.part.id)
+		near(art.load, 1.0, 0.001, "the %s has the load of the machine" % art.part.id)
+	machine.start()
+	machine.powered = false
+	check(not machine.is_starting(), "a loss of power ends a start")
+	machine.free()
+
+
+func test_only_a_change_makes_a_machine_draw_again() -> void:
+	var machine: MachineArt = _machine(_full_build())
+	machine.powered = true
+	machine.load = 0.5
+	machine.hot = true
+	var count: int = 0
+	for art: PartArt in machine.arts():
+		count += art.redraws
+	machine.powered = true
+	machine.load = 0.5
+	machine.hot = true
+	machine.dark = false
+	var again: int = 0
+	for art: PartArt in machine.arts():
+		again += art.redraws
+	equal(again, count, "the same values do not draw a part again")
+	equal(_arts_of(machine, "case")[0].hot, true, "the case shows that the machine is hot")
+	equal(_arts_of(machine, "psu")[0].hot, false, "no other part shows it a second time")
+	machine.free()
+
+
+func test_a_dark_machine_shows_only_its_case() -> void:
+	var machine: MachineArt = _machine(_full_build())
+	machine.dark = true
+	for art: PartArt in machine.arts():
+		equal(art.visible, art.part.type == "case", "in the dark, the %s shows: %s" % [art.part.id, art.part.type == "case"])
+		check(art.dark, "the %s is dark" % art.part.id)
+	machine.dark = false
+	for art: PartArt in machine.arts():
+		check(art.visible and not art.dark, "with light, the %s shows again" % art.part.id)
+	machine.free()
+
+
+func test_a_machine_with_few_parts_has_no_error() -> void:
+	var build: PcBuild = PcBuild.new()
+	var machine: MachineArt = _machine(build)
+	equal(machine.arts().size(), 0, "a build with no case shows nothing")
+	build.place(TestParts.make("case"))
+	build.place(TestParts.make("psu"))
+	machine.refresh()
+	equal(machine.arts().size(), 2, "a case and a supply show after `refresh`")
+	machine.start()
+	machine.advance(7.0)
+	check(machine.powered, "a machine with no board starts with no error")
+	machine.free()
