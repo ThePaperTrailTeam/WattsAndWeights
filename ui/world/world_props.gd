@@ -283,8 +283,11 @@ static func bench(batch: WorldBatch) -> void:
 	var list: AABB = BenchLayout.list_box()
 	batch.box(Vector3(list.size.x + 0.02, 0.004, list.size.z + 0.02), WorldMats.scan("plywood", "1k", 0.5, Color(0.6, 0.5, 0.4)),
 			Vector3(list.get_center().x, box.size.y + 0.002, list.get_center().z), 0.002, Vector3(0.0, -2.0, 0.0))
-	batch.box(Vector3(list.size.x, 0.0008, list.size.z), WorldMats.paint(Color(0.9, 0.89, 0.83), 0.85, 0.0, 8.0, 0.15, 30.0),
-			Vector3(list.get_center().x, box.size.y + 0.0045, list.get_center().z), 0.0, Vector3(0.0, -2.0, 0.0))
+	# The sheet has the fibers, the creases, and the edge of each paper of the game. Its
+	# top is at the wall, so a person in front of the bench reads it.
+	var lies: Basis = Basis(Vector3(0.0, 0.0, 1.0), Vector3(1.0, 0.0, 0.0), Vector3(0.0, 1.0, 0.0)).rotated(Vector3.UP, deg_to_rad(-2.0))
+	batch.add(paper_sheet(Vector2(list.size.z, list.size.x)), WorldMats.sheet_paper(),
+			Transform3D(lies, Vector3(list.get_center().x, box.size.y + 0.0046, list.get_center().z)))
 	batch.box(Vector3(0.018, 0.012, 0.07), frame_steel(), Vector3(list.end.x - 0.004, box.size.y + 0.01, list.get_center().z), 0.003)
 	# The box of the power switch of the test bench: a rocker, and two sockets for its lamps.
 	var switch_box: AABB = BenchLayout.switch_box()
@@ -296,6 +299,23 @@ static func bench(batch: WorldBatch) -> void:
 		switch_box.position + switch_box.size * Vector3(0.5, 0.5, 0.9), switch_box.position + Vector3(switch_box.size.x * 0.4, 0.006, switch_box.size.z + 0.08),
 		Vector3(switch_box.position.x - 0.05, box.size.y + 0.006, switch_box.end.z + 0.3), Vector3(switch_box.position.x + 0.02, box.size.y + 0.006, box.end.z - 0.3),
 	]), 0.004, 6, 0.03), dark())
+
+
+## A flat sheet of paper with its middle at the origin. It looks to +Z, and its top is
+## at +Y. Its edge is the edge of `PaperArt`, so it is not exactly straight.
+static func paper_sheet(size: Vector2) -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# The edge is made for a sheet in pixels: one pixel is one millimeter here.
+	var edge: PackedVector2Array = PaperArt.edge_points(Rect2(Vector2.ZERO, size * 1000.0))
+	var count: int = edge.size()
+	for index: int in count:
+		for flat: Vector2 in [size * 500.0, edge[index], edge[(index + 1) % count]]:
+			st.set_normal(Vector3(0.0, 0.0, 1.0))
+			st.set_uv(flat / (size * 1000.0))
+			st.add_vertex(Vector3(flat.x / 1000.0 - size.x / 2.0, size.y / 2.0 - flat.y / 1000.0, 0.0))
+	st.generate_tangents()
+	return st.commit()
 
 
 ## A board of pressed wood with holes for hooks.

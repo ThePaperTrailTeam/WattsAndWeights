@@ -500,6 +500,23 @@ static func bench_mat() -> StandardMaterial3D:
 	return made
 
 
+## A sheet of office paper that people used: the picture of the paper style, with its
+## fibers and its soft creases.
+static func sheet_paper() -> StandardMaterial3D:
+	if _made.has("sheet paper"):
+		return _made["sheet paper"]
+	var made: StandardMaterial3D = StandardMaterial3D.new()
+	made.albedo_color = PaperArt.sheet_tone(Color(0.9, 0.89, 0.83))
+	made.albedo_texture = PaperArt.sheet_picture()
+	made.roughness = 0.9
+	made.normal_enabled = true
+	made.normal_texture = noise("normal", 4.0, 6)
+	made.normal_scale = 0.12
+	made.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_made["sheet paper"] = made
+	return made
+
+
 ## Dust in a corner: thick in the corner at the top left of the sheet, and none at the
 ## other edges. Turn the sheet for the other corners.
 static func corner_dust() -> StandardMaterial3D:
