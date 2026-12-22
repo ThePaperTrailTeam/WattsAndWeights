@@ -464,7 +464,10 @@ func _make_empty() -> Control:
 	empty_card = center
 	var body: VBoxContainer = UiKit.column(Palette.S16)
 	body.custom_minimum_size.x = 380.0
-	center.add_child(body)
+	# The window behind this page is gray, so the text needs a dark panel.
+	var panel: PanelContainer = UiKit.panel()
+	panel.add_child(body)
+	center.add_child(panel)
 	var icon: Icon = UiKit.icon("model", 64, Palette.fade(Palette.AMBER, 0.8))
 	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	body.add_child(icon)

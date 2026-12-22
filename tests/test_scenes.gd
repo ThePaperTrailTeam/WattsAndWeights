@@ -454,3 +454,106 @@ func test_a_game_that_was_saved_with_no_power_starts_dark() -> void:
 	check(_computer(main).is_dark(), "the computer has no power")
 	check(main.status_bar.is_dark, "the bar")
 	_close(main)
+
+
+# ---------------------------------------------------------------- the windows of the computer
+
+## The runner has no tree, so a control does not find the theme of the game itself.
+var _look: Theme = ThemeBuilder.build()
+
+
+## The first type of a control for which the theme has a value.
+func _type_with(control: Control, has: Callable) -> String:
+	var type: String = control.theme_type_variation
+	while not type.is_empty() and not has.call(type):
+		type = _look.get_type_variation_base(type)
+	return control.get_class() if type.is_empty() else type
+
+
+func _box_of(control: Control, name: String) -> StyleBox:
+	if control.has_theme_stylebox_override(name):
+		return control.get_theme_stylebox(name)
+	return _look.get_stylebox(name, _type_with(control, func(type: String) -> bool:
+		return _look.has_stylebox(name, type)))
+
+
+## The color behind a control: the first panel with a color around it, or the gray window.
+func _color_behind(control: Control) -> Color:
+	var up: Node = control
+	while up is Control and not up is OsWindow:
+		var box: StyleBox = null
+		if up is PanelContainer:
+			box = _box_of(up as Control, "panel")
+		elif up is Button:
+			box = _box_of(up as Control, "normal")
+		if box is StyleBoxFlat and (box as StyleBoxFlat).draw_center \
+				and (box as StyleBoxFlat).bg_color.a > 0.9:
+			return (box as StyleBoxFlat).bg_color
+		up = up.get_parent()
+	return Shutters.GRAY
+
+
+func _is_shown(control: Control, top: Control) -> bool:
+	var up: Control = control
+	while up != top:
+		if not up.visible:
+			return false
+		up = up.get_parent() as Control
+	return true
+
+
+func _check_contrast(main: Main, name: String, state: String) -> void:
+	var window: OsWindow = _computer(main).windows[name]
+	var count: int = 0
+	for found: Node in window.find_children("*", "Control", true, false):
+		var control: Control = found as Control
+		var text: String = ""
+		if control is Label:
+			text = (control as Label).text
+		elif control is Button and not (control as Button).disabled:
+			text = (control as Button).text
+		if text.is_empty() or not _is_shown(control, window):
+			continue
+		count += 1
+		var color: Color = control.get_theme_color("font_color")
+		if not control.has_theme_color_override("font_color"):
+			color = _look.get_color("font_color", _type_with(control, func(type: String) -> bool:
+				return _look.has_color("font_color", type)))
+		var ratio: float = Tone.contrast(color, _color_behind(control))
+		check(ratio >= 4.5, "%s, %s: '%s' has a contrast of %.1f" % [name, state, text, ratio])
+	check(count > 0, "%s, %s: there is text" % [name, state])
+
+
+func test_text_on_the_gray_windows_is_easy_to_read() -> void:
+	var main: Main = _open()
+	var computer: ComputerScene = _computer(main)
+	_check_contrast(main, "shop", "the list")
+	main.state.cash = 5.0
+	main.state.orders.append({"part_id": "gpu", "hour": 8})
+	main.state.inventory.append("cpu")
+	computer.shop.refresh()
+	_check_contrast(main, "shop", "no money")
+	computer.shop.show_details("gpu")
+	_check_contrast(main, "shop", "one part")
+	main.go("computer/models")
+	_check_contrast(main, "models", "no machine")
+	var machine: Machine = _add_machine(main)
+	_check_contrast(main, "models", "no model")
+	main.state.start_training(machine.id, "Kevin", 0.1, 2.0)
+	main.advance(0.0)
+	_check_contrast(main, "models", "the first run")
+	for live: bool in [false, true]:
+		var model: AiModel = AiModel.new()
+		model.id = main.state._take_id()
+		model.name = "Kevin"
+		model.params_b = 0.1
+		model.tokens_b = 2.0
+		main.state.models.append(model)
+		if live:
+			main.state.release(model.id)
+		computer.models.select(model.id)
+		_check_contrast(main, "models", "on sale" if live else "not on sale")
+	computer.models.enter_price("free")
+	computer.models.chat.ask("who")
+	_check_contrast(main, "models", "a wrong price")
+	_close(main)
