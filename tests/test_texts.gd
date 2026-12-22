@@ -3,7 +3,7 @@ extends TestCase
 
 const EVENTS_FILE: String = "res://data/text/events.json"
 const CHAT_FILE: String = "res://data/text/chat.json"
-## The simulation sends these fields with each event.
+## The simulation sends these fields with each event. `main.gd` adds the name of a goal.
 const EVENT_FIELDS: Dictionary = {
 	"training_done": ["name", "quality"],
 	"breaker_tripped": ["watts", "limit"],
@@ -11,6 +11,7 @@ const EVENT_FIELDS: Dictionary = {
 	"first_dollar": ["name"],
 	"cash_negative": ["cash"],
 	"delivery": ["count", "names"],
+	"goal_done": ["name"],
 }
 const CHAT_RANGES: Array[String] = ["0", "20", "40", "60", "80"]
 const REPAIRS_FILE: String = "res://data/text/repairs.json"

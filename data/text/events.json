@@ -151,5 +151,18 @@
 			"Garage 2 sends a message: 'The driver was at my door first. I only looked. It was very shiny.'",
 			"The packing foam has started a small country in the corner. It asks for {count} seats at your next meeting."
 		]
+	},
+	"goal_done": {
+		"fact": "You reached a goal: {name}.",
+		"dry": [
+			"There is no prize. There is a mail, which is nearly a prize.",
+			"You can take the rest of the day free. The PCs cannot.",
+			"The goal stayed in one place the whole time. Most goals move.",
+			"Somebody made a list, and you are on schedule. Nobody made a schedule."
+		],
+		"absurd": [
+			"The PCs held a small party. It added two degrees to the room.",
+			"A brass band came to the garage. It was the wrong garage, but it played."
+		]
 	}
 }

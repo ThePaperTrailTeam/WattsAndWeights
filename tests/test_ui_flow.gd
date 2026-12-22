@@ -781,6 +781,22 @@ func test_chat_memory_is_in_the_state() -> void:
 	_close(main)
 
 
+## The simulation knows only the id of a goal. The player reads its name.
+func test_a_goal_shows_its_name_and_the_game_goes_on() -> void:
+	var main: Main = _open()
+	main.deck = TextDeck.from_text(
+			'{"goal_done":{"fact":"Goal: {name}.","dry":["Oh."],"absurd":["Hm."]}}')
+	main.clock.select(4)
+	var event: Dictionary = {"type": "goal_done", "goal": "second_pc", "hour": 0}
+	main.state.happened.emit(event)
+	var goals: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Main.GOAL_FILE))
+	equal(main.toast.card(0).fact, "Goal: %s." % goals["second_pc"]["name"], "the card")
+	equal(main.deck.errors, PackedStringArray(), "each value is there")
+	equal(main.clock.index, 4, "the speed stays")
+	check(not event.has("name"), "the event of the state does not change")
+	_close(main)
+
+
 # ---------------------------------------------------------------- saves, menu, and guide
 
 func test_game_continues_from_a_save() -> void:

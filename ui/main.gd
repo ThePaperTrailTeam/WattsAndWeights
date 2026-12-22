@@ -13,6 +13,7 @@ const MAIL_FILE: String = "res://data/text/mail.json"
 const NEWS_FILE: String = "res://data/text/news.json"
 const SYSTEM_FILE: String = "res://data/text/os.json"
 const ITEM_FILE: String = "res://data/text/items.json"
+const GOAL_FILE: String = "res://data/text/goals.json"
 ## The game starts here.
 const FIRST_SCENE: String = "computer"
 ## The index of 1x in `SimClock.SPEEDS`.
@@ -34,6 +35,8 @@ const IMPORTANT: Array[String] = [
 ## Set these before `start` to replace the files of the game.
 var catalog: Catalog
 var deck: TextDeck
+## The texts of each goal.
+var _goals: Dictionary = {}
 
 var state: GameState
 var clock: SimClock = SimClock.new()
@@ -81,6 +84,7 @@ func start() -> void:
 		deck = TextDeck.from_text(FileAccess.get_file_as_string(TEXT_FILE))
 	for problem: String in catalog.errors + deck.errors:
 		push_warning(problem)
+	_goals = _read_texts(GOAL_FILE)
 	store = SaveStore.new(save_folder)
 	settings = GameSettings.open(save_folder)
 	_text_rng.randomize()
@@ -511,7 +515,11 @@ func _on_changed() -> void:
 func _on_happened(event: Dictionary) -> void:
 	var type: String = event["type"]
 	var is_important: bool = IMPORTANT.has(type)
-	var text: String = deck.draw(type, event, _text_rng)
+	var values: Dictionary = event
+	if type == "goal_done":
+		var goal: Dictionary = _goals.get(event["goal"], {})
+		values = event.merged({"name": goal.get("name", event["goal"])})
+	var text: String = deck.draw(type, values, _text_rng)
 	_remember_texts()
 	if not text.is_empty():
 		match type:
