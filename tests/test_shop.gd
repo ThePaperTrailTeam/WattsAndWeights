@@ -6,6 +6,7 @@ const TYPES: Array[String] = [
 const PAST: String = "2019-01-01"
 
 var _changed: int = 0
+var _events: Array[Dictionary] = []
 
 
 func test_start() -> void:
@@ -17,11 +18,116 @@ func test_start() -> void:
 	equal(s.rng.seed, 7, "seed")
 
 
-func test_a_purchase_moves_cash_to_the_inventory() -> void:
+func test_a_purchase_arrives_in_the_morning() -> void:
 	var s: GameState = _state()
+	equal(s.next_delivery_hour(), -1, "nothing is on the way")
 	equal(s.buy("gpu"), "", "buy")
-	equal(s.cash, 900.0, "cash")
-	equal(s.inventory, ["gpu"] as Array[String], "inventory")
+	equal(s.cash, 900.0, "the money leaves at once")
+	equal(s.inventory.size(), 0, "no part yet")
+	equal(s.orders, [{"part_id": "gpu", "hour": 8}] as Array[Dictionary], "the order")
+	equal(s.next_delivery_hour(), 8, "the first morning")
+	_steps(s, 7)
+	equal(s.inventory.size(), 0, "no part at 07:00")
+	equal(_events.size(), 0, "no event at 07:00")
+	_changed = 0
+	s.step_hour()
+	equal(_changed, 1, "one signal")
+	equal(s.inventory, ["gpu"] as Array[String], "the part at 08:00")
+	equal(s.orders.size(), 0, "no order")
+	equal(s.next_delivery_hour(), -1, "nothing is on the way")
+	equal(s.cash, 900.0, "the player pays one time")
+	_steps(s, 48)
+	equal(s.inventory.size(), 1, "it does not arrive again")
+	equal(_events.size(), 1, "one event")
+
+
+func test_an_order_before_8_arrives_today_and_one_at_8_arrives_tomorrow() -> void:
+	for pair: Vector2i in [
+			Vector2i(0, 8), Vector2i(7, 8), Vector2i(8, 32), Vector2i(9, 32), Vector2i(23, 32),
+			Vector2i(24, 32), Vector2i(31, 32), Vector2i(32, 56)]:
+		var s: GameState = _state()
+		s.hour = pair.x
+		s.buy("gpu")
+		equal(s.next_delivery_hour(), pair.y, "an order at hour %d" % pair.x)
+		_steps(s, pair.y - pair.x - 1)
+		equal(s.inventory.size(), 0, "hour %d: not too early" % pair.x)
+		s.step_hour()
+		equal(s.inventory.size(), 1, "hour %d: on time" % pair.x)
+
+
+func test_all_parts_of_one_morning_come_with_one_event() -> void:
+	var s: GameState = _state()
+	s.buy("gpu")
+	_steps(s, 3)
+	s.buy("cpu")
+	s.buy("gpu")
+	equal(s.ordered_count("gpu"), 2, "two cards are on the way")
+	equal(s.ordered_count("cooler"), 0, "no cooler is on the way")
+	_steps(s, 5)
+	equal(s.inventory, ["gpu", "cpu", "gpu"] as Array[String], "all parts")
+	equal(_events, [{
+		"type": "delivery", "hour": 8, "count": 3, "names": "2 x Test gpu, Test cpu",
+	}] as Array[Dictionary], "one event")
+
+
+## The event is one card on the screen, so a very large delivery has a short text.
+func test_a_large_delivery_has_a_short_text() -> void:
+	var more: Array[Part] = []
+	for index: int in 10:
+		more.append(TestParts.make("cpu", {"id": "c%d" % index, "name": "C%d" % index,
+				"price": 1, "launch": PAST}))
+	var s: GameState = _state(more)
+	for part: Part in more:
+		s.buy(part.id)
+	s.buy("c9")
+	_steps(s, 8)
+	equal(_events[0]["count"], 11, "all parts count")
+	equal(_events[0]["names"], "C0, C1, C2, and 8 more", "three names")
+
+
+func test_a_part_in_delivery_cannot_be_sold_or_used() -> void:
+	var s: GameState = _state()
+	s.hour = 10
+	for type: String in TYPES:
+		s.buy(type)
+	var cash: float = s.cash
+	_changed = 0
+	var reason: String = s.sell_part("gpu")
+	check(reason.contains("on its way") and reason.contains("08:00 on 2 January 2020"),
+			"says when it arrives: " + reason)
+	equal(s.cash, cash, "same cash")
+	reason = s.assemble(_build(s), "Rig")
+	check(reason.contains("on its way") and reason.contains("Test case"), "says why: " + reason)
+	equal(s.assemble_problem(_build(s)), reason, "the screen gets the same reason")
+	equal(s.machines.size(), 0, "no machine")
+	equal(s.orders.size(), 8, "the orders stay")
+	equal(_changed, 0, "no signal")
+	_deliver(s)
+	equal(s.assemble(_build(s), "Rig"), "", "the parts make a machine now")
+
+
+func test_the_breaker_does_not_stop_a_delivery() -> void:
+	var s: GameState = _state()
+	s.breaker_on = false
+	s.buy("gpu")
+	_steps(s, 8)
+	equal(s.inventory, ["gpu"] as Array[String], "the part")
+
+
+## The new order is after 08:00, so it is for the next morning.
+func test_a_listener_can_order_when_a_delivery_comes() -> void:
+	var s: GameState = _state()
+	var listener: Callable = func(event: Dictionary) -> void:
+		if event["hour"] == 8:
+			equal(s.inventory.size(), 1, "the part is there")
+			s.buy("cpu")
+	s.happened.connect(listener)
+	s.buy("gpu")
+	_steps(s, 8)
+	equal(s.next_delivery_hour(), 32, "the next morning")
+	_steps(s, 24)
+	s.happened.disconnect(listener)
+	equal(s.inventory, ["gpu", "cpu"] as Array[String], "both parts")
 
 
 func test_a_purchase_can_use_the_last_dollar() -> void:
@@ -71,6 +177,7 @@ func test_a_sold_part_returns_60_percent() -> void:
 	var s: GameState = _state()
 	s.buy("gpu")
 	s.buy("gpu")
+	_deliver(s)
 	equal(s.sell_part("gpu"), "", "sell")
 	near(s.cash, 860.0, 0.0001, "cash")
 	equal(s.inventory, ["gpu"] as Array[String], "one part stays")
@@ -254,16 +361,18 @@ func test_date() -> void:
 func test_each_command_signals_one_time() -> void:
 	var s: GameState = _state()
 	_buy_all(s)
-	equal(_changed, 8, "eight purchases")
+	_changed = 0
 	s.assemble(_build(s), "Rig")
-	equal(_changed, 9, "assemble")
+	equal(_changed, 1, "assemble")
 	s.sell_machine(s.machines[0].id)
-	equal(_changed, 10, "sell_machine")
+	equal(_changed, 2, "sell_machine")
 	s.buy("gpu")
+	equal(_changed, 3, "buy")
+	s.inventory.append("gpu")
 	s.sell_part("gpu")
-	equal(_changed, 12, "buy and sell_part")
+	equal(_changed, 4, "sell_part")
 	s.sell_part("gpu")
-	equal(_changed, 12, "a refused command gives no signal")
+	equal(_changed, 4, "a refused command gives no signal")
 
 
 func _state(more: Array[Part] = []) -> GameState:
@@ -275,12 +384,24 @@ func _state(more: Array[Part] = []) -> GameState:
 	equal(c.errors.size(), 0, "the test catalog is valid")
 	var s: GameState = GameState.create(c, 7)
 	s.changed.connect(func() -> void: _changed += 1)
+	s.happened.connect(func(event: Dictionary) -> void: _events.append(event))
 	return s
+
+
+func _steps(s: GameState, count: int) -> void:
+	for i: int in count:
+		s.step_hour()
+
+
+## Moves the time until all orders are in the inventory.
+func _deliver(s: GameState) -> void:
+	_steps(s, maxi(s.next_delivery_hour() - s.hour, 0))
 
 
 func _buy_all(s: GameState) -> void:
 	for type: String in TYPES:
 		equal(s.buy(type), "", "buy " + type)
+	_deliver(s)
 
 
 func _build(s: GameState) -> PcBuild:

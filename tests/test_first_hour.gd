@@ -19,10 +19,14 @@ func _catalog() -> Catalog:
 	return parts
 
 
+func _order_pc(state: GameState) -> void:
+	for type: String in PcBuild.SLOTS:
+		equal(state.buy(type), "", "buy %s" % type)
+
+
 func _build_pc(state: GameState) -> void:
 	var build: PcBuild = PcBuild.new()
 	for type: String in PcBuild.SLOTS:
-		equal(state.buy(type), "", "buy %s" % type)
 		build.place(state.catalog.find(type))
 	equal(state.assemble(build, "Rig %d" % (state.machines.size() + 1)), "", "assemble")
 
@@ -32,7 +36,8 @@ func _tokens(machine: Machine, params_b: float, days: float) -> float:
 	return days * 24.0 / ModelMath.train_hours(params_b, 1.0, machine.speed_tflops)
 
 
-## The decisions of one day: serve, train a better model on one machine, and grow.
+## The decisions of one day at midnight: build the PC that came in the morning, serve,
+## train a better model on one machine, and grow.
 func _decide(state: GameState) -> void:
 	var best: AiModel = null
 	for model: AiModel in state.models:
@@ -43,8 +48,10 @@ func _decide(state: GameState) -> void:
 	var pc_price: float = 0.0
 	for type: String in PcBuild.SLOTS:
 		pc_price += state.catalog.find(type).price
-	if state.cash > pc_price + 50.0 and state.machines.size() < MACHINES:
+	if not state.inventory.is_empty():
 		_build_pc(state)
+	elif state.cash > pc_price + 50.0 and state.machines.size() < MACHINES:
+		_order_pc(state)
 	for machine: Machine in state.machines:
 		if machine.job != Machine.Job.IDLE:
 			continue
@@ -68,7 +75,7 @@ func _is_sane(state: GameState) -> bool:
 
 func test_first_year_with_a_simple_strategy() -> void:
 	var state: GameState = GameState.create(_catalog(), 1)
-	_build_pc(state)
+	_order_pc(state)
 	var first_dollar: int = -1
 	var second_machine: int = -1
 	var best_day: float = 0.0

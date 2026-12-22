@@ -129,5 +129,27 @@
 			"Garage 2 offers to buy your company for one screwdriver. It is your screwdriver.",
 			"You search the sofa for funds. You find 85 cents and an older, sadder startup."
 		]
+	},
+	"delivery": {
+		"fact": "The delivery is here: {names}. Each part is ready to use on the workbench.",
+		"dry": [
+			"The driver asked what all this is for. You said 'work'. It was the longest pause of the morning.",
+			"The box is four times larger than the part. The rest is air, which was free.",
+			"Items in the box: {count}. Reasons to send one of them back: none yet.",
+			"You signed for it with a finger on a screen. The result looks like a loss curve.",
+			"The label says 'fragile'. The dent says that nobody read the label.",
+			"It is 08:00. The parts are more punctual than anyone who works here.",
+			"The manual has 14 languages. In each of them, it tells you to read the manual.",
+			"You promised to recycle the cardboard. The cardboard knows about the last time.",
+			"The warranty ends when you open the box, or when you are happy. The text is not clear.",
+			"Delivery was free. You only paid for all the other things."
+		],
+		"absurd": [
+			"The driver now has a key to the garage, a mug, and an opinion about your cable work.",
+			"One box contained a smaller box. This continued for some time. The part was in the last one, and it looked surprised.",
+			"The cat of the neighbour has accepted delivery of the cardboard. The decision is final.",
+			"Garage 2 sends a message: 'The driver was at my door first. I only looked. It was very shiny.'",
+			"The packing foam has started a small country in the corner. It asks for {count} seats at your next meeting."
+		]
 	}
 }

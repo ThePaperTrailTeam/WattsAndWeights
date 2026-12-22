@@ -10,6 +10,7 @@ const EVENT_FIELDS: Dictionary = {
 	"supply_overload": ["machine", "watts", "capacity"],
 	"first_dollar": ["name"],
 	"cash_negative": ["cash"],
+	"delivery": ["count", "names"],
 }
 const CHAT_RANGES: Array[String] = ["0", "20", "40", "60", "80"]
 

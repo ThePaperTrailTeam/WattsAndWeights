@@ -66,6 +66,13 @@ func _add_machine(main: Main, card_watts: float) -> Machine:
 	return machine
 
 
+## Moves the time until the orders of the player are in the inventory.
+func _deliver(main: Main) -> void:
+	while main.state.next_delivery_hour() >= 0:
+		main.state.step_hour()
+	main.advance(0.0)
+
+
 func _key(code: Key) -> InputEventKey:
 	var event: InputEventKey = InputEventKey.new()
 	event.keycode = code
@@ -222,6 +229,9 @@ func test_shop_buys_and_sells() -> void:
 	main.shop.card("gpu").buy_button.pressed.emit()
 	main.advance(0.0)
 	equal(main.state.cash, 900.0, "the price")
+	equal(main.state.ordered_count("gpu"), 1, "the part is on the way")
+	check(not main.shop.card("gpu").sell_button.visible, "it cannot be sold yet")
+	_deliver(main)
 	equal(main.state.inventory, ["gpu"] as Array[String], "the part")
 	check(main.shop.card("gpu").owned_label.text.contains("1"), "the card shows the number")
 	check(main.shop.card("gpu").sell_button.visible, "an owned part can be sold")
@@ -249,7 +259,7 @@ func test_shop_shows_all_details() -> void:
 	main.shop.card("gpu").details_button.pressed.emit()
 	equal(main.shop.details_id, "gpu", "the open part")
 	main.shop.details.buy_button.pressed.emit()
-	equal(main.state.inventory, ["gpu"] as Array[String], "the page can buy the part")
+	equal(main.state.ordered_count("gpu"), 1, "the page can buy the part")
 	main.shop.close_details()
 	equal(main.shop.details_id, "", "the list is back")
 	_close(main)
@@ -291,6 +301,7 @@ func _open_bench(extra: Array[Part] = []) -> Main:
 		equal(main.state.buy(part.id), "", "buy %s" % part.id)
 	for type: String in ORDER:
 		equal(main.state.buy(type), "", "buy %s" % type)
+	_deliver(main)
 	main.show_view("workbench")
 	main.advance(0.0)
 	return main
@@ -313,6 +324,7 @@ func test_player_builds_a_pc() -> void:
 		main.shop.card(type).buy_button.pressed.emit()
 	main.advance(0.0)
 	equal(main.state.cash, 200.0, "eight parts of 100 dollars")
+	_deliver(main)
 	main.show_view("workbench")
 	_put_all(main, ORDER)
 	main.workbench.name_field.text = "Kevin"
@@ -499,6 +511,7 @@ func _open_machine(card: Dictionary = {}) -> Main:
 	for type: String in ORDER:
 		main.state.buy(type)
 		build.place(TestParts.make(type, card if type == "gpu" else {}))
+	_deliver(main)
 	equal(main.state.assemble(build, "Rig 1"), "", "assemble")
 	main.show_view("room")
 	main.room.emit_signal("machine_selected", main.state.machines[0].id)

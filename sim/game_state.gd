@@ -13,6 +13,7 @@ signal changed
 ## `training_done`: `name`, `quality`, `model_id`.
 ## `first_dollar`: `name` of the model.
 ## `cash_negative`: `cash`. It comes again only after the cash was above zero.
+## `delivery`: `count` of all parts of this morning, and `names` as one text.
 signal happened(event: Dictionary)
 
 ## Limits for the values in a save.
@@ -23,6 +24,10 @@ const START_CASH: float = 1000.0
 const SELL_SHARE: float = 0.6
 ## The places on the shelves of the garage.
 const MAX_MACHINES: int = 8
+## Parts arrive each day at this hour.
+const DELIVERY_HOUR: int = 8
+## A delivery with more types of parts than this does not name each one.
+const MAX_DELIVERY_NAMES: int = 3
 const PRICE_MIN: float = 1.0
 const PRICE_MAX: float = 1000.0
 ## 1 January 2020, 00:00 UTC.
@@ -38,6 +43,9 @@ var cash: float = START_CASH
 var hour: int = 0
 ## The ids of the parts that are not in a machine. An id can be there many times.
 var inventory: Array[String] = []
+## The parts that the player paid and that are not here yet. Each one has its `part_id`, and
+## the `hour` in which it arrives. All of them arrive together on the next morning.
+var orders: Array[Dictionary] = []
 var machines: Array[Machine] = []
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var breaker_on: bool = true
@@ -80,7 +88,7 @@ func to_dict() -> Dictionary:
 		"hour": hour, "cash": cash, "price": price, "users": users, "earned": earned,
 		"income_per_hour": income_per_hour, "cost_per_hour": cost_per_hour,
 		"can_warn": _can_warn, "breaker_on": breaker_on, "live_model_id": live_model_id,
-		"inventory": inventory.duplicate(),
+		"inventory": inventory.duplicate(), "orders": orders.duplicate(true),
 		"machines": machines.map(_machine_to_dict),
 		"models": models.map(_model_to_dict),
 		"runs": runs.map(_run_to_dict),
@@ -107,6 +115,11 @@ static func from_dict(d: Dictionary, parts: Catalog) -> GameState:
 	state.breaker_on = read.flag(d, "breaker_on")
 	state.live_model_id = read.integer(d, "live_model_id", 0, MAX_COUNT)
 	state.inventory = read.texts(d, "inventory")
+	for entry: Dictionary in read.dictionaries(d, "orders"):
+		state.orders.append({
+			"part_id": read.text(entry, "part_id"),
+			"hour": read.integer(entry, "hour", 0, MAX_COUNT),
+		})
 	for entry: Dictionary in read.dictionaries(d, "machines"):
 		state.machines.append(_machine_from_dict(entry, parts, read))
 	for entry: Dictionary in read.dictionaries(d, "models"):
@@ -124,7 +137,7 @@ static func from_dict(d: Dictionary, parts: Catalog) -> GameState:
 
 ## The date of the current hour, such as "29 February 2020".
 func date_text() -> String:
-	return _long_date(_iso_date())
+	return _long_date(_iso_date(hour))
 
 
 ## Null if no machine has this id.
@@ -156,7 +169,7 @@ func buy_problem(part_id: String) -> String:
 	var part: Part = catalog.find(part_id)
 	if part == null:
 		return "The shop has no part with the id %s." % part_id
-	if part.launch > _iso_date():
+	if part.launch > _iso_date(hour):
 		return "%s goes on sale on %s." % [part.name, _long_date(part.launch)]
 	if part.price > cash:
 		return "%s costs %.2f dollars, but you have %.2f dollars." % [
@@ -164,13 +177,28 @@ func buy_problem(part_id: String) -> String:
 	return ""
 
 
+## The part arrives on the next morning. The money leaves now.
 func buy(part_id: String) -> String:
 	var problem: String = buy_problem(part_id)
 	if not problem.is_empty():
 		return problem
 	_add_cash(-catalog.find(part_id).price)
-	inventory.append(part_id)
+	orders.append({"part_id": part_id, "hour": _next_morning()})
 	return _done()
+
+
+## The hour in which the next parts arrive, or -1 if nothing is on the way.
+func next_delivery_hour() -> int:
+	return -1 if orders.is_empty() else int(orders[0]["hour"])
+
+
+## The number of parts with this id that are on the way.
+func ordered_count(part_id: String) -> int:
+	var count: int = 0
+	for order: Dictionary in orders:
+		if order["part_id"] == part_id:
+			count += 1
+	return count
 
 
 func sell_part(part_id: String) -> String:
@@ -178,6 +206,8 @@ func sell_part(part_id: String) -> String:
 	if part == null:
 		return "The shop has no part with the id %s." % part_id
 	if not inventory.has(part_id):
+		if ordered_count(part_id) > 0:
+			return _way_text(part)
 		return "You do not own a free %s." % part.name
 	inventory.erase(part_id)
 	_add_cash(part.price * SELL_SHARE)
@@ -194,6 +224,8 @@ func assemble_problem(build: PcBuild) -> String:
 	var left: Array[String] = inventory.duplicate()
 	for part: Part in build.all_parts():
 		if not left.has(part.id):
+			if ordered_count(part.id) > 0:
+				return _way_text(part)
 			return "You do not own enough of this part: %s." % part.name
 		left.erase(part.id)
 	return ""
@@ -382,6 +414,7 @@ func step_hour() -> void:
 	users = Market.next_users(users, limit)
 	_step_money(watts, limit)
 	hour += 1
+	_take_delivery()
 	_send()
 
 
@@ -503,6 +536,47 @@ func _finish_run(run: TrainingRun, machine: Machine) -> void:
 		"type": "training_done", "name": model.name, "quality": roundi(model.quality),
 		"model_id": model.id,
 	})
+
+
+## All orders have the same hour, because each one is for the next morning.
+func _take_delivery() -> void:
+	if orders.is_empty() or hour < next_delivery_hour():
+		return
+	var counts: Dictionary[String, int] = {}
+	for order: Dictionary in orders:
+		var part_id: String = order["part_id"]
+		inventory.append(part_id)
+		counts[part_id] = counts.get(part_id, 0) + 1
+	_events.append({
+		"type": "delivery", "count": orders.size(), "names": _delivery_names(counts),
+	})
+	orders.clear()
+
+
+## A text such as "2 x GTX 1060, Ryzen 5 3600". The names are in the order of the purchases.
+func _delivery_names(counts: Dictionary[String, int]) -> String:
+	var names: PackedStringArray = PackedStringArray()
+	var rest: int = 0
+	for part_id: String in counts:
+		var count: int = counts[part_id]
+		if names.size() == MAX_DELIVERY_NAMES:
+			rest += count
+			continue
+		var name: String = catalog.find(part_id).name
+		names.append(name if count == 1 else "%d x %s" % [count, name])
+	return ", ".join(names) + ("" if rest == 0 else ", and %d more" % rest)
+
+
+## The first 08:00 after this hour.
+func _next_morning() -> int:
+	var today: int = hour - hour % 24 + DELIVERY_HOUR
+	return today if hour < today else today + 24
+
+
+## Why the player cannot use a part that is in delivery.
+func _way_text(part: Part) -> String:
+	return "%s is on its way. It arrives at %02d:00 on %s." % [
+		part.name, DELIVERY_HOUR, _long_date(_iso_date(next_delivery_hour()))]
 
 
 ## Why this machine cannot start a job, or an empty text.
@@ -641,6 +715,9 @@ func _is_consistent() -> bool:
 	for part_id: String in inventory:
 		if catalog.find(part_id) == null:
 			return false
+	for order: Dictionary in orders:
+		if catalog.find(order["part_id"]) == null or order["hour"] != _next_morning():
+			return false
 	if live_model_id != 0 and live_model() == null:
 		return false
 	var training: int = 0
@@ -671,9 +748,9 @@ func _no_machine(machine_id: int) -> String:
 	return "There is no machine with the number %d." % machine_id
 
 
-## The date as `YYYY-MM-DD`, the same form as `Part.launch`.
-func _iso_date() -> String:
-	return Time.get_date_string_from_unix_time(START_UNIX + hour * 3600)
+## The date of an hour as `YYYY-MM-DD`, the same form as `Part.launch`.
+static func _iso_date(at_hour: int) -> String:
+	return Time.get_date_string_from_unix_time(START_UNIX + at_hour * 3600)
 
 
 static func _long_date(iso: String) -> String:

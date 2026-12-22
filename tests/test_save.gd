@@ -232,6 +232,10 @@ func test_bad_values() -> void:
 		[["hour"], 1e18], [["price"], 0.0], [["price"], INF], [["users"], -1.0],
 		[["seed"], "abc"], [["seed"], 7], [["rng_state"], ""],
 		[["seed"], "99999999999999999999"],
+		[["orders"], "gpu"], [["orders"], [7]], [["orders", 0, "part_id"], "toaster"],
+		[["orders", 0, "part_id"], null], [["orders", 0, "hour"], 1.5],
+		[["orders", 0, "hour"], s.hour], [["orders", 0, "hour"], s.next_delivery_hour() + 24],
+		[["orders", 0, "hour"], s.next_delivery_hour() + 1],
 		[["inventory"], ["toaster"]], [["inventory"], "gpu"], [["inventory"], [7]],
 		[["machines"], {}], [["machines"], [7]], [["machines", 0, "parts"], ["toaster"]],
 		[["machines", 0, "parts"], ["gpu"]], [["machines", 0, "job"], 9],
@@ -301,7 +305,7 @@ func _write(file: String, text: String) -> void:
 	out.close()
 
 
-## One machine serves, one machine trains, and one part is free.
+## One machine serves, one machine trains, one part is free, and two parts are on the way.
 func _busy_game(hours: int) -> GameState:
 	var s: GameState = _game()
 	_add(s)
@@ -316,6 +320,8 @@ func _busy_game(hours: int) -> GameState:
 	s.inventory.append("gpu")
 	for i: int in hours:
 		s.step_hour()
+	equal(s.buy("gpu"), "", "buy")
+	equal(s.buy("strong"), "", "buy")
 	return s
 
 
