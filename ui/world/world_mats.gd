@@ -149,7 +149,7 @@ static func board(size: Vector2) -> StandardMaterial3D:
 		var high: int = 610
 		var image: Image = Image.create(wide, high, true, Image.FORMAT_RGBA8)
 		var bump: Image = Image.create(wide, high, true, Image.FORMAT_RGBA8)
-		image.fill(Color(0.018, 0.024, 0.026))
+		image.fill(Color(0.03, 0.075, 0.07))
 		bump.fill(Color(0.4, 0.4, 0.4))
 		for line: int in 420:
 			var at: Vector2i = Vector2i(rng.randi_range(6, wide - 6), rng.randi_range(6, high - 6))
@@ -161,7 +161,7 @@ static func board(size: Vector2) -> StandardMaterial3D:
 				if way < 0:
 					area.position -= Vector2i(length, 0) if is_flat else Vector2i(0, length)
 				area = area.intersection(Rect2i(2, 2, wide - 4, high - 4))
-				image.fill_rect(area, Color(0.04, 0.052, 0.055))
+				image.fill_rect(area, Color(0.07, 0.15, 0.13))
 				bump.fill_rect(area, Color(0.62, 0.62, 0.62))
 				at += (Vector2i(length, 0) if is_flat else Vector2i(0, length)) * way
 				at = at.clamp(Vector2i(4, 4), Vector2i(wide - 4, high - 4))

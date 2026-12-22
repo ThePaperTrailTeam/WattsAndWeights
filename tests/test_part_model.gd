@@ -119,7 +119,11 @@ func test_twelve_parts_of_a_first_garage_are_different_to_the_eye() -> void:
 				if ["gpu", "psu", "memory"].has(part.type):
 					check(size.z > size.x, "the long side of the free %s is along the table: %s" % [part.id, size])
 				check(size.x <= 0.47 and size.z <= 0.47, "the free %s has room on the bench: %s" % [part.id, size])
-				equal(model.get_child_count() > 1, not PartModel.label_text(part).is_empty(), "the free %s has a label only if it has a text" % part.id)
+				equal(model.get_child_count() > 1, not ["case", "motherboard", "cooler"].has(part.type), "the free %s has a label if it has a flat top" % part.id)
+				var plain: Node3D = PartModel.make(part, false, false)
+				equal(plain.get_child_count(), 1, "a caller can ask for the free %s with no label" % part.id)
+				plain.free()
+				check(PartModel.free_size(part).distance_to(size) < 0.09, "the size of the free %s is known with no shape: %s and %s" % [part.id, PartModel.free_size(part), size])
 			model.free()
 	equal(seen.size(), 24, "12 parts, free and installed, are 24 different shapes")
 
@@ -130,9 +134,10 @@ func test_the_label_of_a_free_part_tells_its_values_and_no_name() -> void:
 	equal(PartModel.label_text(TestParts.make("storage", {"size_gb": 500})), "500 GB", "a drive tells its size")
 	equal(PartModel.label_text(TestParts.make("memory", {"size_gb": 16, "sticks": 2})), "2 x 8 GB", "a kit tells its sticks")
 	equal(PartModel.label_text(TestParts.make("cpu", {"cores": 6, "launch": "2019-07-07"})), "6 cores\n2019", "a processor tells its cores and its year")
-	for type: String in ["case", "motherboard", "cooler"]:
-		equal(PartModel.label_text(TestParts.make(type)), "", "a %s has no label" % type)
-	for type: String in ["gpu", "psu", "storage", "memory", "cpu"]:
+	check(PartModel.label_text(TestParts.make("motherboard", {"form": "ATX", "memory_slots": 4})).contains("4 slots"), "a board tells its memory slots")
+	check(PartModel.label_text(TestParts.make("cooler", {"height_mm": 158})).contains("158 mm"), "a cooler tells its height")
+	check(PartModel.label_text(TestParts.make("case", {"gpu_max_mm": 315})).contains("315 mm"), "a case tells the longest card that it takes")
+	for type: String in PcBuild.SLOTS:
 		var part: Part = TestParts.make(type, {"name": "Brand Name 9000", "maker": "Brandco"})
 		check(not PartModel.label_text(part).contains("Brand"), "the label of a %s has no name of a maker" % type)
 

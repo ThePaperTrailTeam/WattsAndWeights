@@ -33,9 +33,41 @@ static func free_basis(type: String) -> Basis:
 	return Basis(Vector3(0.0, 0.0, 1.0), Vector3(1.0, 0.0, 0.0), Vector3(0.0, 1.0, 0.0))
 
 
-## The text of the small label of a free part, from its values. Empty for a part with no label.
+## How one free part lies on a table. A tall cooler lies on its side with its fan up,
+## so that it does not hide the part behind it.
+static func free_turn(part: Part) -> Basis:
+	if part.type == "cooler" and part.num("height_mm") >= 100.0:
+		return Basis(Vector3(0.0, 1.0, 0.0), Vector3(1.0, 0.0, 0.0), Vector3(0.0, 0.0, -1.0))
+	return free_basis(part.type)
+
+
+## The size of a free part as it lies on a table. It needs no shape.
+static func free_size(part: Part) -> Vector3:
+	var flat: Vector2 = PartSizes.size_mm(part, PartArt.View.FREE) / 1000.0
+	match part.type:
+		"gpu":
+			return Vector3(PartSizes.CARD_HIGH / 1000.0, PartSizes.card_thick(part) / 1000.0, flat.x)
+		"memory":
+			return Vector3(0.07, 0.007, PartSizes.STICK_FLAT.x / 1000.0)
+		"psu":
+			return Vector3(0.15, PartSizes.SUPPLY_HIGH / 1000.0, PartSizes.supply_depth(part) / 1000.0)
+		"cooler":
+			var high: float = clampf(part.num("height_mm"), 40.0, 190.0) / 1000.0
+			return Vector3(0.125, 0.08, high) if high >= 0.1 else Vector3(flat.y, high, flat.x)
+		"case":
+			return Vector3(flat.y, 0.21, flat.x)
+	return Vector3(flat.y, 0.03, flat.x)
+
+
+## The text of the small label of a free part, from its values. Each type has a text.
 static func label_text(part: Part) -> String:
 	match part.type:
+		"case":
+			return "case  %d mm card" % int(part.num("gpu_max_mm"))
+		"motherboard":
+			return "%s  %d slots" % [part.text("form"), PartSizes.memory_count(part)]
+		"cooler":
+			return "cooler  %d mm" % int(part.num("height_mm"))
 		"cpu":
 			return "%d cores\n%s" % [int(part.num("cores")), part.launch.left(4)]
 		"gpu":
@@ -59,6 +91,11 @@ static func plastic() -> StandardMaterial3D:
 
 static func gray() -> StandardMaterial3D:
 	return WorldMats.paint(Color(0.2, 0.21, 0.23), 0.4, 0.9, 16.0, 0.2, 40.0)
+
+
+## The bright metal of the inner plates of a case.
+static func zinc() -> StandardMaterial3D:
+	return WorldMats.paint(Color(0.36, 0.37, 0.39), 0.42, 0.85, 30.0, 0.15, 20.0, 0.3)
 
 
 static func alu() -> StandardMaterial3D:
@@ -94,7 +131,7 @@ static func blade() -> StandardMaterial3D:
 ## One part alone, with its middle at the origin. An installed part has the axes of a PC:
 ## the front is +X and the open side is +Z. A free part lies on the plane Y = 0 as
 ## `free_basis` tells, and it has a small label with its values.
-static func make(part: Part, is_installed: bool) -> Node3D:
+static func make(part: Part, is_installed: bool, with_label: bool = true) -> Node3D:
 	var pc: PcModel = PcModel.new()
 	var holder: PcBuild = PcBuild.new()
 	pc.build = holder
@@ -126,11 +163,12 @@ static func make(part: Part, is_installed: bool) -> Node3D:
 	mesh.position = -box.get_center()
 	var size: Vector3 = box.size
 	if not is_installed:
-		body.basis = free_basis(part.type)
+		body.basis = free_turn(part)
 		var lying: AABB = Transform3D(body.basis, Vector3.ZERO) * AABB(-box.size / 2.0, box.size)
 		body.position.y = -lying.position.y
 		size = lying.size
-		_add_label(out, part, size)
+		if with_label:
+			_add_label(out, part, size)
 	out.set_meta("size", size)
 	pc.free()
 	return out
@@ -139,7 +177,8 @@ static func make(part: Part, is_installed: bool) -> Node3D:
 ## A small label of paper on the top of a free part, with its values.
 static func _add_label(out: Node3D, part: Part, size: Vector3) -> void:
 	var text: String = label_text(part)
-	if text.is_empty():
+	# A case, a board, and a cooler have no flat place for a label on their top.
+	if text.is_empty() or ["case", "motherboard", "cooler"].has(part.type):
 		return
 	# The place on the top, as parts of the size, and the width of the label.
 	var at: Vector2 = Vector2.ZERO
@@ -303,13 +342,21 @@ static func add_case(batch: WorldBatch, pc: PcModel) -> void:
 	batch.box(Vector3(0.01, h, 0.006), steel(), Vector3(-d / 2.0 + 0.005, mid, w / 2.0 - 0.003), 0.001)
 	# The plate that holds the board, with two rubber rings for the cables.
 	var tray: float = pc.tray_z()
-	batch.box(Vector3(d - 0.03, h - 0.012, 0.002), steel(), Vector3(-0.003, mid, tray), 0.0005)
+	batch.box(Vector3(d - 0.03, h - 0.012, 0.002), zinc(), Vector3(-0.003, mid, tray), 0.0005)
+	# The two places for the drives: a frame of bright metal on the plate, at each place.
+	for drive: int in 2:
+		var bay: Vector3 = pc.slot_center("storage", drive)
+		for side: float in [-0.037, 0.037]:
+			batch.box(Vector3(0.003, 0.1, 0.004), alu(), Vector3(bay.x + side, bay.y, tray + 0.003), 0.0005)
+		batch.box(Vector3(0.074, 0.003, 0.004), alu(), Vector3(bay.x, bay.y - 0.051, tray + 0.003), 0.0005)
 	for y: float in [y0 + h - 0.1, y0 + h - 0.23]:
 		batch.box(Vector3(0.024, 0.075, 0.004), rubber(), Vector3(d / 2.0 - 0.115, y, tray + 0.002), 0.002)
 	# The cover of the power supply, with a sheet of mesh and dust on it.
 	# The cover is open at the side, behind the cage of the drives, so that the supply shows.
 	var cover: float = pc.floor_y() - y0 - t
 	batch.box(Vector3(d - 0.03, 0.003, w - 0.03), steel(), Vector3(-0.003, pc.floor_y() - 0.0015, 0.004), 0.001)
+	# The floor of the place for the power supply is bright metal, so that the empty place shows.
+	batch.box(Vector3(0.17, 0.002, w - 0.04), zinc(), Vector3(-d / 2.0 + 0.1, y0 + t + 0.001, 0.0), 0.0005)
 	batch.box(Vector3(0.15, cover, w - 0.03), steel(), Vector3(d / 2.0 - 0.1, y0 + t + cover / 2.0, 0.004), 0.003)
 	batch.box(Vector3(0.16, 0.0015, 0.09), mesh_sheet(), Vector3(-0.07, pc.floor_y() + 0.0005, 0.02), 0.0005)
 	batch.box(Vector3(d - 0.04, 0.0005, w - 0.04), WorldMats.dust(), Vector3(-0.01, pc.floor_y() + 0.0015, 0.004), 0.0)
@@ -359,17 +406,22 @@ static func add_board(batch: WorldBatch, pc: PcModel, board: Part) -> void:
 	_fins(batch, pc.from_board(58.0, socket.y + 4.0, 0.013), Vector3(0.018, 0.075, 0.026), 7, 1)
 	_fins(batch, pc.from_board(socket.x + 5.0, 24.0, 0.011), Vector3(0.07, 0.016, 0.022), 9, 0)
 	# The socket, below the cooler.
-	batch.box(Vector3(0.05, 0.05, 0.004), WorldMats.paint(Color(0.12, 0.12, 0.13), 0.4, 0.2), pc.from_board(socket.x, socket.y, 0.002), 0.001)
+	batch.box(Vector3(0.056, 0.056, 0.003), alu(), pc.from_board(socket.x, socket.y, 0.0015), 0.001)
+	batch.box(Vector3(0.044, 0.044, 0.005), cream(), pc.from_board(socket.x, socket.y, 0.0025), 0.001)
 	# The slots of the memory and of the cards, and the plugs of the power.
 	for slot: int in PartSizes.memory_count(board):
 		_count("memory_slot")
 		var place: Rect2 = PartSizes.memory_slot(board, slot)
-		batch.box(Vector3(0.0065, place.size.y / 1000.0 + 0.008, 0.009), plastic() if slot % 2 == 0 else gray(),
+		# The slots have two pale colors in turn, with a white clip at each end, so that
+		# a person finds them at once, and counts them.
+		batch.box(Vector3(0.0065, place.size.y / 1000.0 + 0.008, 0.009), cream() if slot % 2 == 0 else WorldMats.paint(Color(0.55, 0.68, 0.8), 0.5),
 				pc.from_board(place.get_center().x, place.get_center().y, 0.0045), 0.0008)
+		for end: float in [-1.0, 1.0]:
+			batch.box(Vector3(0.0075, 0.006, 0.012), WorldMats.paint(Color(0.86, 0.86, 0.82), 0.5), pc.from_board(place.get_center().x, place.get_center().y + end * (place.size.y / 2.0 + 5.0), 0.006), 0.001)
 	for slot: int in PartSizes.card_count(board):
 		_count("card_slot")
 		var bar: Rect2 = PartSizes.card_slot_bar(board, slot)
-		batch.box(Vector3(bar.size.x / 1000.0, bar.size.y / 1000.0, 0.011), plastic(),
+		batch.box(Vector3(bar.size.x / 1000.0, bar.size.y / 1000.0, 0.011), cream(),
 				pc.from_board(bar.get_center().x, bar.get_center().y, 0.0055), 0.0008)
 	batch.box(Vector3(0.011, 0.052, 0.013), cream(), pc.from_board(size.x - 8.0, socket.y + 12.0, 0.0065), 0.001)
 	batch.box(Vector3(0.02, 0.011, 0.013), cream(), pc.from_board(45.0, 7.0, 0.0065), 0.001)
