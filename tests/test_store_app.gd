@@ -87,6 +87,52 @@ func test_a_garage_item_says_what_it_does() -> void:
 			+ "The breaker holds 3,680 W more. It draws 1,900 W.", "all values")
 
 
+## A store with an air conditioner and a second circuit, and one PC that works.
+func _garage_store(card_watts: float) -> StoreApp:
+	var state: GameState = GameState.create(Catalog.new(), 1, ItemCatalog.from_text(
+			'[{"id":"ac","kind":"garage","name":"Cooler","price":50,"room_cut":0.5,"watts":900},'
+			+ '{"id":"circuit","kind":"garage","name":"Circuit","price":80,"limit_w":3680},'
+			+ '{"id":"desk_plant","kind":"desk","name":"Plant","price":6}]'))
+	state.cash = 1000.0
+	var build: PcBuild = PcBuild.new()
+	for type: String in PcBuild.SLOTS:
+		build.place(TestParts.make(type, {"watts": card_watts} if type == "gpu" else (
+				{"capacity_w": 9000} if type == "psu" else {})))
+	var machine: Machine = Machine.new()
+	machine.id = state._take_id()
+	machine.name = "Rig 1"
+	machine.build = build
+	machine.job = Machine.Job.RENT
+	state.machines.append(machine)
+	return _store(state)
+
+
+func test_the_garage_tab_shows_what_an_item_changes() -> void:
+	var app: StoreApp = _garage_store(1000.0)
+	app.tabs.current_tab = StoreApp.TABS.keys().find("Garage")
+	equal(app.list.ids(), ["ac", "circuit"] as Array[String], "the garage items")
+	app.select("ac")
+	var state: GameState = app._state
+	var now: Dictionary = state.equipment_preview("")
+	var then: Dictionary = state.equipment_preview("ac")
+	check(then["hottest_c"] < now["hottest_c"], "the PC gets cooler")
+	equal(app.facts_label.text, "Hottest PC: %d °C now, %d °C with it\nPower: %s W now, %s W with it\nBreaker limit: 3,680 W" % [
+		roundi(now["hottest_c"]), roundi(then["hottest_c"]), UiKit.count(roundi(now["watts"])),
+		UiKit.count(roundi(then["watts"]))], "the facts")
+	app.select("circuit")
+	check(app.facts_label.text.ends_with("Breaker limit: 3,680 W now, 7,360 W with it"),
+			app.facts_label.text)
+	app.buy()
+	check(app.facts_label.text.ends_with("Breaker limit: 7,360 W"), app.facts_label.text)
+	state.machines.clear()
+	app.refresh()
+	check(app.facts_label.text.begins_with("Power: "), "no PC: " + app.facts_label.text)
+	app.tabs.current_tab = 0
+	app.select("desk_plant")
+	check(not app.facts_label.visible, "a plant has no such facts")
+	app.free()
+
+
 func test_a_second_purchase_has_a_reason() -> void:
 	var state: GameState = _state(100.0)
 	var app: StoreApp = _store(state)

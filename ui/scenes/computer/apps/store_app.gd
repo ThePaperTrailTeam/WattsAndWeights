@@ -1,6 +1,6 @@
 class_name StoreApp
 extends OsApp
-## The Shutters Store: things for the desk and for the work computer. A look can show on the
+## The Shutters Store: things for the desk, the garage, and the work computer. A look can show on the
 ## desktop before the player pays. This is only a preview: the state of the game never has it.
 
 ## The player bought an item.
@@ -11,7 +11,7 @@ signal preview_changed
 ## The tabs, and the kinds of items in each of them. An empty list has all kinds.
 const TABS: Dictionary[String, Array] = {
 	"All": [], "Looks": ["scheme", "wallpaper", "cursor", "saver"], "Desk": ["desk"],
-	"Programs": ["program", "joke"],
+	"Garage": ["garage"], "Programs": ["program", "joke"],
 }
 const SIDE: float = 250.0
 
@@ -26,6 +26,8 @@ var list: OsList
 var name_label: Label
 var effect_label: Label
 var line_label: Label
+## What a garage item changes with the PCs of now.
+var facts_label: Label
 var try_button: Button
 ## The way to the settings, for a look that the player owns.
 var display_button: Button
@@ -202,8 +204,9 @@ func _show_side() -> void:
 		return
 	if not tried.is_empty() and tried != each.id:
 		stop_preview()
-	var key: String = "%s %d %d %s" % [
-		each.id, floori(_state.cash * 100.0), _state.items.size(), tried]
+	var facts: String = _garage_facts(each) if each.kind == "garage" else ""
+	var key: String = "%s %d %d %s %s" % [
+		each.id, floori(_state.cash * 100.0), _state.items.size(), tried, facts]
 	if key == _side_key:
 		return
 	_side_key = key
@@ -211,6 +214,8 @@ func _show_side() -> void:
 	name_label.text = each.name
 	effect_label.text = ItemWords.effect(each)
 	line_label.text = (lines.get(each.id, {}) as Dictionary).get("line", "")
+	facts_label.text = facts
+	facts_label.visible = not facts.is_empty()
 	var is_owned: bool = _state.items.has(each.id)
 	try_button.visible = ItemWords.is_look(each) and not is_owned
 	display_button.visible = ItemWords.is_look(each) and is_owned
@@ -225,6 +230,25 @@ func _show_side() -> void:
 	reason_label.visible = not problem.is_empty()
 	after_label.text = "Cash after: %s" % UiKit.cash(_state.cash - each.price)
 	after_label.visible = problem.is_empty()
+
+
+## The hottest PC, the power, and the limit of the breaker: now, and with this item.
+func _garage_facts(each: StoreItem) -> String:
+	var now: Dictionary = _state.equipment_preview("")
+	var then: Dictionary = _state.equipment_preview(each.id)
+	var texts: PackedStringArray = PackedStringArray()
+	if not _state.machines.is_empty():
+		texts.append(_change("Hottest PC", now["hottest_c"], then["hottest_c"], "°C"))
+	texts.append(_change("Power", now["watts"], then["watts"], "W"))
+	texts.append(_change("Breaker limit", now["limit_w"], then["limit_w"], "W"))
+	return "\n".join(texts)
+
+
+func _change(name: String, now: float, then: float, unit: String) -> String:
+	var before: String = "%s %s" % [UiKit.count(roundi(now)), unit]
+	var after: String = "%s %s" % [UiKit.count(roundi(then)), unit]
+	return "%s: %s" % [name, before] if before == after \
+			else "%s: %s now, %s with it" % [name, before, after]
 
 
 func _make_side() -> Control:
@@ -246,7 +270,8 @@ func _make_side() -> Control:
 	name_label = UiKit.paragraph("", "HeadLabel")
 	effect_label = UiKit.paragraph("")
 	line_label = UiKit.paragraph("", "DimLabel")
-	for label: Label in [name_label, effect_label, line_label]:
+	facts_label = UiKit.paragraph("")
+	for label: Label in [name_label, effect_label, facts_label, line_label]:
 		side.add_child(label)
 	side.add_child(UiKit.spring())
 	reason_label = UiKit.paragraph("", "BadLabel")
