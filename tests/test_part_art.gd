@@ -111,3 +111,55 @@ func test_the_installed_view_is_the_thin_side_of_three_types() -> void:
 		var part: Part = TestParts.make(type)
 		equal(PartSizes.size_mm(part, PartArt.View.INSTALLED), PartSizes.size_mm(part, PartArt.View.FREE),
 				"a %s has one view" % type)
+
+
+# ------------------------------------------------------------------- the drawing tools
+
+func test_each_font_of_the_new_style_loads() -> void:
+	var fonts: Dictionary[String, Font] = {
+		"head": ArtFonts.head(), "head_tight": ArtFonts.head_tight(), "sans": ArtFonts.sans(),
+		"sans_medium": ArtFonts.sans_medium(), "sans_bold": ArtFonts.sans_bold(), "serif": ArtFonts.serif(),
+		"serif_bold": ArtFonts.serif_bold(), "serif_italic": ArtFonts.serif_italic(), "typed": ArtFonts.typed(),
+		"typed_bold": ArtFonts.typed_bold(), "hand": ArtFonts.hand(),
+	}
+	for name: String in fonts:
+		check(fonts[name] != null, "the font %s loads" % name)
+		if fonts[name] != null:
+			check(Ink.width_of(fonts[name], "750 W", 14) > 10.0, "the font %s has letters" % name)
+	check(Ink.width_of(ArtFonts.head(), "RACK", 14) > Ink.width_of(ArtFonts.head_tight(), "RACK", 14),
+			"the head type has more space between its letters")
+
+
+func test_the_ink_counts_its_calls_with_no_canvas() -> void:
+	var ink: Ink = Ink.new(null)
+	ink.box(Rect2(0.0, 0.0, 10.0, 10.0), Tone.SPOT)
+	ink.hatch_box(Rect2(0.0, 0.0, 10.0, 10.0), 3.0, 45.0, Tone.PRINT)
+	ink.text(ArtFonts.sans(), Vector2.ZERO, "text", 12, Tone.BONE)
+	equal(ink.calls, 3, "three calls with no canvas give the count 3")
+
+
+func test_a_text_block_knows_its_lines_with_no_canvas() -> void:
+	var font: Font = ArtFonts.sans()
+	var text: String = "one two three four five six seven eight nine ten"
+	var width: float = Ink.width_of(font, "one two three four", 14) + 1.0
+	var lines: int = Ink.line_count(font, text, 14, width)
+	check(lines >= 3, "a long text has 3 lines or more in a narrow block, got %d" % lines)
+	var ink: Ink = Ink.new(null)
+	near(ink.text_block(font, Vector2(0.0, 10.0), text, 14, Tone.BONE, width, 18.0), 10.0 + 18.0 * float(lines), 0.01,
+			"the block ends one line below its last line")
+	equal(Ink.line_count(font, "", 14, width), 0, "an empty text has no line")
+
+
+func test_the_text_colors_of_the_new_style_have_enough_contrast() -> void:
+	var pairs: Dictionary[String, Array] = {
+		"bone on the darkest ink": [Tone.BONE, Tone.NIGHT_0], "bone on the wall": [Tone.BONE, Tone.NIGHT_1],
+		"tint on the wall": [Tone.TINT, Tone.NIGHT_1], "dark on the spot color": [Tone.NIGHT_0, Tone.SPOT],
+		"dark on red": [Tone.NIGHT_0, Tone.RED], "dark on bone": [Tone.NIGHT_0, Tone.BONE],
+		"print on paper": [Tone.PRINT, Tone.PAPER], "blue on paper": [Tone.BLUE, Tone.PAPER],
+		"paper on blue": [Tone.PAPER, Tone.BLUE], "paper on the red of the print": [Tone.PAPER, Tone.RED_PRINT],
+		"pen on paper": [Tone.PEN, Tone.PAPER], "print on yellow": [Tone.PRINT, Tone.YELLOW],
+	}
+	for name: String in pairs:
+		var value: float = Tone.contrast(pairs[name][0], pairs[name][1])
+		check(value >= 4.5, "%s has a contrast of %.1f" % [name, value])
+	near(Tone.contrast(Color.WHITE, Color.BLACK), 21.0, 0.01, "white on black is 21")
