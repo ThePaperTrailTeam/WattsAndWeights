@@ -14,6 +14,8 @@ var scene_move: bool = true
 ## The quality of the light in the 3D scenes: "high" or "low". The low one costs less than
 ## half on a slow computer.
 var light_quality: String = "high"
+## True if the game fills the screen.
+var full_screen: bool = false
 ## The letters of the places that the player used one time, from "awds". `KeyHints` shows the
 ## others.
 var used_keys: String = ""
@@ -33,6 +35,9 @@ static func open(folder: String) -> GameSettings:
 		var quality: Variant = file.get_value("game", "light_quality", "high")
 		if quality is String and ["high", "low"].has(quality):
 			made.light_quality = quality
+		var full: Variant = file.get_value("game", "full_screen", false)
+		if full is bool:
+			made.full_screen = full
 		var letters: Variant = file.get_value("game", "used_keys", "")
 		if letters is String:
 			made.used_keys = letters
@@ -52,6 +57,7 @@ func save() -> void:
 	var file: ConfigFile = ConfigFile.new()
 	file.set_value("game", "scene_move", scene_move)
 	file.set_value("game", "light_quality", light_quality)
+	file.set_value("game", "full_screen", full_screen)
 	file.set_value("game", "used_keys", used_keys)
 	var error: Error = file.save(_path)
 	if error != OK:
