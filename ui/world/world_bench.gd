@@ -37,6 +37,8 @@ var motion: bool = true
 var reads_mouse: bool = true
 ## The results that `show_test` takes: no lamp, the green lamp blinks while the test
 ## runs, the green lamp is on, or the red lamp is on. The two lamps are at different places.
+## The size of the picture of the bench while the player is not at the bench.
+const IDLE_SIZE: Vector2i = Vector2i(2, 2)
 const TESTS: Array[String] = ["", "run", "good", "bad"]
 ## The color of the mark of a slot that takes the part in the hand.
 const FREE_TONE: Color = Color(0.45, 1.0, 0.6)
@@ -117,6 +119,11 @@ func _process(delta: float) -> void:
 	advance(delta)
 	if can_draw():
 		_draw_scene()
+	elif _view != null and _view.size != IDLE_SIZE:
+		# The player is not at the bench: its picture gives the video memory back.
+		_view.size = IDLE_SIZE
+		_view.positional_shadow_atlas_size = 0
+		_is_dirty = true
 
 
 # ------------------------------------------------------------------- the case and the parts
@@ -551,6 +558,9 @@ func _draw_scene() -> void:
 		_over.size = size
 	var pixels: Vector2i = Vector2i((size * get_viewport().get_stretch_transform().get_scale().y).round())
 	if _view.size != pixels:
+		# A large picture has less need for smooth edges, and it must not need much video memory.
+		_view.msaa_3d = Viewport.MSAA_2X if pixels.x * pixels.y > 2200000 else Viewport.MSAA_4X
+		_view.positional_shadow_atlas_size = 2048
 		_view.size = pixels
 		_camera.fov = BenchLayout.fov(size.x / size.y)
 		_camera.transform = BenchLayout.eye(size.x / size.y)
