@@ -108,7 +108,7 @@ func _garage_store(card_watts: float) -> StoreApp:
 
 
 func test_the_garage_tab_shows_what_an_item_changes() -> void:
-	var app: StoreApp = _garage_store(1000.0)
+	var app: StoreApp = _garage_store(300.0)
 	app.tabs.current_tab = StoreApp.TABS.keys().find("Garage")
 	equal(app.list.ids(), ["ac", "circuit"] as Array[String], "the garage items")
 	app.select("ac")
