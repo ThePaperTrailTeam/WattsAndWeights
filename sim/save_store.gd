@@ -8,7 +8,8 @@ extends RefCounted
 ## reads each integer as a float. Thus the file holds each float as its 8 bytes in hex, next
 ## to a value for people. A bare number in the file is an integer.
 
-## Version 2 added the orders and the ledger. Version 3 added the items.
+## Version 2 added the orders and the ledger. Version 3 added the items and
+## the mail.
 const VERSION: int = 3
 const FILE: String = "save.json"
 const BACKUP: String = "save.bak"
@@ -150,6 +151,9 @@ func _read_state(file: String, parts: Catalog, shop: ItemCatalog) -> GameState:
 	if version < 3:
 		values["items"] = []
 		values["active"] = ItemCatalog.STANDARD_LOOKS.duplicate()
+		values["mailbox"] = Mailbox.create(str(values.get("seed")).to_int()).to_dict()
+		# The game then sends only the newest mail of the story that is due.
+		values["story"] = 0
 	var state: GameState = GameState.from_dict(values, parts, shop)
 	if state != null:
 		_version = version

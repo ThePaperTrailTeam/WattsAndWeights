@@ -28,6 +28,8 @@ const MAX_MACHINES: int = 8
 const DELIVERY_HOUR: int = 8
 ## A delivery with more types of parts than this does not name each one.
 const MAX_DELIVERY_NAMES: int = 3
+## The days on which a mail of the story comes. The first day of the game is day 1.
+const STORY_DAYS: Array[int] = [1, 10, 25, 45, 70, 100, 130, 165, 200, 240, 290, 350]
 const PRICE_MIN: float = 1.0
 const PRICE_MAX: float = 1000.0
 ## 1 January 2020, 00:00 UTC.
@@ -72,6 +74,7 @@ var ledger: Ledger = Ledger.new()
 var items: Array[String] = []
 ## The look of the computer: the id for each kind in `ItemCatalog.STANDARD_LOOKS`.
 var active: Dictionary[String, String] = ItemCatalog.STANDARD_LOOKS.duplicate()
+var mailbox: Mailbox
 ## What the player must know after a load, or an empty text.
 var load_notice: String = ""
 
@@ -80,6 +83,8 @@ var load_notice: String = ""
 var _receipts: Dictionary[String, Dictionary] = {}
 ## Each value of `Buffs.VALUES`. The step reads it, so it must be fast.
 var _buffs: Dictionary[String, float] = {}
+## The number of the last mail of the story, or 0.
+var _story: int = 0
 ## False after `cash_negative`, until the cash is above zero.
 var _can_warn: bool = true
 ## The data of a `TextDeck`. The simulation does not read it. Use only values that JSON has,
@@ -97,7 +102,9 @@ static func create(parts: Catalog, seed_value: int, shop: ItemCatalog = null) ->
 	state.catalog = parts
 	state.item_catalog = ItemCatalog.standard() if shop == null else shop
 	state.rng.seed = seed_value
+	state.mailbox = Mailbox.create(seed_value)
 	state._update_buffs()
+	state._send_story()
 	return state
 
 
@@ -111,6 +118,7 @@ func to_dict() -> Dictionary:
 		"inventory": inventory.duplicate(), "orders": orders.duplicate(true),
 		"ledger": ledger.to_list(),
 		"items": items.map(_item_to_dict), "active": active.duplicate(),
+		"mailbox": mailbox.to_dict(), "story": _story,
 		"machines": machines.map(_machine_to_dict),
 		"models": models.map(_model_to_dict),
 		"runs": runs.map(_run_to_dict),
@@ -158,9 +166,12 @@ static func from_dict(d: Dictionary, parts: Catalog, shop: ItemCatalog = null) -
 		state.runs.append(run)
 	state.text_memory = read.dictionary(d, "text_memory").duplicate(true)
 	state._read_items(d, read)
+	state.mailbox = Mailbox.from_dict(read.dictionary(d, "mailbox"), state.hour, read)
+	state._story = read.integer(d, "story", 0, STORY_DAYS.size())
 	if not read.ok or not state._is_consistent():
 		return null
 	state._remove_lost_items()
+	state._send_story()
 	return state
 
 
@@ -265,6 +276,7 @@ func buy_item(id: String) -> String:
 	items.append(id)
 	_receipts[id] = {"name": item.name, "price": item.price}
 	_update_buffs()
+	mailbox.add("item", {"item": item.name}, hour)
 	return _done()
 
 
@@ -553,6 +565,9 @@ func step_hour() -> void:
 	users = Market.next_users(users, limit, buff("user_growth"))
 	_step_money(watts, limit)
 	hour += 1
+	if hour % 24 == 0:
+		_send_bill()
+		_send_story()
 	_take_delivery()
 	_send()
 
@@ -735,6 +750,44 @@ func _delivery_names(counts: Dictionary[String, int]) -> String:
 	return ", ".join(names) + ("" if rest == 0 else ", and %d more" % rest)
 
 
+## The power company writes on the first day of each month. The hours of the last month are
+## already paid. The ledger of an older save can start in the middle of a month, and then the
+## bill has only the days that the ledger knows.
+func _send_bill() -> void:
+	if not _iso_date(hour).ends_with("-01"):
+		return
+	var yesterday: PackedStringArray = _iso_date(hour - 1).split("-")
+	var today: int = hour / 24
+	var amount: float = 0.0
+	for day: int in range(today - yesterday[2].to_int(), today):
+		amount -= ledger.day_total(day, "electricity")
+	mailbox.add("power_bill", {
+		"month": MONTHS[yesterday[1].to_int() - 1],
+		"kwh": roundi(amount / Market.DOLLARS_PER_KWH), "amount": roundi(amount),
+	}, hour)
+
+
+## Sends the newest mail of the story that is due. An older one that did not come is lost.
+func _send_story() -> void:
+	var due: int = 0
+	while due < STORY_DAYS.size() and hour / 24 + 1 >= STORY_DAYS[due]:
+		due += 1
+	if due > _story:
+		_story = due
+		mailbox.add("story_%02d" % due, {}, hour)
+
+
+## Some events also give a mail.
+func _mail_event(event: Dictionary) -> void:
+	match event["type"]:
+		"first_dollar":
+			mailbox.add("first_dollar", {"name": event["name"]}, hour)
+		"cash_negative":
+			mailbox.add("cash_low", {"cash": event["cash"]}, hour)
+		"breaker_tripped":
+			mailbox.add("breaker", {"watts": event["watts"], "limit": event["limit"]}, hour)
+
+
 ## The first 08:00 after this hour.
 func _next_morning() -> int:
 	var today: int = hour - hour % 24 + DELIVERY_HOUR
@@ -817,6 +870,7 @@ func _send() -> void:
 	_events = []
 	for event: Dictionary in events:
 		event["hour"] = hour
+		_mail_event(event)
 	for event: Dictionary in events:
 		happened.emit(event)
 	changed.emit()

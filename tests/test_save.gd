@@ -246,6 +246,14 @@ func test_bad_values() -> void:
 		[["items", 0, "price"], -1.0], [["items", 0, "price"], NAN], [["items", 0, "name"], null],
 		[["items", 0, "id"], "desk"], [["active"], []], [["active"], {}],
 		[["active"], {"scheme": 7}],
+		[["story"], -1], [["story"], 13], [["mailbox"], []], [["mailbox", "mails"], {}],
+		[["mailbox", "rng_state"], 5], [["mailbox", "next_id"], 1],
+		[["mailbox", "mails", 0, "id"], 0], [["mailbox", "mails", 1, "id"], 1],
+		[["mailbox", "mails", 0, "key"], 7], [["mailbox", "mails", 0, "values"], []],
+		[["mailbox", "mails", 0, "values"], {"cash": 1.5}],
+		[["mailbox", "mails", 0, "values"], {"cash": null}],
+		[["mailbox", "mails", 0, "hour"], s.hour + 1], [["mailbox", "mails", 0, "is_read"], 1],
+		[["mailbox", "mails", 0, "variant"], 1000],
 		[["inventory"], ["toaster"]], [["inventory"], "gpu"], [["inventory"], [7]],
 		[["machines"], {}], [["machines"], [7]], [["machines", 0, "parts"], ["toaster"]],
 		[["machines", 0, "parts"], ["gpu"]], [["machines", 0, "job"], 9],
@@ -315,6 +323,11 @@ func test_a_save_of_version_1_loses_nothing() -> void:
 	want["ledger"] = []
 	want["items"] = []
 	want["active"] = ItemCatalog.STANDARD_LOOKS
+	# The story starts with the newest mail that is due on day 51.
+	equal(s.mailbox.mails().map(func(m: Dictionary) -> String: return m["key"]), ["story_04"],
+			"one mail")
+	want["story"] = 4
+	want["mailbox"] = s.mailbox.to_dict()
 	equal(s.to_dict(), want, "all values")
 
 
