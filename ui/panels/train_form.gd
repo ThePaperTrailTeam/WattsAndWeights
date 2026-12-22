@@ -194,9 +194,9 @@ func _show_time(machine: Machine, size: float, tokens: float) -> void:
 	if machine.load_watts > machine.supply_watts:
 		warning = "The power supply gives %d W, but this PC needs %d W at work. It turns off." % [
 			roundi(machine.supply_watts), roundi(machine.load_watts)]
-	elif watts > RoomPower.LIMIT_W:
+	elif watts > _state.power_limit():
 		warning = "The garage then needs %s W. The breaker trips above %s W." % [
-			UiKit.count(roundi(watts)), UiKit.count(roundi(RoomPower.LIMIT_W))]
+			UiKit.count(roundi(watts)), UiKit.count(roundi(_state.power_limit()))]
 	warning_label.text = warning
 	warning_label.visible = not warning.is_empty()
 

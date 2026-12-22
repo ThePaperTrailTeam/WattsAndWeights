@@ -6,10 +6,11 @@ extends RefCounted
 
 ## What goes wrong when this PC works. `room_c` is the temperature of the garage now, without
 ## this PC. The PC makes the garage warmer, and the test includes this heat. `heat_buff` is
-## `GameState.buff("room_heat")`.
+## `GameState.heat_change()`, and `machine_cut` is `GameState.machine_cut()`.
 ## A PC with one of these issues can still go to the rack: `supply_too_small`, `too_hot`.
 ## A build that cannot start gives the issues that block it.
-static func run(build: PcBuild, room_c: float, heat_buff: float = 0.0) -> Array[BuildIssue]:
+static func run(build: PcBuild, room_c: float, heat_buff: float = 0.0,
+		machine_cut: float = 0.0) -> Array[BuildIssue]:
 	var found: Array[BuildIssue] = []
 	if not build.can_start():
 		found.assign(build.issues().filter(
@@ -17,6 +18,7 @@ static func run(build: PcBuild, room_c: float, heat_buff: float = 0.0) -> Array[
 		return found
 	var machine: Machine = Machine.new()
 	machine.build = build
+	machine.heat_cut = machine_cut
 	if not machine.has_card():
 		# It gets no job in the rack, so it never works under load.
 		return found

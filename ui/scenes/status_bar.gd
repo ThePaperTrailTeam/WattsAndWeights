@@ -169,7 +169,7 @@ func refresh() -> void:
 	_show_cash()
 	_show("rate", short_money(_state.net_per_second(), 8, true))
 	_show("power", "%s / %s W" % [
-		UiKit.count(roundi(_state.power_watts())), UiKit.count(roundi(RoomPower.LIMIT_W))])
+		UiKit.count(roundi(_state.power_watts())), UiKit.count(roundi(_state.power_limit()))])
 	var date: PackedStringArray = _state.date_text().split(" ")
 	# 1 January 2020 was a Wednesday.
 	var day: String = ["WED", "THU", "FRI", "SAT", "SUN", "MON", "TUE"][_state.hour / 24 % 7]
@@ -231,7 +231,7 @@ func draw_value(ink: Ink, name: String) -> void:
 	var share: float = -1.0
 	var is_bad: bool = false
 	if name == "power" and _state != null:
-		share = _state.power_watts() / RoomPower.LIMIT_W
+		share = _state.power_watts() / _state.power_limit()
 		is_bad = share > 1.0
 	elif name == "cash":
 		is_bad = _state != null and _state.cash < 0.0
@@ -318,7 +318,8 @@ func _show(name: String, text: String) -> void:
 
 
 func _power_tip() -> String:
-	var watts: float = _state.power_watts()
+	# The equipment draws power, but it does not heat the room.
+	var watts: float = _state.power_watts() - _state.equipment_watts()
 	var room_c: float = _state.temperature()
 	var lines: PackedStringArray = PackedStringArray()
 	for machine: Machine in _state.machines:
@@ -332,10 +333,12 @@ func _power_tip() -> String:
 			machine.name, roundi(machine.watts()), roundi(celsius), reason])
 	if lines.is_empty():
 		lines.append("No machine draws power.")
-	lines.append("Above %s W the breaker trips." % UiKit.count(roundi(RoomPower.LIMIT_W)))
+	if _state.equipment_watts() > 0.0:
+		lines.append("The equipment: %d W" % roundi(_state.equipment_watts()))
+	lines.append("Above %s W the breaker trips." % UiKit.count(roundi(_state.power_limit())))
 	lines.append("The room: %d °C + %s W x %s °C for each watt = %.1f °C" % [
 		roundi(RoomPower.ROOM_C), UiKit.count(roundi(watts)),
-		UiKit.number(RoomPower.C_PER_WATT * (1.0 + _state.buff("room_heat")), 5), room_c])
+		UiKit.number(RoomPower.C_PER_WATT * (1.0 + _state.heat_change()), 5), room_c])
 	lines.append("A PC above %d °C slows down." % roundi(RoomPower.HOT_C))
 	return "\n".join(lines)
 

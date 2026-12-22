@@ -208,9 +208,9 @@ func _show_power(state: GameState, speed_index: int, is_back: bool) -> bool:
 		_show("breaker", "The breaker is off, so no machine has power.", "Go to the garage", "garage")
 		return true
 	var watts: float = state.power_watts()
-	if watts > RoomPower.LIMIT_W:
-		_show("power", "Your PCs need %s W, but the breaker trips above %s W. Stop one of them." % [
-			UiKit.count(ceili(watts)), UiKit.count(floori(RoomPower.LIMIT_W))], "Go to the rack",
+	if watts > state.power_limit():
+		_show("power", "The garage needs %s W, but the breaker trips above %s W. Stop one of them." % [
+			UiKit.count(ceili(watts)), UiKit.count(floori(state.power_limit()))], "Go to the rack",
 				"rack")
 		return true
 	if is_back and speed_index == 0:

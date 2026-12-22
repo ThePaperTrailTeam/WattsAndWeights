@@ -3,7 +3,11 @@ extends RefCounted
 ## All items that the store sells. A bad item adds one line to `errors` and does not enter.
 
 const FILE: String = "res://data/items.json"
-const KINDS: Array[String] = ["scheme", "wallpaper", "cursor", "saver", "desk", "program", "joke"]
+const KINDS: Array[String] = [
+	"scheme", "wallpaper", "cursor", "saver", "desk", "program", "joke", "garage",
+]
+## The values of `Equipment`. Only the kind `garage` has them.
+const EQUIPMENT: Array[String] = ["room_cut", "machine_cut", "watts", "limit_w"]
 ## The looks that each player has from the start. The kinds in this list are the looks.
 const STANDARD_LOOKS: Dictionary[String, String] = {
 	"scheme": "scheme_slat", "wallpaper": "wall_shutter", "cursor": "cursor_arrow",
@@ -76,14 +80,33 @@ func _problem(d: Dictionary) -> String:
 	var amount: Variant = d.get("amount", 0.0)
 	if not value is String or not _is_number(amount):
 		return "value is not a text, or amount is not a number"
+	var problem: String = _equipment_problem(d)
+	if not problem.is_empty():
+		return problem
 	if value == "":
 		return "" if amount == 0.0 else "it has an amount and no value"
 	if not Buffs.VALUES.has(value):
 		return "unknown value %s" % value
 	if STANDARD_LOOKS.has(d["kind"]):
 		return "a look has no buff"
+	if d["kind"] == "garage":
+		return "garage equipment has no buff"
 	if absf(amount) < SMALLEST_BUFF or absf(amount) > LARGEST_BUFF:
 		return "a buff is 1 to 3 percent"
+	return ""
+
+
+func _equipment_problem(d: Dictionary) -> String:
+	for key: String in EQUIPMENT:
+		if not d.has(key):
+			continue
+		if d["kind"] != "garage":
+			return "only garage equipment has %s" % key
+		if not _is_number(d[key]) or d[key] < 0.0 or (key.ends_with("_cut") and d[key] >= 1.0):
+			return "%s is not possible" % key
+	if d["kind"] == "garage" and not ["room_cut", "machine_cut", "limit_w"].any(
+			func(key: String) -> bool: return d.get(key, 0.0) > 0.0):
+		return "garage equipment must have an effect"
 	return ""
 
 

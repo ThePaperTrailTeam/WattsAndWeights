@@ -87,6 +87,8 @@ var load_notice: String = ""
 var _receipts: Dictionary[String, Dictionary] = {}
 ## Each value of `Buffs.VALUES`. The step reads it, so it must be fast.
 var _buffs: Dictionary[String, float] = {}
+## The garage equipment that the player owns.
+var _equipment: Equipment = Equipment.new()
 ## The number of the last mail of the story, or 0.
 var _story: int = 0
 ## The number of power bills so far.
@@ -349,9 +351,50 @@ func training_speed(machine_c: float) -> float:
 	return RoomPower.speed_factor(machine_c) * (1.0 + buff("training_speed"))
 
 
-## The temperature of the room if the machines draw this many watts.
+## The temperature of the room if the garage draws this many watts. As in `power_watts`, this is
+## the sum with the equipment, which does not heat the room.
 func temperature_at(watts: float) -> float:
-	return RoomPower.temperature(watts, buff("room_heat"))
+	return RoomPower.temperature(watts - equipment_watts(), heat_change())
+
+
+## The change of the heat that the watts of the PCs add to the room, from the items and the
+## equipment together. -0.325 is 32.5 percent less.
+func heat_change() -> float:
+	return (1.0 + buff("room_heat")) * (1.0 - _equipment.room_cut) - 1.0
+
+
+## The share that the equipment takes from the heat of the watts of each PC.
+func machine_cut() -> float:
+	return _equipment.machine_cut
+
+
+## The watts that the equipment draws now.
+func equipment_watts() -> float:
+	return _equipment.watts if breaker_on else 0.0
+
+
+## Above this many watts, the breaker trips.
+func power_limit() -> float:
+	return RoomPower.LIMIT_W + _equipment.limit_w
+
+
+## What the garage is like with one more piece of equipment, and with the breaker as it is now:
+## `hottest_c` of the PCs (the room, if there is no PC), `watts` of all, and `limit_w`. An empty
+## id gives the garage of now.
+func equipment_preview(id: String) -> Dictionary:
+	var present: Equipment = _equipment
+	var item: StoreItem = item_catalog.find(id)
+	if item != null and not items.has(id):
+		_set_equipment(Equipment.of(_owned() + ([item] as Array[StoreItem])))
+	var room_c: float = temperature()
+	var hottest: float = room_c
+	for machine: Machine in machines:
+		hottest = maxf(hottest, machine.temperature(room_c))
+	var result: Dictionary = {
+		"hottest_c": hottest, "watts": power_watts(), "limit_w": power_limit(),
+	}
+	_set_equipment(present)
+	return result
 
 
 ## Why these parts do not make a machine, or an empty text.
@@ -398,6 +441,7 @@ func assemble(build: PcBuild, name: String) -> String:
 	machine.build = own_build
 	machine.is_on = breaker_on
 	machine.idle_buff = buff("idle_watts")
+	machine.heat_cut = machine_cut()
 	machines.append(machine)
 	return _done()
 
@@ -653,9 +697,9 @@ func net_per_second() -> float:
 	return (income_per_hour - cost_per_hour) * SimClock.HOURS_PER_SECOND
 
 
-## The watts that all machines draw now.
+## The watts that all machines and the equipment draw now.
 func power_watts() -> float:
-	var total: float = 0.0
+	var total: float = equipment_watts()
 	for machine: Machine in machines:
 		total += machine.watts()
 	return total
@@ -675,13 +719,14 @@ func _step_power() -> void:
 	for machine: Machine in machines:
 		_check_supply(machine)
 	var watts: float = power_watts()
-	if watts <= RoomPower.LIMIT_W:
+	var limit: float = power_limit()
+	if watts <= limit:
 		return
 	breaker_on = false
 	for machine: Machine in machines:
 		machine.is_on = false
 	_events.append({
-		"type": "breaker_tripped", "watts": ceili(watts), "limit": floori(RoomPower.LIMIT_W),
+		"type": "breaker_tripped", "watts": ceili(watts), "limit": floori(limit),
 	})
 
 
@@ -715,13 +760,25 @@ func _set_rates(watts: float, limit: float) -> void:
 
 
 func _update_buffs() -> void:
-	var owned: Array[StoreItem] = []
-	for id: String in items:
-		owned.append(item_catalog.find(id))
+	var owned: Array[StoreItem] = _owned()
 	for value: String in Buffs.VALUES:
 		_buffs[value] = Buffs.total(owned, value)
 	for machine: Machine in machines:
 		machine.idle_buff = buff("idle_watts")
+	_set_equipment(Equipment.of(owned))
+
+
+func _owned() -> Array[StoreItem]:
+	var owned: Array[StoreItem] = []
+	for id: String in items:
+		owned.append(item_catalog.find(id))
+	return owned
+
+
+func _set_equipment(all: Equipment) -> void:
+	_equipment = all
+	for machine: Machine in machines:
+		machine.heat_cut = all.machine_cut
 
 
 ## The kind of a look that the player can use, or an empty text.

@@ -25,6 +25,8 @@ var job: Job = Job.IDLE
 var is_on: bool = true
 ## The buff of the idle watts. `GameState` sets it.
 var idle_buff: float = 0.0
+## The share that the garage equipment takes from the heat of the watts. `GameState` sets it.
+var heat_cut: float = 0.0
 
 ## The sum of the speed of all cards, each multiplied by its efficiency.
 var speed_tflops: float
@@ -67,7 +69,7 @@ func temperature(room_c: float) -> float:
 
 ## The temperature under load, also when the machine has no job now.
 func busy_temperature(room_c: float) -> float:
-	return minf(room_c + BUSY_C + BUSY_C_PER_WATT * load_watts, HOTTEST_C)
+	return minf(room_c + BUSY_C + BUSY_C_PER_WATT * (1.0 - heat_cut) * load_watts, HOTTEST_C)
 
 
 ## The step runs 240 times each second at 100x, so it must not read the parts again.

@@ -20,5 +20,10 @@
 	{"id": "prog_news", "kind": "program", "name": "Newsletter Wizard", "price": 120, "value": "user_growth", "amount": 0.03},
 	{"id": "joke_memory", "kind": "joke", "name": "Download More Memory 2.0", "price": 4},
 	{"id": "joke_registry", "kind": "joke", "name": "Registry Polish", "price": 9},
-	{"id": "joke_toolbar", "kind": "joke", "name": "Helpful Toolbar", "price": 1, "value": "user_growth", "amount": -0.01}
+	{"id": "joke_toolbar", "kind": "joke", "name": "Helpful Toolbar", "price": 1, "value": "user_growth", "amount": -0.01},
+	{"id": "garage_fan", "kind": "garage", "name": "Box fan", "price": 40, "room_cut": 0.10, "watts": 50},
+	{"id": "garage_vent", "kind": "garage", "name": "Window vent", "price": 180, "room_cut": 0.25, "watts": 90},
+	{"id": "garage_rackfans", "kind": "garage", "name": "Rack fans", "price": 260, "machine_cut": 0.35, "watts": 60},
+	{"id": "garage_ac", "kind": "garage", "name": "Portable air conditioner", "price": 480, "room_cut": 0.50, "watts": 900},
+	{"id": "garage_circuit", "kind": "garage", "name": "Second circuit", "price": 1200, "limit_w": 3680}
 ]

@@ -5,6 +5,7 @@ extends RefCounted
 const KINDS: Dictionary[String, String] = {
 	"scheme": "Colors", "wallpaper": "Wallpaper", "cursor": "Pointer", "saver": "Screen saver",
 	"desk": "For the desk", "program": "Program", "joke": "Program",
+	"garage": "For the garage",
 }
 ## The looks that each player has from the start.
 const STANDARD: Dictionary[String, String] = {
