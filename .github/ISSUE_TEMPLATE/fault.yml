@@ -1,0 +1,49 @@
+name: Fault
+description: Something in the game does not work, or a number is wrong.
+labels: ["fault"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version of the game
+      description: The name of the file that you downloaded, for example 0.2.0-alpha.1.
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options:
+        - macOS
+        - Windows
+        - Linux
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: Version of the system and the graphics card
+      description: For example macOS 15 on Apple M2, or Windows 11 with an NVIDIA GTX 1060.
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do?
+      description: Steps, one in each line, so that we can do them again.
+    validations:
+      required: true
+  - type: textarea
+    id: saw
+    attributes:
+      label: What did you see?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+  - type: textarea
+    id: more
+    attributes:
+      label: More
+      description: A screenshot or a text of the error helps. Do not add private data.

@@ -1,0 +1,23 @@
+name: Idea
+description: A part, a rule, a joke, or a change that you want.
+labels: ["idea"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What is the idea?
+      description: Say it in a few sentences.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why does the game need it?
+      description: What problem does it solve for the player?
+    validations:
+      required: true
+  - type: textarea
+    id: real
+    attributes:
+      label: For a part or a rule from the real world
+      description: Give the address of the page of the maker or the rule. We use real values.
