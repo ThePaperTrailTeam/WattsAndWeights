@@ -807,10 +807,19 @@ func _wish_problem(build: PcBuild) -> String:
 	for card: Part in build.parts_in("gpu"):
 		names.append(card.name)
 	if is_slow:
-		return "%s: %.1f TFLOPS in training. The customer needs %.1f." % [
-			" + ".join(names), floorf(machine.speed_tflops * 10.0) / 10.0, repair.min_tflops]
-	return "%s: %d GB of memory. The customer needs %d GB." % [
-		" + ".join(names), floori(machine.memory_gb), ceili(repair.min_vram_gb)]
+		return "%s: %.1f TFLOPS in training. The customer needs %.1f.%s" % [" + ".join(names),
+			floorf(machine.speed_tflops * 10.0) / 10.0, repair.min_tflops, _second_card(build, "speed")]
+	return "%s: %d GB of memory. The customer needs %d GB.%s" % [" + ".join(names),
+		floori(machine.memory_gb), ceili(repair.min_vram_gb), _second_card(build, "memory")]
+
+
+## A new player does not know that two cards work together. Empty if the board has no free slot.
+func _second_card(build: PcBuild, what: String) -> String:
+	var boards: Array[Part] = build.parts_in("motherboard")
+	if boards.is_empty() or build.parts_in("gpu").size() >= roundi(boards[0].num("pcie_slots")) \
+			or not repair.open.has("gpu"):
+		return ""
+	return " A second card adds its %s." % what
 
 
 static func _ids(build: PcBuild) -> Array[String]:
