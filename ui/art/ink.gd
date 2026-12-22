@@ -258,6 +258,16 @@ func upright() -> void:
 	item.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
+## The text with an end of three dots, if it is wider than `room`.
+static func cut(font: Font, value: String, size: int, room: float) -> String:
+	if width_of(font, value, size) <= room:
+		return value
+	var short: String = value
+	while not short.is_empty() and width_of(font, short + "...", size) > room:
+		short = short.left(-1)
+	return short.strip_edges(false) + "..."
+
+
 static func width_of(font: Font, value: String, size: int) -> float:
 	return font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size).x
 

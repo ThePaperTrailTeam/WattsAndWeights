@@ -8,6 +8,7 @@ var chart: ChartPaper
 var loss_label: Label
 var done_label: Label
 var left_label: Label
+var wait_label: Label
 
 var _tape: StatusBar.Value
 var _share: float = 0.0
@@ -15,10 +16,6 @@ var _share: float = 0.0
 
 func _init() -> void:
 	super()
-	# The recorder is a steel box, so that the torn end of its paper is easy to see.
-	add_theme_stylebox_override("panel", Metal.sheet(Metal.STEEL, 16.0))
-	for label: Label in [title_label, detail_label]:
-		label.add_theme_color_override("font_color", Tone.BONE)
 	chart = ChartPaper.new()
 	body.add_child(chart)
 	_tape = StatusBar.Value.new()
@@ -33,11 +30,12 @@ func _init() -> void:
 	loss_label = _row(rows, "LOSS NOW")
 	done_label = _row(rows, "DONE")
 	left_label = _row(rows, "TIME LEFT")
+	wait_label = _row(rows, "YOU WAIT AT 1X")
 
 
 func show_run(state: GameState, machine: Machine, run: TrainingRun) -> void:
-	title_label.text = "%s trains %s" % [machine.name, run.model.name]
-	detail_label.text = "%s billion parameters, %s billion tokens" % [
+	title_label.text = run.model.name
+	detail_label.text = "%s trains it: %s billion, %s billion tokens" % [machine.name,
 		UiKit.number(run.model.params_b), UiKit.number(run.model.tokens_b)]
 	chart.show_run(run)
 	loss_label.text = "%.2f" % run.loss()
@@ -49,7 +47,8 @@ func show_run(state: GameState, machine: Machine, run: TrainingRun) -> void:
 		roundi(run.done_hours), roundi(run.total_hours), percent])
 	var speed: float = state.training_speed(machine.temperature(state.temperature()))
 	var hours: float = (run.total_hours - run.done_hours) / speed
-	left_label.text = "%s, or %s at 1x" % [UiKit.game_time(hours), UiKit.real_time(hours)]
+	left_label.text = UiKit.game_time(hours)
+	wait_label.text = UiKit.real_time(hours)
 	UiKit.tip(left_label,
 			"%d hours of work / %d percent speed of the cards = %s\nAt 10x you wait %s." % [
 				roundi(run.total_hours - run.done_hours), roundi(speed * 100.0),

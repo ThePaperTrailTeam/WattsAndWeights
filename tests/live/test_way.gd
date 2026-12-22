@@ -32,6 +32,7 @@ func test_a_new_player_reaches_the_first_model() -> void:
 	var rack: RackScene = main.scenes["rack"]
 	if not rack.keys.visible:
 		await click(rack.places[0])
+	await arrive(main)
 	await click(rack.keys.train_key)
 	await click(rack.form.start_button)
 	equal(main.state.runs.size(), 1, "the training runs")
@@ -88,6 +89,7 @@ func test_the_note_alone_leads_to_the_first_model() -> void:
 	await arrive(main)
 	var rack: RackScene = main.scenes["rack"]
 	check(rack.keys.visible, "the keys of the PC are open")
+	await arrive(main)
 	await click(rack.keys.train_key)
 	await click(rack.form.start_button)
 	await press(KEY_A, "a")

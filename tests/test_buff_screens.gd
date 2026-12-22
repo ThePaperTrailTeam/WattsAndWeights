@@ -71,7 +71,7 @@ func test_the_price_of_a_sale_is_the_money_that_comes() -> void:
 	var main: Main = _open()
 	var machine: Machine = _assemble(main)
 	main.go("rack/%d" % machine.id)
-	var keys: KeyBox = (main.scenes["rack"] as RackScene).keys
+	var keys: JobPaper = (main.scenes["rack"] as RackScene).keys
 	keys.sell_key.pressed.emit()
 	var question: String = keys.ask._label.text
 	var before: float = main.state.cash
@@ -122,8 +122,8 @@ func test_the_watts_and_the_heat_are_the_ones_of_the_simulation() -> void:
 	var main: Main = _open({"watts": 400})
 	var machine: Machine = _assemble(main)
 	main.go("rack/%d" % machine.id)
-	var tip: String = (main.scenes["rack"] as RackScene).places[0].tooltip_text
-	_has(tip, "%d W with no job" % roundi(machine.watts()), "the place in the rack")
+	var tip: String = (main.scenes["rack"] as RackScene).keys.state_label.text
+	_has(tip, "%d W" % roundi(machine.watts()), "the place in the rack")
 	var bar: String = main.status_bar.value_tip("power")
 	var each: String = bar.get_slice(" W x ", 1).get_slice(" ", 0)
 	near(RoomPower.ROOM_C + main.state.power_watts() * each.to_float(), main.state.temperature(),

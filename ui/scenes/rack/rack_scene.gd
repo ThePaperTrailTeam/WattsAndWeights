@@ -1,120 +1,103 @@
 class_name RackScene
 extends GameScene
-## The rack: eight places on two shelves. Each machine has a label with the same values. The
-## selected machine has a box of keys, and two papers: the training form and the live run.
-## The topic is the id of a machine.
+## The rack: eight places on two shelves of the 3D room. The stage draws the machines, and this
+## scene has the areas for the pointer, the small label, and the papers. A click on a machine
+## goes near it, and there a paper has the work for it. The topic is the id of a machine.
 
-## What is open on top of the machines.
+## What the player looks at: the full rack, or one machine with one of its papers.
 enum Open { NONE, KEYS, FORM, RUN }
 
 const NOTES: String = "res://data/text/rack.json"
 const COLUMNS: int = 4
-## The top side of the two shelves, in a window of 1280 x 720.
-const SHELVES: Array[float] = [280.0, 576.0]
-const FIRST_X: float = 44.0
-const STEP_X: float = 298.0
-const BASE: Vector2 = Vector2(1280.0, 720.0)
 ## A machine with no job for this many days gets a note.
 const IDLE_DAYS: int = 14
+## The distance of a paper from the side of the view.
+const SIDE: float = 14.0
 
 ## The number of the selected place, from 0.
 var selected: int = 0
-var places: Array[RackPlace] = []
-var keys: KeyBox
+var places: Array[RackSpot] = []
+var keys: JobPaper
 var form: TrainForm
 var form_paper: PaperSheet
 var run_paper: RunPaper
-## It shows while the rack has no machine.
-var empty_sign: PanelContainer
 var notes: RackNotes
+## The 3D room. Without it, as in a test, the scene has no areas on the screen.
+var stage: WorldStage:
+	set(value):
+		stage = value
+		stage.arrived.connect(func(_place: String) -> void: _layout())
 
 var _state: GameState
-var _back: RackBack
-var _cable: StatusBar.Value
 var _open: Open = Open.NONE
+## All that the scene shows. It hides while the camera moves.
+var _content: Control
+var _over: StatusBar.Value
+## The number of the place below the pointer, or -1. The keyboard shows its place itself.
+var _hovered: int = -1
+var _is_by_key: bool = false
 ## The hour since which each machine has no job, by its id as a text. It is in the save.
 var _idle_since: Dictionary = {}
-## The machines that started one time or more.
-var _known: Dictionary[int, bool] = {}
-var _is_running: bool = true
+
+
+## The area of one place on the screen. The room draws all that the player sees there.
+class RackSpot:
+	extends Button
+	var index: int = 0
+	## The machine at this place, or 0.
+	var machine_id: int = 0
+
+	func _init() -> void:
+		focus_mode = Control.FOCUS_NONE
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		for name: String in ["normal", "hover", "pressed", "disabled", "focus", "hover_pressed"]:
+			add_theme_stylebox_override(name, StyleBoxEmpty.new())
 
 
 func _init() -> void:
 	notes = RackNotes.from_text(FileAccess.get_file_as_string(NOTES))
 	for problem: String in notes.errors:
 		push_warning(problem)
-	_back = RackBack.new()
-	_back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(_back)
+	_content = Control.new()
+	_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_content)
 	for index: int in GameState.MAX_MACHINES:
-		var place: RackPlace = RackPlace.new()
+		var place: RackSpot = RackSpot.new()
 		place.index = index
 		place.pressed.connect(_on_place.bind(index))
+		place.mouse_entered.connect(_on_hover.bind(index, true))
+		place.mouse_exited.connect(_on_hover.bind(index, false))
+		place.gui_input.connect(func(_event: InputEvent) -> void: _over.queue_redraw())
 		places.append(place)
-		add_child(place)
-	_make_sign()
-	_cable = StatusBar.Value.new()
-	_cable.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_cable.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_cable.paint = _paint_cable
-	add_child(_cable)
-	keys = KeyBox.new()
-	keys.visible = false
+		_content.add_child(place)
+	_over = StatusBar.Value.new()
+	_over.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_over.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_over.paint = _paint_over
+	_content.add_child(_over)
+	keys = JobPaper.new()
 	keys.train_wanted.connect(_on_train)
 	keys.run_wanted.connect(func() -> void: _show(Open.RUN))
 	keys.models_wanted.connect(func() -> void: go_wanted.emit("computer/models"))
 	keys.workshop_wanted.connect(func() -> void: go_wanted.emit("workshop/%d" % keys.machine_id))
-	add_child(keys)
+	keys.sale_wanted.connect(_on_sale)
+	keys.close_pressed.connect(func() -> void: _show(Open.NONE))
 	form_paper = PaperSheet.new()
-	form_paper.title_label.text = "Training form"
+	form_paper.title_label.text = "Train a model"
 	form = TrainForm.new()
 	form_paper.body.add_child(form)
 	run_paper = RunPaper.new()
 	for paper: PaperSheet in [form_paper, run_paper]:
 		paper.close_pressed.connect(func() -> void: _show(Open.KEYS))
-		paper.minimum_size_changed.connect(_layout)
-		add_child(paper)
+	for paper: PaperSheet in _papers():
+		paper.minimum_size_changed.connect(_place_papers)
+		_content.add_child(paper)
 	resized.connect(_layout)
-	_layout()
 
 
-# ---------------------------------------------------------------- the places
-
-## The top left of the picture of 1280 x 720 in a larger window.
-static func origin(room: Vector2) -> Vector2:
-	return ((room - BASE) / 2.0).max(Vector2.ZERO).floor()
-
-
-## The machine and the label of one place.
-static func place_rect(index: int, room: Vector2) -> Rect2:
-	return Rect2(origin(room) + Vector2(FIRST_X + float(index % COLUMNS) * STEP_X,
-			SHELVES[index / COLUMNS] - RackPlace.MACHINE_HIGH), RackPlace.SIZE)
-
-
-static func machine_rect(index: int, room: Vector2) -> Rect2:
-	return Rect2(place_rect(index, room).position + Vector2(14.0, 0.0),
-			Vector2(RackPlace.MACHINE_ROOM.x, RackPlace.MACHINE_HIGH))
-
-
-static func label_rect(index: int, room: Vector2) -> Rect2:
-	return Rect2(place_rect(index, room).position + RackPlace.LABEL.position, RackPlace.LABEL.size)
-
-
-## The box of keys is next to its machine: at the right, or at the left in the last column.
-## It is as high as a machine, so it covers no label.
-static func key_rect(index: int, room: Vector2) -> Rect2:
-	var place: Rect2 = place_rect(index, room)
-	var x: float = 306.0 if index % COLUMNS < COLUMNS - 1 else -KeyBox.SIZE.x - 14.0
-	return Rect2(place.position + Vector2(x, 3.0), KeyBox.SIZE)
-
-
-## The area for a paper, on the side of the rack where the machine is not.
-static func paper_rect(index: int, room: Vector2) -> Rect2:
-	var start: Vector2 = origin(room)
-	var x: float = 28.0
-	if index % COLUMNS < COLUMNS / 2:
-		x = BASE.x - 28.0 - PaperSheet.WIDTH
-	return Rect2(start + Vector2(x, TOP + 8.0), Vector2(PaperSheet.WIDTH, BASE.y - TOP - 20.0))
+func _papers() -> Array[PaperSheet]:
+	return [keys, form_paper, run_paper]
 
 
 # ---------------------------------------------------------------- the scene
@@ -130,9 +113,6 @@ func bind(state: GameState) -> void:
 		for id: Variant in memory:
 			if id is String and (memory[id] is float or memory[id] is int):
 				_idle_since[id] = int(memory[id])
-	_known.clear()
-	for machine: Machine in state.machines:
-		_known[machine.id] = true
 	keys.bind(state)
 	selected = 0
 	_count_idle()
@@ -140,33 +120,37 @@ func bind(state: GameState) -> void:
 	refresh()
 
 
+func enter() -> void:
+	_layout()
+
+
 func leave() -> bool:
 	return not is_busy()
 
 
 func refresh() -> void:
-	var lit: Array[bool] = []
-	for index: int in places.size():
-		var machine: Machine = _machine_at(index)
-		if machine == null:
-			places[index].show_free()
-			lit.append(false)
-			continue
-		var kind: String = note_kind(machine)
-		places[index].show_machine(_state, machine,
-				"" if kind.is_empty() else notes.text(kind, machine.id), not _known.has(machine.id))
-		_known[machine.id] = true
-		lit.append(machine.is_on and machine.job != Machine.Job.IDLE)
-	_back.lit = lit
-	empty_sign.visible = _state.machines.is_empty()
+	var is_new: bool = false
+	for place: RackSpot in places:
+		var machine: Machine = _machine_at(place.index)
+		var id: int = 0 if machine == null else machine.id
+		is_new = is_new or id != place.machine_id
+		place.machine_id = id
+	if is_new:
+		_layout()
 	_refresh_open()
-	_show_selection()
+	if _hovered >= 0 or _is_by_key:
+		_over.queue_redraw()
 
 
-func set_clock_speed(speed: float) -> void:
-	_is_running = speed > 0.0
-	for place: RackPlace in places:
-		place.set_running(_is_running)
+func _process(_delta: float) -> void:
+	var is_still: bool = stage == null or not stage.is_moving()
+	if _content.visible == is_still:
+		return
+	_content.visible = is_still
+	if is_still:
+		_layout()
+		if _open == Open.KEYS:
+			keys.take_focus(true)
 
 
 func open(topic: String) -> void:
@@ -196,8 +180,8 @@ func go_back() -> bool:
 	return true
 
 
-## The arrows move between the places, and Return opens the keys. While the keys are open,
-## up, down, and Return belong to them.
+## The arrows move between the places, and Return goes near a machine. While its paper is open,
+## up, down, and Return belong to the paper.
 func handle_key(event: InputEventKey) -> bool:
 	if is_busy() or _open == Open.FORM or _open == Open.RUN:
 		return false
@@ -220,6 +204,17 @@ func handle_key(event: InputEventKey) -> bool:
 			keys.take_focus(false)
 		return true
 	return false
+
+
+## A click beside the machine and its paper is a step back. A form that is open stays.
+func _gui_input(event: InputEvent) -> void:
+	var push: InputEventMouseButton = event as InputEventMouseButton
+	if push == null or not push.pressed or push.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if _open == Open.KEYS and _content.visible and not is_busy() \
+			and not stage.shelf.near_rect().has_point(push.position):
+		accept_event()
+		_show(Open.NONE)
 
 
 func remember(memory: Dictionary) -> void:
@@ -254,16 +249,19 @@ func _show(what: Open) -> void:
 	keys.visible = what == Open.KEYS
 	form_paper.visible = what == Open.FORM
 	run_paper.visible = what == Open.RUN
+	_hovered = -1
 	if what != Open.KEYS:
 		keys.ask.close()
 	if machine != null and what == Open.KEYS:
 		keys.show_machine(machine.id)
+		_show_note(machine)
 		if is_visible_in_tree():
 			keys.take_focus(true)
 	elif machine != null and what == Open.RUN:
 		run_paper.show_run(_state, machine, _state.find_run(machine.id))
+	if stage != null and stage.size.x > 0.0:
+		stage.shelf.look_at(0 if what == Open.NONE else selected_id())
 	_layout()
-	_show_selection()
 	view_changed.emit()
 
 
@@ -283,10 +281,17 @@ func _refresh_open() -> void:
 	match _open:
 		Open.KEYS:
 			keys.refresh()
+			_show_note(machine)
 		Open.FORM:
 			form.refresh()
 		Open.RUN:
 			run_paper.show_run(_state, machine, run)
+
+
+func _show_note(machine: Machine) -> void:
+	var kind: String = note_kind(machine)
+	keys.note_label.text = "" if kind.is_empty() else notes.text(kind, machine.id)
+	keys.note_label.visible = not kind.is_empty()
 
 
 func _on_train() -> void:
@@ -299,33 +304,35 @@ func _on_train() -> void:
 		form.start_button.grab_focus(true)
 
 
+## The camera goes back before the machine is gone, because it looks at this machine.
+func _on_sale() -> void:
+	var id: int = keys.machine_id
+	_show(Open.NONE)
+	_state.sell_machine(id)
+
+
 func _on_place(index: int) -> void:
 	if is_busy():
 		return
-	var was_open: bool = _open != Open.NONE and index == selected
 	_select(index)
 	if _machine_at(index) == null:
 		_show(Open.NONE)
 		go_wanted.emit("workshop")
 	else:
-		_show(Open.NONE if was_open else Open.KEYS)
+		_show(Open.KEYS)
 
 
-## Moves the selection. Open keys follow it to a different machine.
+## Moves the selection. An open paper follows it to a different machine.
 func _move_to(index: int) -> void:
 	_select(index)
+	_is_by_key = true
 	if _open == Open.KEYS:
 		_show(Open.NONE if _machine_at(index) == null else Open.KEYS)
+	_over.queue_redraw()
 
 
 func _select(index: int) -> void:
 	selected = clampi(index, 0, places.size() - 1)
-	_show_selection()
-
-
-func _show_selection() -> void:
-	for place: RackPlace in places:
-		place.is_selected = place.index == selected and not _state.machines.is_empty()
 
 
 func _machine_at(index: int) -> Machine:
@@ -348,56 +355,62 @@ func _count_idle() -> void:
 				_idle_since.erase(id)
 
 
-# ---------------------------------------------------------------- the picture
+# ---------------------------------------------------------------- the areas and the label
 
+## The areas of the places come from the camera of the stage. In the near view, no place takes
+## a click.
 func _layout() -> void:
-	for place: RackPlace in places:
-		var rect: Rect2 = place_rect(place.index, size)
+	var has_view: bool = stage != null and stage.size.x > 0.0 and _state != null
+	for place: RackSpot in places:
+		place.visible = has_view and _open == Open.NONE
+		if not place.visible:
+			continue
+		var rect: Rect2 = stage.shelf.free_rect(place.index) if place.machine_id == 0 \
+				else stage.shelf.machine_rect(place.machine_id)
 		place.position = rect.position
 		place.size = rect.size
-	keys.position = key_rect(selected, size).position
-	keys.size = KeyBox.SIZE
-	for paper: PaperSheet in [form_paper, run_paper]:
+	_place_papers()
+	_over.queue_redraw()
+
+
+## The papers hang at the right of the machine, in the middle of the height.
+func _place_papers() -> void:
+	for paper: PaperSheet in _papers():
 		if paper == null:
 			continue
 		paper.reset_size()
-		var area: Rect2 = paper_rect(selected, size)
-		paper.position = area.position + Vector2(0.0, maxf((area.size.y - paper.size.y) / 2.0, 0.0)).floor()
-	empty_sign.reset_size()
-	empty_sign.position = (origin(size) + Vector2(BASE.x / 2.0 - empty_sign.size.x / 2.0, 104.0)).round()
-	_cable.queue_redraw()
+		paper.position = Vector2(size.x - paper.size.x - SIDE,
+				maxf((size.y - paper.size.y) / 2.0, SIDE)).round()
 
 
-## The cable from the machine to its box of keys.
-func _paint_cable(ink: Ink) -> void:
-	if _open != Open.KEYS:
+func _on_hover(index: int, is_over: bool) -> void:
+	if is_over:
+		_hovered = index
+		_is_by_key = false
+	elif _hovered == index:
+		_hovered = -1
+	_over.queue_redraw()
+
+
+## The name and the state of the place below the pointer, or of the place of the keyboard.
+func label_text() -> PackedStringArray:
+	var index: int = _hovered if _hovered >= 0 else (selected if _is_by_key else -1)
+	if index < 0 or _open != Open.NONE:
+		return PackedStringArray()
+	var machine: Machine = _machine_at(index)
+	if machine == null:
+		return PackedStringArray(["Free place", "Build a PC in the workshop"])
+	return PackedStringArray([machine.name, RackLabel.of(_state, machine).line()])
+
+
+func _paint_over(ink: Ink) -> void:
+	var texts: PackedStringArray = label_text()
+	if texts.is_empty():
 		return
-	var box: Rect2 = key_rect(selected, size)
-	var machine: Rect2 = machine_rect(selected, size)
-	var is_right: bool = box.position.x > machine.position.x
-	var from: Vector2 = Vector2(machine.end.x - 18.0 if is_right else machine.position.x + 4.0,
-			machine.position.y + 64.0)
-	var to: Vector2 = Vector2(box.position.x + 4.0 if is_right else box.end.x - 4.0,
-			box.position.y + 40.0)
-	var wide: float = to.x - from.x
-	ink.edge(PackedVector2Array([
-		from, from + Vector2(wide * 0.3, -9.0), from + Vector2(wide * 0.65, 8.0), to,
-	]), Tone.NIGHT_0, 5.0, false)
-
-
-func _make_sign() -> void:
-	empty_sign = PanelContainer.new()
-	empty_sign.theme = PaperTheme.build()
-	empty_sign.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	empty_sign.add_theme_stylebox_override("panel", Metal.sheet(Metal.PLATE, 18.0))
-	var body: VBoxContainer = UiKit.column(Palette.S8)
-	empty_sign.add_child(body)
-	body.add_child(UiKit.label("The rack is empty", "HeadLabel"))
-	var text: Label = UiKit.paragraph("Each PC that you finish stands here. Buy its parts at the "
-			+ "computer, and build it in the workshop. Then give it a job at the rack.")
-	text.custom_minimum_size.x = 380.0
-	body.add_child(text)
-	# The places below the sign still get each click.
-	for part: Control in [body, text]:
-		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(empty_sign)
+	var place: RackSpot = places[_hovered if _hovered >= 0 else selected]
+	var at: Vector2 = place.position + Vector2(0.0, -26.0)
+	if _hovered >= 0:
+		at = _over.get_local_mouse_position() + Vector2(14.0, 18.0)
+	else:
+		ink.frame(place.get_rect().grow(3.0), Tone.BONE, 2.0)
+	SmallLabel.paint(ink, texts, at, size)

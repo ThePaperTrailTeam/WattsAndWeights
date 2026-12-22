@@ -11,19 +11,6 @@ const ORDER: Array[String] = [
 static var SAVES: String = "user://test_rack_%d" % OS.get_process_id()
 
 
-## Writes down where a text stands, and draws nothing.
-class Recorder:
-	extends Ink
-	var places: Dictionary[String, Vector2] = {}
-
-	func _init() -> void:
-		super(null)
-
-	func text(_font: Font, at: Vector2, value: String, _size: int, _color: Color) -> void:
-		calls += 1
-		places[value] = at
-
-
 func _open() -> Main:
 	var catalog: Catalog = Catalog.new()
 	for type: String in ORDER:
@@ -135,49 +122,27 @@ func test_only_a_hot_machine_is_red_and_says_how_slow_it_is() -> void:
 	_close(main)
 
 
-func test_each_label_has_its_values_at_the_same_place() -> void:
+func test_the_label_below_the_pointer_tells_each_value() -> void:
 	var main: Main = _open()
-	var first: Machine = _add_machine(main)
-	_train(main, first)
-	var second: Machine = _add_machine(main)
-	second.name = "A much longer name"
-	var want: Dictionary[String, Vector2] = {}
-	for machine: Machine in [first, second]:
-		var ink: Recorder = Recorder.new()
-		RackPlace.draw_label(ink, RackLabel.of(main.state, machine), 0, false)
-		var got: Dictionary[String, Vector2] = {
-			"heat": ink.places["°C"], "watts": ink.places["W"],
-			"job": ink.places[RackLabel.of(main.state, machine).job.to_upper()],
-		}
-		if not want.is_empty():
-			equal(got, want, "the places")
-		want = got
+	var machine: Machine = _add_machine(main)
+	main.show_scene("rack")
+	var rack: RackScene = _rack(main)
+	equal(rack.label_text().size(), 0, "no label with no pointer")
+	rack.places[0].mouse_entered.emit()
+	equal(rack.label_text()[0], "Rig 1", "the name")
+	var line: String = rack.label_text()[1]
+	for part: String in ["No job", "%d W" % roundi(machine.watts()), "°C"]:
+		check(line.contains(part), "'%s' has '%s'" % [line, part])
+	equal(main.state.rent_out(machine.id), "", "the rental starts")
+	check(rack.label_text()[1].begins_with("Rented out"), rack.label_text()[1])
+	rack.places[0].mouse_exited.emit()
+	rack.places[1].mouse_entered.emit()
+	equal(rack.label_text()[0], "Free place", "a place with no PC")
+	check(rack.label_text()[1].contains("workshop"), "what the player can do")
 	_close(main)
 
 
 # ---------------------------------------------------------------- the places
-
-func test_box_of_keys_covers_no_label() -> void:
-	for room: Vector2 in [Vector2(1280.0, 720.0), Vector2(1280.0, 800.0), Vector2(1720.0, 720.0)]:
-		for index: int in GameState.MAX_MACHINES:
-			var box: Rect2 = RackScene.key_rect(index, room)
-			check(Rect2(Vector2.ZERO, room).encloses(box),
-					"the box of place %d fits in %s: %s" % [index, room, box])
-			check(not box.intersects(RackScene.machine_rect(index, room)),
-					"the box of place %d is next to its machine" % index)
-			for other: int in GameState.MAX_MACHINES:
-				check(not box.intersects(RackScene.label_rect(other, room)),
-						"the box of place %d covers the label of place %d" % [index, other])
-
-
-func test_the_box_of_keys_shows_the_power_of_the_garage() -> void:
-	var main: Main = _open()
-	var machine: Machine = _add_machine(main)
-	main.go("rack/%d" % machine.id)
-	equal(_rack(main).keys.power_text, "%s / 3,680 W" % UiKit.count(roundi(main.state.power_watts())),
-			"the watts and the limit, before a new job")
-	_close(main)
-
 
 func test_machines_stand_in_their_order() -> void:
 	var main: Main = _open()
@@ -201,15 +166,6 @@ func test_empty_place_leads_to_the_workshop() -> void:
 	_close(main)
 
 
-func test_empty_rack_tells_what_to_do() -> void:
-	var main: Main = _open()
-	main.show_scene("rack")
-	check(_rack(main).empty_sign.visible, "the sign")
-	_add_machine(main)
-	check(not _rack(main).empty_sign.visible, "the sign goes away with the first machine")
-	_close(main)
-
-
 # ---------------------------------------------------------------- the keys
 
 func test_click_on_a_machine_opens_its_keys() -> void:
@@ -223,8 +179,8 @@ func test_click_on_a_machine_opens_its_keys() -> void:
 	check(rack.keys.visible, "the keys are open")
 	equal(rack.selected_id(), second.id, "the machine")
 	check(rack.is_at(str(second.id)) and not rack.is_at(str(first.id)), "the path")
-	rack.places[1].pressed.emit()
-	check(not rack.keys.visible, "a second click closes them")
+	rack.keys.close_button.pressed.emit()
+	check(not rack.keys.visible, "a button goes back")
 	main.go("rack/%d" % first.id)
 	check(rack.keys.visible and rack.selected_id() == first.id, "a path opens them")
 	main.press_escape()
@@ -238,27 +194,27 @@ func test_a_key_that_does_not_work_says_why() -> void:
 	var main: Main = _open()
 	var machine: Machine = _add_machine(main)
 	main.go("rack/%d" % machine.id)
-	var keys: KeyBox = _rack(main).keys
-	check(not keys.train_key.disabled and keys.train_key.tape.is_empty(), "training is possible")
+	var keys: JobPaper = _rack(main).keys
+	check(not keys.train_key.disabled and keys.train_key.reason.is_empty(), "training is possible")
 	check(keys.serve_key.disabled, "no model is on sale")
-	equal(keys.serve_key.tape, "release a model first", "the tape")
+	equal(keys.serve_key.reason, "release a model first", "the tape")
 	equal(keys.serve_key.tooltip_text, main.state.serve_problem(machine.id), "the full reason")
 	main.state.release(_add_model(main, "Big", 5.0).id)
 	main.advance(0.0)
-	equal(keys.serve_key.tape, "not enough memory", "a model that is too large")
+	equal(keys.serve_key.reason, "not enough memory", "a model that is too large")
 	main.state.breaker_on = false
 	main.state.changed.emit()
 	main.advance(0.0)
-	equal(keys.train_key.tape, "no power", "the breaker")
+	equal(keys.train_key.reason, "no power", "the breaker")
 	main.state.breaker_on = true
 	_train(main, machine)
 	for key: PaperButton in [keys.workshop_key, keys.sell_key]:
 		check(key.disabled, "%s waits for the end of the job" % key.caption)
-		equal(key.tape, "stop the job first", key.caption)
+		equal(key.reason, "stop the job first", key.caption)
 		check(not key.tooltip_text.is_empty(), "the full reason")
 	var bare: Machine = _add_machine(main, {"no_card": true})
 	main.go("rack/%d" % bare.id)
-	equal(keys.train_key.tape, "no graphics card", "a PC with no card")
+	equal(keys.train_key.reason, "no graphics card", "a PC with no card")
 	_close(main)
 
 
@@ -267,7 +223,7 @@ func test_keys_follow_the_job() -> void:
 	var machine: Machine = _add_machine(main)
 	main.state.release(_add_model(main, "Kevin").id)
 	main.go("rack/%d" % machine.id)
-	var keys: KeyBox = _rack(main).keys
+	var keys: JobPaper = _rack(main).keys
 	check(keys.train_key.visible and keys.serve_key.visible and not keys.stop_key.visible, "no job")
 	keys.serve_key.pressed.emit()
 	main.advance(0.0)
@@ -277,6 +233,54 @@ func test_keys_follow_the_job() -> void:
 	keys.stop_key.pressed.emit()
 	main.advance(0.0)
 	equal(machine.job, Machine.Job.IDLE, "a stop of serving needs no question")
+	_close(main)
+
+
+func test_a_rental_shows_its_real_profit() -> void:
+	var main: Main = _open()
+	var machine: Machine = _add_machine(main)
+	main.go("rack/%d" % machine.id)
+	var keys: JobPaper = _rack(main).keys
+	check(not keys.rent_key.disabled, "a PC with a card and no job can rent it out")
+	var want: float = JobPaper.rent_a_day(main.state, machine)
+	equal(keys.rent_key.detail, "%s a day" % UiKit.money(want), "the dollars on the paper")
+	keys.rent_key.pressed.emit()
+	main.advance(0.0)
+	equal(machine.job, Machine.Job.RENT, "the rental runs")
+	equal(keys.detail_label.text, "Rented out", "the paper says it")
+	equal(keys.stop_key.caption, "Stop the rental", "and how to stop it")
+	check(not keys.models_key.visible, "a rental has no model")
+	var cash: float = main.state.cash
+	for hour: int in 24:
+		main.state.step_hour()
+	near(main.state.cash - cash, want, 0.02, "one day brings this money")
+	keys.stop_key.pressed.emit()
+	equal(machine.job, Machine.Job.IDLE, "the rental ends")
+	var bare: Machine = _add_machine(main, {"no_card": true})
+	main.go("rack/%d" % bare.id)
+	equal(keys.rent_key.reason, "no graphics card", "why it is not possible")
+	_close(main)
+
+
+func test_the_paper_shows_the_power_of_the_garage() -> void:
+	var main: Main = _open()
+	var machine: Machine = _add_machine(main)
+	main.go("rack/%d" % machine.id)
+	var text: String = _rack(main).keys.power_label.text
+	check(text.contains("%s of 3,680 W" % UiKit.count(roundi(main.state.power_watts()))), text)
+	_close(main)
+
+
+func test_s_goes_one_step_back() -> void:
+	var main: Main = _open()
+	main.go("rack/%d" % _add_machine(main).id)
+	_rack(main).keys.train_key.pressed.emit()
+	_key(main, KEY_S)
+	check(_rack(main).keys.visible, "from the form to the paper with the work")
+	_key(main, KEY_S)
+	check(not _rack(main).keys.visible and main.scene_name == "rack", "then to the full rack")
+	_key(main, KEY_S)
+	equal(main.scene_name, "garage", "and then to the garage")
 	_close(main)
 
 
@@ -325,14 +329,6 @@ func test_train_opens_a_form_and_the_run_opens_a_chart() -> void:
 	main.advance(0.0)
 	check(not rack.run_paper.visible and rack.keys.visible, "the chart closes with the run")
 	_close(main)
-
-
-func test_paper_does_not_cover_its_machine() -> void:
-	var room: Vector2 = Vector2(1280.0, 720.0)
-	for index: int in GameState.MAX_MACHINES:
-		var paper: Rect2 = RackScene.paper_rect(index, room)
-		check(not paper.intersects(RackScene.machine_rect(index, room)), "place %d" % index)
-		check(not paper.intersects(RackScene.label_rect(index, room)), "the label of %d" % index)
 
 
 # ---------------------------------------------------------------- the keyboard

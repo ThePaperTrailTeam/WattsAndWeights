@@ -301,8 +301,8 @@ func test_each_key_opens_its_scene() -> void:
 		check(main.handle_key(_key(code), false), "the game uses the key")
 		equal(main.scene_name, keys[code], "the scene")
 		for name: String in main.scenes:
-			# The room stays behind the screen of the computer.
-			var is_there: bool = name == keys[code] or (name == "garage" and keys[code] == "computer")
+			# The room stays behind the computer and the rack.
+			var is_there: bool = name == keys[code] or (name == "garage" and keys[code] != "workshop")
 			equal(main.scenes[name].visible, is_there, "%s at %s" % [name, keys[code]])
 	for code: Key in [KEY_Q, KEY_E, KEY_R]:
 		check(not main.handle_key(_key(code), false), "the old key does nothing")
@@ -556,7 +556,8 @@ func test_a_trip_in_the_other_scenes_leads_to_the_garage() -> void:
 		main.show_scene(name)
 		_trip(main)
 		equal(main.scene_name, name, "the player stays at the %s" % name)
-		check(main.speed_sign.line().contains("garage"), "a line at the %s tells the place" % name)
+		# The 3D room gets dark itself. The flat workshop needs a line.
+		equal(main.speed_sign.line().contains("garage"), name == "workshop", "a line at the %s" % name)
 		main.show_scene("garage")
 		equal(main.speed_sign.line(), "", "the garage shows it itself")
 		_close(main)

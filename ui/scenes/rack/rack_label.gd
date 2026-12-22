@@ -1,7 +1,7 @@
 class_name RackLabel
 extends RefCounted
-## The values on the label of one machine. All labels have the same values, so that a person
-## can compare the machines.
+## The values of one machine in words, for the label below the pointer and for its paper. All
+## machines have the same values, so that a person can compare them.
 
 var name: String
 ## What the machine does, with the name of the model.
@@ -34,12 +34,26 @@ static func of(state: GameState, machine: Machine) -> RackLabel:
 	elif machine.job == Machine.Job.SERVE:
 		var live: AiModel = state.live_model()
 		made.job = "Serving" if live == null else "Serving %s" % live.name
+	elif machine.job == Machine.Job.RENT:
+		made.job = "Rented out"
 	var celsius: float = machine.temperature(state.temperature())
 	made.heat = "%d" % roundi(celsius)
 	made.is_hot = celsius > RoomPower.HOT_C
 	if made.is_hot:
 		made.slower = "-%d %%" % ceili((1.0 - RoomPower.speed_factor(celsius)) * 100.0)
 	return made
+
+
+## All values in one line, for the small label below the pointer.
+func line() -> String:
+	if not is_on:
+		return "Off"
+	var parts: PackedStringArray = PackedStringArray([job])
+	if share >= 0.0:
+		parts[0] += " %d %%" % floori(share * 100.0)
+	parts.append("%s °C%s" % [heat, ", hot" if is_hot else ""])
+	parts.append("%s W" % watts)
+	return "  ".join(parts)
 
 
 ## A text that changes with each value that the label draws.

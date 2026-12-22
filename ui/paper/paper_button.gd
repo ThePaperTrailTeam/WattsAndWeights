@@ -1,29 +1,32 @@
 class_name PaperButton
 extends StatusBar.Item
-## One key of the box at the rack. A key that does not work has a strip of tape with the
-## reason in short words. The tooltip has the full reason.
+## A printed line on a paper that the player can choose, with a thin box around it. The usual
+## choice has the yellow of a marker. A choice that is not possible has its reason below it, in
+## short words. The tooltip has the full reason.
 
-const HIGH: float = 36.0
+const HIGH: float = 34.0
+const HIGH_WITH_REASON: float = 42.0
 
 var caption: String = "":
 	set(value):
 		if value != caption:
 			caption = value
 			queue_redraw()
-## A short value at the right end of the key.
+## A short value at the right end.
 var detail: String = "":
 	set(value):
 		if value != detail:
 			detail = value
 			queue_redraw()
-## The reason on the tape. With a reason, the key does not work.
-var tape: String = "":
+## The reason. With a reason, the button does not work.
+var reason: String = "":
 	set(value):
-		if value != tape or disabled == value.is_empty():
-			tape = value
+		if value != reason or disabled == value.is_empty():
+			reason = value
 			disabled = not value.is_empty()
+			custom_minimum_size.y = HIGH if reason.is_empty() else HIGH_WITH_REASON
 			queue_redraw()
-## The usual action is yellow.
+## The usual choice.
 var is_main: bool = false
 
 
@@ -36,34 +39,25 @@ func _init() -> void:
 
 func _paint(ink: Ink, _me: Button) -> void:
 	var is_down: bool = get_draw_mode() in [DRAW_PRESSED, DRAW_HOVER_PRESSED]
-	var rect: Rect2 = Rect2(0.0, 0.0, size.x, 30.0)
-	var face: Rect2 = rect
-	if is_main and not disabled and not is_down:
-		ink.box(Rect2(0.0, 4.0, size.x, 30.0), Tone.SPOT_LOW)
-		ink.box(rect, Tone.SPOT.lightened(0.25) if is_hovered() else Tone.SPOT)
-		ink.box(Rect2(0.0, 34.0, size.x, 2.0), Metal.STEEL_LOW)
+	var box: Rect2 = Rect2(1.0, 1.0, size.x - 2.0, size.y - 2.0)
+	if not disabled:
+		var face: Color = PaperTheme.MARKER if is_main else PaperTheme.SHEET_HIGH
+		if is_hovered() or is_down:
+			face = PaperTheme.MARKER.darkened(0.12) if is_down or is_main else PaperTheme.MARKER.lightened(0.45)
+		ink.box(box, face)
+		ink.frame(box, PaperTheme.INK, 1.5)
 	else:
-		face = Metal.key(ink, rect, is_down, is_hovered() and not disabled)
+		ink.frame(box, PaperTheme.LINE, 1.0)
+	var color: Color = PaperTheme.INK if not disabled else PaperTheme.FAINT
+	var base: float = 22.0 if reason.is_empty() else 17.0
 	var room: float = size.x - 24.0
-	if not detail.is_empty() and tape.is_empty():
-		var wide: float = Ink.width_of(ArtFonts.typed_bold(), detail, 12)
-		ink.text(ArtFonts.typed_bold(), Vector2(size.x - 10.0 - wide, face.position.y + 19.5), detail,
-				12, Tone.NIGHT_0)
+	if not detail.is_empty() and reason.is_empty():
+		var wide: float = Ink.width_of(ArtFonts.typed_bold(), detail, 13)
+		ink.text(ArtFonts.typed_bold(), Vector2(size.x - 12.0 - wide, base), detail, 13, color)
 		room -= wide + 8.0
-	var text: String = caption.to_upper()
-	var size_px: int = StatusSkin.fit(ArtFonts.head(), text, 15, room)
-	if tape.is_empty():
-		ink.text(ArtFonts.head(), Vector2(12.0, face.position.y + 20.5), text, size_px, Tone.NIGHT_0)
-	else:
-		ink.text(ArtFonts.head(), Vector2(12.0, 13.5), text, mini(size_px, 13), Tone.NIGHT_0)
-		var strip: Rect2 = Rect2(-4.0, 15.5, size.x + 8.0, 16.0)
-		ink.tilt(strip.get_center(), -0.8)
-		ink.fill(PackedVector2Array([
-			strip.position + Vector2(2.0, 0.0), Vector2(strip.end.x, strip.position.y),
-			strip.end - Vector2(3.0, 0.0), Vector2(strip.position.x, strip.end.y),
-		]), Metal.MASKING)
-		ink.text_center(ArtFonts.hand(), Vector2(strip.get_center().x, strip.position.y + 13.0),
-				tape, 15, Metal.PEN)
-		ink.upright()
+	ink.text(ArtFonts.sans_bold(), Vector2(12.0, base), caption,
+			StatusSkin.fit(ArtFonts.sans_bold(), caption, 15, room), color)
+	if not reason.is_empty():
+		ink.text(ArtFonts.sans_medium(), Vector2(12.0, 34.0), reason, 13, PaperTheme.BAD)
 	if has_focus(true):
-		ink.frame(face.grow(1.0), Tone.PEN if is_main else Tone.SPOT, 2.5)
+		ink.frame(box.grow(1.0), PaperTheme.FOCUS, 3.0)

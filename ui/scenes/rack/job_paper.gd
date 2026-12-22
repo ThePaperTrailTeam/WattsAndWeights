@@ -1,56 +1,65 @@
-class_name KeyBox
-extends Control
-## The box with the keys of one machine. It hangs on a cable from the machine.
-## The rack does what the keys say.
+class_name JobPaper
+extends PaperSheet
+## The paper beside one machine: its values, and the work that the player can give it. The rack
+## does what the paper says.
 
 signal train_wanted
 signal run_wanted
 signal models_wanted
-## The player wants to change the parts of the machine on the blueprint.
+## The player wants to change the parts of the machine in the workshop.
 signal workshop_wanted
-
-const SIZE: Vector2 = Vector2(262.0, 214.0)
+## The player answered "yes". The rack goes back first, and then it sells the machine.
+signal sale_wanted
 
 var machine_id: int = 0
 var train_key: PaperButton
 var run_key: PaperButton
 var serve_key: PaperButton
+var rent_key: PaperButton
 var stop_key: PaperButton
 var models_key: PaperButton
 var workshop_key: PaperButton
 var sell_key: PaperButton
 var ask: AskBox
+## The watts of the garage and the limit of the breaker. The player needs them before a new job.
+var power_label: Label
+var state_label: Label
+## A note of the owner, for a machine that is off, hot, or idle for a long time.
+var note_label: Label
 
 var _state: GameState
-var _label: RackLabel
-## The watts of the garage and the limit of the breaker. The player needs them before a new job.
-var power_text: String = ""
 var _keys: VBoxContainer
 
 
 func _init() -> void:
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	theme = PaperTheme.build()
-	size = SIZE
+	super()
+	close_button.tooltip_text = "Back to the full rack (Esc)"
+	state_label = UiKit.label("", "NumberLabel")
+	body.add_child(state_label)
+	power_label = UiKit.label("", "SmallLabel")
+	power_label.tooltip_text = "Above this limit, the breaker trips."
+	power_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	body.add_child(power_label)
 	ask = AskBox.new()
-	ask.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	ask.offset_left = 14.0
-	ask.offset_right = -14.0
-	ask.offset_top = 44.0
-	ask.offset_bottom = -8.0
-	add_child(ask)
-	_keys = UiKit.column(5)
+	body.add_child(ask)
+	_keys = UiKit.column(6)
 	_keys.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ask.actions.add_child(_keys)
 	train_key = _key("Train a model", func() -> void: train_wanted.emit())
-	run_key = _key("Show the run", func() -> void: run_wanted.emit())
+	run_key = _key("Show the training", func() -> void: run_wanted.emit())
 	serve_key = _key("Serve", func() -> void: _state.serve(machine_id))
+	rent_key = _key("Rent out", func() -> void: _state.rent_out(machine_id))
 	stop_key = _key("Stop", _on_stop)
 	models_key = _key("Go to the models", func() -> void: models_wanted.emit())
 	workshop_key = _key("To the workshop", func() -> void: workshop_wanted.emit())
 	sell_key = _key("Sell", _on_sell)
 	train_key.is_main = true
 	run_key.is_main = true
+	note_label = UiKit.paragraph("")
+	note_label.add_theme_font_override("font", ArtFonts.hand())
+	note_label.add_theme_font_size_override("font_size", 19)
+	note_label.add_theme_color_override("font_color", PaperTheme.FOCUS)
+	body.add_child(note_label)
 
 
 func bind(state: GameState) -> void:
@@ -65,18 +74,20 @@ func show_machine(id: int) -> void:
 	refresh()
 
 
-## Shows the job again. The rack closes this box if the machine is gone.
+## Shows the job again. The rack closes this paper if the machine is gone.
 func refresh() -> void:
 	var machine: Machine = _state.find_machine(machine_id)
 	if machine == null:
 		return
 	var label: RackLabel = RackLabel.of(_state, machine)
-	var power: String = "%s / %s W" % [
+	title_label.text = label.name
+	detail_label.text = label.job
+	var values: String = "Off" if not label.is_on else "%s °C   %s W" % [label.heat, label.watts]
+	state_label.text = values + ("   hot, %s" % label.slower if label.is_hot else "")
+	state_label.add_theme_color_override("font_color",
+			PaperTheme.BAD if label.is_hot else PaperTheme.INK)
+	power_label.text = "The garage uses %s of %s W." % [
 		UiKit.count(roundi(_state.power_watts())), UiKit.count(roundi(_state.power_limit()))]
-	if _label == null or label.key() != _label.key() or power != power_text:
-		_label = label
-		power_text = power
-		queue_redraw()
 	var is_idle: bool = machine.job == Machine.Job.IDLE
 	var run: TrainingRun = _state.find_run(machine_id)
 	if ask.is_asking() and stop_key.visible == is_idle:
@@ -84,14 +95,17 @@ func refresh() -> void:
 		ask.close()
 	train_key.visible = is_idle
 	serve_key.visible = is_idle
+	rent_key.visible = is_idle
 	stop_key.visible = not is_idle
 	run_key.visible = run != null
-	models_key.visible = not is_idle and run == null
-	train_key.tape = short_reason(_state, machine, false)
+	models_key.visible = machine.job == Machine.Job.SERVE
+	train_key.reason = short_reason(_state, machine, false)
 	train_key.tooltip_text = _state.training_problem(
 			machine_id, "Model", TrainForm.SIZE_MIN, TrainForm.TOKENS_MIN)
 	_show_serve(machine)
-	stop_key.caption = "Stop training" if run != null else "Stop serving"
+	_show_rent(machine)
+	stop_key.caption = "Stop the training" if run != null else (
+			"Stop the rental" if machine.job == Machine.Job.RENT else "Stop serving")
 	if models_key.visible and _state.live_model() != null:
 		var paying: String = UiKit.count(floori(_state.paying_users()))
 		models_key.detail = "%s users" % paying
@@ -101,19 +115,19 @@ func refresh() -> void:
 	run_key.detail = "" if run == null else "%d %%" % floori(run.progress() * 100.0)
 	var busy: String = "" if is_idle else "stop the job first"
 	var reason: String = "Stop the job of %s first." % machine.name
-	workshop_key.tape = busy
+	workshop_key.reason = busy
 	workshop_key.tooltip_text = reason if not is_idle else \
-			"Change the parts of this PC on the blueprint, or take it apart."
+			"Change the parts of this PC on the workbench, or take it apart."
 	var price: float = machine.build.price()
 	sell_key.caption = "Sell %s" % UiKit.money(price * _state.sell_share())
-	sell_key.tape = busy
+	sell_key.reason = busy
 	sell_key.tooltip_text = reason if not is_idle else "%s percent of %s = %s" % [
 		UiKit.number(_state.sell_share() * 100.0, 1), UiKit.money(price),
 		UiKit.money(price * _state.sell_share())]
 	_join_keys()
 
 
-## Up and down go around in the box, and never out of it.
+## Up and down go around on the paper, and never out of it.
 func _join_keys() -> void:
 	if not is_inside_tree():
 		return
@@ -150,7 +164,7 @@ func catch_focus() -> bool:
 	return true
 
 
-## Why a machine cannot train or serve, in a few words for the tape. An empty text if it can.
+## Why a machine cannot train or serve, in a few words for the paper. An empty text if it can.
 static func short_reason(state: GameState, machine: Machine, is_serve: bool) -> String:
 	if machine.job != Machine.Job.IDLE:
 		return "stop the job first"
@@ -170,7 +184,7 @@ static func short_reason(state: GameState, machine: Machine, is_serve: bool) -> 
 func _show_serve(machine: Machine) -> void:
 	var model: AiModel = _state.live_model()
 	serve_key.caption = "Serve a model" if model == null else "Serve %s" % model.name
-	serve_key.tape = short_reason(_state, machine, true)
+	serve_key.reason = short_reason(_state, machine, true)
 	var problem: String = _state.serve_problem(machine_id)
 	serve_key.detail = ""
 	serve_key.tooltip_text = problem
@@ -191,6 +205,33 @@ func _show_serve(machine: Machine) -> void:
 	serve_key.tooltip_text = help
 
 
+## The dollars that a rental brings in one day, after the electricity of the PC at work.
+static func rent_a_day(state: GameState, machine: Machine) -> float:
+	var watts: float = state.power_watts() - machine.watts() + machine.load_watts
+	var celsius: float = machine.busy_temperature(state.temperature_at(watts))
+	return 24.0 * (Market.rent(machine.speed_tflops) * RoomPower.speed_factor(celsius)
+			- Market.electricity(machine.load_watts))
+
+
+func _show_rent(machine: Machine) -> void:
+	var problem: String = _state.rent_problem(machine_id)
+	rent_key.reason = ""
+	if not problem.is_empty():
+		rent_key.reason = "no graphics card" if not machine.has_card() else (
+				"no power" if not _state.breaker_on else "stop the job first")
+	rent_key.tooltip_text = problem
+	rent_key.detail = "%s a day" % UiKit.money(rent_a_day(_state, machine))
+	if problem.is_empty():
+		rent_key.tooltip_text = "A company uses the card and pays for each hour. It needs no model.\n" \
+				+ "%s TFLOPS x $%.4f x 24 hours, minus $%.2f of electricity." % [
+					UiKit.number(machine.speed_tflops), Market.rent(1.0),
+					Market.electricity(machine.load_watts) * 24.0]
+		if machine.load_watts > machine.supply_watts:
+			rent_key.detail = "weak supply"
+			rent_key.tooltip_text = "The power supply gives %d W, but this PC needs %d W at work. It turns off." % [
+				roundi(machine.supply_watts), roundi(machine.load_watts)]
+
+
 func _on_stop() -> void:
 	var run: TrainingRun = _state.find_run(machine_id)
 	if run == null:
@@ -204,28 +245,7 @@ func _on_sell() -> void:
 	var machine: Machine = _state.find_machine(machine_id)
 	ask.ask("Sell %s with all of its parts for %s?" % [
 		machine.name, UiKit.money(machine.build.price() * _state.sell_share())], "Sell it",
-			func() -> void: _state.sell_machine(machine_id))
-
-
-func _draw() -> void:
-	var ink: Ink = Ink.new(self)
-	var box: Rect2 = Rect2(Vector2.ZERO, size)
-	ink.box(Rect2(Vector2(5.0, 5.0), size), Tone.NIGHT_0)
-	ink.box(box, Metal.STEEL)
-	ink.box(Rect2(0.0, 0.0, size.x, 2.0), Metal.STEEL_HIGH)
-	ink.box(Rect2(0.0, 0.0, 2.0, size.y), Metal.STEEL_HIGH)
-	Metal.screw(ink, Vector2(11.0, 11.0), 30.0)
-	Metal.screw(ink, Vector2(size.x - 11.0, 11.0), -60.0)
-	if _label == null:
-		return
-	var name: String = _label.name.to_upper()
-	var size_px: int = StatusSkin.fit(ArtFonts.head(), name, 15, 104.0)
-	var tape: Rect2 = Rect2(24.0, 12.0, Ink.width_of(ArtFonts.head(), name, size_px) + 16.0, 20.0)
-	ink.tilt(tape.get_center(), -1.2)
-	Metal.label_tape(ink, tape, name, size_px, Tone.SPOT)
-	ink.upright()
-	ink.text_right(ArtFonts.typed_bold(), Vector2(size.x - 24.0, 27.0), power_text,
-			StatusSkin.fit(ArtFonts.typed_bold(), power_text, 12, size.x - 32.0 - tape.end.x), Tone.BONE)
+			func() -> void: sale_wanted.emit())
 
 
 func _key(caption: String, action: Callable) -> PaperButton:

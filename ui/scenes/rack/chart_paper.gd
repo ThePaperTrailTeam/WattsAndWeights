@@ -22,7 +22,7 @@ var title: String = ""
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(396.0, 220.0)
+	custom_minimum_size = Vector2(316.0, 210.0)
 	mouse_filter = Control.MOUSE_FILTER_PASS
 
 
@@ -59,7 +59,7 @@ func paint(ink: Ink) -> void:
 	var area: Rect2 = Rect2(42.0, 34.0, size.x - 58.0, size.y - 64.0)
 	_grid(ink, area)
 	ink.text(ArtFonts.typed_bold(), Vector2(area.position.x, 25.0),
-			RackPlace.cut(ArtFonts.typed_bold(), title, 12, area.size.x), 12, PRINT)
+			Ink.cut(ArtFonts.typed_bold(), title, 12, area.size.x), 12, PRINT)
 	var step: float = 0.0
 	while step <= LOSS_MAX:
 		ink.text_right(ArtFonts.typed(), Vector2(area.position.x - 6.0, _point(area, 0.0, step).y + 4.0),

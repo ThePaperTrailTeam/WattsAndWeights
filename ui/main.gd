@@ -277,7 +277,7 @@ func _show_place() -> void:
 		var scene: GameScene = scenes[name]
 		scene.visible = name == scene_name and not stage.is_moving()
 		if name == "garage":
-			scene.visible = stage.is_moving() or scene_name in ["garage", "computer"]
+			scene.visible = stage.is_moving() or scene_name != "workshop"
 		scene.process_mode = Node.PROCESS_MODE_INHERIT if scene.visible \
 				else Node.PROCESS_MODE_DISABLED
 
@@ -309,7 +309,10 @@ func handle_key(event: InputEventKey, is_writing: bool) -> bool:
 		return false
 	for name: String in PLACES:
 		if event.is_action("scene_" + name):
-			if not _is_busy() and name != scene_name:
+			if _is_busy() or name == scene_name:
+				return true
+			# S is one step back, as Esc: first from the near view of a PC.
+			if name != "garage" or not scenes[scene_name].go_back():
 				_walk(name)
 			return true
 	if event.is_action("speed_pause"):
@@ -449,6 +452,7 @@ func _make_screens() -> void:
 	_place.move_child(garage, 0)
 	stage = garage.stage
 	stage.arrived.connect(_on_arrived)
+	(scenes["rack"] as RackScene).stage = stage
 	stage.note_pressed.connect(_on_note_pressed)
 	stage.note_hidden.connect(func() -> void:
 		(scenes["computer"] as ComputerScene).goals.line_box.button_pressed = false
@@ -520,9 +524,9 @@ func _show_lines() -> void:
 	if note != _note:
 		_note = note
 		stage.set_note(guide.text(), action, guide.can_hide)
-	# The rack and the workshop have no note, and a dark scene does not say what to do.
+	# The workshop is still a flat scene, so it does not get dark in a trip.
 	speed_sign.warning = "The breaker is off. Reset it in the garage." \
-			if not state.breaker_on and scene_name in ["rack", "workshop"] else ""
+			if not state.breaker_on and scene_name == "workshop" else ""
 
 
 func _refresh() -> void:
@@ -531,7 +535,7 @@ func _refresh() -> void:
 		_is_back = true
 	_had_power = state.breaker_on
 	scenes[scene_name].refresh()
-	if scene_name == "computer":
+	if scene_name != "workshop" and scene_name != "garage":
 		scenes["garage"].refresh()
 	_show_lines()
 

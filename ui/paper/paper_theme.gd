@@ -1,11 +1,19 @@
 class_name PaperTheme
 extends RefCounted
-## The look of controls on paper: dark ink, a line for a text field, a ruler with a mark for
-## a slider, and flat keys. Give it to the root of a paper. The helpers of `UiKit` then make
-## controls with this look.
+## The paper style: the colors, the sheet, and the look of each control on it. Text is dark ink,
+## a text field is a line to write on, a slider is a ruler with a mark, and a button is a printed
+## box. Give the theme to the root of a paper. The helpers of `UiKit` then make controls with
+## this look. `PaperSheet` and `PaperButton` are the other parts of the style.
 
 const INK: Color = Tone.NIGHT_0
 const FAINT: Color = Color("5b5545")
+const SHEET: Color = Color("f1ecdd")
+const SHEET_HIGH: Color = Color("fbf8ee")
+const LINE: Color = Color("a89f88")
+const MARKER: Color = Color("f7cf4a")
+## A reason or a warning, and the frame of the control that has the keyboard.
+const BAD: Color = Color("a3281c")
+const FOCUS: Color = Color("1d3f8f")
 
 static var _made: Theme
 static var _blue: Theme
@@ -42,6 +50,17 @@ static func blueprint() -> Theme:
 	return _blue
 
 
+## The sheet itself, with a soft shadow on the thing behind it.
+static func sheet(margin: float) -> StyleBoxFlat:
+	var box: StyleBoxFlat = StyleBoxFlat.new()
+	box.bg_color = SHEET
+	box.set_content_margin_all(margin)
+	box.shadow_color = Color(0.0, 0.0, 0.0, 0.45)
+	box.shadow_size = 9
+	box.shadow_offset = Vector2(3.0, 6.0)
+	return box
+
+
 static func _fill(theme: Theme) -> void:
 	theme.default_font = ArtFonts.sans_medium()
 	theme.default_font_size = 14
@@ -51,13 +70,15 @@ static func _fill(theme: Theme) -> void:
 	_label(theme, "NumberLabel", ArtFonts.typed_bold(), 14, INK)
 	_label(theme, "HeadLabel", ArtFonts.head_tight(), 26, INK)
 	_label(theme, "CapsLabel", ArtFonts.head(), 12, INK)
-	_button(theme, "Button", Metal.KEY, Metal.KEY_SIDE)
-	_button(theme, "PrimaryButton", Tone.SPOT, Tone.SPOT_LOW)
-	_button(theme, "DangerButton", Tone.SPOT, Tone.SPOT_LOW)
+	_label(theme, "TitleLabel", ArtFonts.hand(), 28, FOCUS)
+	_label(theme, "BadLabel", ArtFonts.sans_medium(), 13, BAD)
+	_button(theme, "Button", SHEET_HIGH)
+	_button(theme, "PrimaryButton", MARKER)
+	_button(theme, "DangerButton", MARKER)
 	for type: String in ["PrimaryButton", "DangerButton"]:
 		theme.set_type_variation(type, "Button")
 	theme.set_type_variation("Well", "PanelContainer")
-	theme.set_stylebox("panel", "Well", Metal.sheet(Color("f4f1e7"), 9.0, 1))
+	theme.set_stylebox("panel", "Well", _box(SHEET_HIGH, LINE, 1, 9.0))
 	_field(theme)
 	_slider(theme)
 
@@ -70,11 +91,11 @@ static func _label(theme: Theme, type: String, font: Font, size: int, color: Col
 	theme.set_color("font_color", type, color)
 
 
-static func _button(theme: Theme, type: String, face: Color, side: Color) -> void:
-	theme.set_stylebox("normal", type, Metal.key_box(face, side, 3, 0.0))
-	theme.set_stylebox("hover", type, Metal.key_box(face.lightened(0.25), side, 3, 0.0))
-	theme.set_stylebox("pressed", type, Metal.key_box(face.darkened(0.12), side, 0, 3.0))
-	theme.set_stylebox("disabled", type, Metal.key_box(Metal.KEY_DOWN, Metal.KEY_SIDE, 0, 0.0))
+static func _button(theme: Theme, type: String, face: Color) -> void:
+	theme.set_stylebox("normal", type, _box(face, INK, 1, 6.0))
+	theme.set_stylebox("hover", type, _box(MARKER.lightened(0.45) if face != MARKER else MARKER.darkened(0.12), INK, 1, 6.0))
+	theme.set_stylebox("pressed", type, _box(MARKER.darkened(0.12), INK, 1, 6.0))
+	theme.set_stylebox("disabled", type, _box(SHEET, LINE, 1, 6.0))
 	theme.set_stylebox("focus", type, _focus())
 	theme.set_font("font", type, ArtFonts.sans_bold())
 	theme.set_font_size("font_size", type, 14)
@@ -88,7 +109,7 @@ static func _button(theme: Theme, type: String, face: Color, side: Color) -> voi
 static func _field(theme: Theme) -> void:
 	for state: String in ["normal", "focus", "read_only"]:
 		var box: StyleBoxFlat = StyleBoxFlat.new()
-		box.bg_color = Color("f4f1e7")
+		box.bg_color = SHEET_HIGH
 		box.border_color = Metal.PEN if state == "focus" else INK
 		box.border_width_bottom = 3 if state == "focus" else 2
 		box.set_content_margin_all(5.0)
@@ -119,11 +140,23 @@ static func _slider(theme: Theme) -> void:
 	theme.set_icon("grabber_disabled", "HSlider", _mark(Metal.KEY_DOWN))
 
 
+static func _box(face: Color, line: Color, wide: int, margin: float) -> StyleBoxFlat:
+	var box: StyleBoxFlat = StyleBoxFlat.new()
+	box.bg_color = face
+	box.border_color = line
+	box.set_border_width_all(wide)
+	box.set_content_margin_all(margin)
+	box.content_margin_left = margin + 4.0
+	box.content_margin_right = margin + 4.0
+	box.anti_aliasing = false
+	return box
+
+
 static func _focus() -> StyleBoxFlat:
 	var box: StyleBoxFlat = StyleBoxFlat.new()
 	box.draw_center = false
-	box.border_color = Metal.PEN
-	box.set_border_width_all(2)
+	box.border_color = FOCUS
+	box.set_border_width_all(3)
 	box.set_expand_margin_all(2.0)
 	return box
 

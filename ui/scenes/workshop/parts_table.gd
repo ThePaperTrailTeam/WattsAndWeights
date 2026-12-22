@@ -96,7 +96,7 @@ func _draw() -> void:
 	for type: String in _states:
 		count += 1 if _states[type] == "in place" else 0
 	ink.text(ArtFonts.head(), Vector2(0.0, 18.0),
-			RackPlace.cut(ArtFonts.head(), "PARTS OF %s" % _title.to_upper(), 17, 290.0), 17, Tone.PAPER)
+			Ink.cut(ArtFonts.head(), "PARTS OF %s" % _title.to_upper(), 17, 290.0), 17, Tone.PAPER)
 	ink.text_right(ArtFonts.typed(), Vector2(WIDTH, 17.0), "%d of %d in place" % [
 		count, _states.size()], 12, Tone.PAPER)
 	ink.box(Rect2(0.0, TOP - 2.2, WIDTH, 2.2), Tone.PAPER)
@@ -114,7 +114,7 @@ func _paint_row(ink: Ink, me: Button, type: String) -> void:
 	ink.text(ArtFonts.typed_bold(), Vector2(6.0, 17.0), str(BuildDesk.number_of(type)), 13, color)
 	ink.text(ArtFonts.sans(), Vector2(28.0, 17.0), PartFacts.NAMES[type], 13, color)
 	ink.text(ArtFonts.sans_bold(), Vector2(126.0, 17.0),
-			RackPlace.cut(ArtFonts.sans_bold(), _names[type], 13, 192.0), 13, color)
+			Ink.cut(ArtFonts.sans_bold(), _names[type], 13, 192.0), 13, color)
 	if now == "buy":
 		var word: String = "buy" if type != "gpu" else "buy, to train"
 		ink.icon("forward", Vector2(WIDTH - 20.0, 5.0), 14.0, Tone.SPOT)
