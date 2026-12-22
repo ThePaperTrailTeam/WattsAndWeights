@@ -1,5 +1,6 @@
 extends TestCase
-## Tests of the system of the work computer: the windows and the task bar. The programs here are only for the test.
+## Tests of the system of the work computer: the windows, the task bar, the color schemes,
+## the message box, and the Begin menu. The programs here are only for the test.
 
 const ROOM: Vector2 = Vector2(1000.0, 500.0)
 
@@ -296,4 +297,100 @@ func test_the_number_on_an_icon_and_the_title_change() -> void:
 	app.changed.emit()
 	equal(desktop.windows["a"].title, "New title", "the window")
 	equal(desktop.tasks["a"].tooltip_text, "New title", "the task bar")
+	desktop.free()
+
+
+# ---------------------------------------------------------------- the schemes and the theme
+
+func test_the_schemes_have_their_ids() -> void:
+	var ids: Array[String] = []
+	for scheme: OsScheme in OsScheme.all():
+		ids.append(scheme.id)
+	equal(ids, ["scheme_slat", "scheme_condiment", "scheme_teal", "scheme_contrast"] as Array[String],
+			"the four schemes")
+	equal(OsScheme.standard().id, "scheme_slat", "the first one is free")
+	equal(OsScheme.find("scheme_teal").name, "Teal Deal", "by its id")
+	equal(OsScheme.find("gone").id, "scheme_slat", "an unknown id gives the standard one")
+
+
+func _readable(scheme: OsScheme, text: Color, ground: Color, what: String) -> void:
+	var ratio: float = Tone.contrast(text, ground)
+	check(ratio >= 4.5, "%s, %s: %.2f" % [scheme.name, what, ratio])
+
+
+func test_each_text_is_easy_to_read_in_each_scheme() -> void:
+	for scheme: OsScheme in OsScheme.all():
+		for ground: Color in [scheme.face, scheme.face_high, scheme.field]:
+			_readable(scheme, scheme.text, ground, "text")
+			_readable(scheme, scheme.quiet(), ground, "quiet text")
+			_readable(scheme, scheme.bad, ground, "a warning")
+		_readable(scheme, scheme.title_text, scheme.title, "the front title")
+		_readable(scheme, scheme.title_text, scheme.title_off, "a quiet title")
+		_readable(scheme, scheme.select_text, scheme.select, "the selection")
+		_readable(scheme, scheme.wall_text, scheme.wall, "the name of an icon")
+		_readable(scheme, scheme.wall_text, scheme.wall.darkened(0.12), "a name on a slat")
+
+
+## [type of the control, its text color, its surface]. An empty surface is the window itself.
+const PAIRS: Array[Array] = [
+	["Button", "font_color", "normal"], ["Button", "font_hover_color", "hover"],
+	["Button", "font_pressed_color", "pressed"], ["Button", "font_disabled_color", "disabled"],
+	["PrimaryButton", "font_color", "normal"], ["DangerButton", "font_color", "normal"],
+	["FlatButton", "font_hover_color", "hover"], ["MenuItem", "font_color", "normal"],
+	["MenuItem", "font_hover_color", "hover"], ["OptionButton", "font_color", "normal"],
+	["CheckBox", "font_color", "normal"], ["CheckBox", "font_disabled_color", "disabled"],
+	["LineEdit", "font_color", "normal"], ["LineEdit", "font_placeholder_color", "normal"],
+	["LineEdit", "font_uneditable_color", "read_only"], ["PopupMenu", "font_color", "panel"],
+	["PopupMenu", "font_hover_color", "hover"], ["PopupMenu", "font_disabled_color", "panel"],
+	["TabBar", "font_selected_color", "tab_selected"], ["TabBar", "font_hovered_color", "tab_hovered"],
+	["TabBar", "font_unselected_color", "tab_unselected"], ["ProgressBar", "font_color", "background"],
+	["Tree", "font_color", "panel"], ["Tree", "font_selected_color", "selected"],
+	["Tree", "font_hovered_color", "hovered"], ["Tree", "title_button_color", "title_button_normal"],
+	["Tree", "title_button_color", "title_button_hover"], ["ItemList", "font_color", "panel"],
+	["ItemList", "font_selected_color", "selected"],
+	["Label", "font_color", ""], ["DimLabel", "font_color", ""], ["SmallLabel", "font_color", ""],
+	["NumberLabel", "font_color", ""], ["BadLabel", "font_color", ""],
+	["RichTextLabel", "default_color", ""], ["LinkButton", "font_color", ""],
+]
+
+
+func test_each_control_is_easy_to_read_in_each_scheme() -> void:
+	for scheme: OsScheme in OsScheme.all():
+		var theme: Theme = OsTheme.build(scheme)
+		for pair: Array in PAIRS:
+			var what: String = "%s %s" % [pair[0], pair[1]]
+			check(theme.has_color(pair[1], pair[0]), "%s has a color" % what)
+			var ground: Color = scheme.face
+			if not (pair[2] as String).is_empty():
+				check(theme.has_stylebox(pair[2], pair[0]), "%s has a surface" % what)
+				ground = (theme.get_stylebox(pair[2], pair[0]) as OsBevel).face
+			_readable(scheme, theme.get_color(pair[1], pair[0]), ground, what)
+		_readable(scheme, theme.get_color("font_color", "TooltipLabel"),
+				(theme.get_stylebox("panel", "TooltipPanel") as OsBevel).face, "a tooltip")
+		for type: String in ["HSlider", "VScrollBar", "HScrollBar"]:
+			check(theme.get_stylebox_list(type).size() > 0 and theme.get_icon_list(type).size() > 0,
+					"%s has the old look" % type)
+		check(theme.has_stylebox("panel", "ScrollContainer")
+				and theme.has_stylebox("panel", "PanelContainer"), "the panels too")
+
+
+func test_red_stays_red_in_each_scheme() -> void:
+	for scheme: OsScheme in OsScheme.all():
+		check(scheme.bad.h < 0.05 or scheme.bad.h > 0.95, "%s: a red hue" % scheme.name)
+		check(scheme.bad.s > 0.6, "%s: a strong red" % scheme.name)
+		# The sign has a light line around it, so it does not go away on a red title.
+		for ground: Color in [scheme.title, scheme.title_off, scheme.wall]:
+			check(Tone.contrast(Tone.PAPER, ground) >= 3.0, "%s: the sign on %s" % [scheme.name, ground])
+	check(Tone.contrast(Tone.PAPER, Tone.NIGHT_0) >= 3.0
+			and Tone.contrast(Tone.RED, Tone.NIGHT_0) >= 3.0, "the lines of the sign")
+
+
+func test_a_scheme_changes_all_windows() -> void:
+	var desktop: OsDesktop = _desktop()
+	desktop.open_app("a")
+	var before: Rect2 = desktop.window_rect("a")
+	desktop.set_scheme(OsScheme.find("scheme_condiment"))
+	equal(desktop.windows["b"].scheme.id, "scheme_condiment", "also a closed window")
+	equal(desktop.theme, OsTheme.build(OsScheme.find("scheme_condiment")), "the controls")
+	equal(desktop.window_rect("a"), before, "no place changes")
 	desktop.free()

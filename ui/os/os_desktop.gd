@@ -90,6 +90,7 @@ func _init() -> void:
 	_bar.add_child(begin_button)
 	_clock = _picture(_draw_clock)
 	_bar.add_child(_clock)
+	theme = OsTheme.build(scheme)
 	resized.connect(arrange)
 	arrange()
 
@@ -431,6 +432,7 @@ func set_scheme(new_scheme: OsScheme) -> void:
 	wallpaper.scheme = scheme
 	for window: OsWindow in windows.values():
 		window.scheme = scheme
+	theme = OsTheme.build(scheme)
 	draw_again()
 
 

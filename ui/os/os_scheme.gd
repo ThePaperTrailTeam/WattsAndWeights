@@ -38,7 +38,7 @@ static func standard() -> OsScheme:
 
 static func all() -> Array[OsScheme]:
 	if _all.is_empty():
-		_all = [OsScheme.new()]
+		_all = [OsScheme.new(), _condiment(), _teal(), _contrast()]
 	return _all
 
 
@@ -58,3 +58,71 @@ func quiet() -> Color:
 			Tone.contrast(text.lerp(face, step), face_high)) < 4.6:
 		step -= 0.02
 	return text.lerp(face, maxf(step, 0.0))
+
+
+## Red and yellow, as two bottles on a table.
+static func _condiment() -> OsScheme:
+	var made: OsScheme = OsScheme.new()
+	made.id = "scheme_condiment"
+	made.name = "Condiment"
+	made.face = Color("f5cf4a")
+	made.face_high = Color("fbe08a")
+	made.light = Color("fff6cf")
+	made.shadow = Color("a8801a")
+	made.dark = Color("3a1206")
+	made.text = Color("2a0d05")
+	made.field = Color("fffbea")
+	made.title = Color("b51f14")
+	made.title_off = Color("80521c")
+	made.title_text = Color("fff6cf")
+	made.select = Color("b51f14")
+	made.select_text = Color("fff6cf")
+	made.wall = Color("8e1a12")
+	made.wall_text = Color("fff6cf")
+	made.bad = Color("a3120a")
+	return made
+
+
+static func _teal() -> OsScheme:
+	var made: OsScheme = OsScheme.new()
+	made.id = "scheme_teal"
+	made.name = "Teal Deal"
+	made.face = Color("a9cdc6")
+	made.face_high = Color("c3dfd9")
+	made.light = Color("effaf7")
+	made.shadow = Color("5f8a83")
+	made.dark = Color("10302d")
+	made.text = Color("08211f")
+	made.field = Color("f5fcfa")
+	made.title = Color("0e5a56")
+	made.title_off = Color("4a6b67")
+	made.title_text = Color("f5fcfa")
+	made.select = Color("0e5a56")
+	made.select_text = Color("f5fcfa")
+	made.wall = Color("5b3f6b")
+	made.wall_text = Color("ffffff")
+	made.bad = Color("960f08")
+	return made
+
+
+## Light text on black, with a yellow selection. It is free, because a person can need it.
+static func _contrast() -> OsScheme:
+	var made: OsScheme = OsScheme.new()
+	made.id = "scheme_contrast"
+	made.name = "High Contrast"
+	made.face = Color("000000")
+	made.face_high = Color("2b2b2b")
+	made.light = Color("ffffff")
+	made.shadow = Color("9a9a9a")
+	made.dark = Color("ffffff")
+	made.text = Color("ffffff")
+	made.field = Color("000000")
+	made.title = Color("1c2fc4")
+	made.title_off = Color("4a4a4a")
+	made.title_text = Color("ffffff")
+	made.select = Color("ffe100")
+	made.select_text = Color("000000")
+	made.wall = Color("141414")
+	made.wall_text = Color("ffffff")
+	made.bad = Color("ff6455")
+	return made
