@@ -120,6 +120,12 @@ static func money(value: float) -> String:
 	return "%s$%s.%02d" % [sign, count(cents / 100), cents % 100]
 
 
+## The cash of the player, rounded down. The shop compares a price with this value, so each
+## screen shows the same one.
+static func cash(value: float) -> String:
+	return money(floorf(value * 100.0 + 0.0001) / 100.0)
+
+
 ## A change of money. It always has a sign, and small values have more digits.
 static func rate(value: float) -> String:
 	var size: float = absf(value)

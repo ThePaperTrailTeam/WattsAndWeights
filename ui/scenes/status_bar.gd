@@ -21,7 +21,7 @@ const SCENE_TIPS: Array[String] = [
 const VALUES: Array[String] = ["cash", "rate", "power", "time"]
 const SPEED_NAMES: Array[String] = ["", "0.5x", "1x", "3x", "10x", "30x", "100x"]
 ## The share of the way to a new cash value that is left after one second.
-const CASH_LAG: float = 0.00001
+const CASH_LAG: float = 0.00000001
 
 ## The places, in a window that is 1280 wide.
 const BASE_WIDTH: float = 1280.0
@@ -233,7 +233,7 @@ func value_tip(name: String) -> String:
 	match name:
 		"cash":
 			return "\n".join([
-				"The money that you can spend now: %s" % UiKit.money(_state.cash),
+				"The money that you can spend now: %s" % UiKit.cash(_state.cash),
 				"This hour: %s income - $%.4f electricity" % [
 					UiKit.money(_state.income_per_hour), _state.cost_per_hour],
 				"All income from users: %s" % UiKit.money(_state.earned),
@@ -257,9 +257,7 @@ func value_tip(name: String) -> String:
 
 ## Money in `room` letters or less. A long number loses its cents, and then it is in millions.
 static func short_money(value: float, room: int, is_rate: bool = false) -> String:
-	# The shop compares a price with the cash rounded down, so the bar shows the same value.
-	var text: String = UiKit.rate(value) if is_rate else \
-			UiKit.money(floorf(value * 100.0 + 0.0001) / 100.0)
+	var text: String = UiKit.rate(value) if is_rate else UiKit.cash(value)
 	if text.length() <= room:
 		return text
 	var sign: String = "-" if value < 0.0 else ("+" if is_rate else "")

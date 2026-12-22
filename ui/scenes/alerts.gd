@@ -31,7 +31,7 @@ static func list(state: GameState) -> Array[Alert]:
 				machine.name, roundi(celsius), roundi(RoomPower.speed_factor(celsius) * 100.0)],
 				"rack/%d" % machine.id, "Go to the rack", true, machine.id))
 	if state.cash < 0.0:
-		found.append(_make("cash", "The cash is below zero: %s." % UiKit.money(state.cash),
+		found.append(_make("cash", "The cash is below zero: %s." % UiKit.cash(state.cash),
 				"computer/models", "Go to the models", true))
 	if state.breaker_on:
 		for machine: Machine in state.machines:

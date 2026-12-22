@@ -95,6 +95,22 @@ func test_bar_shows_the_state() -> void:
 	bar.free()
 
 
+func test_cash_reaches_its_value_during_a_pause() -> void:
+	var state: GameState = GameState.create(Catalog.new(), 1)
+	var bar: StatusBar = _bar(state)
+	bar.clock.select(0)
+	state.cash = -20.0
+	bar.refresh()
+	for frame: int in 60:
+		bar._process(1.0 / 60.0)
+	equal(bar.number("cash"), "-$20.00", "after one second")
+	state.cash = -314.1305
+	bar.refresh()
+	bar._process(1.0)
+	check(Alerts.list(state)[0].text.contains(bar.number("cash")), "the alert shows the same cents")
+	bar.free()
+
+
 func test_bar_sends_what_the_player_chose() -> void:
 	var bar: StatusBar = _bar()
 	var got: Array = []
