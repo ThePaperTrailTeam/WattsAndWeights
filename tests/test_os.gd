@@ -216,6 +216,32 @@ func test_a_window_that_nobody_moved_is_fully_on_the_screen() -> void:
 	small.free()
 
 
+func test_a_window_opens_beside_its_neighbor() -> void:
+	var desktop: OsDesktop = _desktop()
+	desktop.apps["b"].neighbor = "a"
+	desktop.open_app("b")
+	desktop.close_app("b")
+	desktop.open_app("a")
+	desktop.open_app("b")
+	var first: Rect2 = desktop.window_rect("a")
+	var second: Rect2 = desktop.window_rect("b")
+	check(not first.intersects(second) and desktop.area().encloses(second), "%s, %s" % [first, second])
+	desktop.close_app("b")
+	desktop.move_window("a", Vector2(560.0, 20.0))
+	desktop.open_app("b")
+	check(desktop.window_rect("b").end.x <= 560.0, "the left side has the space")
+	desktop.close_app("b")
+	var wide: float = desktop.window_rect("a").size.x
+	desktop.move_window("a", Vector2((desktop.area().size.x - wide) / 2.0 - 40.0, 20.0))
+	desktop.open_app("b")
+	equal(desktop.window_rect("b").end.x, desktop.area().end.x, "it hides less at the right edge")
+	desktop.close_app("b")
+	desktop.move_window("a", Vector2((desktop.area().size.x - wide) / 2.0 + 40.0, 20.0))
+	desktop.open_app("b")
+	equal(desktop.window_rect("b").position.x, 0.0, "it hides less at the left edge")
+	desktop.free()
+
+
 func test_the_task_bar_keeps_its_order() -> void:
 	var desktop: OsDesktop = _desktop()
 	desktop.max_open = 3

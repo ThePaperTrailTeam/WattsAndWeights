@@ -28,6 +28,8 @@ var icon: String = ""
 ## `smallest`. At 1280 x 720, the space above the task bar is 1212 x 513.
 var first_size: Vector2 = Vector2(640.0, 400.0)
 var smallest: Vector2 = Vector2(280.0, 180.0)
+## The id of a program. The window opens beside the window of this one, if there is space.
+var neighbor: String = ""
 
 
 ## Shows a game, a new one or one from a save.

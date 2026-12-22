@@ -209,7 +209,7 @@ func bring_to_front(app_id: String) -> void:
 	var was_shown: bool = is_shown(app_id)
 	if not _order.has(app_id):
 		_task_order.append(app_id)
-		if not _wanted.has(app_id):
+		if not _moved.has(app_id):
 			_wanted[app_id] = _first_place(app_id)
 	_order.erase(app_id)
 	_order.append(app_id)
@@ -423,8 +423,26 @@ func _give_place(app_id: String, rect: Rect2) -> void:
 
 ## Each new window stands a little lower and more to the right than the last one.
 func _first_place(app_id: String) -> Rect2:
+	var beside: Rect2 = _place_beside(apps[app_id].neighbor, apps[app_id].first_size)
+	if beside.has_area():
+		return beside
 	var step: float = 26.0 * float(maxi(_task_order.size() - 1, 0) % 5)
 	return Rect2(Vector2(ICON.x + 18.0 + step, 8.0 + step), apps[app_id].first_size)
+
+
+## The place at the right or at the left side of a window on the screen, or an empty one. With
+## too little space on both sides, the window stands at the edge where it hides less.
+func _place_beside(neighbor: String, wide: Vector2) -> Rect2:
+	if not is_shown(neighbor):
+		return Rect2()
+	var other: Rect2 = window_rect(neighbor)
+	var last: float = maxf(area().end.x - wide.x, 0.0)
+	var right: float = other.end.x + 6.0
+	var left: float = other.position.x - 6.0 - wide.x
+	var x: float = right
+	if right > last:
+		x = left if left >= 0.0 else (last if right - last <= -left else 0.0)
+	return Rect2(Vector2(x, other.position.y), wide)
 
 
 func _place_window(app_id: String) -> void:
