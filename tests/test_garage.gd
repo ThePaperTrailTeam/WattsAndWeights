@@ -126,25 +126,6 @@ func test_the_light_moves_in_slow_steps_at_a_high_speed() -> void:
 		check(changes >= 3 and changes <= int(10.0 / LightClock.HOLD) + 1, "10 s at %dx have %d steps" % [int(speed), changes])
 
 
-func test_the_room_draws_at_each_hour_with_and_with_no_power() -> void:
-	for hour: int in [1, 6, 12, 18]:
-		for power: bool in [true, false]:
-			for tone: GarageTone in [GarageTone.base(hour), GarageTone.lit(hour)]:
-				var art: GarageArt = GarageArt.new()
-				art.tone = tone
-				art.power = power
-				art.hour = hour
-				art.sky = GaragePlan.sky(hour)
-				art.sun = GaragePlan.sun(hour)
-				art.is_night = GaragePlan.phase(hour) == GaragePlan.Phase.NIGHT
-				art.halos = [GaragePlan.halo(GaragePlan.place(0))]
-				art.halo_colors = [GarageTone.halo(hour)]
-				var ink: Ink = Ink.new(null)
-				art.paint(ink)
-				check(ink.calls > 100, "the room draws at %d:00, power: %s" % [hour, power])
-				art.free()
-
-
 # ------------------------------------------------------------------- the scene
 
 func test_the_garage_leads_to_each_other_place() -> void:

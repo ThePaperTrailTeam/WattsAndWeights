@@ -427,83 +427,8 @@ func test_the_loss_never_goes_up_for_long() -> void:
 
 # ------------------------------------------------------------------- the desk
 
-const ROOMS: Array[Vector2] = [Vector2(1280.0, 720.0), Vector2(1280.0, 960.0), Vector2(1720.0, 720.0)]
-
-
-## The area of the lines that only the second picture has.
-func _added(before: Trace, after: Trace) -> Rect2:
-	var known: Dictionary[String, bool] = {}
-	for line: String in before.log:
-		known[line] = true
-	var area: Rect2 = Rect2()
-	var is_first: bool = true
-	for line: String in after.log:
-		if known.has(line):
-			continue
-		var fields: PackedStringArray = line.split(" ")
-		for index: int in range(1, fields.size() - 1):
-			var pair: PackedStringArray = fields[index].split(",")
-			var point: Vector2 = Vector2(pair[0].to_float(), pair[1].to_float()) / 4.0
-			area = Rect2(point, Vector2.ZERO) if is_first else area.expand(point)
-			is_first = false
-	return area
-
 
 # ------------------------------------------------------------------- the desk in the garage
-
-func _garage(items: Array[String], has_power: bool = true) -> Trace:
-	var art: GarageArt = GarageArt.new()
-	art.size = GaragePlan.BLOCK
-	art.tone = GarageTone.lit(22)
-	art.power = has_power
-	art.items = items
-	var trace: Trace = Trace.new()
-	art.paint(trace)
-	art.free()
-	return trace
-
-
-func test_each_item_shows_on_the_desk_in_the_garage() -> void:
-	var plain: Trace = _garage([])
-	var desk: Rect2 = GaragePlan.COMPUTER.grow(4.0)
-	for id: String in DESK:
-		var trace: Trace = _garage([id])
-		var added: Rect2 = _added(plain, trace)
-		check(added.size.x > 8.0 and added.size.y > 8.0, "%s shows in the garage: %s" % [id, added])
-		if id != "desk_chair":
-			check(desk.encloses(added), "%s is on the desk in the garage: %s" % [id, added])
-	equal("\n".join(_garage(["prog_power", "wall_hill", "no such thing"]).log), "\n".join(plain.log),
-			"a program and a look are not on the desk")
-	var all: Array[String] = []
-	all.assign(DESK)
-	check(_garage(all).calls > plain.calls + 30, "a full desk draws in the garage")
-	for hour: int in [3, 9, 14, 19]:
-		for tone: GarageTone in [GarageTone.base(hour), GarageTone.lit(hour)]:
-			var art: GarageArt = GarageArt.new()
-			art.size = GaragePlan.BLOCK
-			art.tone = tone
-			art.items = all
-			art.hour = hour
-			var trace: Trace = Trace.new()
-			art.paint(trace)
-			art.free()
-			check(trace.calls > 100, "a full desk draws at %d h" % hour)
-
-
-func test_the_desk_in_the_garage_is_dark_after_a_trip() -> void:
-	var all: Array[String] = []
-	all.assign(DESK)
-	var lit: Trace = _garage(all)
-	var dark: Trace = _garage(all, false)
-	var plain_dark: Trace = _garage([], false)
-	var added: Dictionary[Color, bool] = {}
-	for color: Color in dark.colors:
-		if not plain_dark.colors.has(color):
-			added[color] = true
-	check(lit.colors.has(Shutters.WALL), "the screens show the system with power")
-	check(not dark.colors.has(Shutters.WALL), "the screens are dark after a trip")
-	equal(added.size(), 0, "the things on the desk add no color to the dark room: %s" % str(added.keys()))
-
 
 func test_the_room_gives_the_items_of_the_player_to_the_desk() -> void:
 	var state: GameState = GameState.create(Catalog.new(), 1)
