@@ -1,0 +1,107 @@
+class_name MoneyReport
+extends RefCounted
+## Sums of the ledger for the finances. All functions are static, and they change nothing.
+
+const DAY: int = 24
+
+
+## One machine that serves, with its money in one day.
+class Line:
+	var machine: Machine
+	var income: float
+	var cost: float
+
+
+## The sum of one kind from a day to today, with both days.
+static func sum(state: GameState, kind: String, first_day: int) -> float:
+	var total: float = 0.0
+	for day: int in range(maxi(first_day, _today(state) - Ledger.MAX_DAYS + 1), _today(state) + 1):
+		total += state.ledger.day_total(day, kind)
+	return total
+
+
+## The first day of each column: today, the present month, and the last 90 days.
+static func starts(state: GameState) -> Array[int]:
+	var today: int = _today(state)
+	var date: Dictionary = Time.get_date_dict_from_unix_time(GameState.START_UNIX + today * 86400)
+	return [today, today - int(date["day"]) + 1, today - Ledger.MAX_DAYS + 1]
+
+
+static func month_name(state: GameState) -> String:
+	var date: Dictionary = Time.get_date_dict_from_unix_time(
+			GameState.START_UNIX + _today(state) * 86400)
+	return GameState.MONTHS[int(date["month"]) - 1]
+
+
+## The cash at the end of each day, from the oldest day of the ledger to today. The ledger has
+## each change of the cash, so the way goes back from the cash of now.
+static func cash_by_day(state: GameState) -> PackedFloat64Array:
+	var today: int = _today(state)
+	var days: PackedInt32Array = state.ledger.days()
+	var first: int = today
+	if not days.is_empty():
+		first = clampi(days[0], today - Ledger.MAX_DAYS + 1, today)
+	var bars: PackedFloat64Array = PackedFloat64Array()
+	bars.resize(today - first + 1)
+	var cash: float = state.cash
+	for day: int in range(today, first - 1, -1):
+		bars[day - first] = cash
+		for kind: String in Ledger.KINDS:
+			cash -= state.ledger.day_total(day, kind)
+	return bars
+
+
+## The machines that serve now. The users share the machines, so each one earns the part of
+## the income that is its part of the speed.
+static func machine_lines(state: GameState) -> Array[Line]:
+	var lines: Array[Line] = []
+	var speeds: Array[float] = []
+	var all: float = 0.0
+	var room_c: float = state.temperature()
+	for machine: Machine in state.machines:
+		if machine.job != Machine.Job.SERVE or not machine.is_on:
+			continue
+		var speed: float = machine.bandwidth_gbs \
+				* RoomPower.speed_factor(machine.temperature(room_c))
+		var line: Line = Line.new()
+		line.machine = machine
+		line.cost = Market.electricity(machine.watts()) * float(DAY)
+		lines.append(line)
+		speeds.append(speed)
+		all += speed
+	for index: int in lines.size():
+		if all > 0.0:
+			lines[index].income = state.income_per_hour * float(DAY) * speeds[index] / all
+	return lines
+
+
+## The days until the cash is zero at the present loss of each hour, or `INF` with no loss.
+static func days_left(state: GameState) -> float:
+	var loss: float = state.cost_per_hour - state.income_per_hour
+	if loss <= 0.0:
+		return INF
+	return maxf(state.cash, 0.0) / (loss * float(DAY))
+
+
+## The same in words.
+static func days_left_text(state: GameState) -> String:
+	var net: float = state.income_per_hour - state.cost_per_hour
+	if state.cash <= 0.0 and net <= 0.0:
+		return "You have no cash left."
+	if net > 0.0:
+		return "Your cash grows. You earn more than the electricity costs."
+	if net == 0.0:
+		return "You earn nothing and use no electricity, so your cash does not change."
+	var days: float = days_left(state)
+	if days < 2.0:
+		return "At the loss of now, your cash lasts less than 2 days."
+	return "At the loss of now, your cash lasts %s days." % UiKit.count(floori(days))
+
+
+## Money with a minus sign for a cost.
+static func signed(value: float) -> String:
+	return UiKit.money(value)
+
+
+static func _today(state: GameState) -> int:
+	return state.hour / DAY

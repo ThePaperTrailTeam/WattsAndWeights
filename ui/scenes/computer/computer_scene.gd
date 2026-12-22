@@ -21,6 +21,7 @@ const MEMORY: String = "desktop"
 var desktop: OsDesktop
 var shop: ShopApp
 var inventory: InventoryApp
+var finances: FinancesApp
 var models: ModelPanel
 ## The note on the black screen after a breaker trip, and its button.
 var dark_note: PanelContainer
@@ -48,6 +49,8 @@ func _init() -> void:
 	_add_app(shop)
 	inventory = InventoryApp.new()
 	_add_app(inventory)
+	finances = FinancesApp.new()
+	_add_app(finances)
 	var models_app: ModelsApp = ModelsApp.new()
 	models = models_app.panel
 	models.chat.answered.connect(func() -> void: memory_changed.emit())

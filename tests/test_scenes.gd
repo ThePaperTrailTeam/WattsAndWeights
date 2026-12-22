@@ -680,4 +680,6 @@ func test_text_on_the_gray_windows_is_easy_to_read() -> void:
 	computer.models.enter_price("free")
 	computer.models.chat.ask("who")
 	_check_contrast(main, "models", "a wrong price")
+	main.go("computer/finances")
+	_check_contrast(main, "finances", "the sums")
 	_close(main)
