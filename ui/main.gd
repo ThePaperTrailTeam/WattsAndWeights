@@ -345,7 +345,7 @@ func _make_screens() -> void:
 	computer.price_chosen.connect(_on_price_chosen)
 	computer.shopping.connect(_slow_down)
 	var workshop: WorkshopScene = WorkshopScene.new()
-	computer.shop.on_bench = workshop.on_bench
+	computer.join_workshop(workshop)
 	_add_scene("computer", computer)
 	_add_scene("workshop", workshop)
 	_add_scene("rack", RackScene.new())

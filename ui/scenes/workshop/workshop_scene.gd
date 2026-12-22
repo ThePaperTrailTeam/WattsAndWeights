@@ -177,6 +177,17 @@ func on_bench(part_id: String) -> int:
 	return desk.from_inventory(part_id)
 
 
+## A copy of the PC on the blueprint, for the programs of the computer.
+func draft_build() -> PcBuild:
+	return PartPicks.copy_of(desk.build)
+
+
+## The name of the PC on the blueprint.
+func draft_name() -> String:
+	var name: String = block.name_field.text.strip_edges()
+	return name if not name.is_empty() else "this PC"
+
+
 # ---------------------------------------------------------------- what the player does
 
 ## Moves a free part into the hand. False if there is none.

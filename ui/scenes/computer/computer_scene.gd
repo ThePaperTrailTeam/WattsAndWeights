@@ -20,6 +20,7 @@ const MEMORY: String = "desktop"
 
 var desktop: OsDesktop
 var shop: ShopPanel
+var inventory: InventoryApp
 var models: ModelPanel
 ## The note on the black screen after a breaker trip, and its button.
 var dark_note: PanelContainer
@@ -44,6 +45,8 @@ func _init() -> void:
 	shop = shop_app.panel
 	shop.bought.connect(func() -> void: shopping.emit())
 	_add_app(shop_app)
+	inventory = InventoryApp.new()
+	_add_app(inventory)
 	var models_app: ModelsApp = ModelsApp.new()
 	models = models_app.panel
 	models.chat.answered.connect(func() -> void: memory_changed.emit())
@@ -133,6 +136,13 @@ func card_place() -> Rect2:
 func remember(memory: Dictionary) -> void:
 	memory["chat"] = models.chat.book.to_dict()
 	memory[MEMORY] = desktop.to_dict()
+
+
+## Gives the programs the PC on the blueprint.
+func join_workshop(workshop: WorkshopScene) -> void:
+	shop.on_bench = workshop.on_bench
+	inventory.on_bench = workshop.on_bench
+	inventory.draft_name = workshop.draft_name
 
 
 ## Changes the colors of the computer. An unknown id gives the standard colors.
