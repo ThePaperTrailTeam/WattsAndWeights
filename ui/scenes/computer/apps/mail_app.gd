@@ -14,7 +14,7 @@ func _init() -> void:
 	app_id = "mail"
 	title = "Mail"
 	list.columns = [
-		OsList.Column.make("From", 206.0, 0.0), OsList.Column.make("Subject", 200.0, 1.0),
+		OsList.Column.make("From", 126.0, 0.45), OsList.Column.make("Subject", 150.0, 0.55),
 		OsList.Column.make("Date", 104.0, 0.0),
 	]
 

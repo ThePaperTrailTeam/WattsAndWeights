@@ -282,3 +282,16 @@ func test_a_useful_program_has_no_run() -> void:
 	var main: Main = _with_items(["prog_power"])
 	check(not _computer(main).programs["prog_power"].run_button.visible, "it works all the time")
 	_close(main)
+
+
+# ---------------------------------------------------------------- the smallest windows
+
+func test_each_column_fits_in_the_smallest_window() -> void:
+	var main: Main = _open()
+	for app: ReaderApp in [_computer(main).mail, _computer(main).news]:
+		var need: float = OsList.EDGE * 2.0 + OsList.BAR
+		for column: OsList.Column in app.list.columns:
+			need += column.width
+		var room: float = app.smallest.x - OsWindow.EDGE * 2.0 - 12.0
+		check(need <= room, "%s needs %d and has %d" % [app.app_id, need, room])
+	_close(main)

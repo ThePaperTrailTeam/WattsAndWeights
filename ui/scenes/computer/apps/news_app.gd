@@ -17,7 +17,7 @@ func _init() -> void:
 	app_id = "news"
 	title = "News"
 	list.columns = [
-		OsList.Column.make("Headline", 240.0, 1.0), OsList.Column.make("Source", 140.0, 0.0),
+		OsList.Column.make("Headline", 150.0, 1.0), OsList.Column.make("Source", 140.0, 0.0),
 		OsList.Column.make("Date", 104.0, 0.0),
 	]
 
