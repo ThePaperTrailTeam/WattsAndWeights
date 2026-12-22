@@ -530,18 +530,21 @@ The human approved one picture of each scene: `docs/art/scene-*.png`. The pictur
 target, with three corrections: the machines go dark in a breaker trip, all numbers come
 from the simulation, and the shadow of a part in the hand touches the part.
 
-### A test of 3D scenes
+### The 3D scenes
 
 The human wants a realistic look, because the 2D look of the garage still looks generic. A
-test with one corner of the garage decides if this is the way.
+test with one corner of the garage showed that 3D gives it, and the human approved the
+change. This part replaces the 2D art of the garage, the rack, and the workshop.
 
-- The garage, the rack, and the workshop can become 3D scenes with a static camera. The
-  camera can sway a little, and a setting turns this off.
-- The gameplay stays 2D. The player does not walk or turn the camera.
-- Shutters 99 stays 2D, on the screen of a 3D monitor.
-- Models and textures are free assets with the license CC0, or our own work. A list names
-  the source of each one.
-- Until the human approves the test, the four scenes stay as they are.
+- The garage, the rack, and the workshop are 3D scenes with a static camera. The camera can
+  sway a little, and a setting turns this off.
+- The gameplay stays 2D. The player clicks things, and does not walk or turn the camera.
+- Shutters 99 stays 2D. In the garage it shows on the screen of a 3D monitor.
+- The labels, the plates, and the bar stay 2D, so that text is always sharp.
+- Models and textures have the license CC0, or they are our own work. A list names the
+  source of each one.
+- The code still builds each PC part from its real specifications, now in 3D.
+- The garage comes first. If it cannot run at 60 frames each second, the change stops there.
 
 Order of work: the new parts, the shared bar and the way between scenes, the garage, the
 rack, the workshop, and then the work computer. The game stays playable after each one.
