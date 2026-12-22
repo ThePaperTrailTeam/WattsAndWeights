@@ -20,6 +20,8 @@ const RESET_STEP: float = 0.4
 const LOADS: Array[float] = [0.06, 0.8, 0.5]
 ## The largest scale of a machine in the garage, in pixels for each millimeter.
 const SCALE: float = 0.25
+## The size of the heat mark above a hot machine.
+const HEAT_MARK: Vector2 = Vector2(20.0, 8.0)
 const SPOT_NAMES: Array[String] = ["computer", "rack", "workshop", "breaker"]
 const HINTS: Dictionary[String, String] = {
 	"computer": "Open the work computer (Q)", "rack": "Open the rack (E)",
@@ -217,6 +219,17 @@ func tag_is_red(machine_id: int) -> bool:
 	return machine != null and _is_on(machine) and _is_hot(machine)
 
 
+## The place of the small heat mark above each hot machine.
+func heat_marks() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for machine: Machine in _state.machines:
+		if tag_is_red(machine.id) and _arts.has(machine.id):
+			var art: MachineArt = _arts[machine.id]
+			var wide: float = minf(HEAT_MARK.x, art.size.x / 3.0)
+			out.append(Rect2(art.position.x + art.size.x * 0.72 - wide / 2.0, art.position.y - HEAT_MARK.y, wide, HEAT_MARK.y))
+	return out
+
+
 ## The number of machines that put light on the wall.
 func lit_machines() -> int:
 	var count: int = 0
@@ -319,7 +332,9 @@ func _show_machine(machine: Machine) -> void:
 	var art: MachineArt = _arts[machine.id]
 	var is_on: bool = _is_on(machine)
 	art.load = LOADS[machine.job] if is_on else 0.0
-	art.hot = is_on and _is_hot(machine)
+	# The garage shows heat with a red tag and one small mark, and not with a red frame.
+	# Four hot machines must not be louder than a breaker trip.
+	art.hot = false
 	# A machine that waits for its turn after a reset, or that plays its start, stays as it is.
 	if not _waiting.has(machine.id) and art.powered != is_on:
 		art.powered = is_on
@@ -435,6 +450,14 @@ func paint_over(ink: Ink) -> void:
 	if _state != null:
 		for index: int in _state.machines.size():
 			_paint_tag(ink, origin, index)
+	# Hot air above a hot machine: three short red lines.
+	for mark: Rect2 in heat_marks():
+		for line: int in 3:
+			var x: float = mark.position.x + mark.size.x * (0.2 + 0.3 * float(line))
+			ink.edge(PackedVector2Array([
+				Vector2(x - 1.5, mark.end.y - 1.0), Vector2(x + 1.5, mark.end.y - mark.size.y * 0.5),
+				Vector2(x - 1.5, mark.position.y),
+			]), Tone.RED, 1.6, false)
 	if _has_power:
 		_invite(ink, origin + Vector2(250.0, 338.0), "Q", "COMPUTER", _spots["computer"].is_pointed)
 		_invite(ink, origin + Vector2(520.0, 180.0), "E", "RACK", _spots["rack"].is_pointed)
