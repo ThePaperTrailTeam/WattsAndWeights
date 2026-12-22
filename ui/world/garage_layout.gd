@@ -29,8 +29,6 @@ const GLASS_PART: float = 0.92
 ## over the outer edge of the frame.
 const NOTE: Vector2 = Vector2(0.07, 0.07)
 const NOTE_GAP: float = 0.004
-## The smallest side of the surface for a sticky note, in a view that is 720 high.
-const NOTE_SIDE: float = 96.0
 ## The window in the back wall: its left side, its low side, and its size.
 const WINDOW: Rect2 = Rect2(-1.5, 1.38, 0.74, 0.74)
 const BREAKER: AABB = AABB(Vector3(-2.05, 1.42, 0.0), Vector3(0.36, 0.5, 0.1))
@@ -166,35 +164,15 @@ static func note_corners() -> PackedVector3Array:
 	])
 
 
-## The middle of the free surface for a sticky note at each place, in the room.
-static func note_point(place: String) -> Vector3:
-	match place:
-		"rack":
-			return Vector3(RACK.position.x + 0.22, TOP_SHELF + 0.17, RACK.end.z)
-		"workshop":
-			return Vector3(BENCH.get_center().x, BENCH.end.y, BENCH.end.z - 0.2)
-	# In the garage, the note is on the back wall between the pegboard and the bench. A
-	# note there hides no lamp, no PC, and no thing that the player clicks.
-	return Vector3(BENCH.get_center().x + 0.1, 1.14, 0.0)
-
-
-## The free surface for a sticky note in the view of one place. At the computer it is on
-## the edge of the monitor, to the right of the glass. It is fully in the view.
+## The paper of the sticky note in the view of the place `computer`, in whole pixels. No
+## other place has a note, so each other name gives an empty rectangle.
 static func note_rect(place: String, size: Vector2) -> Rect2:
-	var side: float = roundf(NOTE_SIDE * size.y / 720.0)
-	var out: Rect2
-	if place == "computer":
-		# At the computer, the surface is the paper on the frame of the monitor.
-		var corners: PackedVector3Array = note_corners()
-		var top_left: Vector2 = project_from(view(place), view_fov(place), corners[0], size)
-		var low_right: Vector2 = project_from(view(place), view_fov(place), corners[2], size)
-		return Rect2(top_left.round(), (low_right - top_left).round())
-	else:
-		var middle: Vector2 = project_from(view(place), view_fov(place), note_point(place), size)
-		out = Rect2(middle - Vector2(side, side) / 2.0, Vector2(side, side))
-	out.position.x = clampf(out.position.x, 4.0, maxf(size.x - side - 4.0, 4.0))
-	out.position.y = clampf(out.position.y, 4.0, maxf(size.y - side - 4.0, 4.0))
-	return Rect2(out.position.round(), out.size.round())
+	if place != "computer":
+		return Rect2()
+	var corners: PackedVector3Array = note_corners()
+	var top_left: Vector2 = project_from(view(place), view_fov(place), corners[0], size)
+	var low_right: Vector2 = project_from(view(place), view_fov(place), corners[2], size)
+	return Rect2(top_left.round(), (low_right - top_left).round())
 
 
 ## The place of a point of the room in the picture of one camera, in pixels.

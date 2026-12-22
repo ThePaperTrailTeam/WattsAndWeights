@@ -231,11 +231,6 @@ func glass_rect() -> Rect2:
 	return GarageLayout.glass_rect(size)
 
 
-## The free surface for a sticky note at one place, in the units of the stage.
-func note_rect(of_place: String) -> Rect2:
-	return GarageLayout.note_rect(of_place, size)
-
-
 ## Shows the still pictures of `place`. Only the garage has a sway.
 func _show_place() -> void:
 	var still: StillView = room.still()

@@ -157,7 +157,6 @@ func test_the_garage_leads_to_each_other_place() -> void:
 	scene.room.spot("workshop").pressed.emit()
 	scene.room.machine_spot(state.machines[1].id).pressed.emit()
 	equal(went, ["computer", "rack", "workshop", "rack/%d" % state.machines[1].id], "each thing opens its place")
-	check(scene.shows_step("breaker"), "the garage says itself how to reset the breaker")
 	equal(scene.stage.size, scene.size, "the room fills the scene")
 	scene.free()
 
@@ -1153,26 +1152,13 @@ func test_the_glass_of_the_monitor_is_a_level_rectangle_that_fills_the_view() ->
 		stage.free()
 
 
-func test_each_place_has_a_free_surface_for_a_note_in_the_view() -> void:
+func test_only_the_computer_has_a_paper_for_a_note() -> void:
 	for window: Vector2 in WINDOWS:
-		var stage: WorldStage = _stage(_state(1), window)
-		for place: String in WorldStage.PLACES:
-			var note: Rect2 = stage.note_rect(place)
-			check(Rect2(Vector2.ZERO, window).encloses(note), "the note of the %s is in the view at %s: %s" % [place, window, note])
-			check(note.size.x >= 48.0 * window.y / 720.0 and note.size.y >= 48.0 * window.y / 720.0, "the note of the %s has room for text at %s" % [place, window])
-		check(not stage.note_rect("computer").intersects(stage.glass_rect()), "the note at the computer is not on the glass at %s" % window)
-		# A note in the garage is 150 pixels wide or more. It hides no thing that the player needs.
-		var wide: float = 150.0 * window.y / 720.0
-		var note: Rect2 = Rect2(stage.note_rect("garage").get_center() - Vector2(wide, wide * 0.7) / 2.0, Vector2(wide, wide * 0.7))
-		check(not note.intersects(GarageLayout.box_rect(GarageLayout.RACK, window)), "the note of the garage is not on the rack at %s" % window)
-		check(not note.intersects(GarageLayout.box_rect(GarageLayout.DESK.grow(0.05), window)) and not note.intersects(GarageLayout.box_rect(GarageLayout.BREAKER, window)),
-				"and not on the desk or on the breaker box")
-		check(not note.has_point(GarageLayout.project(GarageLayout.CLOCK_AT, window)), "and not on the clock")
-		check(note.get_center().y < GarageLayout.project(GarageLayout.BENCH.position + GarageLayout.BENCH.size * Vector3(0.5, 1.0, 0.0), window).y, "and above the top of the bench")
-		stage.free()
+		check(GarageLayout.note_rect("computer", window).has_area(), "the computer has a paper at %s" % window)
+		check(not GarageLayout.note_rect("computer", window).intersects(GarageLayout.glass_rect(window)), "the paper is not on the glass at %s" % window)
+		for place: String in ["garage", "rack", "workshop"]:
+			check(not GarageLayout.note_rect(place, window).has_area(), "the %s has no note" % place)
 
-
-# ------------------------------------------------------------------- the sticky note
 
 func test_the_sticky_note_is_a_paper_on_the_frame_of_the_monitor() -> void:
 	var corners: PackedVector3Array = GarageLayout.note_corners()

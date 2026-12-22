@@ -63,11 +63,6 @@ func set_clock_speed(speed: float) -> void:
 	room.set_clock_speed(speed)
 
 
-func shows_step(step: String) -> bool:
-	# The room has its own sign for the breaker.
-	return step == "breaker"
-
-
 ## The stage resets the breaker itself. Each other thing is a place to go to.
 func _on_thing(path: String) -> void:
 	if path != "breaker":
