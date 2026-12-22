@@ -587,6 +587,21 @@ in each scene, this part is correct.
   earns, and the workshop shows the watts and the test. The player buys only on the PC.
 - **The guide and the goal are sticky notes** on the monitor, the rack, or the workbench.
 
+### The menus
+
+The human approved this idea.
+
+- **The title is the closed door of the garage at night.** The name is painted on it, light
+  comes from below it, and the choices are on a sheet of paper on the door. The light grows
+  with the number of PCs in the last save.
+- **Continue rolls the door up, and the player walks in.** This also hides the loading.
+- **The menu in the game is a clipboard** in the hand of the player, with the room behind it
+  out of focus. The options and the credits are pages on the same clipboard.
+- **The interface has three materials:** paper, Shutters 99, and the small plain label under
+  the pointer. Nothing else.
+- There are five save slots.
+- The order of work is the workshop, the rack, and then the menus.
+
 Order of work: the new parts, the shared bar and the way between scenes, the garage, the
 rack, the workshop, and then the work computer. The game stays playable after each one.
 
