@@ -27,6 +27,8 @@ var name_label: Label
 var effect_label: Label
 var line_label: Label
 var try_button: Button
+## The way to the settings, for a look that the player owns.
+var display_button: Button
 var buy_button: Button
 var reason_label: Label
 var after_label: Label
@@ -211,6 +213,7 @@ func _show_side() -> void:
 	line_label.text = (lines.get(each.id, {}) as Dictionary).get("line", "")
 	var is_owned: bool = _state.items.has(each.id)
 	try_button.visible = ItemWords.is_look(each) and not is_owned
+	display_button.visible = ItemWords.is_look(each) and is_owned
 	try_button.text = "Stop the preview" if tried == each.id else "Show it before you buy"
 	var problem: String = _state.item_problem(each.id)
 	buy_button.text = "Get it for free" if each.price == 0.0 else "Buy for %s" % _price(each)
@@ -251,6 +254,9 @@ func _make_side() -> Control:
 	try_button = UiKit.button("")
 	try_button.pressed.connect(try_look)
 	side.add_child(try_button)
+	display_button = UiKit.button("Open the display settings")
+	display_button.pressed.connect(func() -> void: go_wanted.emit("computer/display"))
+	side.add_child(display_button)
 	buy_button = UiKit.button("", "", "PrimaryButton")
 	buy_button.pressed.connect(buy)
 	side.add_child(buy_button)

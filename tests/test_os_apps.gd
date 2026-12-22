@@ -129,3 +129,74 @@ func test_a_load_gives_the_same_news() -> void:
 	news.list.picked.emit("0")
 	equal(news.head_label.text, before[-1][0], "the first one")
 	_close(main)
+
+
+# ---------------------------------------------------------------- the settings of the display
+
+## The game with these items for the player.
+func _with_items(ids: Array[String]) -> Main:
+	var main: Main = _open()
+	main.state.cash = 1000.0
+	for id: String in ids:
+		equal(main.state.buy_item(id), "", "the player buys %s" % id)
+	main.advance(0.0)
+	main.go("computer/display")
+	return main
+
+
+func _choose(display: DisplayApp, kind: String, id: String) -> void:
+	var index: int = display.ids_of(kind).find(id)
+	check(index >= 0, "the list has %s" % id)
+	display.choices[kind].select(index)
+	display.choices[kind].item_selected.emit(index)
+
+
+func test_the_settings_have_only_the_looks_of_the_player() -> void:
+	var main: Main = _with_items(["wall_brick", "scheme_teal", "desk_plant"])
+	var display: DisplayApp = _computer(main).display
+	equal(display.choices["wallpaper"].item_count, 2, "the standard one and the brick")
+	equal(display.choices["wallpaper"].get_item_text(1), "Brick", "its name")
+	equal(display.choices["scheme"].get_item_text(0), "Slat Gray", "the standard one has a name")
+	equal(display.choices["cursor"].item_count, 1, "no pointer is bought")
+	equal(main.state.buy_item("cursor_big"), "", "a purchase")
+	main.advance(0.0)
+	equal(display.choices["cursor"].item_count, 2, "the new one is there at once")
+	_close(main)
+
+
+func test_a_choice_changes_the_computer_and_goes_back() -> void:
+	var main: Main = _with_items(["wall_brick", "scheme_teal", "cursor_big", "saver_loss"])
+	var computer: ComputerScene = _computer(main)
+	for id: String in ["wall_brick", "scheme_teal", "cursor_big", "saver_loss"]:
+		var kind: String = main.state.item_catalog.find(id).kind
+		_choose(computer.display, kind, id)
+		equal(main.state.active[kind], id, "the state")
+	equal(computer.desktop.wallpaper.id, "wall_brick", "the wallpaper")
+	equal(computer.desktop.scheme.id, "scheme_teal", "the colors")
+	equal(computer.cursor_id, "cursor_big", "the pointer")
+	equal(computer.desktop.saver.id, "saver_loss", "the saver")
+	_choose(computer.display, "scheme", "scheme_slat")
+	equal(computer.desktop.scheme.id, "scheme_slat", "the standard colors are back")
+	_close(main)
+
+
+func test_the_show_button_starts_the_saver() -> void:
+	var main: Main = _with_items(["saver_loss"])
+	var computer: ComputerScene = _computer(main)
+	check(computer.display.show_button.disabled, "no saver is active")
+	_choose(computer.display, "saver", "saver_loss")
+	check(not computer.display.show_button.disabled, "now there is one")
+	computer.display.show_button.pressed.emit()
+	check(computer.desktop.saver.is_on, "it runs")
+	_close(main)
+
+
+func test_a_choice_ends_the_preview_of_the_store() -> void:
+	var main: Main = _with_items(["scheme_teal"])
+	var computer: ComputerScene = _computer(main)
+	main.go("computer/store")
+	computer.store.select("scheme_condiment")
+	computer.store.try_look()
+	_choose(computer.display, "scheme", "scheme_teal")
+	equal(computer.desktop.scheme.id, "scheme_teal", "the choice shows")
+	_close(main)

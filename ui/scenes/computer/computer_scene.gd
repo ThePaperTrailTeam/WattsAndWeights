@@ -5,7 +5,7 @@ extends GameScene
 ##
 ## A topic is the id of a program, and then a topic of this program: `shop`, `shop/<type of
 ## part>`, `models`, `models/<id of a model>`, `chat/<id of a model>`,
-## `mail`, `mail/<id of a mail>`, `news`, or `store`.
+## `mail`, `mail/<id of a mail>`, `news`, `store`, or `display`.
 
 ## The player opened a shop, or bought a thing.
 signal shopping
@@ -31,6 +31,7 @@ var chat: ChatApp
 var mail: MailApp
 var news: NewsApp
 var store: StoreApp
+var display: DisplayApp
 ## The note on the black screen after a breaker trip, and its button.
 var dark_note: PanelContainer
 var garage_button: Button
@@ -78,6 +79,12 @@ func _init() -> void:
 	store.preview_changed.connect(_on_preview_changed)
 	_add_app(store)
 	desktop.saver.ended.connect(_on_saver_ended)
+	display = DisplayApp.new()
+	display.look_chosen.connect(func() -> void:
+		store.stop_preview()
+		_show_looks())
+	display.saver_wanted.connect(func() -> void: desktop.saver.show_now())
+	_add_app(display)
 	_make_dark_note()
 	resized.connect(_layout)
 	_layout()
