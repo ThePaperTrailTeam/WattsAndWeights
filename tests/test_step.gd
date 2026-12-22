@@ -618,7 +618,10 @@ func _steps(s: GameState, count: int) -> void:
 func _state() -> GameState:
 	var s: GameState = GameState.create(Catalog.new(), 1)
 	s.changed.connect(func() -> void: _changed += 1)
-	s.happened.connect(func(event: Dictionary) -> void: _events.append(event))
+	# The goals have tests of their own.
+	s.happened.connect(func(event: Dictionary) -> void:
+		if event["type"] != "goal_done":
+			_events.append(event))
 	return s
 
 

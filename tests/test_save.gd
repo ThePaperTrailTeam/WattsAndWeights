@@ -329,8 +329,9 @@ func test_bad_values() -> void:
 		place[path[-1]] = change[1]
 		equal(GameState.from_dict(d, s.catalog, s.item_catalog), null, "%s = %s" % change)
 	for key: String in s.to_dict():
-		if key == "bills":
-			# The first saves of version 3 do not have it.
+		if key in ["bills", "goals_done"]:
+			# The first saves of version 3 do not have the bills, and no save before version 4 has
+			# the goals.
 			continue
 		var d: Dictionary = s.to_dict()
 		d.erase(key)
@@ -386,6 +387,7 @@ func test_a_save_of_version_1_loses_nothing() -> void:
 	want["bills"] = 0
 	want["mailbox"] = s.mailbox.to_dict()
 	want.merge(NEW_IN_4)
+	want["goals_done"] = ["second_pc", "quality_20"]
 	equal(s.to_dict(), want, "all values")
 
 
@@ -461,6 +463,7 @@ func test_a_save_of_version_2_loses_nothing() -> void:
 	want["bills"] = 0
 	want["mailbox"] = s.mailbox.to_dict()
 	want.merge(NEW_IN_4)
+	want["goals_done"] = ["second_pc", "quality_20"]
 	equal(s.to_dict(), want, "all values")
 	while s.hour < 69 * 24:
 		s.step_hour()
@@ -480,7 +483,12 @@ func test_a_save_of_version_3_loses_nothing() -> void:
 	var old: Dictionary = JSON.parse_string(_old(3))
 	var want: Dictionary = _store._decode(old["state"])
 	want.merge(NEW_IN_4)
+	want["goals_done"] = ["second_pc", "cool_4", "full_shelf"]
 	equal(s.to_dict(), want, "all values")
+	for i: int in 48:
+		s.step_hour()
+	check(s.mailbox.mails().all(func(m: Dictionary) -> bool: return not m["key"].begins_with("goal")),
+			"no mail for a goal that was already done")
 
 
 func test_a_new_game_has_no_copy_of_an_old_save() -> void:

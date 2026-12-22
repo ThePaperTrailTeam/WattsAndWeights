@@ -13,6 +13,7 @@ signal changed
 ## `training_done`: `name`, `quality`, `model_id`.
 ## `first_dollar`: `name` of the model.
 ## `cash_negative`: `cash`. It comes again only after the cash was above zero.
+## `goal_done`: `goal`, an id of `Goals.LIST`. It comes one time for each goal.
 ## `delivery`: `count` of all parts of this morning, and `names` as one text.
 signal happened(event: Dictionary)
 
@@ -34,6 +35,9 @@ const STORY_DAYS: Array[int] = [1, 10, 25, 45, 70, 100, 130, 165, 200, 240, 290,
 ## parts comes again.
 const BILL_PARTS: int = 9
 const LAST_BILL_PARTS: int = 3
+## `daily_profit` uses this many days and these kinds of `Ledger.KINDS`.
+const PROFIT_DAYS: int = 7
+const PROFIT_KINDS: Array[String] = ["income", "rent", "repairs", "electricity"]
 const PRICE_MIN: float = 1.0
 const PRICE_MAX: float = 1000.0
 ## 1 January 2020, 00:00 UTC.
@@ -84,6 +88,8 @@ var repair_book: RepairBook = RepairBook.standard()
 ## The repair on the workbench, or null. Its PC is not one of `machines`.
 var repair: RepairJob = null
 var repairs_done: int = 0
+## The goals that were reached, in this order. A goal stays here.
+var goals_done: Array[String] = []
 ## What the player must know after a load, or an empty text.
 var load_notice: String = ""
 
@@ -135,7 +141,7 @@ func to_dict() -> Dictionary:
 		"items": items.map(_item_to_dict), "active": active.duplicate(),
 		"mailbox": mailbox.to_dict(), "story": _story, "bills": _bills,
 		"repair": {} if repair == null else repair.to_dict(), "repair_day": _repair_day,
-		"repairs_done": repairs_done,
+		"repairs_done": repairs_done, "goals_done": goals_done.duplicate(),
 		"machines": machines.map(_machine_to_dict),
 		"models": models.map(_model_to_dict),
 		"runs": runs.map(_run_to_dict),
@@ -188,6 +194,8 @@ static func from_dict(d: Dictionary, parts: Catalog, shop: ItemCatalog = null) -
 	state._read_repair(read.dictionary(d, "repair"), read)
 	state._repair_day = read.integer(d, "repair_day", 0, state.hour / 24)
 	state.repairs_done = read.integer(d, "repairs_done", 0, MAX_COUNT)
+	if d.has("goals_done"):
+		state.goals_done = read.texts(d, "goals_done")
 	if d.has("bills"):
 		state._bills = read.integer(d, "bills", 0, MAX_COUNT)
 	else:
@@ -197,6 +205,9 @@ static func from_dict(d: Dictionary, parts: Catalog, shop: ItemCatalog = null) -
 	if not read.ok or not state._is_consistent():
 		return null
 	state._remove_lost_items()
+	if not d.has("goals_done"):
+		# A save before version 4. A mail for each goal that is already done would be too much.
+		state.goals_done = state._new_goals()
 	state._send_story()
 	return state
 
@@ -822,6 +833,7 @@ func step_hour() -> void:
 	if hour % 24 == 0:
 		_send_bill()
 		_send_story()
+		_check_goals()
 	_take_delivery()
 	_send()
 
@@ -864,6 +876,24 @@ func paying_users() -> float:
 ## The profit for each real second at 1x, at each speed of the clock.
 func net_per_second() -> float:
 	return (income_per_hour + rent_per_hour() - cost_per_hour) * SimClock.HOURS_PER_SECOND
+
+
+## The mean profit of the last seven full days: users, rental, and repairs, minus electricity.
+func daily_profit() -> float:
+	var today: int = hour / 24
+	var sum: float = 0.0
+	for day: int in range(today - PROFIT_DAYS, today):
+		for kind: String in PROFIT_KINDS:
+			sum += ledger.day_total(day, kind)
+	return sum / PROFIT_DAYS
+
+
+## The first goal that is not done, or an empty text if all of them are done.
+func goal() -> String:
+	for id: String in Goals.LIST:
+		if not goals_done.has(id):
+			return id
+	return ""
 
 
 ## The watts that all machines and the equipment draw now.
@@ -1050,6 +1080,21 @@ func _send_story() -> void:
 		mailbox.add("story_%02d" % due, {}, hour)
 
 
+## The goals that are true now and were not reached before.
+func _new_goals() -> Array[String]:
+	var found: Array[String] = []
+	for id: String in Goals.LIST:
+		if not goals_done.has(id) and Goals.is_done(id, self):
+			found.append(id)
+	return found
+
+
+func _check_goals() -> void:
+	for id: String in _new_goals():
+		goals_done.append(id)
+		_events.append({"type": "goal_done", "goal": id})
+
+
 ## Some events also give a mail.
 func _mail_event(event: Dictionary) -> void:
 	match event["type"]:
@@ -1059,6 +1104,8 @@ func _mail_event(event: Dictionary) -> void:
 			mailbox.add("cash_low", {"cash": event["cash"]}, hour)
 		"breaker_tripped":
 			mailbox.add("breaker", {"watts": event["watts"], "limit": event["limit"]}, hour)
+		"goal_done":
+			mailbox.add("goal_" + event["goal"], {}, hour)
 
 
 ## The first 08:00 after this hour.
@@ -1132,6 +1179,7 @@ static func _memory_text(model_name: String, work: String, needed: float,
 ## The end of each command that succeeds.
 func _done() -> String:
 	_set_rates(power_watts(), _user_limit())
+	_check_goals()
 	_send()
 	return ""
 
@@ -1267,6 +1315,9 @@ func _remove_lost_items() -> void:
 func _is_consistent() -> bool:
 	if machines.size() > MAX_MACHINES:
 		return false
+	for index: int in goals_done.size():
+		if not Goals.LIST.has(goals_done[index]) or goals_done.find(goals_done[index]) != index:
+			return false
 	var ids: Dictionary[int, bool] = {}
 	for machine: Machine in machines:
 		ids[machine.id] = true

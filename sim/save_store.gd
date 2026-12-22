@@ -9,7 +9,7 @@ extends RefCounted
 ## to a value for people. A bare number in the file is an integer.
 
 ## Version 2 added the orders and the ledger. Version 3 added the items and
-## the mail. Version 4 added the repairs.
+## the mail. Version 4 added the repairs and the goals.
 const VERSION: int = 4
 const FILE: String = "save.json"
 const BACKUP: String = "save.bak"
@@ -204,6 +204,7 @@ func _read_state(file: String, parts: Catalog, shop: ItemCatalog) -> GameState:
 		values["repair"] = {}
 		values["repair_day"] = 0
 		values["repairs_done"] = 0
+		# `GameState.from_dict` marks the goals that this save already reached.
 	var state: GameState = GameState.from_dict(values, parts, shop)
 	if state != null:
 		_version = version
