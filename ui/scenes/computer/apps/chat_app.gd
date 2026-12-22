@@ -44,7 +44,7 @@ func _init() -> void:
 	title = "Chat"
 	short_name = "Chat"
 	neighbor = "models"
-	first_size = Vector2(430.0, 484.0)
+	first_size = Vector2(430.0, 540.0)
 	smallest = Vector2(320.0, 340.0)
 	var margin: MarginContainer = MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

@@ -275,8 +275,6 @@ func test_the_computer_uses_what_the_player_bought() -> void:
 	equal(computer.desktop.scheme.id, "scheme_teal", "the scheme")
 	equal(main.status_bar.scheme.id, "scheme_teal", "the scheme of the bar")
 	equal(computer.cursor_id, "cursor_big", "the pointer")
-	equal(computer._art.items, main.state.items, "the desk")
-	equal(computer._art.scheme.id, "scheme_teal", "the second monitor")
 	main.show_scene("rack")
 	equal(computer.cursor_id, "", "a different scene has the pointer of the player")
 	main.show_scene("computer")
@@ -303,7 +301,9 @@ func test_each_key_opens_its_scene() -> void:
 		check(main.handle_key(_key(code), false), "the game uses the key")
 		equal(main.scene_name, keys[code], "the scene")
 		for name: String in main.scenes:
-			equal(main.scenes[name].visible, name == keys[code], "%s at %s" % [name, keys[code]])
+			# The room stays behind the screen of the computer.
+			var is_there: bool = name == keys[code] or (name == "garage" and keys[code] == "computer")
+			equal(main.scenes[name].visible, is_there, "%s at %s" % [name, keys[code]])
 	for code: Key in [KEY_Q, KEY_E, KEY_R]:
 		check(not main.handle_key(_key(code), false), "the old key does nothing")
 	equal(main.scene_name, "computer", "the player stays")
@@ -370,7 +370,6 @@ func test_setting_for_the_scene_move() -> void:
 	main.free()
 	main = _open()
 	check(not main.settings.scene_move, "the next start keeps it")
-	check(Main.MOVE_SECONDS <= 0.25, "the move is short")
 	_close(main)
 
 
@@ -414,23 +413,24 @@ func test_one_line_at_a_time_tells_the_next_step() -> void:
 	_close(main)
 
 
-func test_the_guide_line_does_not_cover_the_sticker() -> void:
-	var main: Main = _open()
-	var area: Rect2 = Rect2(0.0, 0.0, 1280.0, 720.0)
-	var computer: ComputerScene = _computer(main)
-	computer.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	computer.size = area.size
-	# The text for a player with one part is the longest one.
-	main.state.inventory.append("case")
-	main.advance(0.0)
-	main.state.changed.emit()
-	main.advance(0.0)
-	var line: Rect2 = Rect2(main.guide.position, main.guide.get_combined_minimum_size())
-	check(main.guide.text().length() > 100, main.guide.text())
-	check(area.encloses(line), "the line is on the screen: %s" % line)
-	var sticker: Rect2 = DeskArt.sticker_rect(area.size)
-	check(not line.intersects(sticker), "the line %s, the sticker %s" % [line, sticker])
-	_close(main)
+## The smallest window of the game, and two windows of other shapes.
+func test_each_program_fits_on_the_glass() -> void:
+	for room: Vector2 in [Vector2(1280.0, 720.0), Vector2(1280.0, 800.0), Vector2(1720.0, 720.0)]:
+		var main: Main = _open()
+		var computer: ComputerScene = _computer(main)
+		computer.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		computer.size = room
+		computer._layout()
+		var desktop: OsDesktop = computer.desktop
+		equal(Rect2(desktop.position, desktop.size), GarageLayout.glass_rect(room), "the desktop fills the glass")
+		for id: String in desktop.apps:
+			desktop.set_installed(id, true)
+			var app: OsApp = desktop.apps[id]
+			check(app.smallest.x <= desktop.area().size.x and app.smallest.y <= desktop.area().size.y,
+					"%s is not too large for %s" % [id, desktop.area().size])
+			desktop.open_app(id)
+			check(desktop.area().encloses(desktop.window_rect(id)), "%s is on the screen" % id)
+		_close(main)
 
 
 func test_a_look_at_a_different_scene_keeps_the_training_form() -> void:

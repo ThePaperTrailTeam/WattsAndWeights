@@ -25,7 +25,7 @@ var title: String = ""
 var short_name: String = ""
 var icon: String = ""
 ## The sizes of the full window, with its title bar. The window is never smaller than
-## `smallest`. At 1280 x 720, the space above the task bar is 1212 x 513.
+## `smallest`. At 1280 x 720, the space above the task bar is 883 x 594.
 var first_size: Vector2 = Vector2(640.0, 400.0)
 var smallest: Vector2 = Vector2(280.0, 180.0)
 ## The id of a program. The window opens beside the window of this one, if there is space.

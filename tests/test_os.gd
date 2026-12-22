@@ -435,7 +435,7 @@ func test_the_icons_fit_on_the_smallest_screen() -> void:
 		ids.append("p%d" % number)
 	var desktop: OsDesktop = _desktop(ids)
 	# The desktop has this size in a window of 1280 x 720.
-	desktop.size = Vector2(1212.0, 543.0)
+	desktop.size = GarageLayout.glass_rect(Vector2(1280.0, 720.0)).size
 	desktop.arrange()
 	var before: Array[Rect2] = []
 	for id: String in ids:

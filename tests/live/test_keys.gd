@@ -36,7 +36,7 @@ func test_a_player_with_only_a_mouse_can_go_back() -> void:
 	var main: Main = await start()
 	for place: String in ["computer", "rack", "workshop"]:
 		main.go(place)
-		await frames(40)
+		await arrive(main)
 		await click(main.key_hints.keys["s"])
 		equal(main.scene_name, "garage", "a click on the letter at the %s" % place)
 	check(main.key_hints.letters.has("a"), "the letters stay")

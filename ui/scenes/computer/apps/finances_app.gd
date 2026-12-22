@@ -24,7 +24,7 @@ var _key: String = ""
 func _init() -> void:
 	app_id = "finances"
 	title = "Finances"
-	first_size = Vector2(700.0, 510.0)
+	first_size = Vector2(700.0, 540.0)
 	smallest = Vector2(560.0, 470.0)
 	var margin: MarginContainer = MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

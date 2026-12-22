@@ -81,9 +81,15 @@ func restart(main: Main) -> void:
 	await frames(3)
 	check(main.state.breaker_on, "the power is back")
 	await press(KEY_A, "a")
-	await frames(30)
+	await arrive(main)
 	equal(main.scene_name, "computer", "the player is back")
 	check(not computer(main).is_dark(), "the screen has light")
+
+
+## Waits until the view is at the open place.
+func arrive(main: Main) -> void:
+	await wait_until(func() -> bool: return not main.stage.is_moving(), "the view arrives")
+	await frames(3)
 
 
 func close(main: Main) -> void:

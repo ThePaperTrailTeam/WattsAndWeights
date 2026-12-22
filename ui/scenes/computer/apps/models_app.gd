@@ -64,7 +64,7 @@ var _step_room_button: Button
 func _init() -> void:
 	app_id = "models"
 	title = "Models"
-	first_size = Vector2(622.0, 484.0)
+	first_size = Vector2(622.0, 540.0)
 	smallest = Vector2(540.0, 320.0)
 	var margin: MarginContainer = MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

@@ -1,7 +1,8 @@
 class_name ComputerScene
 extends GameScene
 ## The work computer. It puts the programs on the desktop of Shutters 99, and joins them to
-## the game: the paths, the power, and the save.
+## the game: the paths, the power, and the save. The desktop fills the glass of the monitor in
+## the 3D room. The room behind it shows the monitor and the desk.
 ##
 ## A topic is the id of a program, and then a topic of this program: `shop`, `shop/<type of
 ## part>`, `models`, `models/<id of a model>`, `chat/<id of a model>`,
@@ -47,13 +48,11 @@ var garage_button: Button
 var cursor_id: String = ""
 
 var _state: GameState
-var _art: DeskArt
+var _glass: OsDesktop.Picture
+var _is_dark: bool = false
 
 
 func _init() -> void:
-	_art = DeskArt.new()
-	_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(_art)
 	desktop = OsDesktop.new()
 	desktop.changed.connect(func() -> void: view_changed.emit())
 	desktop.app_opened.connect(_on_app_opened)
@@ -113,6 +112,10 @@ func _init() -> void:
 		if item.kind in ["program", "joke"]:
 			programs[item.id] = ProgramApp.new(item)
 			_add_app(programs[item.id])
+	_glass = OsDesktop.Picture.new()
+	_glass.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_glass.paint = _paint_glass
+	add_child(_glass)
 	_make_dark_note()
 	resized.connect(_layout)
 	_layout()
@@ -151,11 +154,24 @@ func leave() -> bool:
 	return true
 
 
+## The glass of the monitor, as the room shows it.
+func glass_rect() -> Rect2:
+	return GarageLayout.glass_rect(size)
+
+
+## A click on the desk or on the wall is a step back from the monitor.
+func _gui_input(event: InputEvent) -> void:
+	var push: InputEventMouseButton = event as InputEventMouseButton
+	if push != null and push.pressed and push.button_index == MOUSE_BUTTON_LEFT \
+			and not glass_rect().has_point(push.position):
+		accept_event()
+		go_wanted.emit("garage")
+
+
 func refresh() -> void:
-	_art.items = _state.items
 	_show_looks()
 	_use_items()
-	if _art.is_dark == _state.breaker_on:
+	if _is_dark == _state.breaker_on:
 		_set_dark(not _state.breaker_on)
 	if is_dark():
 		return
@@ -184,7 +200,7 @@ func is_busy() -> bool:
 
 
 func is_dark() -> bool:
-	return _art.is_dark
+	return _is_dark
 
 
 func shows_step(step: String) -> bool:
@@ -202,14 +218,11 @@ func go_back() -> bool:
 
 
 func guide_place() -> Rect2:
-	# The line is a strip of tape between the monitor and the keyboard. It covers no window
-	# and not the sticker on the frame.
-	return Rect2(0.0, TOP, size.x, size.y - TOP - 34.0)
+	return Rect2(Vector2.ZERO, size)
 
 
 func card_place() -> Rect2:
-	var screen: Rect2 = DeskArt.screen_rect(size)
-	return Rect2(screen.position.x, TOP, screen.size.x, screen.end.y - TOP)
+	return glass_rect()
 
 
 func remember(memory: Dictionary) -> void:
@@ -230,7 +243,6 @@ func join_workshop(workshop: WorkshopScene) -> void:
 func set_scheme(scheme_id: String) -> void:
 	var scheme: OsScheme = OsScheme.find(scheme_id)
 	desktop.set_scheme(scheme)
-	_art.scheme = scheme
 	bar.scheme = scheme
 
 
@@ -327,7 +339,8 @@ func _on_app_opened(app_id: String) -> void:
 
 ## Without power, the screen is black. The windows are the same when the power is back.
 func _set_dark(is_off: bool) -> void:
-	_art.is_dark = is_off
+	_is_dark = is_off
+	_glass.queue_redraw()
 	if is_off:
 		desktop.leave_screen()
 		alert_list.visible = false
@@ -367,15 +380,31 @@ func _make_dark_note() -> void:
 
 func _place_dark_note() -> void:
 	dark_note.reset_size()
-	var screen: Rect2 = DeskArt.screen_rect(size)
+	var screen: Rect2 = glass_rect()
 	# The card of the event hangs above the note.
 	dark_note.position = Vector2(screen.get_center().x - dark_note.size.x / 2.0,
 			screen.end.y - dark_note.size.y - 48.0).round()
 
 
 func _layout() -> void:
-	var glass: Rect2 = DeskArt.screen_rect(size)
-	desktop.position = glass.position
-	desktop.size = glass.size.max(Vector2.ZERO)
+	var glass: Rect2 = glass_rect()
+	for item: Control in [desktop, _glass]:
+		item.position = glass.position
+		item.size = glass.size.max(Vector2.ZERO)
 	desktop.arrange()
 	_place_dark_note()
+
+
+## The glass is darker at its edge, and it reflects the light of the room a little. With no
+## power, only the reflection shows.
+func _paint_glass(ink: Ink) -> void:
+	var room: Vector2 = _glass.size
+	if _is_dark:
+		ink.box(Rect2(Vector2.ZERO, room), Shutters.GLASS_OFF)
+	for step: int in 5:
+		ink.frame(Rect2(Vector2.ZERO, room).grow(-0.5 - float(step)),
+				Color(0.0, 0.0, 0.0, 0.5 - 0.1 * float(step)), 1.0)
+	ink.fill(PackedVector2Array([
+		Vector2(room.x * 0.74, 0.0), Vector2(room.x * 0.92, 0.0),
+		Vector2(room.x * 0.64, room.y), Vector2(room.x * 0.46, room.y),
+	]), Color(1.0, 1.0, 1.0, 0.05 if _is_dark else 0.018))

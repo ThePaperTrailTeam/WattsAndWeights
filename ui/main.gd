@@ -15,7 +15,6 @@ const SYSTEM_FILE: String = "res://data/text/os.json"
 const ITEM_FILE: String = "res://data/text/items.json"
 const REPAIR_FILE: String = "res://data/text/repairs.json"
 const GOAL_FILE: String = "res://data/text/goals.json"
-## The places, in the order in which the picture moves.
 const PLACES: Array[String] = ["computer", "workshop", "rack", "garage"]
 ## The game starts here.
 const FIRST_SCENE: String = "computer"
@@ -25,8 +24,6 @@ const NORMAL_SPEED: int = 2
 const SAVE_SECONDS: float = 30.0
 ## A player saw an event card that is older than this.
 const CARD_SEEN_SECONDS: float = 1.5
-## The seconds of the move from one scene to the next one.
-const MOVE_SECONDS: float = 0.22
 ## An event of these types returns a higher speed to 1x.
 const IMPORTANT: Array[String] = [
 	"breaker_tripped", "supply_overload", "training_done", "first_dollar", "cash_negative",
@@ -52,6 +49,8 @@ var scene_name: String = ""
 
 ## The numbers of the company, on the screen of the computer.
 var status_bar: StatusBar
+## The 3D room. It shows behind the computer, in the garage, and during each move.
+var stage: WorldStage
 var toast: EventToast
 var guide: GuideLine
 var menu: GameMenu
@@ -61,7 +60,6 @@ var key_hints: KeyHints
 ## The texts have their own random numbers, so a text never changes the simulation.
 var _text_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _place: Control
-var _move: Tween
 var _is_changed: bool = false
 var _save_wait: float = 0.0
 ## An important event asks for a save at the end of the frame.
@@ -211,44 +209,39 @@ func tell(text: String, is_important: bool = false, action: String = "",
 
 
 func _open_scene(name: String, has_move: bool) -> void:
-	_end_move()
-	var old: GameScene = scenes.get(scene_name)
-	var new: GameScene = scenes[name]
-	var way: float = float(signi(PLACES.find(name) - PLACES.find(scene_name)))
 	scene_name = name
-	new.visible = true
-	new.process_mode = Node.PROCESS_MODE_INHERIT
-	new.enter()
+	# The room stood still behind the rack or the workshop, and now it shows again.
+	scenes["garage"].enter()
+	if name != "garage":
+		scenes[name].enter()
 	if name == "workshop":
 		_slow_down()
 	_show_hints()
-	if old != null and old != new and has_move and is_inside_tree():
-		# The picture moves to the side, as when a person turns. The new scene already works.
-		var wide: float = _place.size.x
-		new.position.x = wide * way
-		_move = create_tween().set_parallel()
-		_move.tween_property(new, "position:x", 0.0, MOVE_SECONDS) \
-				.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		_move.tween_property(old, "position:x", -wide * way, MOVE_SECONDS) \
-				.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		_move.chain().tween_callback(_end_move)
-	else:
-		_end_move()
+	# The new scene already works during the move. The stage tells when the player is there.
+	# In a test with no tree, the stage has no size and no picture.
+	if stage.size.x > 0.0:
+		stage.go_to(name, not has_move or not is_inside_tree())
+	_show_place()
 	_clear_old_cards()
 	_refresh()
 
 
-## Puts the open scene at its place and stops all others.
-func _end_move() -> void:
-	if _move != null:
-		_move.kill()
-		_move = null
+## Shows the open scene, and stops the others. During a move, only the room shows. The
+## computer is on the monitor of the room, so the room stays behind it.
+func _show_place() -> void:
 	for name: String in scenes:
 		var scene: GameScene = scenes[name]
-		scene.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		scene.visible = name == scene_name
+		scene.visible = name == scene_name and not stage.is_moving()
+		if name == "garage":
+			scene.visible = stage.is_moving() or scene_name in ["garage", "computer"]
 		scene.process_mode = Node.PROCESS_MODE_INHERIT if scene.visible \
 				else Node.PROCESS_MODE_DISABLED
+
+
+func _on_arrived(place: String) -> void:
+	if place == scene_name and not stage.is_moving():
+		_show_place()
+		_refresh()
 
 
 # ---------------------------------------------------------------- the speed and the keys
@@ -402,7 +395,11 @@ func _make_screens() -> void:
 	_add_scene("computer", computer)
 	_add_scene("workshop", workshop)
 	_add_scene("rack", RackScene.new())
-	_add_scene("garage", GarageScene.new())
+	var garage: GarageScene = GarageScene.new()
+	_add_scene("garage", garage)
+	_place.move_child(garage, 0)
+	stage = garage.stage
+	stage.arrived.connect(_on_arrived)
 	guide = GuideLine.new()
 	guide.visible = false
 	guide.goals = _goals
@@ -431,11 +428,11 @@ func _make_screens() -> void:
 	menu.move_chosen.connect(func(is_on: bool) -> void:
 		settings.scene_move = is_on
 		settings.save()
-		scenes[scene_name].refresh())
+		scenes["garage"].refresh())
 	menu.light_chosen.connect(func(quality: String) -> void:
 		settings.light_quality = quality
 		settings.save()
-		scenes[scene_name].refresh())
+		scenes["garage"].refresh())
 	add_child(menu)
 	resized.connect(_place_lines)
 
@@ -496,6 +493,8 @@ func _refresh() -> void:
 		_is_back = true
 	_had_power = state.breaker_on
 	scenes[scene_name].refresh()
+	if scene_name == "computer":
+		scenes["garage"].refresh()
 	_show_lines()
 
 
