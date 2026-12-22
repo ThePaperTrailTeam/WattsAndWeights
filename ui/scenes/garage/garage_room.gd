@@ -781,7 +781,7 @@ func _see(point: Vector3) -> Vector2:
 func _shows(point: Vector3) -> bool:
 	if _still.is_flat():
 		return true
-	return -(_still.eye().affine_inverse() * point).z > 0.35
+	return GarageLayout.in_view(_still.eye(), _still.fov(), size.x / maxf(size.y, 1.0), point)
 
 
 ## The place of a round fan in the picture: a 2D matrix for a circle of the radius 1.

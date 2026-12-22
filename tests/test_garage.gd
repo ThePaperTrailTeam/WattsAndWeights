@@ -360,6 +360,28 @@ func test_a_place_that_the_player_left_gives_its_pictures_back() -> void:
 	stage.free()
 
 
+func test_a_thing_far_outside_of_the_picture_does_not_draw() -> void:
+	var aspect: float = 16.0 / 9.0
+	# At the bench, the camera looks down. The box fan on the floor is in front of the
+	# plane of the camera, but far to its side. Its blades must not draw.
+	var bench: Transform3D = BenchLayout.eye(aspect)
+	var fan: Vector3 = GarageLayout.BOX_FAN.get_center()
+	check(not GarageLayout.in_view(bench, BenchLayout.fov(aspect), aspect, fan), "the box fan does not draw at the bench")
+	check(GarageLayout.in_view(bench, BenchLayout.fov(aspect), aspect, BenchLayout.case_middle()), "the case on the bench draws")
+	for place: String in ["computer", "rack", "workshop"]:
+		var eye: Transform3D = BenchLayout.eye(aspect) if place == "workshop" else GarageLayout.view(place)
+		var fov: float = BenchLayout.fov(aspect) if place == "workshop" else GarageLayout.view_fov(place)
+		check(GarageLayout.in_view(eye, fov, aspect, GarageLayout.view_target(place)), "the thing that the %s looks at draws" % place)
+		check(not GarageLayout.in_view(eye, fov, aspect, eye.origin + eye.basis.z), "a point behind the camera of the %s does not draw" % place)
+		# Each thing that draws has a place that is 3 half heights or less from the middle of the picture.
+		for box: AABB in [GarageLayout.BOX_FAN, GarageLayout.AC, GarageLayout.BREAKER, GarageLayout.DESK, GarageLayout.BENCH]:
+			var point: Vector3 = box.get_center()
+			if GarageLayout.in_view(eye, fov, aspect, point):
+				var at: Vector2 = GarageLayout.project_from(eye, fov, point, Vector2(1280.0, 720.0))
+				check(absf(at.y - 360.0) <= 360.0 * 3.01 and absf(at.x - 640.0) <= 640.0 * 3.01, "a thing that draws at the %s is near the picture: %s" % [place, at])
+	check(GarageLayout.in_view(GarageLayout.view("computer"), GarageLayout.view_fov("computer"), aspect, GarageLayout.glass_corners()[0]), "the glass draws at the computer")
+
+
 func test_the_room_draws_no_screen_of_a_monitor_that_is_behind_the_camera() -> void:
 	var stage: WorldStage = _stage(_state(1))
 	check(stage.room.screen_shows(), "from the garage, the camera sees the screen of the monitor")

@@ -191,6 +191,20 @@ static func note_rect(place: String, size: Vector2) -> Rect2:
 	return Rect2(top_left.round(), (low_right - top_left).round())
 
 
+## True if a camera can show a thing at a point: the point is in front of the camera,
+## and not far outside of the picture. A point that is near the plane of the camera and
+## far to its side has a place in the picture that is wrong by much, so a thing there
+## must not draw. `reach` is how far outside of the picture a point can be, in half
+## heights of the picture.
+static func in_view(eye: Transform3D, fov: float, aspect: float, point: Vector3, reach: float = 3.0) -> bool:
+	var local: Vector3 = eye.affine_inverse() * point
+	var deep: float = -local.z
+	if deep <= 0.35:
+		return false
+	var half: float = tan(deg_to_rad(fov) / 2.0) * deep * reach
+	return absf(local.y) <= half and absf(local.x) <= half * maxf(aspect, 1.0)
+
+
 ## The place of a point of the room in the picture of one camera, in pixels.
 static func project_from(eye: Transform3D, fov: float, point: Vector3, size: Vector2) -> Vector2:
 	var local: Vector3 = eye.affine_inverse() * point
