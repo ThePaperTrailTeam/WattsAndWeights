@@ -13,6 +13,7 @@ var sell_button: Button
 ## Null on the page with all details.
 var details_button: LinkButton
 var owned_label: Label
+var order_label: Label
 var reason_label: Label
 
 var _picture: PartArt
@@ -49,10 +50,13 @@ func refresh(state: GameState, on_bench: int) -> void:
 	_owned = owned
 	owned_label.visible = owned > 0
 	owned_label.text = "You own %d" % owned
-	UiKit.tip(owned_label, "Parts that are not in a finished PC.\nOn the workbench: %d" % on_bench)
+	UiKit.tip(owned_label, "Parts that are not in a finished PC.\nIn the workshop: %d" % on_bench)
+	var ordered: int = state.ordered_count(part.id)
+	order_label.visible = ordered > 0
+	order_label.text = "%d on the way" % ordered
 	sell_button.visible = owned > 0
 	sell_button.disabled = on_bench >= owned
-	sell_button.tooltip_text = "This part is on the workbench. Take it out first." \
+	sell_button.tooltip_text = "This part is in the PC that you build. Take it out first." \
 			if sell_button.disabled else "%d percent of %s = %s" % [
 				roundi(GameState.SELL_SHARE * 100.0), UiKit.money(part.price), UiKit.money(sale())]
 
@@ -152,6 +156,10 @@ func _make_trade(buy_look: String) -> Control:
 	line.add_child(_price_label)
 	owned_label = UiKit.label("", "SmallLabel")
 	line.add_child(owned_label)
+	order_label = UiKit.label("", "SmallLabel",
+			"You paid for these parts. They arrive at %02d:00." % GameState.DELIVERY_HOUR)
+	UiKit.tint(order_label, Palette.AMBER_HIGH)
+	line.add_child(order_label)
 	line.add_child(UiKit.spring())
 	sell_button = UiKit.button("Sell %s" % UiKit.money(sale()))
 	sell_button.pressed.connect(func() -> void: sell_pressed.emit(part.id))
