@@ -546,6 +546,23 @@ change. This part replaces the 2D art of the garage, the rack, and the workshop.
 - The code still builds each PC part from its real specifications, now in 3D.
 - The garage comes first. If it cannot run at 60 frames each second, the change stops there.
 
+### Through the eyes of a person
+
+The human wants a view that looks like it comes from the eyes of a person. One rule decides
+each question: **if a person who stands there cannot see it, it is not on the screen.**
+
+- The camera is at the height of the eyes. It turns to the PC, leans in at the rack, and
+  looks down at the workbench.
+- No bar, plate, tag, or key floats in the picture. The name of a PC is on real tape on the
+  shelf. Its lights and its fans show its state, and hot air moves above a hot PC.
+- The time is on a clock on the wall. A hint is a handwritten note on a real surface.
+- A breaker trip has no card. The lights go out, and a red light shows on the breaker box.
+- Three exceptions keep the game playable. A small, plain label shows the name and the state
+  of the thing under the pointer. A small sign shows a new speed and fades, and stays during
+  a pause. A, W, S, and D show faintly until the player used each one.
+- Shutters 99 keeps its flat look, because a real screen shows it. The glass has a weak
+  reflection and a dark edge, and the text stays sharp.
+
 ### The garage is the menu
 
 The human decided this structure. It replaces the bar at the top, the line at the bottom,
