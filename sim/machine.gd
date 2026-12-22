@@ -2,7 +2,8 @@ class_name Machine
 extends RefCounted
 ## One assembled PC and the job that it does.
 
-enum Job { IDLE, TRAIN, SERVE }
+## A save has the number of the job, so a new job goes to the end.
+enum Job { IDLE, TRAIN, SERVE, RENT }
 
 ## The part of the full load that an idle machine draws.
 const IDLE_SHARE: float = 0.15

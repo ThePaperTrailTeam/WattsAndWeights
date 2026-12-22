@@ -64,7 +64,7 @@ var live_model_id: int = 0
 ## Dollars for each user and month.
 var price: float = 8.0
 var users: float = 0.0
-## The money of the last hour. A command changes it at once, for the hour that comes.
+## The money from users, and the electricity, of the last hour. A command changes it at once, for the hour that comes.
 var income_per_hour: float = 0.0
 var cost_per_hour: float = 0.0
 ## All income from users since the start.
@@ -565,6 +565,35 @@ func serve(machine_id: int) -> String:
 	return _done()
 
 
+## Why this machine cannot rent its card out, or an empty text.
+func rent_problem(machine_id: int) -> String:
+	var machine: Machine = find_machine(machine_id)
+	if machine != null and not machine.has_card():
+		return "%s has no graphics card to rent out." % machine.name
+	return _job_problem(machine_id)
+
+
+## A company uses the card until `stop`. If the power supply is too small, the command succeeds,
+## but the machine turns off at once with the event `supply_overload`.
+func rent_out(machine_id: int) -> String:
+	var problem: String = rent_problem(machine_id)
+	if not problem.is_empty():
+		return problem
+	_start_job(find_machine(machine_id), Machine.Job.RENT)
+	return _done()
+
+
+## The money that all rentals give in one hour now. A hot machine gives less.
+func rent_per_hour() -> float:
+	var room_c: float = temperature()
+	var total: float = 0.0
+	for machine: Machine in machines:
+		if machine.is_on and machine.job == Machine.Job.RENT:
+			total += Market.rent(machine.speed_tflops) \
+					* RoomPower.speed_factor(machine.temperature(room_c))
+	return total
+
+
 ## Why this model cannot go on sale, or an empty text.
 func release_problem(model_id: int) -> String:
 	var model: AiModel = find_model(model_id)
@@ -694,7 +723,7 @@ func paying_users() -> float:
 
 ## The profit for each real second at 1x, at each speed of the clock.
 func net_per_second() -> float:
-	return (income_per_hour - cost_per_hour) * SimClock.HOURS_PER_SECOND
+	return (income_per_hour + rent_per_hour() - cost_per_hour) * SimClock.HOURS_PER_SECOND
 
 
 ## The watts that all machines and the equipment draw now.
@@ -750,8 +779,10 @@ func _step_money(watts: float, limit: float) -> void:
 	if earned >= 1.0 and not had_dollar:
 		_events.append({"type": "first_dollar", "name": live_model().name})
 	ledger.add(hour / 24, "income", income_per_hour)
+	var rent: float = rent_per_hour()
+	ledger.add(hour / 24, "rent", rent)
 	ledger.add(hour / 24, "electricity", -cost_per_hour)
-	_add_cash(income_per_hour - cost_per_hour)
+	_add_cash(income_per_hour + rent - cost_per_hour)
 
 
 func _set_rates(watts: float, limit: float) -> void:
@@ -1119,7 +1150,8 @@ func _is_consistent() -> bool:
 			var run: TrainingRun = find_run(machine.id)
 			if run == null or run.done_hours >= run.total_hours:
 				return false
-		elif live_model() == null or not _fit_problem(live_model(), machine).is_empty():
+		elif machine.job == Machine.Job.SERVE and (live_model() == null \
+				or not _fit_problem(live_model(), machine).is_empty()):
 			return false
 	return training == runs.size()
 

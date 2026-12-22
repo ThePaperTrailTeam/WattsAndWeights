@@ -8,6 +8,8 @@ const DOLLARS_PER_KWH: float = 0.15
 ## These are the same shares for one hour.
 const RISE_PER_HOUR: float = 1.0 - pow(0.95, 1.0 / 24.0)
 const FALL_PER_HOUR: float = 1.0 - pow(0.8, 1.0 / 24.0)
+## What a company pays to use a card, for each TFLOPS that the card gives in training.
+const RENT_PER_TFLOPS_HOUR: float = 0.20
 ## The users find a price from 85 to 120 percent of the best one fair.
 const FAIR_LOW: float = 0.85
 const FAIR_HIGH: float = 1.2
@@ -50,6 +52,11 @@ static func next_users(users: float, goal: float, growth: float = 0.0) -> float:
 ## The income of one hour.
 static func income(paying_users: float, price: float) -> float:
 	return paying_users * price / HOURS_PER_MONTH
+
+
+## The money of one hour for a card of this speed.
+static func rent(tflops: float) -> float:
+	return RENT_PER_TFLOPS_HOUR * tflops
 
 
 ## The electricity cost of one hour.
