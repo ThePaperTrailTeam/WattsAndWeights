@@ -365,3 +365,65 @@ func test_the_empty_list_of_alerts_says_so() -> void:
 	main.status_bar.alerts_pressed.emit()
 	check(main.alert_list.empty_label.visible, "no alert")
 	_close(main)
+
+
+# ---------------------------------------------------------------- the breaker
+
+func test_a_trip_turns_the_computer_off() -> void:
+	var main: Main = _open()
+	var computer: ComputerScene = _computer(main)
+	main.state.buy("case")
+	_trip(main)
+	check(computer.is_dark(), "the screen is black in the same frame")
+	check(main.status_bar.is_dark, "the bar on the screen is black too")
+	check(not computer.windows["shop"].visible, "the shop is off")
+	check(not computer.icons["shop"].visible and not computer.tasks["shop"].visible, "no icon")
+	check(computer.dark_note.visible, "a note says what to do")
+	check(not main.guide.visible, "one line is sufficient")
+	equal(main.state.ordered_count("case"), 1, "the purchase is complete")
+	main.press_escape()
+	check(main.menu.visible, "the menu works")
+	main.menu.close()
+	computer.garage_button.pressed.emit()
+	equal(main.scene_name, "garage", "the way to the breaker")
+	check(not main.status_bar.is_dark, "the bar of the garage has light")
+	(main.scenes["garage"] as GarageScene).room.breaker_selected.emit()
+	main.advance(0.0)
+	main.show_scene("computer")
+	check(not computer.is_dark(), "the power is back")
+	check(computer.windows["shop"].visible, "the window is as it was")
+	equal(main.state.ordered_count("case"), 1, "the order is still there")
+	_close(main)
+
+
+func test_a_trip_in_the_other_scenes_leads_to_the_garage() -> void:
+	for name: String in ["workshop", "rack"]:
+		var main: Main = _open()
+		main.show_scene(name)
+		_trip(main)
+		equal(main.scene_name, name, "the player stays at the %s" % name)
+		check(main.guide.visible, "a line shows at the %s" % name)
+		equal(main.guide.path, "garage", "it leads to the garage")
+		main.guide.button.pressed.emit()
+		equal(main.scene_name, "garage", "one click")
+		_close(main)
+
+
+func test_a_trip_puts_the_part_in_the_hand_back() -> void:
+	var main: Main = _open()
+	main.state.inventory.append("case")
+	main.show_scene("workshop")
+	_workshop(main).bench.take("case")
+	_trip(main)
+	equal(_workshop(main).bench.hand, null, "the hand is empty")
+	equal(_workshop(main).bench.free_count("case"), 1, "the part is on the table")
+	_close(main)
+
+
+func test_a_game_that_was_saved_with_no_power_starts_dark() -> void:
+	var main: Main = _open()
+	main.state.breaker_on = false
+	main.play(main.state)
+	check(_computer(main).is_dark(), "the computer has no power")
+	check(main.status_bar.is_dark, "the bar")
+	_close(main)

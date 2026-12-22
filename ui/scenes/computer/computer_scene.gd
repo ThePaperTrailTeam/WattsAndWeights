@@ -25,6 +25,9 @@ var windows: Dictionary[String, OsWindow] = {}
 ## The icons on the desktop and the buttons at the bottom, by the name of the window.
 var icons: Dictionary[String, Button] = {}
 var tasks: Dictionary[String, Button] = {}
+## The note on the black screen after a breaker trip, and its button.
+var dark_note: PanelContainer
+var garage_button: Button
 
 var _state: GameState
 var _art: DeskArt
@@ -54,6 +57,7 @@ func _init() -> void:
 	models.rack_wanted.connect(func() -> void: go_wanted.emit("rack"))
 	models.machine_wanted.connect(func(id: int) -> void: go_wanted.emit("rack/%d" % id))
 	_make_window("models", models)
+	_make_dark_note()
 	resized.connect(_layout)
 	_layout()
 
@@ -74,6 +78,10 @@ func bind(state: GameState) -> void:
 
 
 func refresh() -> void:
+	if _art.is_dark == _state.breaker_on:
+		_set_dark(not _state.breaker_on)
+	if is_dark():
+		return
 	_clock.text = "%02d:00" % (_state.hour % 24)
 	if window == "shop":
 		shop.refresh()
@@ -96,14 +104,25 @@ func is_at(topic: String) -> bool:
 	var fields: PackedStringArray = topic.split("/")
 	if topic.is_empty():
 		return true
-	if fields[0] != window:
+	if fields[0] != window or is_dark():
 		return false
 	if fields.size() == 1:
 		return true
 	return fields[1] == (shop.type if window == "shop" else str(models.selected_id))
 
 
+func is_dark() -> bool:
+	return _art.is_dark
+
+
+func shows_step(step: String) -> bool:
+	# The note on the black screen says this.
+	return step == "breaker"
+
+
 func go_back() -> bool:
+	if is_dark():
+		return false
 	if window == "shop" and not shop.details_id.is_empty():
 		shop.close_details()
 		return true
@@ -136,16 +155,63 @@ func _on_chosen(name: String) -> void:
 func _show_window(name: String) -> void:
 	window = name
 	for each: String in windows:
-		windows[each].visible = each == name
+		windows[each].visible = each == name and not is_dark()
 		tasks[each].queue_redraw()
 	if _state != null:
 		refresh()
-	if name == "shop":
+	if name == "shop" and not is_dark():
 		shopping.emit()
 	view_changed.emit()
 
 
+## Without power, the screen is black. The windows are the same when the power is back.
+func _set_dark(is_off: bool) -> void:
+	_art.is_dark = is_off
+	for name: String in WINDOWS:
+		icons[name].visible = not is_off
+		tasks[name].visible = not is_off
+		windows[name].visible = not is_off and name == window
+	_clock.visible = not is_off
+	dark_note.visible = is_off
+	view_changed.emit()
+
+
 # ---------------------------------------------------------------- the controls
+
+## A paper note on the glass. It is not a window, because the computer is off.
+func _make_dark_note() -> void:
+	dark_note = PanelContainer.new()
+	dark_note.visible = false
+	dark_note.add_theme_stylebox_override("panel", Metal.sheet(Metal.MASKING, 20.0))
+	var body: VBoxContainer = UiKit.column(Palette.S12)
+	dark_note.add_child(body)
+	var head: Label = UiKit.label("No power")
+	head.add_theme_font_override("font", ArtFonts.hand())
+	head.add_theme_font_size_override("font_size", 28)
+	var text: Label = UiKit.paragraph(
+			"The breaker tripped, and the computer uses the same circuit. Reset the breaker "
+			+ "in the garage. Nothing that you bought is lost.")
+	text.add_theme_font_override("font", ArtFonts.sans_medium())
+	text.add_theme_font_size_override("font_size", 16)
+	text.custom_minimum_size.x = 340.0
+	for label: Label in [head, text]:
+		label.add_theme_color_override("font_color", Metal.PEN)
+		body.add_child(label)
+	garage_button = UiKit.button("Go to the garage")
+	Metal.style_key(garage_button, true)
+	garage_button.pressed.connect(func() -> void: go_wanted.emit("garage"))
+	body.add_child(garage_button)
+	add_child(dark_note)
+	dark_note.minimum_size_changed.connect(_place_dark_note)
+
+
+func _place_dark_note() -> void:
+	dark_note.reset_size()
+	var screen: Rect2 = DeskArt.screen_rect(size)
+	# The card of the event hangs above the note.
+	dark_note.position = Vector2(screen.get_center().x - dark_note.size.x / 2.0,
+			screen.end.y - dark_note.size.y - 48.0).round()
+
 
 func _make_window(name: String, content: Control) -> void:
 	var made: OsWindow = OsWindow.new()
@@ -236,6 +302,7 @@ func _layout() -> void:
 			var left: float = screen.position.x + ICON_WIDTH + 22.0
 			_put(windows[name], Rect2(left, screen.position.y + 44.0,
 					screen.end.x - left - 12.0, low - screen.position.y - 54.0))
+	_place_dark_note()
 	_put(_clock, Rect2(screen.end.x - 80.0, low, 68.0, DeskArt.TASK_BAR))
 
 

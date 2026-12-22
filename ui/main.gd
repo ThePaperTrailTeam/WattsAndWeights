@@ -421,6 +421,7 @@ func _refresh() -> void:
 	status_bar.refresh()
 	_show_alerts()
 	scenes[scene_name].refresh()
+	status_bar.is_dark = scenes[scene_name].is_dark()
 	_show_lines()
 
 
@@ -468,8 +469,6 @@ func _on_happened(event: Dictionary) -> void:
 				tell(text, true, "Go to the models", "computer/models/%d" % event.get("model_id", 0))
 			"delivery":
 				tell(text, false, "Go to the workshop", "workshop")
-			"breaker_tripped":
-				tell(text, true, "Go to the garage", "garage")
 			"supply_overload":
 				tell(text, true, "Go to the rack", "rack")
 			_:
