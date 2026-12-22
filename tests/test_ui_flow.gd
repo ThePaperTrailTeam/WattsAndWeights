@@ -1048,7 +1048,7 @@ func test_guide_leads_from_the_first_part_to_the_second_pc() -> void:
 	equal(main.guide.step, "price", "a low price")
 	_computer(main).models.enter_price("3")
 	main.advance(0.0)
-	equal(main.guide.step, "second", "a second PC")
+	equal(main.guide.step, "save", "a second PC")
 	var second: Machine = _add_machine(main, 100.0)
 	main.state.changed.emit()
 	main.advance(0.0)
@@ -1114,13 +1114,46 @@ func test_the_guide_does_not_ask_two_times_for_a_server() -> void:
 	equal(main.guide.step, "serve", "the first time")
 	state.serve(id)
 	main.guide.refresh(state, 2, memory, false)
-	equal(main.guide.step, "second", "it is done")
+	equal(main.guide.step, "save", "it is done")
 	state.stop(id)
 	main.guide.refresh(state, 2, memory, false)
 	equal(main.guide.step, "serve", "a free PC can serve")
 	equal(state.start_training(id, "Next", 0.1, 5.0), "", "a second model")
 	main.guide.refresh(state, 2, memory, false)
-	equal(main.guide.step, "second", "a PC that trains is the choice of the player")
+	equal(main.guide.step, "save", "a PC that trains is the choice of the player")
+	_close(main)
+
+
+## The first long wait of the game: one PC serves, and the player saves for the second one.
+func test_the_guide_helps_while_the_player_saves() -> void:
+	var main: Main = _open_machine()
+	var state: GameState = main.state
+	state.cash = 1.0
+	state.release(_add_model(main, "Kevin", 10.0).id)
+	state.serve(state.machines[0].id)
+	main._guide_memory = {"served": true, "price": true}
+	main.set_speed(2)
+	check(main.guide.text().contains("higher speed"), main.guide.text())
+	main.guide.button.pressed.emit()
+	equal(main.clock.index, GuideLine.FAST, "the button makes the time faster")
+	check(not main.guide.text().contains("speed") and not main.guide.button.visible,
+			"this is fast: " + main.guide.text())
+	var memory: Dictionary = {"served": true, "price": true}
+	var job: Dictionary = {"id": "a", "parts": PcBuild.SLOTS, "dead": [], "open": ["memory"],
+		"min_tflops": 1, "min_vram_gb": 1, "pay": 110}
+	state.repair_book = RepairBook.from_text(JSON.stringify([job]))
+	state.hour = RepairBook.DAYS * 24
+	check(state.repair_offer() != null, "there is an offer")
+	main.guide.can_repair = false
+	main.guide.refresh(state, 2, memory, false)
+	equal(main.guide.step, "save", "no line leads to a repair that nobody can finish")
+	main.guide.can_repair = true
+	main.guide.refresh(state, 2, memory, false)
+	equal(main.guide.path, "computer/jobs", "the offer")
+	check(main.guide.text().contains("$110.00"), main.guide.text())
+	equal(state.take_repair(), "", "the player takes it")
+	main.guide.refresh(state, 2, memory, false)
+	equal(main.guide.path, JobsApp.WORKSHOP, "the repair on the workbench")
 	_close(main)
 
 

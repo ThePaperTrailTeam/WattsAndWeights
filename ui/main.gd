@@ -561,7 +561,7 @@ func _remember_texts() -> void:
 
 
 func _on_guide_pressed(step: String) -> void:
-	if step == "wait":
+	if step in ["wait", "save"]:
 		set_speed(GuideLine.FAST)
 	elif not guide.path.is_empty():
 		go(guide.path)

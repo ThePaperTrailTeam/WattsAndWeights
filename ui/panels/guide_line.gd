@@ -150,8 +150,7 @@ func refresh(state: GameState, speed_index: int, memory: Dictionary,
 			_show("second", "You can pay for a second PC now. One can train while the other serves.",
 					"Go to the shop", "computer/shop")
 		else:
-			_show("second", "Save money for a second PC. %s cost %s." % [
-				first.name, UiKit.money(price)], "")
+			_show_saving(state, speed_index, first.name, price)
 	elif state.models.size() < 2:
 		if state.runs.is_empty():
 			var free: Machine = _free_machine(state)
@@ -164,6 +163,25 @@ func refresh(state: GameState, speed_index: int, memory: Dictionary,
 	else:
 		memory["done"] = true
 		_show_goal(state, memory)
+
+
+## While the player saves for the second PC, a repair brings money. With no repair, only time does.
+func _show_saving(state: GameState, speed_index: int, name: String, price: float) -> void:
+	if can_repair and state.repair != null:
+		_show("repair", "Finish the repair. It pays %s, and a second PC costs about %s." % [
+			UiKit.money(state.repair.pay), UiKit.money(price)], "Go to the workshop",
+				JobsApp.WORKSHOP)
+		return
+	var offer: RepairJob = state.repair_offer() if can_repair else null
+	if offer != null:
+		_show("repair", "A repair pays %s. That helps, because a second PC costs about %s." % [
+			UiKit.money(offer.pay), UiKit.money(price)], "Go to Odd Jobs", "computer/jobs")
+		return
+	var text: String = "Save money for a second PC. %s cost %s." % [name, UiKit.money(price)]
+	if speed_index < FAST:
+		_show("save", text + " A higher speed shortens the wait.", "Use 10x")
+	else:
+		_show("save", text, "")
 
 
 func _show_goal(state: GameState, memory: Dictionary) -> void:
