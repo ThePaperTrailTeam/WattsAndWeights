@@ -1,0 +1,32 @@
+{
+	"off": [
+		"OFF. it smells like a toaster.",
+		"OFF. it knows what it did.",
+		"OFF. not dead. thinking.",
+		"do not turn on. it bites.",
+		"OFF. good for the bill.",
+		"needs more watts and a hug.",
+		"OFF. a very expensive box.",
+		"small supply, big dreams."
+	],
+	"idle": [
+		"paid for. does nothing.",
+		"waiting for a purpose.",
+		"on holiday since weeks.",
+		"please give it work.",
+		"best at being warm.",
+		"counts to zero all day.",
+		"it learned solitaire.",
+		"employee of no month."
+	],
+	"hot": [
+		"do not touch. ask how I know.",
+		"keeps the coffee warm.",
+		"fan says: help.",
+		"smells like progress.",
+		"open the door. any door.",
+		"not a grill. not yet.",
+		"sauna, but for numbers.",
+		"works hard. too hard."
+	]
+}
