@@ -330,6 +330,7 @@ static func _rich_text(theme: Theme, s: OsScheme) -> void:
 	theme.set_font("mono_font", "RichTextLabel", ArtFonts.typed_bold())
 	for name: String in ["normal_font_size", "bold_font_size", "mono_font_size"]:
 		theme.set_font_size(name, "RichTextLabel", SIZE)
+	theme.set_constant("line_separation", "RichTextLabel", 3)
 	theme.set_color("default_color", "RichTextLabel", s.text)
 	theme.set_color("font_selected_color", "RichTextLabel", s.select_text)
 	theme.set_color("selection_color", "RichTextLabel", s.select)
