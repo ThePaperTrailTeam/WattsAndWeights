@@ -21,6 +21,8 @@ signal note_hidden
 
 ## The time in which the fans stop after the breaker trips. Then the machines are dark.
 const TRIP_SECONDS: float = 2.7
+## The sizes of the letters of a sign while the camera moves. See `sign_px`.
+const MOVE_SIZES: Array[int] = [6, 8, 10, 12, 15, 18, 22, 27, 33, 40, 48, 58, 70, 84, 100]
 ## After a reset, the first machine starts after this time, and the next ones follow.
 const RESET_FIRST: float = 0.7
 const RESET_STEP: float = 0.4
@@ -858,6 +860,20 @@ func _paint_air(item: CanvasItem, unit_now: Unit) -> void:
 		item.draw_circle(at, radius * 0.6, Color(1.0, 0.93, 0.84, 0.07 * level))
 
 
+## The size of the letters of a sign of the room. A font keeps a picture of its letters
+## in the video memory for each size that it draws. A camera that moves gives a new size
+## in each frame, so while it moves a sign takes its size from the short list
+## `MOVE_SIZES`. A camera at rest gives the same few sizes each time.
+static func sign_px(px: int, is_moving: bool) -> int:
+	if not is_moving:
+		return px
+	var out: int = MOVE_SIZES[0]
+	for step: int in MOVE_SIZES:
+		if step <= px:
+			out = step
+	return out
+
+
 ## The tape with the name of one machine, on the front of its shelf.
 func _paint_tape(item: CanvasItem, machine: Machine, level: float) -> void:
 	var index: int = _units[machine.id].index
@@ -872,7 +888,7 @@ func _paint_tape(item: CanvasItem, machine: Machine, level: float) -> void:
 	var light: float = 0.12 + 0.88 * level
 	item.draw_rect(Rect2(-wide / 2.0, -high / 2.0, wide, high), Color(TAPE_PAPER.r * light, TAPE_PAPER.g * light, TAPE_PAPER.b * light))
 	var font: Font = ArtFonts.hand()
-	var px: int = maxi(roundi(high * 0.78), 6)
+	var px: int = sign_px(maxi(roundi(high * 0.78), 6), _still.is_live())
 	var text: String = machine.name
 	while text.length() > 3 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x > wide - high * 0.5:
 		text = text.substr(0, text.length() - 1)
@@ -1128,7 +1144,7 @@ func _paint_note(item: CanvasItem, level: float) -> void:
 				item.draw_line(from, to, Color(ink.r, ink.g, ink.b, 0.6), maxf(wide * 0.04, 1.0))
 		return
 	var font: Font = ArtFonts.hand()
-	var px: int = note_letter(wide)
+	var px: int = sign_px(note_letter(wide), _still.is_live())
 	var pad: float = float(px) * 0.45
 	var lines: PackedStringArray = note_lines(_note_text, wide, px, hide_area().size.x if _note_can_hide else 0.0)
 	var y: float = points[0].y + pad + float(px) * 0.95

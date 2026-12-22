@@ -408,6 +408,19 @@ func test_day_evening_and_night_have_their_own_light() -> void:
 	check(steps < 0.02, "the light of the day changes in small steps")
 
 
+func test_a_sign_draws_few_sizes_of_letters_while_the_camera_moves() -> void:
+	# A font keeps each size that it draws in the video memory. A turn of the camera
+	# must not ask for a new size in each frame.
+	var seen: Dictionary[int, bool] = {}
+	for px: int in range(6, 121):
+		var out: int = GarageRoom.sign_px(px, true)
+		seen[out] = true
+		check(out <= px and float(out) >= float(px) * 0.78, "the letters of %d pixels are a little smaller while the camera moves: %d" % [px, out])
+		equal(GarageRoom.sign_px(px, false), px, "the letters have their full size of %d pixels at rest" % px)
+	check(seen.size() <= 16, "a turn of the camera uses 16 sizes or less: %d" % seen.size())
+	equal(GarageRoom.sign_px(3, true), GarageRoom.MOVE_SIZES[0], "very small letters take the smallest size")
+
+
 func test_the_setting_for_less_motion_stops_the_sway_of_a_still_view() -> void:
 	var view: StillView = StillView.new()
 	view.size = Vector2(1280.0, 664.0)
