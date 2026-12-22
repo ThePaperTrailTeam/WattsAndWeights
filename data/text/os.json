@@ -1,0 +1,192 @@
+{
+	"tips": [
+		"Keys Q, W, E, and R go to the computer, the workshop, the rack, and the garage. The other keys are for typing.",
+		"The breaker of the garage holds 3,680 W. It does not round up.",
+		"A part that you order arrives on the next morning. It does not come faster if you look at the door.",
+		"Test a new PC on the bench before it goes to the rack. A weak power supply fails there, where it costs nothing.",
+		"A PC with no job still draws power. It is the most expensive way to own a heater.",
+		"A black screen means that the breaker tripped. Go to the garage and reset it at the panel.",
+		"Esc closes a message box first, and then the front window. It does not close your debts.",
+		"Shutters 99 shows two windows at one time. A second monitor makes it three.",
+		"You can sell a part in the Inventory. You get less than you paid. This is called a market.",
+		"A power supply must give more watts than the parts draw. The label on the supply is not a suggestion.",
+		"Read your mail. Some of it is from people who like you.",
+		"The price of your model is your choice. The users also have a choice.",
+		"The High Contrast scheme is free. Reading must not cost money.",
+		"The News shows what the other companies do. All of it is true, in the sense that they said it.",
+		"Shutters 99 has no blue error screen. When something breaks, the screen is black, and it is the breaker."
+	],
+	"boxes": {
+		"joke_memory": [
+			{
+				"title": "Download More Memory 2.0",
+				"text": "The download is complete. 0 MB of memory were added. Thank you for your $4.",
+				"buttons": [
+					"OK",
+					"Not OK"
+				]
+			},
+			{
+				"title": "Download More Memory 2.0",
+				"text": "Memory was found on the internet, but it belongs to a different person. Take it?",
+				"buttons": [
+					"Take it",
+					"Take it politely"
+				]
+			},
+			{
+				"title": "Download More Memory 2.0",
+				"text": "Downloading memory: 99 percent. The last percent is the memory.",
+				"buttons": [
+					"Wait",
+					"Wait more"
+				]
+			},
+			{
+				"title": "Download More Memory 2.0",
+				"text": "Your memory is now 100 percent full of the memory that you had.",
+				"buttons": [
+					"Good",
+					"I see"
+				]
+			},
+			{
+				"title": "Download More Memory 2.0",
+				"text": "To add memory, please open the case and add memory.",
+				"buttons": [
+					"OK",
+					"That is a different product"
+				]
+			},
+			{
+				"title": "Download More Memory 2.0",
+				"text": "The download failed. The memory did not fit through the cable.",
+				"buttons": [
+					"Use a wider cable",
+					"Give up"
+				]
+			},
+			{
+				"title": "Download More Memory 2.0",
+				"text": "This program ran before, and the result was the same. The program admires your hope.",
+				"buttons": [
+					"Run again",
+					"Hope"
+				]
+			}
+		],
+		"joke_registry": [
+			{
+				"title": "Registry Polish",
+				"text": "The scan is complete. 4,012 problems were found. 4,011 of them are Registry Polish.",
+				"buttons": [
+					"Correct them",
+					"Correct the last one"
+				]
+			},
+			{
+				"title": "Registry Polish",
+				"text": "The registry is now polished. It works the same, but it shines where you cannot see.",
+				"buttons": [
+					"Nice",
+					"Show me"
+				]
+			},
+			{
+				"title": "Registry Polish",
+				"text": "A key with the name 'DoNotDelete' was found. Delete it?",
+				"buttons": [
+					"Yes",
+					"Also yes"
+				]
+			},
+			{
+				"title": "Registry Polish",
+				"text": "Registry Polish removed 300 entries that nothing used. Three programs now disagree.",
+				"buttons": [
+					"OK",
+					"Which three"
+				]
+			},
+			{
+				"title": "Registry Polish",
+				"text": "Your computer is 0 percent faster. Feel the difference.",
+				"buttons": [
+					"I feel it",
+					"I do not"
+				]
+			},
+			{
+				"title": "Registry Polish",
+				"text": "Shutters 99 does not have a registry. Registry Polish polished something. Please do not ask what.",
+				"buttons": [
+					"OK",
+					"What"
+				]
+			},
+			{
+				"title": "Registry Polish",
+				"text": "The polish is at 100 percent. Do you want to buy Registry Wax?",
+				"buttons": [
+					"No",
+					"Not yet"
+				]
+			}
+		],
+		"joke_toolbar": [
+			{
+				"title": "Helpful Toolbar",
+				"text": "Helpful Toolbar is now installed in each window. This window is included.",
+				"buttons": [
+					"OK",
+					"Why"
+				]
+			},
+			{
+				"title": "Helpful Toolbar",
+				"text": "Helpful Toolbar changed your start page to Helpful Toolbar.",
+				"buttons": [
+					"OK",
+					"Change it back"
+				]
+			},
+			{
+				"title": "Helpful Toolbar",
+				"text": "You seem to want to remove Helpful Toolbar. Helpful Toolbar can help with that. It will not.",
+				"buttons": [
+					"OK",
+					"Please"
+				]
+			},
+			{
+				"title": "Helpful Toolbar",
+				"text": "Helpful Toolbar found 3 new friends for your browser: Search Buddy, Deal Buddy, and Buddy.",
+				"buttons": [
+					"Meet them",
+					"Meet them later"
+				]
+			},
+			{
+				"title": "Helpful Toolbar",
+				"text": "Helpful Toolbar wants to remind you that it is helpful.",
+				"buttons": [
+					"Thank you",
+					"Noted"
+				]
+			},
+			{
+				"title": "Helpful Toolbar",
+				"text": "A user of your model saw the toolbar in a screenshot and left. Helpful Toolbar is sorry, and it has added a button about that.",
+				"buttons": [
+					"OK",
+					"One more button"
+				]
+			}
+		]
+	},
+	"empty": {
+		"mail": "No mail. A new mail shows a number on the Mail icon. For now, nobody wants a thing from you. Enjoy it.",
+		"news": "No news yet. A new item comes each 3 days. The industry is still thinking of a number.",
+		"inventory": "The inventory is empty. The parts that you buy in the Parts Barn show here."
+	}
+}

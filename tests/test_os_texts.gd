@@ -1,0 +1,196 @@
+extends TestCase
+## Checks the shape, the fields, and the lengths of the texts of Shutters 99.
+## It does not check the words.
+
+const FOLDER: String = "res://data/text/"
+const STORY_COUNT: int = 12
+## The mail keys that have fields, and the fields that the simulation sends.
+const MAIL_FIELDS: Dictionary = {
+	"first_dollar": ["name"],
+	"power_bill": ["month", "kwh", "amount"],
+	"cash_low": ["cash"],
+	"breaker": ["watts", "limit"],
+	"item": ["item"],
+}
+const MAIL_VERSIONS: int = 4
+const SUBJECT_MAX: int = 48
+const BODY_MAX: int = 600
+const NEWS_COUNT: int = 80
+const HEADLINE_MAX: int = 70
+const NEWS_TEXT_MAX: int = 240
+const ITEM_IDS: Array[String] = [
+	"scheme_condiment", "scheme_teal", "scheme_contrast",
+	"wall_open", "wall_brick", "wall_hill", "wall_gpu",
+	"cursor_big", "cursor_screwdriver", "saver_slats", "saver_loss",
+	"desk_plant", "desk_keyboard", "desk_coffee", "desk_chair", "desk_monitor",
+	"prog_sell", "prog_power", "prog_news",
+	"joke_memory", "joke_registry", "joke_toolbar",
+]
+const LINE_MAX: int = 90
+const TIP_COUNT: int = 15
+const BOX_KEYS: Array[String] = ["joke_memory", "joke_registry", "joke_toolbar"]
+const BOX_COUNT: int = 20
+const EMPTY_KEYS: Array[String] = ["mail", "news", "inventory"]
+
+
+func test_the_mail_has_each_key_and_no_other() -> void:
+	var mail: Dictionary = _object("mail.json")
+	var wanted: Array[String] = _story_keys()
+	wanted.append_array(MAIL_FIELDS.keys())
+	for key: String in wanted:
+		check(mail.has(key), "no mail %s" % key)
+	for key: String in mail:
+		check(key in wanted, "unknown mail %s" % key)
+
+
+func test_each_story_mail_has_one_version_and_no_field() -> void:
+	var mail: Dictionary = _object("mail.json")
+	for key: String in _story_keys():
+		var versions: Array = _list(mail.get(key))
+		equal(versions.size(), 1, "versions of %s" % key)
+		for version: Variant in versions:
+			_check_mail(key, version, [])
+
+
+func test_each_other_mail_has_enough_versions_and_only_its_fields() -> void:
+	var mail: Dictionary = _object("mail.json")
+	for key: String in MAIL_FIELDS:
+		var versions: Array = _list(mail.get(key))
+		check(versions.size() >= MAIL_VERSIONS, "%s has %d versions" % [key, versions.size()])
+		for version: Variant in versions:
+			_check_mail(key, version, MAIL_FIELDS[key])
+
+
+func test_the_news_has_the_right_shape() -> void:
+	var news: Array = _list(_data("news.json"))
+	check(news.size() >= NEWS_COUNT, "the news has %d entries" % news.size())
+	var ids: Array[String] = []
+	for entry: Variant in news:
+		if not entry is Dictionary:
+			check(false, "a news entry is not an object")
+			continue
+		var id: String = _text(entry, "id", "news")
+		check(not id in ids, "news id %s is used two times" % id)
+		ids.append(id)
+		var from: String = _text(entry, "from", id)
+		check(_is_month(from), "%s: from %s is not a month such as 2020-01" % [id, from])
+		var to: Variant = entry.get("to")
+		check(to is String and (to == "" or _is_month(to)), "%s: to is not a month or empty" % id)
+		if to is String and to != "" and _is_month(to) and _is_month(from):
+			check(to >= from, "%s: to is before from" % id)
+		_text(entry, "source", id)
+		var headline: String = _text(entry, "headline", id)
+		check(headline.length() <= HEADLINE_MAX, "%s: the headline has %d characters" % [id, headline.length()])
+		var text: String = _text(entry, "text", id)
+		check(text.length() <= NEWS_TEXT_MAX, "%s: the text has %d characters" % [id, text.length()])
+		check(_fields(headline + text).is_empty(), "%s: a field in the news" % id)
+
+
+func test_each_item_has_one_line() -> void:
+	var items: Dictionary = _object("items.json")
+	for id: String in ITEM_IDS:
+		if not items.get(id) is Dictionary:
+			check(false, "no item %s" % id)
+			continue
+		var line: String = _text(items[id], "line", id)
+		check(line.length() <= LINE_MAX, "%s: the line has %d characters" % [id, line.length()])
+	for id: String in items:
+		check(id in ITEM_IDS, "unknown item %s" % id)
+
+
+func test_the_system_has_its_tips_boxes_and_empty_texts() -> void:
+	var os: Dictionary = _object("os.json")
+	var tips: Array = _list(os.get("tips"))
+	equal(tips.size(), TIP_COUNT, "tips")
+	check(tips.all(_is_text), "a tip is not a text")
+	var boxes: Variant = os.get("boxes")
+	var count: int = 0
+	if boxes is Dictionary:
+		for key: String in boxes:
+			check(key in BOX_KEYS, "unknown box key %s" % key)
+		for key: String in BOX_KEYS:
+			var list: Array = _list(boxes.get(key))
+			check(not list.is_empty(), "%s has no box" % key)
+			count += list.size()
+			for box: Variant in list:
+				_check_box(key, box)
+	equal(count, BOX_COUNT, "boxes")
+	var empty: Variant = os.get("empty")
+	check(empty is Dictionary, "empty is not an object")
+	if empty is Dictionary:
+		for key: String in EMPTY_KEYS:
+			_text(empty, key, "empty")
+
+
+func _check_mail(key: String, version: Variant, allowed: Array) -> void:
+	if not version is Dictionary:
+		check(false, "%s: a version is not an object" % key)
+		return
+	_text(version, "from", key)
+	var subject: String = _text(version, "subject", key)
+	var body: String = _text(version, "body", key)
+	check(subject.length() <= SUBJECT_MAX, "%s: %d characters in the subject: %s" % [key, subject.length(), subject])
+	check(body.length() <= BODY_MAX, "%s: %d characters in the body of: %s" % [key, body.length(), subject])
+	check(_fields(str(version.get("from"))).is_empty(), "%s: a field in the sender" % key)
+	for field: String in _fields(subject + body):
+		check(field in allowed, "%s: unknown field %s in: %s" % [key, field, subject])
+
+
+func _check_box(key: String, box: Variant) -> void:
+	if not box is Dictionary:
+		check(false, "%s: a box is not an object" % key)
+		return
+	_text(box, "title", key)
+	_text(box, "text", key)
+	var buttons: Array = _list(box.get("buttons"))
+	check(buttons.size() == 2 and buttons.all(_is_text), "%s: a box does not have two buttons" % key)
+
+
+func _story_keys() -> Array[String]:
+	var keys: Array[String] = []
+	for i: int in STORY_COUNT:
+		keys.append("story_%02d" % (i + 1))
+	return keys
+
+
+## The text of one key. A text that is absent or empty fails.
+func _text(d: Dictionary, key: String, place: String) -> String:
+	var value: Variant = d.get(key)
+	check(_is_text(value), "%s: %s is absent or is not a text" % [place, key])
+	return value if value is String else ""
+
+
+func _is_text(value: Variant) -> bool:
+	return value is String and value != ""
+
+
+func _is_month(value: String) -> bool:
+	var pattern: RegEx = RegEx.create_from_string("^\\d{4}-(0[1-9]|1[0-2])$")
+	return pattern.search(value) != null
+
+
+## Null when the file is absent or is not JSON.
+func _data(file: String) -> Variant:
+	var parser: JSON = JSON.new()
+	if parser.parse(FileAccess.get_file_as_string(FOLDER + file)) != OK:
+		check(false, "%s is not JSON" % file)
+		return null
+	return parser.data
+
+
+func _object(file: String) -> Dictionary:
+	var data: Variant = _data(file)
+	check(data is Dictionary, "%s is not a JSON object" % file)
+	return data if data is Dictionary else {}
+
+
+func _list(value: Variant) -> Array:
+	return value if value is Array else []
+
+
+func _fields(text: String) -> Array[String]:
+	var fields: Array[String] = []
+	var pattern: RegEx = RegEx.create_from_string("\\{(\\w+)\\}")
+	for found: RegExMatch in pattern.search_all(text):
+		fields.append(found.get_string(1))
+	return fields

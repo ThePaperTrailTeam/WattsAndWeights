@@ -1,0 +1,738 @@
+[
+	{
+		"id": "hal_super_1",
+		"from": "2020-01",
+		"to": "2020-12",
+		"source": "The Daily Gradient",
+		"headline": "Halcyon: superintelligence 'by the end of the quarter'",
+		"text": "The company did not say which quarter. Tickets for the launch event cost 900 dollars and sold out in a minute."
+	},
+	{
+		"id": "hal_super_2",
+		"from": "2020-04",
+		"to": "2021-06",
+		"source": "The Daily Gradient",
+		"headline": "Halcyon moves superintelligence to next quarter",
+		"text": "The chief executive called the delay 'a sign of how close we are'. The share price rose."
+	},
+	{
+		"id": "hal_super_3",
+		"from": "2021-01",
+		"to": "",
+		"source": "The Daily Gradient",
+		"headline": "Halcyon announces superintelligence for the ninth time",
+		"text": "Analysts now use the announcement to check that their calendars work. It has never been late."
+	},
+	{
+		"id": "hal_price",
+		"from": "2020-01",
+		"to": "",
+		"source": "Venture Wire",
+		"headline": "Halcyon raises prices 'to reflect our confidence'",
+		"text": "The new plan costs 200 dollars a month. The answers are the same, but they arrive with a small fanfare."
+	},
+	{
+		"id": "hal_slide",
+		"from": "2020-03",
+		"to": "",
+		"source": "The Daily Gradient",
+		"headline": "Halcyon launch event lasts four hours, shows one slide",
+		"text": "The slide said 'Soon'. Reviewers called it the best slide of the company so far."
+	},
+	{
+		"id": "hal_name",
+		"from": "2020-06",
+		"to": "",
+		"source": "The Daily Gradient",
+		"headline": "Halcyon names new model 'Halcyon Ultra Max Pro One'",
+		"text": "It replaces Halcyon Ultra Max Pro, which stays on sale as the cheap option, at the same price."
+	},
+	{
+		"id": "hal_feel",
+		"from": "2021-01",
+		"to": "",
+		"source": "The Daily Gradient",
+		"headline": "Halcyon model 'possibly feels things', says Halcyon",
+		"text": "A spokesperson asked users to be kind to it, and to choose the yearly plan."
+	},
+	{
+		"id": "hal_menu",
+		"from": "2020-02",
+		"to": "",
+		"source": "The Daily Gradient",
+		"headline": "Halcyon model answers every question at live demo",
+		"text": "Journalists were asked to choose their questions from a printed menu. The menu had four questions and a soup."
+	},
+	{
+		"id": "hal_danger",
+		"from": "2020-01",
+		"to": "",
+		"source": "The Daily Gradient",
+		"headline": "Halcyon chief: 'Our model is too powerful to release'",
+		"text": "The model is on sale from Monday."
+	},
+	{
+		"id": "hal_index",
+		"from": "2020-09",
+		"to": "",
+		"source": "Benchmark Gazette",
+		"headline": "Halcyon invents benchmark, wins benchmark",
+		"text": "The Halcyon Index measures how similar a model is to a Halcyon model. Halcyon scored 100."
+	},
+	{
+		"id": "hal_wait",
+		"from": "2021-06",
+		"to": "",
+		"source": "Venture Wire",
+		"headline": "Waiting list opens for the Halcyon waiting list",
+		"text": "The first 10,000 people get early access to the list. The company calls the demand 'humbling'."
+	},
+	{
+		"id": "lan_90",
+		"from": "2020-01",
+		"to": "",
+		"source": "The Daily Gradient",
+		"headline": "Lantern publishes 90-page warning about its own product",
+		"text": "The product launches on Monday. Page 1 says 'please do not'. The company customers have ordered more."
+	},
+	{
+		"id": "lan_delay",
+		"from": "2020-01",
+		"to": "",
+		"source": "The Daily Gradient",
+		"headline": "Lantern delays model again 'until we are sure'",
+		"text": "The company is already sure of several things, and it listed them in an appendix of 40 pages."
+	},
+	{
+		"id": "lan_warning_2",
+		"from": "2020-08",
+		"to": "",
+		"source": "The Daily Gradient",
+		"headline": "Lantern warns of risks in its own warning",
+		"text": "A second paper finds that the first paper could cause alarm. A third paper is in review."
+	},
+	{
+		"id": "lan_sure",
+		"from": "2021-01",
+		"to": "",
+		"source": "The Daily Gradient",
+		"headline": "New Lantern model asks 'are you sure?' before each answer",
+		"text": "Company customers love it. Tests show that 60 percent of users are not sure, and go to lunch."
+	},
+	{
+		"id": "lan_bank",
+		"from": "2020-05",
+		"to": "",
+		"source": "Venture Wire",
+		"headline": "Lantern wins bank contract with 'most boring demo ever'",
+		"text": "The bank said that nothing surprising happened for two hours, and it signed for five years."
+	},
+	{
+		"id": "lan_name",
+		"from": "2020-03",
+		"to": "",
+		"source": "The Daily Gradient",
+		"headline": "Safest Lantern model yet will not say what it is",
+		"text": "Asked for its name, the model said that it could not confirm that, and gave the number of a help line."
+	},
+	{
+		"id": "lan_party",
+		"from": "2020-12",
+		"to": "",
+		"source": "The Daily Gradient",
+		"headline": "Lantern staff party ends at 9 p.m. after risk review",
+		"text": "The cake was approved in November. A picture of candles replaced the candles."
+	},
+	{
+		"id": "lan_footnotes",
+		"from": "2021-03",
+		"to": "",
+		"source": "Benchmark Gazette",
+		"headline": "Lantern paper has more footnotes than words",
+		"text": "Reviewers praised its honesty. One footnote has its own footnote, which says sorry."
+	},
+	{
+		"id": "lan_hello",
+		"from": "2021-09",
+		"to": "",
+		"source": "The Daily Gradient",
+		"headline": "Lantern releases model after 14 months of tests; it says hello",
+		"text": "'Hello' was the full release. More words follow when each one is checked."
+	},
+	{
+		"id": "lan_red_team",
+		"from": "2022-01",
+		"to": "",
+		"source": "The Daily Gradient",
+		"headline": "Lantern red team breaks model, says sorry to it",
+		"text": "The team found 12 faults in a week. Each tester then wrote a short note to the model. The model was not shown the notes."
+	},
+	{
+		"id": "lan_concern",
+		"from": "2020-06",
+		"to": "",
+		"source": "Venture Wire",
+		"headline": "Lantern hires 40 people to worry full time",
+		"text": "The Department of Concern has a budget, a floor, and no window that opens."
+	},
+	{
+		"id": "mono_toaster",
+		"from": "2020-01",
+		"to": "",
+		"source": "The Daily Gradient",
+		"headline": "Monolith puts AI in a toaster",
+		"text": "The toaster has raised 40 million dollars. It plans to hire, and to move into bagels."
+	},
+	{
+		"id": "mono_doorbell",
+		"from": "2020-04",
+		"to": "",
+		"source": "The Daily Gradient",
+		"headline": "Monolith doorbell now 'understands' visitors",
+		"text": "It asks each guest three questions and writes a summary. Deliveries in the test area fell by half."
+	},
+	{
+		"id": "mono_tribute",
+		"from": "2020-01",
+		"to": "",
+		"source": "Venture Wire",
+		"headline": "Monolith product looks a lot like a small rival's product",
+		"text": "A spokesperson called it 'a tribute'. The small rival could not comment, because Monolith bought it on Tuesday."
+	},
+	{
+		"id": "mono_spoon",
+		"from": "2020-07",
+		"to": "",
+		"source": "The Daily Gradient",
+		"headline": "Monolith smart spoon 'learns how you eat soup'",
+		"text": "The spoon needs an account, an update each week, and 11 watts. Soup is not included."
+	},
+	{
+		"id": "mono_coat",
+		"from": "2020-01",
+		"to": "",
+		"source": "Venture Wire",
+		"headline": "Monolith loses 2 billion dollars on AI, is 'not worried'",
+		"text": "The company found the money again later, in a different coat."
+	},
+	{
+		"id": "mono_stairs",
+		"from": "2021-02",
+		"to": "",
+		"source": "The Daily Gradient",
+		"headline": "Monolith adds AI to stairs",
+		"text": "The stairs suggest a floor for you. Early users report that they arrive, but not where they wanted."
+	},
+	{
+		"id": "mono_lost",
+		"from": "2020-06",
+		"to": "",
+		"source": "Venture Wire",
+		"headline": "Monolith buys startup, forgets where it put it",
+		"text": "The 40 employees were found three weeks later in a building that nobody had opened. They had shipped a product."
+	},
+	{
+		"id": "mono_umbrella",
+		"from": "2021-01",
+		"to": "",
+		"source": "The Daily Gradient",
+		"headline": "Monolith umbrella predicts rain, opens indoors",
+		"text": "The company says that the model is 'ahead of the weather'. A correction is planned for autumn."
+	},
+	{
+		"id": "mono_switch",
+		"from": "2020-10",
+		"to": "",
+		"source": "The Daily Gradient",
+		"headline": "Monolith assistant now in 400 products",
+		"text": "Nobody has found the off switch. Monolith says that the assistant knows where it is, and will tell you when you are ready."
+	},
+	{
+		"id": "mono_free",
+		"from": "2021-06",
+		"to": "",
+		"source": "Venture Wire",
+		"headline": "Monolith makes AI free 'for now', looks at rivals",
+		"text": "The price returns when the rivals are gone. This plan was in the press release, by mistake."
+	},
+	{
+		"id": "mono_fridge",
+		"from": "2020-01",
+		"to": "",
+		"source": "The Daily Gradient",
+		"headline": "Monolith fridge will not open, 'for your goals'",
+		"text": "Owners report that it also sends a letter each week about their choices. Returns are up."
+	},
+	{
+		"id": "mono_brick",
+		"from": "2022-01",
+		"to": "",
+		"source": "The Daily Gradient",
+		"headline": "Monolith puts AI in a brick",
+		"text": "The brick does nothing. Monolith says that it does nothing 'with intelligence', and has sold a million."
+	},
+	{
+		"id": "open_1",
+		"from": "2020-01",
+		"to": "2020-12",
+		"source": "The Daily Gradient",
+		"headline": "Openfield releases free model: 'open for ever'",
+		"text": "The code, the weights, and the lunch menu of the team are public. Prices in the market fell on the same day."
+	},
+	{
+		"id": "open_2",
+		"from": "2020-07",
+		"to": "2021-06",
+		"source": "The Daily Gradient",
+		"headline": "New Openfield model is open, 'apart from the weights'",
+		"text": "The company says that the spirit of openness stays, and that the spirit is free to download."
+	},
+	{
+		"id": "open_3",
+		"from": "2021-01",
+		"to": "2021-12",
+		"source": "The Daily Gradient",
+		"headline": "Openfield licence now 12 pages, up from one sentence",
+		"text": "Use is free for all who are not a company, a person, or likely to become one."
+	},
+	{
+		"id": "open_4",
+		"from": "2021-07",
+		"to": "",
+		"source": "The Daily Gradient",
+		"headline": "Openfield renames open model 'Open (Classic)', moves the link",
+		"text": "The link is now at the bottom of the page, below the prices, in a colour that the company calls 'quiet'."
+	},
+	{
+		"id": "open_5",
+		"from": "2022-01",
+		"to": "",
+		"source": "The Daily Gradient",
+		"headline": "Openfield: 'Open' was always the name, not a description",
+		"text": "The newest model is for selected partners. The office door has a lock now, which the company calls 'a community feature'."
+	},
+	{
+		"id": "open_fence",
+		"from": "2022-06",
+		"to": "",
+		"source": "The Daily Gradient",
+		"headline": "Openfield puts fence around field",
+		"text": "The company says that the fence is open source. The gate is not."
+	},
+	{
+		"id": "open_vote",
+		"from": "2020-01",
+		"to": "",
+		"source": "The Daily Gradient",
+		"headline": "Openfield staff vote on everything; lunch takes four hours",
+		"text": "The vote on how to vote is planned for March."
+	},
+	{
+		"id": "open_copies",
+		"from": "2020-06",
+		"to": "",
+		"source": "Venture Wire",
+		"headline": "Openfield model copied 9,000 times; firm 'thrilled, mostly'",
+		"text": "Monolith now sells one of the copies with the name 'Monolith Original'."
+	},
+	{
+		"id": "open_tent",
+		"from": "2020-01",
+		"to": "",
+		"source": "Venture Wire",
+		"headline": "Openfield asks for gifts, gets 300 dollars and a tent",
+		"text": "The tent is now the meeting room."
+	},
+	{
+		"id": "open_price",
+		"from": "2021-01",
+		"to": "",
+		"source": "Venture Wire",
+		"headline": "Openfield founder: 'Information wants to be free'",
+		"text": "After a meeting with the investors, the sentence became 'information wants a fair price'."
+	},
+	{
+		"id": "quick_104",
+		"from": "2020-01",
+		"to": "",
+		"source": "Benchmark Gazette",
+		"headline": "Quickdraw model scores 104 percent on test",
+		"text": "The company did not explain the extra 4 percent. The authors of the test have asked for their test back."
+	},
+	{
+		"id": "quick_friday",
+		"from": "2020-01",
+		"to": "",
+		"source": "The Daily Gradient",
+		"headline": "Quickdraw ships model on Friday evening, goes home",
+		"text": "By Monday the model had offered a free car to 4,000 users. Quickdraw calls this 'learning in public'."
+	},
+	{
+		"id": "quick_answers",
+		"from": "2020-06",
+		"to": "",
+		"source": "Benchmark Gazette",
+		"headline": "Quickdraw tops benchmark that it trained on",
+		"text": "'We prepared well', said the founder. The model knows all 500 answers, in order, and nothing more."
+	},
+	{
+		"id": "quick_v3",
+		"from": "2020-01",
+		"to": "",
+		"source": "The Daily Gradient",
+		"headline": "Quickdraw releases version 3 before version 2",
+		"text": "Version 2 is expected 'when it is ready, or sooner'."
+	},
+	{
+		"id": "quick_rename",
+		"from": "2020-09",
+		"to": "",
+		"source": "The Daily Gradient",
+		"headline": "Quickdraw corrects fault by renaming it",
+		"text": "The fault where the model shouts is now the feature 'Confident Voice'."
+	},
+	{
+		"id": "quick_110",
+		"from": "2021-01",
+		"to": "",
+		"source": "Benchmark Gazette",
+		"headline": "Quickdraw scores 110 percent, beats own record",
+		"text": "A rival scored only 100. Quickdraw described the rival as 'behind'."
+	},
+	{
+		"id": "quick_testers",
+		"from": "2020-03",
+		"to": "",
+		"source": "The Daily Gradient",
+		"headline": "Quickdraw: 'Our users are our test team'",
+		"text": "The users were not told. Several have asked for wages."
+	},
+	{
+		"id": "quick_law",
+		"from": "2021-06",
+		"to": "",
+		"source": "The Daily Gradient",
+		"headline": "Quickdraw model invents a law, then breaks it",
+		"text": "The lawyers on both sides are confused. The model has offered to represent itself."
+	},
+	{
+		"id": "quick_crash",
+		"from": "2020-01",
+		"to": "",
+		"source": "Venture Wire",
+		"headline": "Quickdraw demo crashes; founder calls crash 'the demo'",
+		"text": "The audience clapped. Investors added 20 million dollars before the screen came back."
+	},
+	{
+		"id": "quick_fast",
+		"from": "2020-11",
+		"to": "",
+		"source": "Benchmark Gazette",
+		"headline": "Quickdraw has fastest model: it does not read the question",
+		"text": "Answers arrive in 0.1 seconds. In tests, 12 percent of them were about the right subject."
+	},
+	{
+		"id": "quick_recall",
+		"from": "2021-09",
+		"to": "",
+		"source": "The Daily Gradient",
+		"headline": "Quickdraw recalls model, releases it again an hour later",
+		"text": "The new version has a different logo. The company considers the matter closed."
+	},
+	{
+		"id": "street_two",
+		"from": "2020-01",
+		"to": "2020-12",
+		"source": "The Street Gazette",
+		"headline": "Our street now has two AI companies and no parking",
+		"text": "Both are in garages. A neighbour says that the humming is 'like bees with a business plan'."
+	},
+	{
+		"id": "street_cuts",
+		"from": "2020-03",
+		"to": "",
+		"source": "The Street Gazette",
+		"headline": "Power cuts on our street 'always at the same two houses'",
+		"text": "The power company has no comment, but an employee was seen with a chart."
+	},
+	{
+		"id": "street_screwdriver",
+		"from": "2020-06",
+		"to": "",
+		"source": "The Street Gazette",
+		"headline": "Hardware shop: can a screwdriver be tracked?",
+		"text": "A customer has asked four times. The owner says that it cannot, and that the customer 'has a friend'."
+	},
+	{
+		"id": "street_dog",
+		"from": "2020-01",
+		"to": "",
+		"source": "The Street Gazette",
+		"headline": "Dog at number 14 cannot sleep without fan noise",
+		"text": "The owner blames 'the computers in the garages'. The dog had no comment, and lay down beside a hair dryer."
+	},
+	{
+		"id": "street_fair",
+		"from": "2021-01",
+		"to": "",
+		"source": "The Street Gazette",
+		"headline": "School science fair won by 'a small model in a shoe box'",
+		"text": "The winner, aged 11, says that the garages inspired her. She has already refused an offer from Monolith."
+	},
+	{
+		"id": "hw_calm",
+		"from": "2020-01",
+		"to": "2020-08",
+		"source": "Chip Weekly",
+		"headline": "Graphics cards in stock everywhere; nobody remarks on it",
+		"text": "A GTX 1060 costs what the label says. Experts see no reason for this to change."
+	},
+	{
+		"id": "hw_1080ti",
+		"from": "2020-01",
+		"to": "2020-08",
+		"source": "Chip Weekly",
+		"headline": "Prices of used GTX 1080 Ti stay steady",
+		"text": "Owners describe the card as 'the last one I will buy'. They said this about the one before, too."
+	},
+	{
+		"id": "hw_3080",
+		"from": "2020-09",
+		"to": "2020-10",
+		"source": "Chip Weekly",
+		"headline": "RTX 3080 launches at 699 dollars, sells out in seconds",
+		"text": "Most of the buyers were programs. The humans who got one are giving interviews."
+	},
+	{
+		"id": "hw_3090",
+		"from": "2020-09",
+		"to": "2020-12",
+		"source": "Chip Weekly",
+		"headline": "RTX 3090 arrives with 24 GB and the size of a shoe box",
+		"text": "It costs 1,499 dollars. It needs a larger case, a larger power supply, and in some garages a new plan."
+	},
+	{
+		"id": "hw_6800",
+		"from": "2020-11",
+		"to": "2020-12",
+		"source": "Chip Weekly",
+		"headline": "Radeon RX 6800 XT launches; stock lasts for one coffee",
+		"text": "One shop reported 20 cards and 9,000 visitors. Nobody has seen the 20 cards since."
+	},
+	{
+		"id": "hw_queue",
+		"from": "2020-11",
+		"to": "2021-06",
+		"source": "Chip Weekly",
+		"headline": "Card shortage: shops now sell 'the right to wait'",
+		"text": "A place in the queue costs 10 dollars. Some places were sold again for 40."
+	},
+	{
+		"id": "hw_lottery",
+		"from": "2021-02",
+		"to": "2021-12",
+		"source": "Chip Weekly",
+		"headline": "Coin miners buy cards by the pallet; others buy lottery tickets",
+		"text": "One shop held a draw for the right to buy an RTX 3060. The winner cried, and paid two times the list price."
+	},
+	{
+		"id": "hw_2060",
+		"from": "2021-02",
+		"to": "2021-12",
+		"source": "Chip Weekly",
+		"headline": "Used RTX 2060 now costs more than a new one did",
+		"text": "Sellers describe cards of three years as 'vintage'. One advert adds 'smells only a little of mining'."
+	},
+	{
+		"id": "hw_pension",
+		"from": "2021-01",
+		"to": "2021-12",
+		"source": "Chip Weekly",
+		"headline": "Old GTX 1060 is 'the best investment of the year'",
+		"text": "'I bought it for games', says one owner, who now calls the card 'my pension'."
+	},
+	{
+		"id": "hw_truck",
+		"from": "2021-03",
+		"to": "2021-12",
+		"source": "Chip Weekly",
+		"headline": "Rumour of a card delivery brings 300 people to a car park",
+		"text": "The truck carried garden chairs. Forty people bought a chair, so as not to go home with nothing."
+	},
+	{
+		"id": "hw_3080ti",
+		"from": "2021-06",
+		"to": "2021-12",
+		"source": "Chip Weekly",
+		"headline": "RTX 3080 Ti launches at 1,199 dollars, 'in theory'",
+		"text": "Nobody saw a card at that price. One shop described its stock as 'a state of mind'."
+	},
+	{
+		"id": "hw_supplies",
+		"from": "2021-01",
+		"to": "2022-06",
+		"source": "Chip Weekly",
+		"headline": "Shortage spares power supplies, 'the part nobody fights for'",
+		"text": "Shops report calm shelves. One 750 W unit has waited since March, and it is starting to feel personal."
+	},
+	{
+		"id": "hw_hole",
+		"from": "2021-04",
+		"to": "2022-03",
+		"source": "Chip Weekly",
+		"headline": "People buy full PCs for the card, sell the rest",
+		"text": "The market for 'computer with a hole in it' is at a record."
+	},
+	{
+		"id": "hw_fall",
+		"from": "2022-06",
+		"to": "2022-12",
+		"source": "Chip Weekly",
+		"headline": "Graphics card prices fall; shelves fill",
+		"text": "The price of coins fell first. Used cards arrive by the box, and each advert says 'never used for mining'."
+	},
+	{
+		"id": "hw_list_price",
+		"from": "2022-07",
+		"to": "2023-06",
+		"source": "Chip Weekly",
+		"headline": "Card sells at list price; shop takes photo",
+		"text": "An RTX 3080 cost 699 dollars for the first time since the day of its launch. The staff framed the receipt."
+	},
+	{
+		"id": "hw_tired",
+		"from": "2022-09",
+		"to": "2023-06",
+		"source": "Chip Weekly",
+		"headline": "Former miner sells 400 cards, 'used a little, for 2 years'",
+		"text": "Buyers report that the cards work. They say that the fans sound 'tired, but honest'."
+	},
+	{
+		"id": "hw_4090",
+		"from": "2022-10",
+		"to": "2023-06",
+		"source": "Chip Weekly",
+		"headline": "RTX 4090 launches: 24 GB, 450 W, 1,599 dollars",
+		"text": "Reviewers praise the speed. Electricians praise the extra work. Check your power supply, and then your breaker."
+	},
+	{
+		"id": "hw_4080",
+		"from": "2022-11",
+		"to": "2023-06",
+		"source": "Chip Weekly",
+		"headline": "RTX 4080 at 1,199 dollars stays on the shelf",
+		"text": "For the first time in two years, a new card waits for buyers. The buyers enjoy this very much."
+	},
+	{
+		"id": "hw_h100",
+		"from": "2022-03",
+		"to": "",
+		"source": "Chip Weekly",
+		"headline": "H100 announced: 80 GB, and a price 'on request'",
+		"text": "Garage owners made the request. The answer was a number, and the question 'how many thousand do you want?'"
+	},
+	{
+		"id": "hw_dust",
+		"from": "2020-01",
+		"to": "",
+		"source": "Chip Weekly",
+		"headline": "Study: dust is the first cause of 'it was fine yesterday'",
+		"text": "The study recommends a can of air two times a year. Most owners use hope."
+	},
+	{
+		"id": "hw_paste",
+		"from": "2020-01",
+		"to": "",
+		"source": "Chip Weekly",
+		"headline": "Forum argues about thermal paste for the eleventh year",
+		"text": "The dot, the line, and the cross each have a party. Tests show a difference of one degree. The war continues."
+	},
+	{
+		"id": "hw_lights",
+		"from": "2020-01",
+		"to": "",
+		"source": "Chip Weekly",
+		"headline": "Test: coloured lights do not make a PC faster",
+		"text": "The makers reject the result. 'The red ones are clearly quicker', said one."
+	},
+	{
+		"id": "ind_benchmark",
+		"from": "2020-01",
+		"to": "",
+		"source": "Benchmark Gazette",
+		"headline": "New benchmark solved in two days; newer benchmark planned",
+		"text": "The authors needed a year to write it. They describe their mood as 'within the expected range'."
+	},
+	{
+		"id": "ind_no_product",
+		"from": "2020-01",
+		"to": "",
+		"source": "Venture Wire",
+		"headline": "Startup with no product raises 30 million dollars",
+		"text": "'A product would only limit the vision', says the founder. A second round is planned for the logo."
+	},
+	{
+		"id": "ind_names",
+		"from": "2020-06",
+		"to": "",
+		"source": "The Daily Gradient",
+		"headline": "Industry has no names left; next model is called 'Model'",
+		"text": "Earlier ideas were Titan, Atlas, Apex, and Nova. Each was taken, two times."
+	},
+	{
+		"id": "ind_conference",
+		"from": "2020-01",
+		"to": "",
+		"source": "The Daily Gradient",
+		"headline": "AI conference has 9,000 talks and one microphone that works",
+		"text": "Visitors called the coffee 'state of the art'."
+	},
+	{
+		"id": "ind_perhaps",
+		"from": "2021-01",
+		"to": "",
+		"source": "Venture Wire",
+		"headline": "Analyst: AI is 'everything, or nothing'",
+		"text": "The report has 80 pages, costs 4,000 dollars, and ends with the word 'perhaps'."
+	},
+	{
+		"id": "ind_wedding",
+		"from": "2021-06",
+		"to": "",
+		"source": "The Daily Gradient",
+		"headline": "Man marries chatbot; maker sends the terms of use",
+		"text": "The wedding was small. The model said 'I do', and then offered three other answers."
+	},
+	{
+		"id": "ind_first_place",
+		"from": "2020-01",
+		"to": "",
+		"source": "Benchmark Gazette",
+		"headline": "Model holds first place in ranking for 40 minutes",
+		"text": "A different model took the place before the press release was complete. The release went out anyway."
+	},
+	{
+		"id": "ind_jobs",
+		"from": "2020-01",
+		"to": "",
+		"source": "Venture Wire",
+		"headline": "Report: AI replaces all jobs 'in 5 years', as in last 5 reports",
+		"text": "The authors of the report have kept their jobs."
+	},
+	{
+		"id": "ind_please",
+		"from": "2021-01",
+		"to": "",
+		"source": "The Daily Gradient",
+		"headline": "Company hires person to say 'please' to the model",
+		"text": "Tests show that the results are 3 percent better. The person earns more than the engineers."
+	},
+	{
+		"id": "ind_logo",
+		"from": "2020-01",
+		"to": "",
+		"source": "Venture Wire",
+		"headline": "Seven AI startups launch with the same logo",
+		"text": "Each is a soft circle in blue and purple. A court will decide who was first to have no idea."
+	}
+]

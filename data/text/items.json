@@ -1,0 +1,68 @@
+{
+	"scheme_condiment": {
+		"line": "Red and yellow. Your eyes get used to it, or they do not."
+	},
+	"scheme_teal": {
+		"line": "A calm blue-green, from the time when a computer was furniture."
+	},
+	"scheme_contrast": {
+		"line": "Black, white, and no opinions. Free, because reading is not a luxury."
+	},
+	"wall_open": {
+		"line": "A window with its shutter open. The view is more wallpaper."
+	},
+	"wall_brick": {
+		"line": "A picture of a wall, to put in front of your wall."
+	},
+	"wall_hill": {
+		"line": "A green hill below a blue sky. The phone mast is there for legal reasons."
+	},
+	"wall_gpu": {
+		"line": "A graphics card at 84 degrees, photographed with love."
+	},
+	"cursor_big": {
+		"line": "The same arrow, but you can find it."
+	},
+	"cursor_screwdriver": {
+		"line": "An arrow in the form of a screwdriver. This one, nobody can borrow."
+	},
+	"saver_slats": {
+		"line": "Slats fall down the screen while you are away. They never arrive."
+	},
+	"saver_loss": {
+		"line": "A loss curve that goes down for ever. It is the only one that does."
+	},
+	"desk_plant": {
+		"line": "It is plastic. It has outlived three real ones."
+	},
+	"desk_keyboard": {
+		"line": "Each key sounds like a small decision. The street can hear you work."
+	},
+	"desk_coffee": {
+		"line": "It makes one type of coffee, and the type is 'hot'."
+	},
+	"desk_chair": {
+		"line": "It goes up and it goes down. Your last chair was a paint bucket."
+	},
+	"desk_monitor": {
+		"line": "More screen. It does not match the first one, and it never will."
+	},
+	"prog_sell": {
+		"line": "It writes your sale adverts in capital letters, and it adds 'RARE'."
+	},
+	"prog_power": {
+		"line": "It tells idle machines to calm down. Some of them listen."
+	},
+	"prog_news": {
+		"line": "A wizard in a hat writes to people about your model. Some of them asked."
+	},
+	"joke_memory": {
+		"line": "Version 1.0 also added no memory, but it was slower about it."
+	},
+	"joke_registry": {
+		"line": "It finds 4,000 problems that you did not have, and it corrects most of them."
+	},
+	"joke_toolbar": {
+		"line": "It costs one dollar, because nobody took it for free."
+	}
+}
