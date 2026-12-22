@@ -281,6 +281,16 @@ func test_setting_for_the_scene_move() -> void:
 	_close(main)
 
 
+func test_one_line_at_a_time_tells_the_next_step() -> void:
+	var main: Main = _open()
+	main.show_scene("garage")
+	check(main.guide.visible, "the guide shows")
+	check(not (main.scenes["garage"] as GarageScene).room.shows_bench_hint(), "the garage")
+	main.show_scene("rack")
+	check(not _rack(main).room.shows_bench_hint(), "the rack")
+	_close(main)
+
+
 func test_a_look_at_a_different_scene_keeps_the_training_form() -> void:
 	var main: Main = _open()
 	_add_machine(main)

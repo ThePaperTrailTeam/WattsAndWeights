@@ -27,6 +27,9 @@ var selected_machine_id: int = 0:
 		for id: int in _spots:
 			_spots[id].selected = id == value
 
+## False if a different control tells the player the next step.
+var has_bench_sign: bool = true
+
 var _state: GameState
 var _speed: float = 1.0
 var _backdrop: GarageBackdrop
@@ -275,7 +278,7 @@ func _sync() -> void:
 		elif not machine.is_on and not is_off:
 			view.power_off(tripped)
 		_show_tag(machine)
-	_bench_hint.visible = _state.machines.is_empty() and _state.breaker_on
+	_bench_hint.visible = has_bench_sign and _state.machines.is_empty() and _state.breaker_on
 	_breaker_hint.visible = not _state.breaker_on
 	# The room is dark with no power, so the tags are less bright.
 	for id: int in _tags:

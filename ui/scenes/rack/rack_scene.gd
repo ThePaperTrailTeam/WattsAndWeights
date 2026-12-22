@@ -15,6 +15,7 @@ func _init() -> void:
 	room = (load(ROOM) as PackedScene).instantiate() as RoomView
 	room.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	room.offset_top = TOP
+	room.has_bench_sign = false
 	room.machine_selected.connect(_show_machine)
 	room.bench_selected.connect(func() -> void: go_wanted.emit("workshop"))
 	room.breaker_selected.connect(func() -> void: go_wanted.emit("garage"))
