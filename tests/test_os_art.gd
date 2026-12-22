@@ -3,8 +3,8 @@ extends TestCase
 ## savers, and the things on the desk. The ids are written here, and no test reads `data/`.
 
 const PROGRAMS: Array[String] = [
-	"shop", "inventory", "finances", "models", "chat", "mail", "news", "store", "display", "bin",
-	"shut_down",
+	"shop", "inventory", "finances", "models", "chat", "mail", "news", "store", "jobs", "goals", "display",
+	"bin", "shut_down",
 ]
 const SCHEMES: Array[String] = ["scheme_slat", "scheme_condiment", "scheme_teal", "scheme_contrast"]
 const WALLS: Array[String] = ["wall_shutter", "wall_open", "wall_brick", "wall_hill", "wall_gpu"]
@@ -13,6 +13,9 @@ const SAVERS: Array[String] = ["saver_none", "saver_slats", "saver_loss"]
 const DESK: Array[String] = ["desk_plant", "desk_keyboard", "desk_coffee", "desk_chair", "desk_monitor"]
 const OTHERS: Array[String] = [
 	"prog_sell", "prog_power", "prog_news", "joke_memory", "joke_registry", "joke_toolbar",
+]
+const GARAGE: Array[String] = [
+	"garage_fan", "garage_vent", "garage_rackfans", "garage_ac", "garage_circuit",
 ]
 const SIDES: Array[float] = [16.0, 22.0, 32.0]
 
@@ -75,7 +78,7 @@ class Trace:
 
 func _all_ids() -> Array[String]:
 	var ids: Array[String] = []
-	for list: Array[String] in [PROGRAMS, SCHEMES, WALLS, CURSORS, SAVERS, DESK, OTHERS]:
+	for list: Array[String] in [PROGRAMS, SCHEMES, WALLS, CURSORS, SAVERS, DESK, OTHERS, GARAGE]:
 		ids.append_array(list)
 	return ids
 

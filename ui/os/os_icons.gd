@@ -24,14 +24,15 @@ const POT: Color = Tone.COPPER
 const COFFEE: Color = Color("5a3b22")
 
 const IDS: Array[String] = [
-	"shop", "inventory", "finances", "models", "chat", "mail", "news", "store", "display", "bin",
-	"shut_down",
+	"shop", "inventory", "finances", "models", "chat", "mail", "news", "store", "jobs", "goals", "display",
+	"bin", "shut_down",
 	"scheme_slat", "scheme_condiment", "scheme_teal", "scheme_contrast",
 	"wall_shutter", "wall_open", "wall_brick", "wall_hill", "wall_gpu",
 	"cursor_arrow", "cursor_big", "cursor_screwdriver",
 	"saver_none", "saver_slats", "saver_loss",
 	"desk_plant", "desk_keyboard", "desk_coffee", "desk_chair", "desk_monitor",
 	"prog_sell", "prog_power", "prog_news", "joke_memory", "joke_registry", "joke_toolbar",
+	"garage_fan", "garage_vent", "garage_rackfans", "garage_ac", "garage_circuit",
 ]
 
 
@@ -181,6 +182,16 @@ static func _paint(p: Pen, id: String) -> void:
 			p.shape([5.0, 10.0, 27.0, 10.0, 29.0, 29.0, 3.0, 29.0], SPOT)
 			p.flat(11.0, 16.0, 10.0, 8.0, LINE)
 			p.flat(12.0, 17.0, 8.0, 6.0, PAPER)
+		"jobs":
+			p.path([11.0, 12.0, 11.0, 6.0, 21.0, 6.0, 21.0, 12.0])
+			p.box(2.0, 11.0, 28.0, 17.0, BLUE)
+			p.flat(4.0, 17.0, 24.0, 2.0, LINE)
+			p.flat(13.0, 15.0, 6.0, 6.0, LINE)
+			p.flat(14.0, 16.0, 4.0, 4.0, SPOT)
+		"goals":
+			p.shape([9.0, 4.0, 28.0, 4.0, 23.0, 10.0, 28.0, 16.0, 9.0, 16.0], SPOT)
+			p.bar(7.0, 2.0, 3.0, 26.0)
+			p.box(2.0, 26.0, 14.0, 5.0, STEEL)
 		"display":
 			_monitor(p, BLUE)
 			p.flat(16.0, 6.0, 11.0, 15.0, SPOT)
@@ -323,6 +334,35 @@ static func _paint(p: Pen, id: String) -> void:
 				p.flat(4.0, y, 24.0, 5.0, bars[row])
 				for key: int in 3 + row:
 					p.flat(6.0 + float(key) * 4.0, y + 1.0, 2.0, 3.0, LINE if row == 1 else PAPER)
+		"garage_fan":
+			p.bar(6.0, 28.0, 4.0, 2.0)
+			p.bar(22.0, 28.0, 4.0, 2.0)
+			p.box(3.0, 2.0, 26.0, 26.0, CASE)
+			_fan(p, 16.0, 15.0, 10.0, BLUE)
+		"garage_vent":
+			p.box(3.0, 2.0, 26.0, 28.0, PAPER)
+			p.flat(6.0, 5.0, 20.0, 7.0, SKY)
+			p.flat(15.0, 5.0, 2.0, 7.0, PAPER)
+			p.flat(5.0, 13.0, 22.0, 2.0, LINE)
+			_fan(p, 16.0, 21.5, 6.0, SPOT)
+		"garage_rackfans":
+			p.box(2.0, 8.0, 28.0, 14.0, STEEL)
+			p.bar(4.0, 22.0, 2.0, 5.0)
+			p.bar(26.0, 22.0, 2.0, 5.0)
+			for x: float in [9.0, 23.0]:
+				_fan(p, x, 15.0, 5.5, SPOT)
+		"garage_ac":
+			p.path([22.0, 8.0, 28.0, 8.0, 28.0, 2.0], 4.0)
+			p.box(5.0, 4.0, 18.0, 26.0, PAPER)
+			for y: float in [8.0, 11.0, 14.0]:
+				p.flat(8.0, y, 12.0, 2.0, BLUE)
+			p.flat(8.0, 20.0, 4.0, 3.0, SPOT)
+		"garage_circuit":
+			p.bar(14.0, 1.0, 4.0, 4.0)
+			p.box(5.0, 4.0, 22.0, 26.0, STEEL)
+			for x: float in [9.0, 17.0]:
+				p.flat(x, 9.0, 6.0, 15.0, LINE)
+				p.flat(x + 1.0, 10.0, 4.0, 6.0, SPOT)
 		_:
 			p.box(3.0, 5.0, 26.0, 22.0, PAPER)
 			p.flat(5.0, 7.0, 22.0, 5.0, BLUE)
@@ -344,6 +384,15 @@ static func _monitor(p: Pen, screen: Color) -> void:
 	p.flat(5.0, 6.0, 22.0, 15.0, screen)
 	p.bar(13.0, 24.0, 6.0, 3.0)
 	p.bar(8.0, 27.0, 16.0, 3.0)
+
+
+## A round fan with four blades in a dark hole.
+static func _fan(p: Pen, x: float, y: float, radius: float, color: Color) -> void:
+	p.dot(x, y, radius, LINE)
+	for turn: int in 4:
+		var way: Vector2 = Vector2.from_angle(float(turn) * PI / 2.0 + 0.5) * radius * 0.85
+		var side: Vector2 = way.rotated(0.8)
+		p.blob([x, y, x + way.x, y + way.y, x + side.x, y + side.y], color)
 
 
 ## A photo with a light border. A wallpaper draws on its picture.
