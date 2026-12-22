@@ -1,8 +1,11 @@
 class_name GuideLine
 extends PanelContainer
-## One short line that tells the player the next step and leads to its place. It is a strip
-## of tape with a key. It goes away when the step is complete. After the last step, it shows the
-## present goal, until the player hides it.
+## One short text that tells the player the next step and leads to its place. It goes away
+## when the step is complete. After the last step, it shows the present goal, until the player
+## hides it.
+##
+## In the room it is a sticky note, and a click on any part of it goes to the place. The rack
+## and the workshop are still flat, and there it is a strip of tape with a key.
 
 signal pressed(step: String)
 ## The player does not want the line with the goals.
@@ -10,6 +13,7 @@ signal hide_pressed
 
 ## The index of 10x in `SimClock.SPEEDS`. At this speed a player knows how to wait.
 const FAST: int = 4
+const NOTE: Color = Color("f3d96b")
 ## The names of the types in a sentence.
 const THINGS: Dictionary[String, String] = {
 	"case": "a case", "motherboard": "a motherboard", "cpu": "a processor", "cooler": "a cooler",
@@ -28,33 +32,101 @@ var goals: Dictionary = {}
 ## A test can change it. See `JobsApp.CAN_FINISH`.
 var can_repair: bool = JobsApp.CAN_FINISH
 
+## True for a sticky note, and false for a strip of tape.
+var is_note: bool = false
+
 var _label: Label
+var _line: BoxContainer
 
 
 func _init() -> void:
-	add_theme_stylebox_override("panel", Metal.sheet(Metal.MASKING, 6.0))
-	var line: HBoxContainer = UiKit.row(Palette.S12)
-	add_child(line)
+	_line = BoxContainer.new()
+	_line.add_theme_constant_override("separation", Palette.S12)
+	add_child(_line)
 	_label = UiKit.label("")
-	_label.add_theme_font_override("font", ArtFonts.sans_medium())
-	_label.add_theme_font_size_override("font_size", 15)
 	_label.add_theme_color_override("font_color", Tone.NIGHT_0)
+	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_label.custom_minimum_size.y = 32.0
 	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var space: MarginContainer = MarginContainer.new()
-	space.add_theme_constant_override("margin_left", 8)
-	space.add_theme_constant_override("margin_right", 8)
+	space.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side: String in ["left", "right"]:
+		space.add_theme_constant_override("margin_" + side, 8)
 	space.add_child(_label)
-	line.add_child(space)
+	_line.add_child(space)
 	button = UiKit.button("")
-	Metal.style_key(button, true)
 	button.pressed.connect(func() -> void: pressed.emit(step))
-	line.add_child(button)
+	_line.add_child(button)
 	hide_button = UiKit.button("Hide")
-	Metal.style_key(hide_button)
 	hide_button.tooltip_text = "The program Goals can show this line again."
 	hide_button.pressed.connect(func() -> void: hide_pressed.emit())
-	line.add_child(hide_button)
+	_line.add_child(hide_button)
+	_style()
+
+
+## Shows a sticky note of this width, or a strip of tape with the width 0.
+func set_note(wide: float) -> void:
+	var was_note: bool = is_note
+	is_note = wide > 0.0
+	_label.custom_minimum_size.x = maxf(wide - 28.0, 0.0)
+	if is_note != was_note:
+		_style()
+	reset_size()
+
+
+func _style() -> void:
+	_line.vertical = is_note
+	_line.add_theme_constant_override("separation", 2 if is_note else Palette.S12)
+	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if is_note else TextServer.AUTOWRAP_OFF
+	_label.add_theme_font_override("font", ArtFonts.hand() if is_note else ArtFonts.sans_medium())
+	_label.add_theme_font_size_override("font_size", 17 if is_note else 15)
+	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if is_note else Control.CURSOR_ARROW
+	var paper: StyleBoxFlat = Metal.sheet(NOTE if is_note else Metal.MASKING, 6.0, 0 if is_note else 2)
+	if is_note:
+		paper.shadow_color = Tone.SHADE
+		paper.shadow_size = 5
+		paper.shadow_offset = Vector2(2.0, 4.0)
+	add_theme_stylebox_override("panel", paper)
+	for key: Button in [button, hide_button]:
+		if is_note:
+			_style_words(key)
+		else:
+			Metal.style_key(key, key == button)
+
+
+## A button of the note is underlined handwriting.
+func _style_words(key: Button) -> void:
+	for name: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		var line: StyleBoxFlat = StyleBoxFlat.new()
+		line.draw_center = name == "hover"
+		line.bg_color = NOTE.lightened(0.35)
+		line.border_color = Tone.PEN
+		line.border_width_bottom = 2 if name != "focus" else 3
+		line.set_content_margin_all(2.0)
+		key.add_theme_stylebox_override(name, line)
+	key.add_theme_font_override("font", ArtFonts.hand())
+	key.add_theme_font_size_override("font_size", 16)
+	for name: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color",
+			"font_hover_pressed_color"]:
+		key.add_theme_color_override(name, Tone.PEN)
+	key.custom_minimum_size.y = 0.0
+	key.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+
+
+## A click on the paper of a note does the same as its button.
+func _gui_input(event: InputEvent) -> void:
+	var push: InputEventMouseButton = event as InputEventMouseButton
+	if is_note and button.visible and push != null and push.pressed \
+			and push.button_index == MOUSE_BUTTON_LEFT:
+		accept_event()
+		pressed.emit(step)
+
+
+## Shows a message of the game in a few words, in place of the step.
+func say(text: String, action: String, new_path: String) -> void:
+	hide_button.visible = false
+	_show("message", text, action, new_path)
 
 
 ## The text of the line.

@@ -22,12 +22,25 @@ const FIRST_SCENE: String = "computer"
 const NORMAL_SPEED: int = 2
 ## The real seconds between two saves.
 const SAVE_SECONDS: float = 30.0
-## A player saw an event card that is older than this.
+## A player saw a message on the screen that is older than this.
 const CARD_SEEN_SECONDS: float = 1.5
+## The smallest sticky note in the room that a person can read.
+const NOTE_WIDE: float = 164.0
 ## An event of these types returns a higher speed to 1x.
 const IMPORTANT: Array[String] = [
 	"breaker_tripped", "supply_overload", "training_done", "first_dollar", "cash_negative",
 ]
+
+## What the note in the room says about an event: a few words, the text of its button, and the
+## place. The computer has the full text.
+const NOTES: Dictionary[String, Array] = {
+	"training_done": ["{name} is ready.", "Go to the models", "computer/models"],
+	"delivery": ["The parts are here.", "Go to the workshop", "workshop"],
+	"supply_overload": ["{machine} shut down. Its power supply is too small.", "Go to the rack", "rack"],
+	"first_dollar": ["{name} earned its first dollar!", "Go to the finances", "computer/finances"],
+	"cash_negative": ["The cash is below zero.", "Go to the finances", "computer/finances"],
+	"goal_done": ["Done: {name}.", "Show the goals", "computer/goals"],
+}
 
 ## The folder of the saves. A test sets its own folder before `start`.
 @export var save_folder: String = "user://saves"
@@ -51,7 +64,8 @@ var scene_name: String = ""
 var status_bar: StatusBar
 ## The 3D room. It shows behind the computer, in the garage, and during each move.
 var stage: WorldStage
-var toast: EventToast
+## The messages on the screen of the computer. They wait there for the player.
+var notices: OsNotices
 var guide: GuideLine
 var menu: GameMenu
 var speed_sign: SpeedSign
@@ -71,6 +85,9 @@ var _had_power: bool = true
 var _is_back: bool = false
 ## What `GuideLine` remembers. It is in the save.
 var _guide_memory: Dictionary = {}
+## The message that the note in the room shows now, with its text, action, path, and the
+## seconds that are left.
+var _message: Dictionary = {}
 
 
 func _ready() -> void:
@@ -112,6 +129,7 @@ func play(new_state: GameState) -> void:
 	_guide_memory = (memory as Dictionary).duplicate(true) if memory is Dictionary else {}
 	_had_power = state.breaker_on
 	_is_back = false
+	_message = {}
 	for scene: GameScene in scenes.values():
 		scene.bind(state)
 	(scenes["computer"] as ComputerScene).goals.line_box.set_pressed_no_signal(
@@ -130,6 +148,11 @@ func advance(delta: float) -> void:
 	# At 100x the state changes 240 times each second, but a screen draws one time each frame.
 	if _is_changed:
 		_refresh()
+	if not _message.is_empty():
+		_message["left"] -= delta
+		if _message["left"] <= 0.0:
+			_message = {}
+			_show_lines()
 	_save_wait += minf(delta, 1.0)
 	# The save has two parts, one for each frame, because the two in one frame are slow.
 	if store.is_prepared():
@@ -188,7 +211,7 @@ func go(path: String) -> void:
 	show_scene(fields[0])
 	if scene_name == fields[0] and fields.size() > 1:
 		scenes[scene_name].open(fields[1])
-	_clear_old_cards()
+	_clear_old_messages()
 	_show_lines()
 
 
@@ -199,13 +222,36 @@ func is_at(path: String) -> bool:
 			fields[1] if fields.size() > 1 else "")
 
 
-## A short text in the cards of the events. With `path`, the card has a button that goes there.
+## A short text for the player. It shows where the player is: on the screen of the computer, or
+## on the note in the room. With `path`, it has a button that goes there.
 func tell(text: String, is_important: bool = false, action: String = "",
 		path: String = "") -> void:
-	if path.is_empty() or is_at(path):
-		toast.show_event(text, is_important)
+	if _is_at_screen():
+		_post(text, is_important, action, path)
 	else:
-		toast.show_event(text, is_important, action, path)
+		_say(text, action, path)
+		if is_important:
+			_post(text, true, action, path)
+
+
+## Puts a message on the screen of the computer. In the room, the monitor shows that it waits.
+func _post(text: String, is_important: bool, action: String, path: String) -> void:
+	if path.is_empty() or is_at(path):
+		notices.show_event(text, is_important)
+	else:
+		notices.show_event(text, is_important, action, path)
+
+
+## Puts a few words on the note in the room for some seconds.
+func _say(text: String, action: String, path: String) -> void:
+	_message = {"text": OsNotices.split(text)[0], "action": action, "path": path,
+		"left": OsNotices.seconds_for(text) + 2.0}
+	_show_lines()
+
+
+## True if the player can read the screen of the computer now.
+func _is_at_screen() -> bool:
+	return scene_name == "computer" and (state == null or state.breaker_on)
 
 
 func _open_scene(name: String, has_move: bool) -> void:
@@ -222,7 +268,7 @@ func _open_scene(name: String, has_move: bool) -> void:
 	if stage.size.x > 0.0:
 		stage.go_to(name, not has_move or not is_inside_tree())
 	_show_place()
-	_clear_old_cards()
+	_clear_old_messages()
 	_refresh()
 
 
@@ -409,9 +455,7 @@ func _make_screens() -> void:
 		tell("The line is hidden. The program Goals can show it again."))
 	guide.minimum_size_changed.connect(_place_lines)
 	add_child(guide)
-	toast = EventToast.new()
-	toast.go_wanted.connect(go)
-	add_child(toast)
+	notices = computer.desktop.notices
 	status_bar = computer.bar
 	status_bar.clock = clock
 	computer.speed_chosen.connect(set_speed)
@@ -466,25 +510,31 @@ func _show_lines() -> void:
 	guide.refresh(state, clock.index, _guide_memory, _is_back)
 	if _guide_memory.has("done") != was_done:
 		_remember_texts()
-	guide.visible = not guide.step.is_empty() \
-			and not scenes[scene_name].shows_step(guide.step)
+	if not _message.is_empty() and not guide.step in ["breaker", "power", "paused"]:
+		guide.say(_message["text"], _message["action"], _message["path"])
+	guide.visible = not guide.step.is_empty() and not stage.is_moving() \
+			and (guide.step == "message" or not scenes[scene_name].shows_step(guide.step))
 	if not guide.path.is_empty() and is_at(guide.path):
 		guide.button.visible = false
 	_place_lines()
 
 
-## The guide stands at the bottom of its area, and the cards hang at the top of theirs.
+## In the 3D room, the note is at the place that the stage gives. A small place is still large
+## enough for a text that a person can read. In a flat scene, the scene gives the area.
 func _place_lines() -> void:
 	if scene_name.is_empty():
 		return
-	var area: Rect2 = scenes[scene_name].guide_place()
+	var is_room: bool = scene_name in ["garage", "computer"]
+	var area: Rect2 = stage.note_rect(scene_name) if is_room else scenes[scene_name].guide_place()
+	guide.set_note(maxf(area.size.x, NOTE_WIDE) if is_room else scenes[scene_name].note_width())
 	var box: Vector2 = guide.get_combined_minimum_size()
 	guide.size = box
-	guide.position = Vector2(area.get_center().x - box.x / 2.0,
-			area.end.y - box.y - Palette.S12).round()
-	var cards: Rect2 = scenes[scene_name].card_place()
-	toast.position = cards.position
-	toast.size = cards.size
+	if is_room:
+		guide.position = (area.get_center() - box / 2.0).clamp(Vector2(4.0, 4.0),
+				(size - box - Vector2(4.0, 4.0)).max(Vector2(4.0, 4.0))).round()
+	else:
+		guide.position = Vector2(area.get_center().x - box.x / 2.0,
+				area.end.y - box.y - Palette.S12).round()
 
 
 func _refresh() -> void:
@@ -507,13 +557,16 @@ func _sync_clock() -> void:
 	_show_lines()
 
 
-## A player who opens a different scene saw the cards that are there for some time. A card
+## A player who leaves the computer saw the messages that were there for some time. A message
 ## that leads to the open scene is not necessary any more.
-func _clear_old_cards() -> void:
-	for index: int in range(toast.card_count() - 1, -1, -1):
-		var card: EventToast.Card = toast.card(index)
-		if card.age > CARD_SEEN_SECONDS or (not card.path.is_empty() and is_at(card.path)):
-			toast.dismiss(toast.card(index))
+func _clear_old_messages() -> void:
+	for index: int in range(notices.card_count() - 1, -1, -1):
+		var card: OsNotices.Card = notices.card(index)
+		var is_seen: bool = card.age > CARD_SEEN_SECONDS and scene_name != "computer"
+		if is_seen or (not card.path.is_empty() and is_at(card.path)):
+			notices.dismiss(card)
+	if not _message.is_empty() and (_is_at_screen() or is_at(_message["path"])):
+		_message = {}
 
 
 # ---------------------------------------------------------------- what happens
@@ -532,15 +585,14 @@ func _on_happened(event: Dictionary) -> void:
 	var text: String = deck.draw(type, values, _text_rng)
 	_remember_texts()
 	if not text.is_empty():
-		match type:
-			"training_done":
-				tell(text, true, "Go to the models", "computer/models/%d" % event.get("model_id", 0))
-			"delivery":
-				tell(text, false, "Go to the workshop", "workshop")
-			"supply_overload":
-				tell(text, true, "Go to the rack", "rack")
-			_:
-				tell(text, is_important)
+		var note: Array = NOTES.get(type, ["", "", ""])
+		var path: String = note[2]
+		if type == "training_done":
+			path += "/%d" % event.get("model_id", 0)
+		_post(text, is_important, note[1], path)
+		# After a trip, the dark room and the red light say it, and the guide says what to do.
+		if not _is_at_screen() and not (note[0] as String).is_empty():
+			_say((note[0] as String).format(values), note[1], path)
 	_wants_save = _wants_save or is_important
 	if is_important and clock.index > NORMAL_SPEED:
 		clock.select(NORMAL_SPEED)

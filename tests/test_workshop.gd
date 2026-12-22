@@ -340,22 +340,18 @@ func test_the_keys_of_the_case_stand_above_the_case() -> void:
 	_close(main)
 
 
-func test_the_event_cards_do_not_cover_the_parts() -> void:
+func test_the_note_does_not_cover_the_blueprint() -> void:
 	var main: Main = _open()
 	var scene: WorkshopScene = _shop_floor(main)
-	scene.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	scene.blueprint.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	for shape: Vector2 in [Vector2(1280.0, 720.0), Vector2(1280.0, 800.0), Vector2(1720.0, 720.0)]:
+		scene.set_anchors_preset(Control.PRESET_TOP_LEFT)
 		scene.size = shape
 		scene._layout()
-		var area: Rect2 = scene.card_place()
-		check(Rect2(Vector2.ZERO, shape).encloses(area), "%s is in the window" % area)
-		check(area.size.x >= EventToast.WIDTH, "a card fits")
-		check(not area.intersects(scene.blueprint.case_area()), "the case is clear")
-		check(area.position.y >= scene.table.position.y + PartsTable.TOP + 8.0 * PartsTable.ROW, "the list is clear")
-	_build_all(main, ["case", "motherboard", "cpu", "cooler", "memory", "storage", "psu"])
-	check(scene.card_place().position.y >= scene.bench.position.y + BenchBox.SIZE.y,
-			"the bench is clear when the player can use it")
+		main.tell("Something occurred, and this text needs more than one line on the note.")
+		main._place_lines()
+		var note: Rect2 = main.guide.get_rect()
+		check(main.guide.visible and note.has_area(), "the note shows")
+		check(scene.tray.get_rect().encloses(note), "%s is on the tray at %s" % [note, shape])
 	_close(main)
 
 

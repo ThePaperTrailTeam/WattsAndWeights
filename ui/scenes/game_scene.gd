@@ -9,7 +9,7 @@ extends Control
 
 ## The player wants to go to this place.
 signal go_wanted(path: String)
-## A short text for the player, on a card.
+## A short text for the player.
 signal told(text: String, is_important: bool)
 ## Something that the guide shows changed, but not the state.
 signal view_changed
@@ -78,14 +78,14 @@ func shows_step(_step: String) -> bool:
 	return false
 
 
-## The area for the line of the guide. The line is at the bottom of the area.
+## The area for the text of the guide. The text is at the bottom of the area.
 func guide_place() -> Rect2:
-	return Rect2(0.0, TOP, size.x, size.y - TOP)
+	return Rect2(Vector2.ZERO, size)
 
 
-## The area for the cards of the events. The cards are at the top of the area.
-func card_place() -> Rect2:
-	return Rect2(0.0, TOP, size.x, size.y - TOP)
+## The width of the sticky note with the text of the guide, or 0 for a strip of tape.
+func note_width() -> float:
+	return 0.0
 
 
 ## Writes the things that a save keeps for this scene. Use only values that JSON has.

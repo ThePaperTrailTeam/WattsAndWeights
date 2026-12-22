@@ -228,17 +228,6 @@ func guide_place() -> Rect2:
 	return _beside_paper(area)
 
 
-func card_place() -> Rect2:
-	var area: Rect2 = super()
-	if _open == Open.KEYS and selected < COLUMNS:
-		# The keys of the upper shelf are at the height of the cards.
-		var box: Rect2 = key_rect(selected, size)
-		if box.get_center().x < size.x / 2.0:
-			return Rect2(box.end.x, area.position.y, size.x - box.end.x, area.size.y)
-		return Rect2(area.position, Vector2(box.position.x, area.size.y))
-	return _beside_paper(area)
-
-
 func remember(memory: Dictionary) -> void:
 	memory["rack"] = _idle_since.duplicate()
 

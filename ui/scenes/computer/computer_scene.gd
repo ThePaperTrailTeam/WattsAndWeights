@@ -41,9 +41,6 @@ var goals: GoalsApp
 var display: DisplayApp
 ## The programs of the store, by the id of the item.
 var programs: Dictionary[String, ProgramApp] = {}
-## The note on the black screen after a breaker trip, and its button.
-var dark_note: PanelContainer
-var garage_button: Button
 ## The pointer that the player sees now, or an empty text for the one of the system.
 var cursor_id: String = ""
 
@@ -59,6 +56,7 @@ func _init() -> void:
 	desktop.shut_down_pressed.connect(func() -> void: menu_wanted.emit())
 	desktop.add_tray("power", "The breaker is in the garage").pressed.connect(
 			func() -> void: go_wanted.emit("garage"))
+	desktop.notices.go_wanted.connect(func(path: String) -> void: go_wanted.emit(path))
 	add_child(desktop)
 	bar = StatusBar.new()
 	bar.speed_chosen.connect(func(index: int) -> void: speed_chosen.emit(index))
@@ -116,7 +114,6 @@ func _init() -> void:
 	_glass.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_glass.paint = _paint_glass
 	add_child(_glass)
-	_make_dark_note()
 	resized.connect(_layout)
 	_layout()
 
@@ -124,6 +121,7 @@ func _init() -> void:
 func bind(state: GameState) -> void:
 	_state = state
 	desktop.drop_questions()
+	desktop.notices.clear()
 	alert_list.visible = false
 	bar.bind(state)
 	for app: OsApp in desktop.apps.values():
@@ -203,11 +201,6 @@ func is_dark() -> bool:
 	return _is_dark
 
 
-func shows_step(step: String) -> bool:
-	# The note on the black screen says this.
-	return step == "breaker"
-
-
 func go_back() -> bool:
 	if is_dark():
 		return false
@@ -215,14 +208,6 @@ func go_back() -> bool:
 		alert_list.visible = false
 		return true
 	return desktop.go_back()
-
-
-func guide_place() -> Rect2:
-	return Rect2(Vector2.ZERO, size)
-
-
-func card_place() -> Rect2:
-	return glass_rect()
 
 
 func remember(memory: Dictionary) -> void:
@@ -345,46 +330,10 @@ func _set_dark(is_off: bool) -> void:
 		desktop.leave_screen()
 		alert_list.visible = false
 	desktop.visible = not is_off
-	dark_note.visible = is_off
 	view_changed.emit()
 
 
 # ---------------------------------------------------------------- the controls
-
-## A paper note on the glass. It is not a window, because the computer is off.
-func _make_dark_note() -> void:
-	dark_note = PanelContainer.new()
-	dark_note.visible = false
-	dark_note.add_theme_stylebox_override("panel", Metal.sheet(Metal.MASKING, 20.0))
-	var body: VBoxContainer = UiKit.column(Palette.S12)
-	dark_note.add_child(body)
-	var head: Label = UiKit.label("No power")
-	head.add_theme_font_override("font", ArtFonts.hand())
-	head.add_theme_font_size_override("font_size", 28)
-	var text: Label = UiKit.paragraph(
-			"The breaker tripped, and the computer uses the same circuit. Reset the breaker "
-			+ "in the garage. Nothing that you bought is lost.")
-	text.add_theme_font_override("font", ArtFonts.sans_medium())
-	text.add_theme_font_size_override("font_size", 16)
-	text.custom_minimum_size.x = 340.0
-	for label: Label in [head, text]:
-		label.add_theme_color_override("font_color", Metal.PEN)
-		body.add_child(label)
-	garage_button = UiKit.button("Go to the garage")
-	Metal.style_key(garage_button, true)
-	garage_button.pressed.connect(func() -> void: go_wanted.emit("garage"))
-	body.add_child(garage_button)
-	add_child(dark_note)
-	dark_note.minimum_size_changed.connect(_place_dark_note)
-
-
-func _place_dark_note() -> void:
-	dark_note.reset_size()
-	var screen: Rect2 = glass_rect()
-	# The card of the event hangs above the note.
-	dark_note.position = Vector2(screen.get_center().x - dark_note.size.x / 2.0,
-			screen.end.y - dark_note.size.y - 48.0).round()
-
 
 func _layout() -> void:
 	var glass: Rect2 = glass_rect()
@@ -392,7 +341,6 @@ func _layout() -> void:
 		item.position = glass.position
 		item.size = glass.size.max(Vector2.ZERO)
 	desktop.arrange()
-	_place_dark_note()
 
 
 ## The glass is darker at its edge, and it reflects the light of the room a little. With no

@@ -161,29 +161,13 @@ func test_box_of_keys_covers_no_label() -> void:
 	for room: Vector2 in [Vector2(1280.0, 720.0), Vector2(1280.0, 800.0), Vector2(1720.0, 720.0)]:
 		for index: int in GameState.MAX_MACHINES:
 			var box: Rect2 = RackScene.key_rect(index, room)
-			check(Rect2(0.0, GameScene.TOP, room.x, room.y - GameScene.TOP).encloses(box),
+			check(Rect2(Vector2.ZERO, room).encloses(box),
 					"the box of place %d fits in %s: %s" % [index, room, box])
 			check(not box.intersects(RackScene.machine_rect(index, room)),
 					"the box of place %d is next to its machine" % index)
 			for other: int in GameState.MAX_MACHINES:
 				check(not box.intersects(RackScene.label_rect(other, room)),
 						"the box of place %d covers the label of place %d" % [index, other])
-
-
-func test_cards_of_the_events_do_not_cover_the_keys() -> void:
-	var main: Main = _open()
-	for time: int in 8:
-		_add_machine(main)
-	main.show_scene("rack")
-	var rack: RackScene = _rack(main)
-	rack.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	rack.size = Vector2(1280.0, 720.0)
-	for index: int in 4:
-		main.go("rack/%d" % main.state.machines[index].id)
-		var area: Rect2 = rack.card_place()
-		check(not area.intersects(RackScene.key_rect(index, rack.size)), "place %d" % index)
-		check(area.size.x >= EventToast.WIDTH, "a card fits next to place %d" % index)
-	_close(main)
 
 
 func test_machines_stand_in_their_order() -> void:

@@ -74,7 +74,7 @@ func trip(main: Main) -> void:
 
 ## The player goes to the garage with the mouse, resets the breaker, and comes back with A.
 func restart(main: Main) -> void:
-	await click(computer(main).garage_button)
+	await click(main.guide.button)
 	equal(main.scene_name, "garage", "the note leads to the garage")
 	main.state.stop(main.state.machines[1].id)
 	(main.scenes["garage"] as GarageScene).room.breaker_selected.emit()

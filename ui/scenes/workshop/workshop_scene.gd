@@ -158,14 +158,13 @@ func shows_step(step: String) -> bool:
 	return step != "breaker"
 
 
-## The cards hang over the bench, which the player does not use before all parts are there.
-## Then they hang over the title block.
-func card_place() -> Rect2:
-	var wide: float = minf(EventToast.WIDTH + 8.0, size.x - 6.0)
-	var top: float = bench.position.y - 22.0
-	if not bench.switch.disabled:
-		top = bench.position.y + BenchBox.SIZE.y + 4.0
-	return Rect2(size.x - wide - 6.0, top, wide, size.y - top)
+## A note lies on the low part of the tray, and it covers no place of the blueprint.
+func guide_place() -> Rect2:
+	return tray.get_rect().grow_individual(0.0, 0.0, 0.0, 6.0)
+
+
+func note_width() -> float:
+	return 190.0
 
 
 ## The parts with this id on the blueprint that are in the inventory, for the shop.

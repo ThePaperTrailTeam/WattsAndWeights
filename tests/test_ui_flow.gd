@@ -808,7 +808,7 @@ func test_a_goal_shows_its_name_and_the_game_goes_on() -> void:
 	var event: Dictionary = {"type": "goal_done", "goal": "second_pc", "hour": 0}
 	main.state.happened.emit(event)
 	var goals: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Main.GOAL_FILE))
-	equal(main.toast.card(0).fact, "Goal: %s." % goals["second_pc"]["name"], "the card")
+	equal(main.notices.card(0).fact, "Goal: %s." % goals["second_pc"]["name"], "the card")
 	equal(main.deck.errors, PackedStringArray(), "each value is there")
 	equal(main.clock.index, 4, "the speed stays")
 	check(not event.has("name"), "the event of the state does not change")
@@ -830,7 +830,7 @@ func test_game_continues_from_a_save() -> void:
 	main = _start()
 	equal(JSON.stringify(main.state.to_dict(), "", true, true),
 			JSON.stringify(before, "", true, true), "the same game")
-	equal(main.toast.card_count(), 0, "a good save has no message")
+	equal(main.notices.card_count(), 0, "a good save has no message")
 	_close(main)
 
 
@@ -867,8 +867,8 @@ func test_damaged_save_tells_the_player() -> void:
 	file.store_string("{ this is not a save")
 	file.close()
 	main = _start()
-	equal(main.toast.card_count(), 1, "one message")
-	check(main.toast.card(0).fact.contains("damaged"), "it says why")
+	equal(main.notices.card_count(), 1, "one message")
+	check(main.notices.card(0).fact.contains("damaged"), "it says why")
 	_close(main)
 
 
@@ -884,11 +884,11 @@ func test_failed_save_tells_one_time() -> void:
 	main.set_speed(0)
 	for second: int in 32:
 		main.advance(1.0)
-	equal(main.toast.card_count(), 1, "the save of each 30 seconds fails")
+	equal(main.notices.card_count(), 1, "the save of each 30 seconds fails")
 	for time: int in 3:
 		check(not main.save_now().is_empty(), "the save fails")
 	Engine.print_error_messages = true
-	equal(main.toast.card_count(), 1, "one message")
+	equal(main.notices.card_count(), 1, "one message")
 	main.advance(0.25)
 	check(main.state != null, "the game continues")
 	_close(main)
@@ -966,11 +966,13 @@ func test_serve_card_says_when_more_machines_do_not_help() -> void:
 func test_old_event_cards_go_away_with_the_screen() -> void:
 	var main: Main = _open()
 	main.tell("Old.")
-	main.toast.card(0).age = 5.0
+	main.notices.card(0).age = 5.0
 	main.tell("New.")
 	main.go("computer/models")
-	equal(main.toast.card_count(), 1, "one card stays")
-	equal(main.toast.card(0).fact, "New.", "the new card")
+	equal(main.notices.card_count(), 2, "both stay while the player is at the computer")
+	main.go("rack")
+	equal(main.notices.card_count(), 1, "one card stays")
+	equal(main.notices.card(0).fact, "New.", "the new card")
 	_close(main)
 
 
@@ -1254,14 +1256,59 @@ func test_finished_training_leads_to_the_new_model() -> void:
 	main.state.happened.emit({"type": "training_done", "name": "Kevin", "quality": 10,
 			"model_id": model.id, "hour": 0})
 	main.go("computer/models")
-	var card: EventToast.Card = main.toast.card(0)
+	var card: OsNotices.Card = main.notices.card(0)
 	check(card.button != null, "the card has a button")
 	card.button.pressed.emit()
 	equal(main.scene_name, "computer", "one click to the computer")
 	equal(_computer(main).desktop.front(), "models", "the models are open")
 	equal(_computer(main).models.selected_id, model.id, "the new model shows")
-	equal(main.toast.card_count(), 0, "the card is gone")
+	equal(main.notices.card_count(), 0, "the card is gone")
 	main.tell("Fact.", false, "Go to the rack", "rack")
 	main.show_scene("rack")
-	equal(main.toast.card_count(), 0, "a card that leads to this scene goes away")
+	equal(main.notices.card_count(), 0, "a card that leads to this scene goes away")
 	_close(main)
+
+
+func test_a_message_waits_on_the_computer_and_a_note_says_it_in_the_room() -> void:
+	var main: Main = _open()
+	main.deck = TextDeck.from_text(
+			'{"delivery":{"fact":"A long text with {names}.","dry":["Oh."],"absurd":["Hm."]}}')
+	main._guide_memory = {"done": true, "no_goals": true}
+	main.show_scene("garage")
+	check(not main.guide.visible, "no note")
+	main.state.happened.emit({"type": "delivery", "names": "a case", "hour": 0})
+	check(main.guide.visible, "a note")
+	equal(main.guide.text(), "The parts are here.", "it has a few words")
+	equal(main.guide.path, "workshop", "it leads to the parts")
+	equal(main.notices.card(0).fact, "A long text with a case.", "the computer has the full text")
+	main.clock.select(0)
+	main.advance(60.0)
+	check(not main.guide.visible, "the note goes away")
+	equal(main.notices.card_count(), 1, "the message still waits")
+	main.show_scene("computer")
+	equal(main.notices.card_count(), 1, "the player can read it now")
+	main.notices._process(1.0)
+	equal(main.notices.card_count(), 1, "one second is too short")
+	main.notices._process(60.0)
+	equal(main.notices.card_count(), 0, "and then it goes away")
+	_close(main)
+
+
+func test_an_important_message_stays_until_the_player_closes_it() -> void:
+	var notices: OsNotices = OsNotices.new()
+	notices.size = Vector2(880.0, 590.0)
+	for index: int in OsNotices.MAX_CARDS + 1:
+		notices.show_event("Event %d.\nA joke." % index, true)
+	equal(notices.card_count(), OsNotices.MAX_CARDS, "the boxes that show")
+	equal(notices.waiting_count(), 1, "the message that waits")
+	notices._process(1000.0)
+	equal(notices.card(0).fact, "Event 0.", "nobody closed it")
+	notices.card(0).close_button.pressed.emit()
+	equal(notices.card(0).fact, "Event 1.", "the player closed it")
+	equal(notices.card_count(), OsNotices.MAX_CARDS, "the next message takes the free place")
+	for index: int in range(1, notices.card_count()):
+		check(notices.card(index - 1).get_rect().end.y <= notices.card(index).position.y, "no box covers a different one")
+	check(Rect2(Vector2.ZERO, notices.size).encloses(notices.card(0).get_rect()), "all are on the screen")
+	notices.show_event("   ", false)
+	equal(notices.waiting_count(), 0, "an empty text is no message")
+	notices.free()

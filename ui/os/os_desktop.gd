@@ -44,6 +44,8 @@ var clock: String = "":
 
 var wallpaper: OsWallpaper
 var saver: OsSaver
+## The messages of the game above the task bar.
+var notices: OsNotices
 var apps: Dictionary[String, OsApp] = {}
 var windows: Dictionary[String, OsWindow] = {}
 ## The icons on the desktop and the buttons on the task bar, by the id of the program.
@@ -124,6 +126,8 @@ func _init() -> void:
 			close_begin()
 		else:
 			open_begin())
+	notices = OsNotices.new()
+	add_child(notices)
 	box = OsBox.new()
 	box.answered.connect(_on_answered)
 	add_child(box)
@@ -626,6 +630,7 @@ func set_scheme(new_scheme: OsScheme) -> void:
 	for window: OsWindow in windows.values():
 		window.scheme = scheme
 	begin_menu.show_apps(_programs(), scheme)
+	notices.scheme = scheme
 	box.scheme = scheme
 	saver.scheme = scheme
 	theme = OsTheme.build(scheme)
@@ -763,6 +768,8 @@ func arrange() -> void:
 	_arrange_tasks()
 	var menu: Vector2 = begin_menu.get_combined_minimum_size()
 	_put(begin_menu, Rect2(Vector2(BEGIN.position.x, room.end.y - menu.y + 2.0), menu))
+	_put(notices, room)
+	notices.arrange()
 	_put(box, Rect2(Vector2.ZERO, size))
 	_put(saver, Rect2(Vector2.ZERO, size))
 
