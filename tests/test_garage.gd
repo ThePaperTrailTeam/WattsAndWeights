@@ -533,3 +533,20 @@ func test_each_equipment_changes_the_world_only_if_the_player_owns_it() -> void:
 	for id: String in EQUIPMENT:
 		for fan: Transform3D in GarageLayout.equipment_fans(id):
 			check(GarageLayout.ROOM.has_point(fan.origin), "a fan of %s is in the room" % id)
+
+
+func test_the_settings_keep_the_light_quality() -> void:
+	var folder: String = OS.get_user_data_dir().path_join("test_settings_3d")
+	DirAccess.make_dir_recursive_absolute(folder)
+	var settings: GameSettings = GameSettings.open(folder)
+	equal(settings.light_quality, "high", "the light quality is high at the start")
+	settings.light_quality = "low"
+	settings.scene_move = false
+	settings.save()
+	var again: GameSettings = GameSettings.open(folder)
+	equal(again.light_quality, "low", "the light quality stays after a restart")
+	check(not again.scene_move, "the setting for motion stays too")
+	check(GameSettings.active == again, "the scenes read the settings that the game opened last")
+	DirAccess.remove_absolute(folder.path_join(GameSettings.FILE))
+	DirAccess.remove_absolute(folder)
+	GameSettings.active = null

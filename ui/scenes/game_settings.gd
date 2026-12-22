@@ -4,8 +4,16 @@ extends RefCounted
 
 const FILE: String = "settings.cfg"
 
-## True if the picture moves from one scene to the next one.
+## The settings that the game uses now, or null before the game read them. A scene reads
+## its own values here.
+static var active: GameSettings
+
+## True if the picture moves from one scene to the next one. With false, the camera of a
+## 3D scene has no sway, and no fan turns.
 var scene_move: bool = true
+## The quality of the light in the 3D scenes: "high" or "low". The low one costs less than
+## half on a slow computer.
+var light_quality: String = "high"
 
 var _path: String
 
@@ -19,6 +27,10 @@ static func open(folder: String) -> GameSettings:
 		var value: Variant = file.get_value("game", "scene_move", true)
 		if value is bool:
 			made.scene_move = value
+		var quality: Variant = file.get_value("game", "light_quality", "high")
+		if quality is String and ["high", "low"].has(quality):
+			made.light_quality = quality
+	active = made
 	return made
 
 
@@ -26,6 +38,7 @@ func save() -> void:
 	DirAccess.make_dir_recursive_absolute(_path.get_base_dir())
 	var file: ConfigFile = ConfigFile.new()
 	file.set_value("game", "scene_move", scene_move)
+	file.set_value("game", "light_quality", light_quality)
 	var error: Error = file.save(_path)
 	if error != OK:
 		push_warning("The settings are not saved: %s" % error_string(error))
