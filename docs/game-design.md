@@ -447,11 +447,11 @@ and the part drawings stay.
 - **Cash, $/s, power, time, and alerts show in each scene.** Each scene can draw them in
   its own style, at the same place.
 
-### The work computer
+### The work computer: Shutters 99
 
 The human decided that it feels like an old Windows PC from about 1998 to 2003: gray
 bevels, a task bar, small icons, message boxes, and a screen saver. The system has an
-invented name and its own logo, icons, and sounds. It copies no logo, icon, sound, or
+name Shutters 99, and its own logo, icons, and sounds. It copies no logo, icon, sound, or
 wallpaper of Microsoft.
 
 The player can change its look for a reasonable amount of money.
@@ -475,9 +475,12 @@ Rules for the buffs:
 - The first cheap items are possible in the first hour. No item is necessary to win.
 - A color scheme in red and yellow is a small greeting to HotDogStand.
 
-Order of work: choose the art style, draw one still picture of each scene, get the
-approval of the human, and then build the scenes one at a time. The game stays playable
-after each one.
+The human approved one picture of each scene: `docs/art/scene-*.png`. The pictures are the
+target, with three corrections: the machines go dark in a breaker trip, all numbers come
+from the simulation, and the shadow of a part in the hand touches the part.
+
+Order of work: the shared bar and the way between scenes, the workshop, the rack, the
+garage, and then the work computer. The game stays playable after each one.
 
 ## 14. Graphics and sound
 
@@ -513,8 +516,17 @@ better than a large game that looks like a prototype.
 
 ### Art overhaul in version 0.2
 
-The human wants a sharper look that does not look like generic AI art. The part
-drawings and the icons are good, so the rest must reach their level.
+The human wants a sharper look that does not look like generic AI art. The icons are good.
+The first part drawings are good too, but they do not fit the new style, so version 0.2
+draws each part again:
+
+- Flat inks, hard shadows, and the line weights of the scenes. A part keeps its own colors,
+  so it is still the thing that the eye finds first.
+- The drawing still comes from the specifications.
+- **An installed part looks different from a free part.** Free memory shows its flat side.
+  Installed memory shows its thin top edge, so that a board with four slots shows four
+  sticks. The same view is correct in the workshop, the rack, and the garage.
+- The picture shows the true number of slots and sticks, for boards with 2, 4, or 8 slots.
 
 Remove these things:
 
