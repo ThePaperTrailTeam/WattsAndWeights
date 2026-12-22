@@ -491,8 +491,7 @@ func _make_screens() -> void:
 		settings.full_screen = is_on
 		settings.save()
 		_use_window())
-	if FileAccess.file_exists(CREDITS_FILE):
-		menu.set_credits(_read_texts(CREDITS_FILE))
+	menu.set_credits(_read_texts(CREDITS_FILE, []))
 	add_child(menu)
 	loading = LoadingScreen.new()
 	add_child(loading)

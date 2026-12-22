@@ -46,8 +46,8 @@ func test_a_player_with_only_a_mouse_can_go_back() -> void:
 ## The menu works with the keyboard alone, from the first line to the credits and back.
 func test_the_menu_works_with_the_keyboard_alone() -> void:
 	var main: Main = await start()
-	main.menu.set_credits({"sections": [{"title": "All", "lines": range(60).map(
-			func(number: int) -> Dictionary: return {"name": "Name %d" % number, "note": "A note"})}]})
+	main.menu.set_credits([{"title": "All", "lines": range(60).map(
+			func(number: int) -> String: return "Name %d" % number)}])
 	await press(KEY_S)
 	await press(KEY_ESCAPE)
 	var menu: GameMenu = main.menu

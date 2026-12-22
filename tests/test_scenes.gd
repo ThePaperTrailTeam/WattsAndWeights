@@ -420,13 +420,13 @@ func test_setting_for_the_full_screen() -> void:
 func test_the_credits_are_a_sheet_of_the_menu() -> void:
 	var menu: GameMenu = GameMenu.new()
 	menu.open("")
-	menu.set_credits({})
+	menu.set_credits([])
 	check(not menu.credits_button.visible, "no content, no button")
-	menu.set_credits({"sections": [
-		{"title": "Made with", "lines": [{"name": "An engine", "note": "A license"}, {"note": "One line."}]},
-		{"title": "People", "lines": [{"name": "A person"}, 3]}, "damaged"]})
-	equal(menu.credits.texts_shown(), PackedStringArray(["Made with", "An engine", "A license",
-			"One line.", "People", "A person"]), "all texts in their order")
+	menu.set_credits([
+		{"title": "Made with", "lines": ["An engine", "One line."]},
+		{"title": "People", "lines": ["A person", 3]}, "damaged"])
+	equal(menu.credits.texts_shown(), PackedStringArray(["Made with", "An engine", "One line.",
+			"People", "A person"]), "all texts in their order")
 	menu.credits_button.pressed.emit()
 	check(menu.credits.visible and not menu.sheet.visible, "the credits take the place of the menu")
 	check(menu.go_back(), "one step back")

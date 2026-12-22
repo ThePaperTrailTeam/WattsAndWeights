@@ -76,8 +76,8 @@ func _init() -> void:
 
 
 ## The content of the credits. With no content, the menu has no button for them.
-func set_credits(texts: Dictionary) -> void:
-	credits_button.visible = credits.show_texts(texts)
+func set_credits(sections: Array) -> void:
+	credits_button.visible = credits.show_texts(sections)
 
 
 ## `problem` says why the game cannot save, or is empty.

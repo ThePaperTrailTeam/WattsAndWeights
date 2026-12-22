@@ -2,8 +2,7 @@ class_name CreditsSheet
 extends PaperSheet
 ## The names of the people and of the work that the game uses, on a sheet that scrolls. The
 ## content is data, see `data/text/credits.json`:
-## `{"sections": [{"title": "", "lines": [{"name": "", "note": ""}]}]}`. A line can have only one
-## of its two texts.
+## `[{"title": "", "lines": [""]}]`.
 
 const WIDE: float = 560.0
 const HIGH: float = 520.0
@@ -42,13 +41,10 @@ func _init() -> void:
 
 
 ## Shows the sections in the order of the data. False if there is nothing to show.
-func show_texts(texts: Dictionary) -> bool:
+func show_texts(sections: Array) -> bool:
 	for child: Node in _lines.get_children():
 		_lines.remove_child(child)
 		child.queue_free()
-	var sections: Variant = texts.get("sections")
-	if not sections is Array:
-		return false
 	for section: Variant in sections:
 		if section is Dictionary:
 			_add_section(section)
@@ -69,16 +65,8 @@ func _add_section(section: Dictionary) -> void:
 	if not lines is Array:
 		return
 	for line: Variant in lines:
-		if not line is Dictionary:
-			continue
-		var name: String = str(line.get("name", ""))
-		var note: String = str(line.get("note", ""))
-		if not name.is_empty():
-			var label: Label = UiKit.paragraph(name)
-			label.add_theme_font_override("font", ArtFonts.sans_bold())
-			_lines.add_child(label)
-		if not note.is_empty():
-			_lines.add_child(UiKit.paragraph(note, "SmallLabel" if not name.is_empty() else ""))
+		if line is String:
+			_lines.add_child(UiKit.paragraph(line))
 
 
 ## All texts on the sheet, in their order.
