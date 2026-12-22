@@ -425,9 +425,6 @@ func test_the_loss_never_goes_up_for_long() -> void:
 	check(OsSaver.loss_at(0.0) > OsSaver.loss_at(1.0e7), "it goes down for ever")
 
 
-# ------------------------------------------------------------------- the desk
-
-
 # ------------------------------------------------------------------- the desk in the garage
 
 func test_the_room_gives_the_items_of_the_player_to_the_desk() -> void:
