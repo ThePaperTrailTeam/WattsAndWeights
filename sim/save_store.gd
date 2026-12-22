@@ -28,6 +28,9 @@ var _fault: String = ""
 ## The MD5 of the last file that this store wrote and read back with success. While the file
 ## still has it, the file is good, and a save does not read it again.
 var _good_md5: String = ""
+## The text of `prepare`, and its data as a reader sees it.
+var _text: String = ""
+var _seen: Variant = null
 ## The version of the last file that `_read_state` read with success.
 var _version: int = 0
 
@@ -39,6 +42,30 @@ func _init(folder: String) -> void:
 ## An empty text on success, or a sentence that says why not.
 ## A failure does not change the older saves.
 func save(state: GameState) -> String:
+	prepare(state)
+	return finish(state)
+
+
+## The first part of a save: the text of this state. With `finish` in the next frame, no frame
+## is slow. A new call takes the place of a text that waits.
+func prepare(state: GameState) -> void:
+	var data: String = JSON.stringify(_encode(state.to_dict()), "", true, true)
+	# The sum and the check must use the data as a reader sees it.
+	_seen = JSON.parse_string(data)
+	_text = '{"sha256":"%s","state":%s,"version":%d}' % [_sum(_seen), data, VERSION]
+
+
+## True if a text waits for `finish`.
+func is_prepared() -> bool:
+	return not _text.is_empty()
+
+
+## The second part of a save: writes the text of `prepare` and examines it. The result is the
+## result of `save`.
+func finish(state: GameState) -> String:
+	var text: String = _text
+	var seen: Variant = _seen
+	forget()
 	var error: Error = DirAccess.make_dir_recursive_absolute(_folder)
 	if error != OK:
 		return "The game cannot create the save folder: %s." % error_string(error)
@@ -51,10 +78,6 @@ func save(state: GameState) -> String:
 		error = _keep_old_version(FILE if is_good else BACKUP, state)
 		if error != OK:
 			return "The game cannot copy the old save: %s." % error_string(error)
-	var data: String = JSON.stringify(_encode(state.to_dict()), "", true, true)
-	# The sum and the check must use the data as a reader sees it.
-	var seen: Variant = JSON.parse_string(data)
-	var text: String = '{"sha256":"%s","state":%s,"version":%d}' % [_sum(seen), data, VERSION]
 	var problem: String = _write(TEMPORARY, text)
 	if not problem.is_empty():
 		return problem
@@ -72,6 +95,12 @@ func save(state: GameState) -> String:
 		return "The game cannot move the new save: %s." % error_string(error)
 	_good_md5 = text.md5_text()
 	return ""
+
+
+## Drops a text that waits.
+func forget() -> void:
+	_text = ""
+	_seen = null
 
 
 ## True if the newest save is the one that this store wrote, with no change since then.

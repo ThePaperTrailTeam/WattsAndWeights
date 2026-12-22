@@ -228,6 +228,27 @@ func test_a_save_does_not_read_its_own_last_file_again() -> void:
 	equal(loaded.hour if loaded else -1, 2, "the backup is still the good one")
 
 
+## The two parts of a save are for two frames. The game can go on between them.
+func test_a_save_in_two_parts() -> void:
+	var s: GameState = _game()
+	s.step_hour()
+	check(not _store.is_prepared(), "nothing waits")
+	_store.prepare(s)
+	check(_store.is_prepared(), "the first part is ready")
+	check(not FileAccess.file_exists(_folder.path_join("save.json")), "no file yet")
+	s.step_hour()
+	equal(_store.finish(s), "", "the second part")
+	check(not _store.is_prepared(), "nothing waits after it")
+	var loaded: GameState = _store.load_latest(s.catalog, s.item_catalog)
+	equal(loaded.hour if loaded else -1, 1, "the state of the first part")
+	_store.prepare(s)
+	s.step_hour()
+	equal(_store.save(s), "", "a full save")
+	check(not _store.is_prepared(), "it takes the place of the save that waits")
+	loaded = _store.load_latest(s.catalog, s.item_catalog)
+	equal(loaded.hour if loaded else -1, 3, "the newest state")
+
+
 ## A player can open an old version of the game with a save of a new version.
 func test_a_save_of_a_newer_version_is_not_lost() -> void:
 	_write("save.json", "{\"version\":999}")
