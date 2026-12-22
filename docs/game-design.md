@@ -453,6 +453,21 @@ better than a large game that looks like a prototype.
 - Money, charts, and panels move smoothly and never jump.
 - Views for heat, power, and network color the room.
 
+### Art overhaul in version 0.2
+
+The human wants a sharper look that does not look like generic AI art. The part
+drawings and the icons are good, so the rest must reach their level.
+
+Remove these things:
+
+- Soft glow and blurred light on each object. Light has a hard edge and a reason.
+- Smooth gradients on each surface. Use flat color and a few clear shadow shapes.
+- The same round panel with an amber outline on each screen.
+- Perfect, equal, clean objects. Bricks, tools, and boxes need wear and differences.
+- A room where each object has the same detail. Choose what the eye sees first.
+
+The human chooses the direction from test pictures of one scene before any other work.
+
 ### Sound
 
 - Each fan adds to the hum, so the player hears the garage grow. A breaker makes a
@@ -503,7 +518,7 @@ better than a large game that looks like a prototype.
 | Version | Holds | Question that it answers |
 |---|---|---|
 | 0.1 | Garage, PC building, 230 parts, all speeds, chat models, subscription, power, heat, saves, finished graphics and sound | Is the main loop fun? |
-| 0.2 | Full garage, used parts, API, data choices, events, one rival | Does it stay fun for two hours? |
+| 0.2 | Art overhaul, full garage, used parts, API, data choices, events, one rival | Does it stay fun for two hours? |
 | 0.3 | Office, racks, employees, research, all rivals | Does growth change the game? |
 | 0.4 | Server hall, blueprint view, contracts, investors | Is the late game still about building? |
 | 1.0 | Data center, story, endings, challenges, achievements | Is it complete? |
