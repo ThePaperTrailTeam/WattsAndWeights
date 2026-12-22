@@ -339,9 +339,8 @@ func _make_screens() -> void:
 	_place.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_place)
 	var computer: ComputerScene = ComputerScene.new()
-	computer.models.chat.book = ChatBook.from_text(FileAccess.get_file_as_string(CHAT_FILE))
-	computer.chat.book = computer.models.chat.book
-	for problem: String in computer.models.chat.book.errors:
+	computer.chat.book = ChatBook.from_text(FileAccess.get_file_as_string(CHAT_FILE))
+	for problem: String in computer.chat.book.errors:
 		push_warning(problem)
 	computer.price_chosen.connect(_on_price_chosen)
 	computer.shopping.connect(_slow_down)

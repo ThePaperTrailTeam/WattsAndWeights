@@ -621,8 +621,7 @@ func _is_shown(control: Control, top: Control) -> bool:
 
 
 func _check_contrast(main: Main, name: String, state: String) -> void:
-	# The models still have the look of the first version.
-	_look = ThemeBuilder.build() if name == "models" else OsTheme.build(OsScheme.standard())
+	_look = OsTheme.build(OsScheme.standard())
 	var window: OsWindow = _computer(main).desktop.windows[name]
 	var count: int = 0
 	for found: Node in window.find_children("*", "Control", true, false):
@@ -678,7 +677,6 @@ func test_text_on_the_gray_windows_is_easy_to_read() -> void:
 		computer.models.select(model.id)
 		_check_contrast(main, "models", "on sale" if live else "not on sale")
 	computer.models.enter_price("free")
-	computer.models.chat.ask("who")
 	_check_contrast(main, "models", "a wrong price")
 	main.go("computer/chat")
 	computer.chat.ask_question("who")

@@ -22,7 +22,7 @@ var desktop: OsDesktop
 var shop: ShopApp
 var inventory: InventoryApp
 var finances: FinancesApp
-var models: ModelPanel
+var models: ModelsApp
 var chat: ChatApp
 ## The note on the black screen after a breaker trip, and its button.
 var dark_note: PanelContainer
@@ -52,14 +52,16 @@ func _init() -> void:
 	_add_app(inventory)
 	finances = FinancesApp.new()
 	_add_app(finances)
-	var models_app: ModelsApp = ModelsApp.new()
-	models = models_app.panel
-	models.chat.answered.connect(func() -> void: memory_changed.emit())
+	models = ModelsApp.new()
 	models.price_chosen.connect(func() -> void: price_chosen.emit())
-	_add_app(models_app)
+	_add_app(models)
 	chat = ChatApp.new()
 	chat.answered.connect(func() -> void: memory_changed.emit())
 	_add_app(chat)
+	# The chat on the screen follows the model that the player selects.
+	models.selected.connect(func(id: int) -> void:
+		if desktop.is_shown("chat"):
+			chat.show_model(id))
 	_make_dark_note()
 	resized.connect(_layout)
 	_layout()
@@ -75,7 +77,7 @@ func bind(state: GameState) -> void:
 	for app: OsApp in desktop.apps.values():
 		app.bind(state)
 	var memory: Variant = state.text_memory.get("chat")
-	models.chat.book.restore(
+	chat.book.restore(
 			(memory as Dictionary).duplicate(true) if memory is Dictionary else {})
 	_show_looks()
 	var places: Variant = state.text_memory.get(MEMORY)
@@ -152,7 +154,7 @@ func card_place() -> Rect2:
 
 
 func remember(memory: Dictionary) -> void:
-	memory["chat"] = models.chat.book.to_dict()
+	memory["chat"] = chat.book.to_dict()
 	memory[MEMORY] = desktop.to_dict()
 
 

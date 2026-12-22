@@ -723,37 +723,40 @@ func test_price_hint_has_words_and_no_fair_price() -> void:
 	var fair: float = 8.0
 	var words: Dictionary[String, bool] = {}
 	for price: float in [2.0, 6.0, 8.0, 12.0, 40.0]:
-		var text: String = ModelPanel.price_words(price, fair)
+		var text: String = ModelsApp.price_words(price, fair)
 		words[text] = true
 		for digit: int in 10:
 			check(not text.contains(str(digit)), "no number in: %s" % text)
 	equal(words.size(), 5, "five different hints")
-	check(ModelPanel.price_words(12.0, fair).contains("high"), "high")
-	check(ModelPanel.price_words(6.0, fair).contains("low"), "low")
+	check(ModelsApp.price_words(12.0, fair).contains("high"), "high")
+	check(ModelsApp.price_words(6.0, fair).contains("low"), "low")
 
 
 func test_chat_answers_word_by_word() -> void:
 	var main: Main = _open()
-	_computer(main).models.chat.book = ChatBook.from_text(CHAT)
+	_computer(main).chat.book = ChatBook.from_text(CHAT)
 	_add_model(main, "Kevin", 0.0)
 	main.go("computer/models")
-	var chat: ChatBox = _computer(main).models.chat
-	chat.ask("who")
+	var chat: ChatApp = _computer(main).chat
+	_computer(main).models.chat_button.pressed.emit()
+	equal(chat.title, "Talk to Kevin", "the window has the name of the model")
+	chat.ask_question("who")
 	equal(chat.answer_text(), "", "no word at the start")
-	chat.advance(1.05 / ChatBox.words_per_second(0.0))
+	chat.advance(1.05 / ChatApp.words_per_second(0.0))
 	equal(chat.answer_text(), "one", "one word")
 	chat.advance(100.0)
 	equal(chat.answer_text(), "one two three four five six", "the full answer")
-	check(ChatBox.words_per_second(90.0) > ChatBox.words_per_second(10.0) * 2.0, "better is faster")
+	check(ChatApp.words_per_second(90.0) > ChatApp.words_per_second(10.0) * 2.0, "better is faster")
 	_close(main)
 
 
 func test_chat_memory_is_in_the_state() -> void:
 	var main: Main = _open()
-	_computer(main).models.chat.book = ChatBook.from_text(CHAT)
+	_computer(main).chat.book = ChatBook.from_text(CHAT)
 	_add_model(main, "Kevin", 0.0)
 	main.go("computer/models")
-	_computer(main).models.chat.ask("who")
+	_computer(main).models.chat_button.pressed.emit()
+	_computer(main).chat.ask_question("who")
 	check(main.state.text_memory.has("chat"), "the state keeps the answers")
 	main.state.happened.emit({"type": "breaker_tripped", "hour": 0})
 	check(main.state.text_memory.has("chat"), "an event does not remove them")
@@ -764,10 +767,11 @@ func test_chat_memory_is_in_the_state() -> void:
 
 func test_game_continues_from_a_save() -> void:
 	var main: Main = _open_machine()
-	_computer(main).models.chat.book = ChatBook.from_text(CHAT)
+	_computer(main).chat.book = ChatBook.from_text(CHAT)
 	_add_model(main, "Kevin", 0.0)
 	main.go("computer/models")
-	_computer(main).models.chat.ask("who")
+	_computer(main).models.chat_button.pressed.emit()
+	_computer(main).chat.ask_question("who")
 	equal(main.save_now(), "", "the save is good")
 	var before: Dictionary = main.state.to_dict()
 	main.free()
