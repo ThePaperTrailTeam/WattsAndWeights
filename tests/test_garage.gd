@@ -345,3 +345,29 @@ func test_more_events_than_tags_wait_for_a_free_place() -> void:
 	toast.show_event("   ", false)
 	equal(toast.waiting_count(), 1, "an empty text is no event")
 	toast.free()
+
+
+# ------------------------------------------------------------------- the 3D room
+
+func test_a_batch_joins_boxes_and_rods_in_one_mesh() -> void:
+	var steel: StandardMaterial3D = WorldMats.paint(Color(0.2, 0.2, 0.2), 0.5, 0.7)
+	var wood: StandardMaterial3D = WorldMats.paint(Color(0.5, 0.4, 0.3), 0.6)
+	check(WorldMats.paint(Color(0.2, 0.2, 0.2), 0.5, 0.7) == steel, "a material is made one time")
+	var batch: WorldBatch = WorldBatch.new()
+	check(batch.is_empty(), "a new batch is empty")
+	batch.box(Vector3(0.1, 0.2, 0.3), steel, Vector3(1.0, 0.0, 0.0))
+	batch.rod(0.02, 0.5, steel, Vector3(2.0, 0.0, 0.0))
+	batch.box(Vector3(0.1, 0.1, 0.1), wood, Vector3(3.0, 0.0, 0.0), 0.0)
+	var mesh: ArrayMesh = batch.commit()
+	equal(mesh.get_surface_count(), 2, "one surface for each material")
+	check(batch.is_empty(), "the batch is empty after the mesh")
+	var box: ArrayMesh = WorldKit.bevel_box(Vector3(0.1, 0.2, 0.3), 0.002)
+	var rod: ArrayMesh = WorldKit.rod(0.02, 0.5, 16)
+	equal(mesh.surface_get_array_len(0), box.surface_get_array_len(0) + rod.surface_get_array_len(0),
+			"a rod and a box of one material are both in the surface")
+	equal(mesh.surface_get_material(0), steel, "the surface has its material")
+	check(mesh.get_aabb().position.x < 1.0 and mesh.get_aabb().end.x > 3.0, "each shape is at its place")
+	check(WorldKit.bevel_box(Vector3(0.1, 0.2, 0.3), 0.002) == box, "a shape of one size is made one time")
+	near(box.get_aabb().size.y, 0.2, 0.001, "a box with round edges has its full size")
+	check(WorldKit.tube(PackedVector3Array([Vector3.ZERO, Vector3(0.0, 0.1, 0.0), Vector3(0.1, 0.2, 0.0)]), 0.01).get_aabb().size.y > 0.19, "a tube goes along its points")
+	check(WorldKit.blade_shape(7, 0.3, 1.0).size() == 7 * 6, "a fan has a flat shape for each blade")

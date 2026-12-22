@@ -1,0 +1,324 @@
+class_name WorldKit
+extends RefCounted
+## The shapes that the 3D scenes build themselves: boxes with round edges, tubes, bodies
+## from sections, fan frames, and fan blades. All functions are static. A shape has its
+## UV in meters, so one material has the same grain on each object.
+
+static var _boxes: Dictionary[String, ArrayMesh] = {}
+static var _rods: Dictionary[String, ArrayMesh] = {}
+
+
+## Adds one triangle that faces the side of its normals.
+static func tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, na: Vector3, nb: Vector3, nc: Vector3) -> void:
+	var face: Vector3 = na + nb + nc
+	var points: Array[Vector3] = [a, b, c]
+	var normals: Array[Vector3] = [na, nb, nc]
+	if (b - a).cross(c - a).dot(face) > 0.0:
+		points = [a, c, b]
+		normals = [na, nc, nb]
+	var axis: Vector3 = face.normalized().abs()
+	for index: int in 3:
+		var p: Vector3 = points[index]
+		var uv: Vector2 = Vector2(p.x, -p.y)
+		if axis.x > axis.y and axis.x > axis.z:
+			uv = Vector2(p.z, -p.y)
+		elif axis.y > axis.z:
+			uv = Vector2(p.x, p.z)
+		st.set_normal(normals[index].normalized())
+		st.set_uv(uv)
+		st.add_vertex(p)
+
+
+static func quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3,
+		na: Vector3, nb: Vector3, nc: Vector3, nd: Vector3) -> void:
+	tri(st, a, b, c, na, nb, nc)
+	tri(st, a, c, d, na, nc, nd)
+
+
+static func _corner(h: Vector3, r: float, face: int, s: Vector3) -> Vector3:
+	var p: Vector3 = Vector3(s.x * (h.x - r), s.y * (h.y - r), s.z * (h.z - r))
+	p[face] = s[face] * h[face]
+	return p
+
+
+## A box with round edges. `r` is the radius of an edge. With 0, the edges are sharp.
+static func bevel_box(size: Vector3, r: float = 0.002) -> ArrayMesh:
+	var key: String = "%.4f %.4f %.4f %.4f" % [size.x, size.y, size.z, r]
+	if _boxes.has(key):
+		return _boxes[key]
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var h: Vector3 = size / 2.0
+	r = minf(r, minf(h.x, minf(h.y, h.z)) * 0.9)
+	var axes: Array[Vector3] = [Vector3.RIGHT, Vector3.UP, Vector3.BACK]
+	for face: int in 3:
+		var u: int = (face + 1) % 3
+		var v: int = (face + 2) % 3
+		for side: float in [-1.0, 1.0]:
+			var n: Vector3 = axes[face] * side
+			var corners: Array[Vector3] = []
+			for uv: Vector2 in [Vector2(-1.0, -1.0), Vector2(1.0, -1.0), Vector2(1.0, 1.0), Vector2(-1.0, 1.0)]:
+				var s: Vector3 = Vector3.ZERO
+				s[face] = side
+				s[u] = uv.x
+				s[v] = uv.y
+				corners.append(_corner(h, r, face, s))
+			quad(st, corners[0], corners[1], corners[2], corners[3], n, n, n, n)
+	if r > 0.0:
+		for face: int in 3:
+			var other: int = (face + 1) % 3
+			var along: int = (face + 2) % 3
+			for sa: float in [-1.0, 1.0]:
+				for sb: float in [-1.0, 1.0]:
+					var na: Vector3 = axes[face] * sa
+					var nb: Vector3 = axes[other] * sb
+					var p: Array[Vector3] = []
+					for end: float in [-1.0, 1.0]:
+						var s: Vector3 = Vector3.ZERO
+						s[face] = sa
+						s[other] = sb
+						s[along] = end
+						p.append(_corner(h, r, face, s))
+						p.append(_corner(h, r, other, s))
+					quad(st, p[0], p[1], p[3], p[2], na, nb, nb, na)
+		for sx: float in [-1.0, 1.0]:
+			for sy: float in [-1.0, 1.0]:
+				for sz: float in [-1.0, 1.0]:
+					var s: Vector3 = Vector3(sx, sy, sz)
+					tri(st, _corner(h, r, 0, s), _corner(h, r, 1, s), _corner(h, r, 2, s),
+							axes[0] * sx, axes[1] * sy, axes[2] * sz)
+	st.generate_tangents()
+	var made: ArrayMesh = st.commit()
+	_boxes[key] = made
+	return made
+
+
+## A tube along some points. The curve is smooth.
+static func tube(points: PackedVector3Array, radius: float, sides: int = 8, step: float = 0.01, rib: float = 0.0) -> ArrayMesh:
+	var curve: Curve3D = Curve3D.new()
+	for index: int in points.size():
+		var before: Vector3 = points[maxi(index - 1, 0)]
+		var after: Vector3 = points[mini(index + 1, points.size() - 1)]
+		var way: Vector3 = (after - before) * 0.25
+		curve.add_point(points[index], -way, way)
+	curve.bake_interval = step
+	var path: PackedVector3Array = curve.get_baked_points()
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rings: Array[PackedVector3Array] = []
+	var normals: Array[PackedVector3Array] = []
+	var up: Vector3 = Vector3.UP
+	for index: int in path.size():
+		var way: Vector3 = (path[mini(index + 1, path.size() - 1)] - path[maxi(index - 1, 0)]).normalized()
+		if absf(way.dot(up)) > 0.95:
+			up = Vector3.RIGHT if absf(way.dot(Vector3.RIGHT)) < 0.9 else Vector3.BACK
+		var side: Vector3 = way.cross(up).normalized()
+		up = side.cross(way).normalized()
+		var ring: PackedVector3Array = PackedVector3Array()
+		var ring_n: PackedVector3Array = PackedVector3Array()
+		for k: int in sides:
+			var a: float = TAU * float(k) / float(sides)
+			var n: Vector3 = side * cos(a) + up * sin(a)
+			# A hose has ribs: each second ring is wider.
+			ring.append(path[index] + n * radius * (1.0 + (rib if index % 2 == 0 else 0.0)))
+			ring_n.append(n)
+		rings.append(ring)
+		normals.append(ring_n)
+	for index: int in rings.size() - 1:
+		for k: int in sides:
+			var j: int = (k + 1) % sides
+			quad(st, rings[index][k], rings[index][j], rings[index + 1][j], rings[index + 1][k],
+					normals[index][k], normals[index][j], normals[index + 1][j], normals[index + 1][k])
+	st.generate_tangents()
+	return st.commit()
+
+
+## The points of a rectangle with round corners, around the Z axis.
+static func round_rect(size: Vector2, r: float, steps: int = 5) -> PackedVector2Array:
+	var points: PackedVector2Array = PackedVector2Array()
+	r = minf(r, minf(size.x, size.y) / 2.0 - 0.0001)
+	var h: Vector2 = size / 2.0 - Vector2(r, r)
+	for corner: int in 4:
+		var middle: Vector2 = Vector2(h.x if corner == 0 or corner == 3 else -h.x, h.y if corner < 2 else -h.y)
+		for step: int in steps + 1:
+			var a: float = PI / 2.0 * (float(corner) + float(step) / float(steps))
+			points.append(middle + Vector2.from_angle(a) * r)
+	return points
+
+
+## A body from sections along the Z axis. Each section is a rectangle with round corners:
+## x and y are its size, z is its place, and `radii` has the radius of its corners. The
+## first and the last section are closed.
+static func loft(sections: Array[Vector3], radii: PackedFloat32Array, offsets: PackedVector2Array = PackedVector2Array()) -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rings: Array[PackedVector3Array] = []
+	for index: int in sections.size():
+		var flat: PackedVector2Array = round_rect(Vector2(sections[index].x, sections[index].y), radii[index])
+		var move: Vector2 = offsets[index] if index < offsets.size() else Vector2.ZERO
+		var ring: PackedVector3Array = PackedVector3Array()
+		for point: Vector2 in flat:
+			ring.append(Vector3(point.x + move.x, point.y + move.y, sections[index].z))
+		rings.append(ring)
+	var count: int = rings[0].size()
+	for index: int in rings.size() - 1:
+		# The normals are smooth around the body, and each part between two sections is flat
+		# along the body.
+		var normals: PackedVector3Array = PackedVector3Array()
+		for k: int in count:
+			var around: Vector3 = rings[index][(k + 1) % count] - rings[index][(k + count - 1) % count]
+			var along: Vector3 = rings[index + 1][k] - rings[index][k]
+			var n: Vector3 = around.cross(along).normalized()
+			var middle: Vector3 = Vector3(0.0, 0.0, rings[index][k].z)
+			normals.append(n if n.dot(rings[index][k] - middle) >= 0.0 else -n)
+		for k: int in count:
+			var j: int = (k + 1) % count
+			quad(st, rings[index][k], rings[index][j], rings[index + 1][j], rings[index + 1][k],
+					normals[k], normals[j], normals[j], normals[k])
+	for end: int in [0, rings.size() - 1]:
+		var n: Vector3 = Vector3(0.0, 0.0, -1.0 if end == 0 else 1.0)
+		var middle: Vector3 = Vector3.ZERO
+		for point: Vector3 in rings[end]:
+			middle += point / float(count)
+		for k: int in count:
+			tri(st, middle, rings[end][k], rings[end][(k + 1) % count], n, n, n)
+	st.generate_tangents()
+	return st.commit()
+
+
+## A body of turn around the Y axis. Each point of the profile is a radius (x) and a height (y).
+static func lathe(profile: PackedVector2Array, sides: int = 32) -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for index: int in profile.size() - 1:
+		var a: Vector2 = profile[index]
+		var b: Vector2 = profile[index + 1]
+		var slope: Vector2 = (b - a).orthogonal().normalized()
+		if slope.x < 0.0 and a.x + b.x > 0.0001 and (b - a).y > 0.0:
+			slope = -slope
+		for k: int in sides:
+			var a0: float = TAU * float(k) / float(sides)
+			var a1: float = TAU * float(k + 1) / float(sides)
+			var d0: Vector3 = Vector3(cos(a0), 0.0, sin(a0))
+			var d1: Vector3 = Vector3(cos(a1), 0.0, sin(a1))
+			var n0: Vector3 = d0 * slope.x + Vector3.UP * slope.y
+			var n1: Vector3 = d1 * slope.x + Vector3.UP * slope.y
+			quad(st, d0 * a.x + Vector3.UP * a.y, d1 * a.x + Vector3.UP * a.y,
+					d1 * b.x + Vector3.UP * b.y, d0 * b.x + Vector3.UP * b.y, n0, n1, n1, n0)
+	st.generate_tangents()
+	return st.commit()
+
+
+## The frame of a fan: a square plate with a round hole. The axis of the fan is Z.
+static func fan_frame(side: float, depth: float, hole: float) -> ArrayMesh:
+	var key: String = "frame %.4f %.4f %.4f" % [side, depth, hole]
+	if _boxes.has(key):
+		return _boxes[key]
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var half: float = side / 2.0
+	var steps: int = 40
+	var back: Vector3 = Vector3(0.0, 0.0, -depth / 2.0)
+	var front: Vector3 = Vector3(0.0, 0.0, depth / 2.0)
+	for index: int in steps:
+		var a0: float = TAU * float(index) / float(steps)
+		var a1: float = TAU * float(index + 1) / float(steps)
+		var d0: Vector3 = Vector3(cos(a0), sin(a0), 0.0)
+		var d1: Vector3 = Vector3(cos(a1), sin(a1), 0.0)
+		var s0: Vector3 = d0 / maxf(absf(d0.x), absf(d0.y)) * half
+		var s1: Vector3 = d1 / maxf(absf(d1.x), absf(d1.y)) * half
+		for off: Vector3 in [back, front]:
+			var n: Vector3 = Vector3(0.0, 0.0, signf(off.z))
+			quad(st, d0 * hole + off, d1 * hole + off, s1 + off, s0 + off, n, n, n, n)
+		quad(st, d0 * hole + back, d1 * hole + back, d1 * hole + front, d0 * hole + front, -d0, -d1, -d1, -d0)
+		var mid: Vector3 = (s0 + s1) / 2.0
+		var out: Vector3 = Vector3(signf(mid.x), 0.0, 0.0) if absf(mid.x) > absf(mid.y) else Vector3(0.0, signf(mid.y), 0.0)
+		quad(st, s0 + back, s1 + back, s1 + front, s0 + front, out, out, out, out)
+	st.generate_tangents()
+	_boxes[key] = st.commit()
+	return _boxes[key]
+
+
+## The blades of a fan around the Z axis.
+static func fan_blades(count: int, inner: float, outer: float, pitch: float) -> ArrayMesh:
+	var key: String = "blades %d %.4f %.4f %.4f" % [count, inner, outer, pitch]
+	if _boxes.has(key):
+		return _boxes[key]
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rows: int = 4
+	for blade: int in count:
+		var base: float = TAU * float(blade) / float(count)
+		var lead: PackedVector3Array = PackedVector3Array()
+		var trail: PackedVector3Array = PackedVector3Array()
+		for row: int in rows + 1:
+			var t: float = float(row) / float(rows)
+			var r: float = lerpf(inner, outer, t)
+			var mid: float = base + t * 0.55
+			var wide: float = lerpf(0.30, 0.36, t) * TAU / float(count) * 1.25
+			lead.append(Vector3(cos(mid + wide) * r, sin(mid + wide) * r, pitch))
+			trail.append(Vector3(cos(mid - wide) * r, sin(mid - wide) * r, -pitch))
+		for row: int in rows:
+			var n: Vector3 = (trail[row] - lead[row]).cross(lead[row + 1] - lead[row]).normalized()
+			if n.z < 0.0:
+				n = -n
+			quad(st, lead[row], trail[row], trail[row + 1], lead[row + 1], n, n, n, n)
+	st.generate_tangents()
+	_boxes[key] = st.commit()
+	return _boxes[key]
+
+
+## The flat shape of the blades of a fan, for a 2D picture: one triangle list around (0, 0).
+static func blade_shape(count: int, inner: float, outer: float) -> PackedVector2Array:
+	var points: PackedVector2Array = PackedVector2Array()
+	for blade: int in count:
+		var base: float = TAU * float(blade) / float(count)
+		var wide: float = TAU / float(count) * 0.36
+		var a: Vector2 = Vector2.from_angle(base - wide * 0.8) * inner
+		var b: Vector2 = Vector2.from_angle(base + wide * 0.8) * inner
+		var c: Vector2 = Vector2.from_angle(base + 0.5 + wide) * outer
+		var d: Vector2 = Vector2.from_angle(base + 0.5 - wide) * outer
+		points.append_array([a, b, c, a, c, d])
+	return points
+
+
+## A sheet that is a little round, as the glass of a tube monitor. It looks to +Z.
+static func round_sheet(size: Vector2, bulge: float) -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var steps: int = 8
+	var points: Array[Vector3] = []
+	for row: int in steps + 1:
+		for column: int in steps + 1:
+			var u: float = float(column) / float(steps)
+			var v: float = float(row) / float(steps)
+			var p: Vector2 = Vector2(u - 0.5, v - 0.5) * 2.0
+			points.append(Vector3((u - 0.5) * size.x, (0.5 - v) * size.y, bulge * (1.0 - 0.5 * (p.x * p.x + p.y * p.y))))
+	for row: int in steps:
+		for column: int in steps:
+			var i: int = row * (steps + 1) + column
+			for index: int in [i, i + 1, i + steps + 1, i + 1, i + steps + 2, i + steps + 1]:
+				var p: Vector3 = points[index]
+				st.set_normal(Vector3(p.x * 0.3, p.y * 0.3, 1.0).normalized())
+				st.set_uv(Vector2(p.x / size.x + 0.5, 0.5 - p.y / size.y))
+				st.add_vertex(p)
+	st.generate_tangents()
+	return st.commit()
+
+
+## A rod along the Y axis. It has no index list, as all shapes of this file, so that a
+## batch can join it with them.
+static func rod(radius: float, height: float, sides: int = 16) -> ArrayMesh:
+	var key: String = "%.4f %.4f %d" % [radius, height, sides]
+	if not _rods.has(key):
+		var source: CylinderMesh = CylinderMesh.new()
+		source.top_radius = radius
+		source.bottom_radius = radius
+		source.height = height
+		source.radial_segments = sides
+		source.rings = 1
+		var st: SurfaceTool = SurfaceTool.new()
+		st.create_from(source, 0)
+		st.deindex()
+		_rods[key] = st.commit()
+	return _rods[key]
