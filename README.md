@@ -142,7 +142,8 @@ is slow, lower the light quality in the menu.
   and display settings
 - 27 things in the store, 92 news items, and 27 mails. Most jokes are dry
 - 7 speeds, from paused to 100 times
-- Autosave, a backup of the save, and a menu with Continue and New game
+- Autosave, a backup of the save, and a menu with Continue, New game, switches
+  for the motion, the light quality, and full screen, and the credits
 
 ## What is not there yet
 
