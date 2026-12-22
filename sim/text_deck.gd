@@ -115,13 +115,14 @@ func _kind_seen(key: String, kind: String) -> Array:
 ## A field with no value stays in the text, and adds one line to `errors`.
 func _fill(text: String, values: Dictionary) -> String:
 	var pattern: RegEx = RegEx.create_from_string("\\{(\\w+)\\}")
+	var shown: Dictionary = Money.in_text(values)
 	var result: String = ""
 	var from: int = 0
 	for found: RegExMatch in pattern.search_all(text):
 		result += text.substr(from, found.get_start() - from)
 		var name: String = found.get_string(1)
-		if values.has(name):
-			result += str(values[name])
+		if shown.has(name):
+			result += str(shown[name])
 		else:
 			result += found.get_string()
 			errors.append("a text needs the value %s" % name)

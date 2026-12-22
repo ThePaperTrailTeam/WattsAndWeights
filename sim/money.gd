@@ -24,3 +24,11 @@ static func count(value: int) -> String:
 		made = "," + digits.right(3) + made
 		digits = digits.left(-3)
 	return ("-" if value < 0 else "") + digits + made
+
+
+## The values of an event or a mail as they show in its text.
+static func in_text(values: Dictionary) -> Dictionary:
+	var made: Dictionary = {}
+	for name: Variant in values:
+		made[name] = count(values[name]) if values[name] is int else values[name]
+	return made

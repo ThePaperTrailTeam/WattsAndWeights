@@ -74,7 +74,7 @@ func text_of(mail: Dictionary) -> Dictionary:
 	var version: Dictionary = versions[int(mail["variant"]) % (versions as Array).size()]
 	var made: Dictionary = {}
 	for field: String in ["from", "subject", "body"]:
-		made[field] = str(version.get(field, "")).format(mail["values"])
+		made[field] = str(version.get(field, "")).format(Money.in_text(mail["values"]))
 	return made
 
 

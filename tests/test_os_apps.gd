@@ -58,6 +58,8 @@ func test_a_mail_has_the_text_of_its_variant_and_its_values() -> void:
 			"the newest mail is at the top")
 	app.show_entry(str(mail["id"]))
 	equal(app.body_label.text, "Two Brick.", "the body")
+	state.mailbox.add("item", {"item": 4188}, 31, 7)
+	equal(app.text_of(state.mailbox.mails()[-1])["subject"], "Again: 4,188", "a whole number")
 	app.free()
 
 

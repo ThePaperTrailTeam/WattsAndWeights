@@ -81,8 +81,8 @@ func test_fields_are_filled() -> void:
 		"fact": "{name} drew {watts} W.", "dry": ["Yes, {name}."], "absurd": [],
 	}})
 	var deck: TextDeck = TextDeck.from_text(json)
-	var text: String = deck.draw("k", {"name": "Rig", "watts": 450}, _rng())
-	equal(text, "Rig drew 450 W.\nYes, Rig.", "filled")
+	var text: String = deck.draw("k", {"name": "Rig", "watts": 4188}, _rng())
+	equal(text, "Rig drew 4,188 W.\nYes, Rig.", "filled")
 	equal(deck.errors, PackedStringArray(), "no error")
 
 
