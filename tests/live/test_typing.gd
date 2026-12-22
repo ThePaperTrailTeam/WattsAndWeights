@@ -59,7 +59,9 @@ func test_a_trip_keeps_a_chat_line_that_is_not_finished() -> void:
 	await restart(main)
 	equal(chat.line_edit.text, "who are", "the line is still there")
 	equal(chat.log_text.get_parsed_text(), before, "nobody got it")
-	await click(chat.line_edit)
+	# The message of the trip is above the left part of the line.
+	var line: Rect2 = chat.line_edit.get_global_rect()
+	await click_at(Vector2(line.end.x - 12.0, line.get_center().y))
 	await press(KEY_ENTER)
 	check(chat.log_text.get_parsed_text().contains("You say"), "now the player sends it")
 	await close(main)

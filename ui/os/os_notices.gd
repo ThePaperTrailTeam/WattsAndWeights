@@ -124,14 +124,15 @@ func _process(delta: float) -> void:
 			dismiss(shown)
 
 
-## The newest box is the lowest one, at the right side above the task bar.
+## The newest box is the lowest one, above the task bar. It is at the left side, because the
+## programs have their buttons at the right side, and a box must not cover them.
 func arrange() -> void:
 	var low: float = size.y - GAP
 	for index: int in range(_cards.size() - 1, -1, -1):
 		var shown: Card = _cards[index]
 		shown.size = shown.need()
 		low -= shown.size.y
-		shown.position = Vector2(size.x - WIDTH - GAP, low).round()
+		shown.position = Vector2(GAP, low).round()
 		low -= GAP
 
 
