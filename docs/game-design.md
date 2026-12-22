@@ -459,10 +459,10 @@ The player can change its look for a reasonable amount of money.
 
 | Kind | Examples | Price | Effect |
 |---|---|---|---|
-| Look | Wallpapers, color schemes, cursors, sounds, screen savers | $5 to $40 | None |
-| Desk item | Better monitor, loud keyboard, chair, coffee machine, desk plant | $60 to $400 | One small buff |
-| Program | Power manager, price tracker, download manager | $30 to $250 | One small buff |
-| Joke program | "Download more memory", a registry cleaner, a toolbar that nobody wants | $1 to $15 | None, or a very small bad one |
+| Look | Wallpapers, color schemes, cursors, screen savers. Later: sounds | $0 to $40 | None |
+| Desk item | Second monitor, loud keyboard, chair, coffee machine, desk plant | $60 to $400 | One small buff |
+| Program | Sell-O-Matic, Power Manager, Newsletter Wizard. Later: a price tracker | $70 to $120 | One small buff |
+| Joke program | "Download More Memory 2.0", a registry polish, a toolbar that nobody wants | $1 to $9 | None, or a very small bad one |
 
 Rules for the buffs:
 
@@ -470,11 +470,28 @@ Rules for the buffs:
 - One buff is 1 to 3 percent. All buffs on one value together are 10 percent or less.
 - A buff changes one clear value, and the tooltip of that value shows it. Examples: an
   idle PC draws less power, a part sells for a little more, users arrive a little faster.
-- Some items give comfort and not a number. A second monitor holds one more open window,
-  and the price tracker shows when a part becomes cheaper.
+- Some items give comfort and not a number. A second monitor holds one more open window.
+  Later, the price tracker shows when a part becomes cheaper.
 - An item shows on the desk or on the screen, so the player sees each purchase.
 - The first cheap items are possible in the first hour. No item is necessary to win.
 - A color scheme in red and yellow is a small greeting to HotDogStand.
+- High Contrast is free, because reading must not cost money.
+
+How the system works:
+
+- **Programs:** the shop for parts, the inventory, the finances, the models, the chat, the
+  mail, the news, the store, and the settings of the display. A program from the store gets
+  its own icon.
+- **Two windows show at the same time.** With the second monitor, three show. One more
+  window puts the oldest one on the task bar.
+- **The store shows a look on the desktop before the player pays.** The preview ends when
+  the player goes away or when the breaker trips, and a save never has it.
+- **The mail** tells the story of Garage 2, and it holds the bills and the receipts. The
+  icon has the number of new mails.
+- **The news** has one new item each 3 days. The seed of the game selects it.
+- **A breaker trip loses nothing.** The windows, a price that is not finished, and an open
+  question are the same after the reset.
+- **The Begin menu shows one tip,** a different one each time.
 
 The human approved one picture of each scene: `docs/art/scene-*.png`. The pictures are the
 target, with three corrections: the machines go dark in a breaker trip, all numbers come
