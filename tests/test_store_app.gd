@@ -72,6 +72,8 @@ func test_each_item_of_the_game_has_an_effect_in_words() -> void:
 		var number: String = UiKit.number(absf(item.amount) * 100.0, 1)
 		if item.amount != 0.0:
 			check(text.contains(" %s percent " % number), "%s: %s" % [item.id, text])
+		equal(text.ends_with("It has no effect on the game."),
+				item.amount == 0.0 and item.id != "desk_monitor", "%s: %s" % [item.id, text])
 	for kind: String in ItemCatalog.KINDS:
 		check(ItemWords.KINDS.has(kind), "a word for %s" % kind)
 

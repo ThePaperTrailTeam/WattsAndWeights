@@ -23,6 +23,7 @@ const EFFECTS: Dictionary[String, Array] = {
 	"sell_share": ["You get %s percent more money for a part that you sell.",
 		"You get %s percent less money for a part that you sell."],
 }
+const NO_EFFECT: String = "It has no effect on the game."
 const LOOKS: Dictionary[String, String] = {
 	"scheme": "It changes the colors of the windows.",
 	"wallpaper": "It changes the picture behind the windows.",
@@ -34,13 +35,13 @@ const LOOKS: Dictionary[String, String] = {
 ## What the item does, with its number.
 static func effect(item: StoreItem) -> String:
 	if LOOKS.has(item.kind):
-		return LOOKS[item.kind] + " It changes no number of the game."
+		return "%s Only for the look. %s" % [LOOKS[item.kind], NO_EFFECT]
 	if item.id == "desk_monitor":
 		return "Three windows can be on the screen at the same time, and not only two."
 	if EFFECTS.has(item.value):
 		return EFFECTS[item.value][0 if item.amount > 0.0 else 1] % \
 				UiKit.number(absf(item.amount) * 100.0, 1)
-	return "It changes no number of the game."
+	return "Only for fun. " + NO_EFFECT
 
 
 static func is_look(item: StoreItem) -> bool:
