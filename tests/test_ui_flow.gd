@@ -3,13 +3,15 @@ extends TestCase
 ## `advance` of the main scene itself. Each test uses its own parts and its own save folder.
 
 const SCENE: String = "res://ui/main.tscn"
-const SAVES: String = "user://test_ui_flow"
 const TEXTS: String = '{"breaker_tripped":{"fact":"It tripped.","dry":["Dark."],"absurd":["Mice."]},"cash_negative":{"fact":"No money.","dry":["Oh."],"absurd":["Moths."]}}'
 
 ## The order in which a person builds a PC.
 const ORDER: Array[String] = [
 	"case", "motherboard", "cpu", "cooler", "memory", "storage", "psu", "gpu",
 ]
+
+## Each process has its own folder, so two checks can run at the same time.
+static var SAVES: String = "user://test_ui_flow_%d" % OS.get_process_id()
 
 
 ## The main scene with one test part of each type and no file from the player.
@@ -19,7 +21,7 @@ func _open(extra: Array[Part] = []) -> Main:
 
 
 ## The main scene with the saves that are in the test folder.
-func _start(extra: Array[Part] = [], folder: String = SAVES) -> Main:
+func _start(extra: Array[Part] = [], folder: String = "") -> Main:
 	var catalog: Catalog = Catalog.new()
 	for type: String in ORDER:
 		catalog.add(TestParts.make(type, {"launch": "2019-01-31"}))
@@ -29,7 +31,7 @@ func _start(extra: Array[Part] = [], folder: String = SAVES) -> Main:
 	var main: Main = (load(SCENE) as PackedScene).instantiate() as Main
 	main.catalog = catalog
 	main.deck = TextDeck.from_text(TEXTS)
-	main.save_folder = folder
+	main.save_folder = SAVES if folder.is_empty() else folder
 	main.start()
 	return main
 
