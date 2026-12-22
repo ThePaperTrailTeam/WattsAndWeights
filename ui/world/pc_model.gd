@@ -148,7 +148,8 @@ func slot_box(slot: String, index: int = 0) -> AABB:
 			var size: Vector2 = PartSizes.size_mm(board, PartArt.View.FREE)
 			return _box(from_board(0.0, 0.0), from_board(size.x, size.y), tray_z(), low + 0.012)
 		"cpu":
-			var chip: Rect2 = PartSizes.cpu_place(board)
+			# The place is the socket with its frame, so that it is large enough to click.
+			var chip: Rect2 = PartSizes.cpu_place(board).grow(7.0)
 			return _box(from_board(chip.position.x, chip.position.y), from_board(chip.end.x, chip.end.y), low, low + 0.012)
 		"cooler":
 			var cooler: Part = part("cooler")

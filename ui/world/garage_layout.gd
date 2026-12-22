@@ -40,7 +40,7 @@ const TOP_SHELF: float = 1.9
 const COLUMNS: int = 4
 const PC_TURN: float = -28.0
 ## The workbench stands along the right wall.
-const BENCH: AABB = AABB(Vector3(1.56, 0.0, 0.1), Vector3(0.58, 0.9, 2.0))
+const BENCH: AABB = AABB(Vector3(1.4, 0.0, 0.1), Vector3(0.74, 0.9, 2.0))
 const AC: AABB = AABB(Vector3(-1.34, 0.0, 0.1), Vector3(0.38, 0.74, 0.34))
 ## The box fan stands behind the seat of the desk, and it blows at the rack.
 const BOX_FAN: AABB = AABB(Vector3(-1.26, 0.0, 0.62), Vector3(0.5, 0.56, 0.16))
@@ -103,7 +103,7 @@ static func view_fov(name: String) -> float:
 		"rack":
 			return 44.0
 		"workshop":
-			return BenchLayout.FOV
+			return BenchLayout.fov()
 	return FOV
 
 
@@ -275,7 +275,8 @@ static func spot(name: String) -> AABB:
 		"rack":
 			return RACK
 		"workshop":
-			return AABB(BENCH.position + Vector3(0.0, 0.25, 0.0), Vector3(BENCH.size.x, 0.95, BENCH.size.z))
+			# The part of the bench at the wall, so that the area is not in front of the rack.
+			return AABB(Vector3(BENCH.end.x - 0.58, 0.25, BENCH.position.z), Vector3(0.58, 0.95, BENCH.size.z))
 		"breaker":
 			return BREAKER
 	return AABB()

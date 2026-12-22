@@ -83,27 +83,102 @@ func test_the_small_slot_wins_below_the_pointer() -> void:
 	bench.free()
 
 
-func test_the_free_parts_have_places_at_the_two_sides_of_the_case() -> void:
+func test_the_free_parts_have_places_at_the_left_of_the_case() -> void:
 	for window: Vector2 in WINDOWS:
 		var bench: WorldBench = _bench(window)
 		var box: Rect2 = bench.slot_rect("case")
-		var left: int = 0
+		var scale: float = minf(window.x / 1280.0, window.y / 720.0)
 		for index: int in WorldBench.FREE_PLACES:
 			var area: Rect2 = bench.free_rect(index)
 			check(Rect2(Vector2.ZERO, window).encloses(area), "the free place %d is in the view at %s: %s" % [index, window, area])
-			check(area.size.x >= 60.0 * window.y / 720.0 and area.size.y >= 40.0 * window.y / 720.0, "the free place %d has room for a part at %s: %s" % [index, window, area.size])
-			check(not area.intersects(box), "the free place %d is not on the case at %s" % [index, window])
+			check(area.size.x >= 150.0 * scale and area.size.y >= 70.0 * scale, "the free place %d has room for a part at %s: %s" % [index, window, area.size])
+			check(area.end.x < box.position.x, "the free place %d is at the left of the case at %s" % [index, window])
 			equal(bench.free_at(area.get_center()), index, "a click on the free place %d finds it" % index)
-			left += 1 if area.get_center().x < box.get_center().x else 0
 			for other: int in index:
 				check(not area.grow(-1.0).intersects(bench.free_rect(other).grow(-1.0)), "the free places %d and %d do not overlap at %s" % [index, other, window])
-		equal(left, 4, "four places are at the left of the case, and four at the right")
+			# The tag with the values: at the place, and large enough for letters of 13 pixels.
+			var tag: Rect2 = bench.tag_rect(index)
+			check(tag.size.y >= 17.0 * scale and tag.size.x >= 100.0 * scale, "the tag %d has room for letters of 13 pixels at %s: %s" % [index, window, tag.size])
+			check(Rect2(Vector2.ZERO, window).encloses(tag) and tag.intersects(area.grow(12.0 * scale)), "the tag %d is at its place at %s" % [index, window])
+			equal(tag.position, tag.position.round(), "the tag %d starts on a whole pixel" % index)
+			for other: int in index:
+				check(not tag.intersects(bench.tag_rect(other)), "the tags %d and %d do not overlap at %s" % [index, other, window])
 		equal(bench.free_at(box.get_center()), -1, "the case is no free place")
 		bench.free()
 	var bench: WorldBench = _bench()
 	var parts: Array[Part] = [TestParts.make("gpu"), TestParts.make("cpu")]
 	bench.show_free(parts)
 	equal(bench.free_parts(), parts, "the bench keeps the free parts in their order")
+	bench.free()
+
+
+func test_the_person_bends_over_the_bench_and_the_case_fills_the_view() -> void:
+	var eye: Transform3D = BenchLayout.eye()
+	var down: float = rad_to_deg(asin(-(-eye.basis.z).y))
+	check(down >= 60.0 and down <= 70.0, "the camera looks down at 60 to 70 degrees: %.1f" % down)
+	check(eye.origin.y <= 1.85 and eye.origin.x < GarageLayout.BENCH.position.x, "the eyes are those of a person in front of the bench: %s" % eye.origin)
+	check(BenchLayout.case_middle().x - BenchLayout.USUAL_CASE.y / 2.0 > GarageLayout.BENCH.position.x
+			and BenchLayout.case_middle().x + BenchLayout.USUAL_CASE.y / 2.0 < GarageLayout.BENCH.end.x, "the case lies on the bench")
+	for window: Vector2 in WINDOWS:
+		var bench: WorldBench = _bench(window)
+		bench.show_build(_build())
+		var box: Rect2 = bench.slot_rect("case")
+		var scale: float = minf(window.x / 1280.0, window.y / 720.0)
+		check(box.size.y >= window.y * (0.55 if window.x / window.y >= 1.7 else 0.48), "the case takes more than half of the height at %s: %.2f" % [window, box.size.y / window.y])
+		# No floor: the near edge and the far edge of the bench are outside of the view, or at its edge.
+		var near_edge: Vector2 = BenchLayout.project(Vector3(GarageLayout.BENCH.position.x, BenchLayout.top(), BenchLayout.case_z()), window)
+		check(near_edge.y >= window.y * 0.97, "the view shows no floor at %s: %s" % [window, near_edge])
+		var far_edge: Vector2 = BenchLayout.project(Vector3(GarageLayout.BENCH.end.x, BenchLayout.top(), BenchLayout.case_z()), window)
+		check(far_edge.y <= window.y * (0.16 if window.x / window.y >= 1.7 else 0.24), "the view shows only a strip of the wall at %s: %s" % [window, far_edge])
+		check(box.position.y >= 0.0 and box.end.y <= window.y and box.size.y <= window.y * 0.8, "all of the case is in the view at %s: %s" % [window, box])
+		var cpu: Rect2 = bench.slot_rect("cpu")
+		check(cpu.size.x >= 40.0 * scale and cpu.size.y >= 40.0 * scale, "the place of the processor is 40 x 40 pixels or more at %s: %s" % [window, cpu.size])
+		for index: int in bench.slot_count("memory"):
+			var stick: Rect2 = bench.slot_rect("memory", index)
+			check(stick.size.y >= 90.0 * scale and stick.size.x >= 7.0 * scale, "the memory slot %d is long enough to hit at %s: %s" % [index, window, stick.size])
+			equal(bench.slot_at(stick.get_center()), "memory/%d" % index, "a click on the memory slot %d finds it" % index)
+		# The paper and the switch are at the right of the case.
+		var paper: Rect2 = bench.list_rect()
+		var switch: Rect2 = bench.switch_rect()
+		# The edge of the open side of the case that is at the right: no part of the paper and of the switch is behind it.
+		var body: Vector3 = Vector3(0.47, BenchLayout.USUAL_CASE.y, BenchLayout.USUAL_CASE.z)
+		var place: Transform3D = BenchLayout.case_place(body)
+		near((place * Vector3(body.x / 2.0, 0.0, 0.0)).z, (BenchLayout.case_place() * Vector3(BenchLayout.USUAL_CASE.x / 2.0, 0.0, 0.0)).z, 0.0001,
+				"the front of a long case is at the place of the front of a usual case")
+		var rim_far: Vector2 = BenchLayout.project(place * Vector3(body.x / 2.0, body.y, body.z / 2.0), window)
+		var rim_near: Vector2 = BenchLayout.project(place * Vector3(body.x / 2.0, 0.0, body.z / 2.0), window)
+		check(rim_near.y > rim_far.y and rim_near.x > rim_far.x, "the front of the case is at the right, and it leans to the right at %s" % window)
+		check(Rect2(Vector2.ZERO, window).encloses(paper), "the paper is in the view at %s: %s" % [window, paper])
+		var sheet: AABB = BenchLayout.list_box()
+		for corner: Vector3 in [sheet.position, sheet.position + Vector3(sheet.size.x, 0.0, 0.0)]:
+			var seen: Vector2 = BenchLayout.project(corner, window)
+			check(seen.x >= _line_x(rim_far, rim_near, seen.y) - 3.0 * scale, "the case hides no corner of the paper at %s: %s" % [window, seen])
+		check(paper.size.x >= 160.0 * scale and paper.size.y >= 200.0 * scale, "the paper has room for a list at %s: %s" % [window, paper.size])
+		check(Rect2(Vector2.ZERO, window).encloses(switch) and switch.size.x >= 44.0 * scale and switch.size.y >= 44.0 * scale, "the switch is large enough to click at %s: %s" % [window, switch])
+		check(not switch.intersects(paper) and switch.position.y > paper.end.y, "the switch is below the paper at %s" % window)
+		var knob: AABB = BenchLayout.switch_box()
+		for corner: Vector3 in [knob.position, knob.position + Vector3(knob.size.x, 0.0, 0.0), knob.position + Vector3(0.0, knob.size.y, 0.0)]:
+			var seen: Vector2 = BenchLayout.project(corner, window)
+			check(seen.x >= _line_x(rim_far, rim_near, seen.y) - 3.0 * scale, "the case hides no corner of the switch at %s: %s" % [window, seen])
+		var good: Vector2 = BenchLayout.project(BenchLayout.lamp_point("good"), window)
+		var bad: Vector2 = BenchLayout.project(BenchLayout.lamp_point("bad"), window)
+		check(switch.grow(4.0).has_point(good) and switch.grow(4.0).has_point(bad) and good.distance_to(bad) >= 30.0 * scale, "the two lamps are at different places on the switch box at %s" % window)
+		bench.free()
+
+
+## The place from left to right of a line of the screen, at one height.
+func _line_x(from: Vector2, to: Vector2, y: float) -> float:
+	return lerpf(from.x, to.x, clampf((y - from.y) / (to.y - from.y), 0.0, 1.0))
+
+
+func test_the_lamps_of_the_switch_show_the_test() -> void:
+	var bench: WorldBench = _bench()
+	equal(bench.test_shown(), "", "at the start no lamp is on")
+	for result: String in ["run", "good", "bad", ""]:
+		bench.show_test(result)
+		equal(bench.test_shown(), result, "the bench shows the test: '%s'" % result)
+	bench.show_test("purple")
+	equal(bench.test_shown(), "", "a word that is not a result turns the lamps off")
 	bench.free()
 
 
@@ -241,7 +316,8 @@ func test_a_part_goes_into_its_slot_as_a_thing_with_weight() -> void:
 	var hand: Vector3 = bench.hand_transform().origin
 	check(GarageLayout.BENCH.grow(0.01).has_point(Vector3(hand.x, GarageLayout.BENCH.end.y, hand.z)), "the hand is above the bench")
 	near(hand.y, GarageLayout.BENCH.end.y + WorldBench.HAND_HEIGHT, 0.0001, "and above the open case")
-	check(BenchLayout.project(hand, bench.size).distance_to(Vector2(300.0, 420.0)) < 2.0, "the part is below the pointer")
+	var seen: Vector2 = BenchLayout.project(hand, bench.size)
+	check(seen.x < 300.0 - 40.0 and seen.x > 300.0 - 260.0 and absf(seen.y - 420.0) < 60.0, "the part is at the left of the pointer, so it hides no slot below the pointer: %s" % seen)
 	bench.move_hand(Vector2(-4000.0, 9000.0))
 	check(GarageLayout.BENCH.grow(0.01).has_point(Vector3(bench.hand_transform().origin.x, GarageLayout.BENCH.end.y, bench.hand_transform().origin.z)),
 			"a pointer that is far away keeps the part above the bench")

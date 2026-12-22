@@ -216,9 +216,29 @@ static func bench(batch: WorldBatch) -> void:
 		batch.box(Vector3(0.035, 0.07, box.size.z - 0.12), leg, Vector3(x, 0.22, box.get_center().z), 0.003)
 	batch.box(Vector3(box.size.x - 0.08, 0.018, box.size.z - 0.1), WorldMats.scan("plywood", "1k", 0.5),
 			Vector3(box.get_center().x, 0.264, box.get_center().z), 0.002)
-	# A cutting mat, where the PC parts lie.
-	batch.box(Vector3(0.52, 0.003, 0.5), WorldMats.paint(Color(0.05, 0.16, 0.3), 0.7, 0.0, 30.0, 0.2, 20.0, 0.8),
-			Vector3(box.get_center().x - 0.02, box.size.y + 0.0015, box.get_center().z), 0.001, Vector3(0.0, 1.0, 0.0))
+	# A pale mat against static, where the case and the free parts lie. Dark parts show well on it.
+	var mat_from: float = BenchLayout.free_place(0).z - BenchLayout.FREE_CELL.x / 2.0 - 0.02
+	var mat_to: float = BenchLayout.case_z() + BenchLayout.USUAL_CASE.x / 2.0 + 0.035
+	batch.box(Vector3(box.size.x - 0.02, 0.003, mat_to - mat_from), WorldMats.paint(Color(0.74, 0.72, 0.62), 0.8, 0.0, 30.0, 0.15, 20.0, 0.5),
+			Vector3(box.get_center().x, box.size.y + 0.0015, (mat_from + mat_to) / 2.0), 0.001)
+	batch.box(Vector3(box.size.x - 0.05, 0.0005, 0.004), WorldMats.paint(Color(0.5, 0.48, 0.4), 0.8), Vector3(box.get_center().x, box.size.y + 0.0033, mat_to - 0.45), 0.0)
+	# The paper for the list of the parts, on a board with a clip.
+	var list: AABB = BenchLayout.list_box()
+	batch.box(Vector3(list.size.x + 0.02, 0.004, list.size.z + 0.02), WorldMats.scan("plywood", "1k", 0.5, Color(0.6, 0.5, 0.4)),
+			Vector3(list.get_center().x, box.size.y + 0.002, list.get_center().z), 0.002, Vector3(0.0, -2.0, 0.0))
+	batch.box(Vector3(list.size.x, 0.0008, list.size.z), WorldMats.paint(Color(0.9, 0.89, 0.83), 0.85, 0.0, 8.0, 0.15, 30.0),
+			Vector3(list.get_center().x, box.size.y + 0.0045, list.get_center().z), 0.0, Vector3(0.0, -2.0, 0.0))
+	batch.box(Vector3(0.018, 0.012, 0.07), frame_steel(), Vector3(list.end.x - 0.004, box.size.y + 0.01, list.get_center().z), 0.003)
+	# The box of the power switch of the test bench: a rocker, and two sockets for its lamps.
+	var switch_box: AABB = BenchLayout.switch_box()
+	batch.box(switch_box.size, WorldMats.paint(Color(0.3, 0.32, 0.34), 0.5, 0.6, 8.0, 0.2, 10.0, 0.5), switch_box.get_center(), 0.006)
+	batch.box(Vector3(0.034, 0.012, 0.05), WorldMats.paint(Color(0.6, 0.08, 0.06), 0.4), switch_box.position + switch_box.size * Vector3(0.35, 1.0, 0.5), 0.004, Vector3(0.0, 0.0, -8.0))
+	for kind: String in ["good", "bad"]:
+		batch.rod(0.008, 0.004, dark(), BenchLayout.lamp_point(kind), Vector3.ZERO, 14)
+	batch.add(WorldKit.tube(PackedVector3Array([
+		switch_box.position + switch_box.size * Vector3(0.5, 0.5, 0.9), switch_box.position + Vector3(switch_box.size.x * 0.4, 0.006, switch_box.size.z + 0.08),
+		Vector3(switch_box.position.x - 0.05, box.size.y + 0.006, switch_box.end.z + 0.3), Vector3(switch_box.position.x + 0.02, box.size.y + 0.006, box.end.z - 0.3),
+	]), 0.004, 6, 0.03), dark())
 
 
 ## A board of pressed wood with holes for hooks.

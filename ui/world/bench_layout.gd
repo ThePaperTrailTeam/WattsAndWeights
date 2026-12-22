@@ -1,17 +1,37 @@
 class_name BenchLayout
 extends RefCounted
-## The places of the workshop: the open case on the bench, the free parts at its two
-## sides, and the camera of a person who stands at the bench and looks down. All functions
-## are static and need no mesh. The room is the room of `GarageLayout`.
+## The places of the workshop: the open case on the bench, the free parts at its left,
+## the paper and the switch at its right, and the camera of a person who bends over the
+## bench and looks down. All functions are static and need no mesh. The room is the room
+## of `GarageLayout`.
 
-## The angle of the camera from the top to the bottom of the view.
-const FOV: float = 54.0
-## The number of places for free parts on the bench: four at each side of the case.
+## The angle of the camera from the top to the bottom of the view, in a window that is
+## 16:9 or wider. A narrower window gets a larger angle, so that it shows the same width
+## of the bench.
+const FOV_WIDE: float = 47.0
+## The camera looks down at this angle. The eyes are this far above the top of the bench.
+const TILT: float = 66.0
+const EYE_HEIGHT: float = 0.84
+## The camera is this far to the left of the middle of the bench, because the paper at
+## the right is at the wall, where the view is wider.
+const EYE_SHIFT: float = 0.03
+## The number of places for free parts on the bench: two columns of four, at the left of the case.
 const FREE_PLACES: int = 8
 ## The size of one place for a free part: along the bench, and from the person to the wall.
-const FREE_CELL: Vector2 = Vector2(0.24, 0.24)
+const FREE_CELL: Vector2 = Vector2(0.235, 0.17)
 ## The size of a usual case: from the back to the front, the height, and the width.
 const USUAL_CASE: Vector3 = Vector3(0.411, 0.465, 0.212)
+## The case lies this far to the right of the middle of the bench, and this far from the
+## edge of the bench that is near the person.
+const CASE_SHIFT: float = 0.12
+const CASE_EDGE: float = 0.08
+## The gap between the case and the free parts, and between the case and the paper. The
+## top of the case is nearer to the eyes than the bench, so it hides more at the right.
+const GAP: float = 0.035
+const LIST_GAP: float = 0.13
+## The paper for the list of parts and the result of the test, and the box of the switch.
+const LIST: Vector2 = Vector2(0.2, 0.29)
+const SWITCH: Vector3 = Vector3(0.12, 0.035, 0.12)
 
 
 ## The top of the bench.
@@ -19,47 +39,95 @@ static func top() -> float:
 	return GarageLayout.BENCH.end.y
 
 
-## The point on the bench that the camera looks at.
-static func target() -> Vector3:
-	var bench: AABB = GarageLayout.BENCH
-	return Vector3(bench.get_center().x, bench.end.y + 0.08, bench.get_center().z)
+## The angle of the camera from the top to the bottom, for a view of this shape.
+static func fov(aspect: float = 16.0 / 9.0) -> float:
+	if aspect >= 16.0 / 9.0:
+		return FOV_WIDE
+	return rad_to_deg(2.0 * atan(tan(deg_to_rad(FOV_WIDE) / 2.0) * (16.0 / 9.0) / maxf(aspect, 0.5)))
 
 
-## The camera: the eyes of a person who stands at the long side of the bench.
-static func eye() -> Transform3D:
+## The place along the bench of the middle of the case.
+static func case_z() -> float:
+	return GarageLayout.BENCH.get_center().z + CASE_SHIFT
+
+
+## The angle at which the camera looks down, for a view of this shape. The lowest line
+## of the view stays at the edge of the bench, so a narrow window shows more wall and no floor.
+static func tilt(aspect: float = 16.0 / 9.0) -> float:
+	return TILT - (fov(aspect) - FOV_WIDE) / 2.0
+
+
+## The eyes of a person who bends over the bench: above its near edge.
+static func eye_at() -> Vector3:
 	var bench: AABB = GarageLayout.BENCH
-	var at: Vector3 = Vector3(bench.position.x - 0.42, bench.end.y + 1.0, bench.get_center().z)
-	return Transform3D.IDENTITY.translated(at).looking_at(target(), Vector3.UP)
+	# The lowest line of the view goes down from the eyes to the edge of the bench.
+	var back: float = EYE_HEIGHT / tan(deg_to_rad(TILT + FOV_WIDE / 2.0))
+	return Vector3(bench.position.x - back, bench.end.y + EYE_HEIGHT, bench.get_center().z - EYE_SHIFT)
+
+
+## The point of the bench that the camera looks at.
+static func target(aspect: float = 16.0 / 9.0) -> Vector3:
+	var down: float = deg_to_rad(tilt(aspect))
+	return eye_at() + Vector3(cos(down), -sin(down), 0.0) * (EYE_HEIGHT / sin(down))
+
+
+## The camera: the eyes of a person who bends over the bench.
+static func eye(aspect: float = 16.0 / 9.0) -> Transform3D:
+	return Transform3D.IDENTITY.translated(eye_at()).looking_at(target(aspect), Vector3.UP)
 
 
 ## The place of a case of this size on the bench. The case lies on its closed side, so
 ## the person looks into it. The front of the case is to the right of the person, and
-## the top of the case is at the wall.
+## the top of the case is at the wall. The front of each case is at the same place, so
+## a long case comes nearer to the free parts, and not to the paper.
 static func case_place(body: Vector3 = USUAL_CASE) -> Transform3D:
 	var bench: AABB = GarageLayout.BENCH
 	var basis: Basis = Basis(Vector3(0.0, 0.0, 1.0), Vector3(1.0, 0.0, 0.0), Vector3(0.0, 1.0, 0.0))
-	return Transform3D(basis, Vector3(bench.get_center().x - body.y / 2.0, bench.end.y + body.z / 2.0, bench.get_center().z))
+	var near: float = bench.position.x + minf(CASE_EDGE, maxf(bench.size.x - body.y, 0.0) / 2.0)
+	return Transform3D(basis, Vector3(near, bench.end.y + body.z / 2.0, case_z() + (USUAL_CASE.x - body.x) / 2.0))
 
 
-## The middle of one place for a free part, on the top of the bench. The places 0 to 3
-## are at the left of the case, and 4 to 7 at the right. In each group, the two places
-## near the person come first.
+## The middle of the case on the top of the bench.
+static func case_middle(body: Vector3 = USUAL_CASE) -> Vector3:
+	return Vector3(case_place(body).origin.x + body.y / 2.0, top(), case_place(body).origin.z)
+
+
+## The middle of one place for a free part, on the top of the bench. The places are two
+## columns at the left of the case. The two places near the person come first.
 static func free_place(index: int) -> Vector3:
 	var bench: AABB = GarageLayout.BENCH
 	var safe: int = clampi(index, 0, FREE_PLACES - 1)
-	var in_group: int = safe % 4
-	var column: float = float(in_group % 2)
 	@warning_ignore("integer_division")
-	var row: float = float(in_group / 2)
-	var half_case: float = USUAL_CASE.x / 2.0 + 0.13
-	var along: float = bench.get_center().z - half_case - FREE_CELL.x * (1.5 - column) if safe < 4 \
-			else bench.get_center().z + half_case + FREE_CELL.x * (0.5 + column)
+	var row: float = float(safe / 2)
+	var along: float = case_z() - USUAL_CASE.x / 2.0 - GAP - FREE_CELL.x * (1.5 - float(safe % 2))
 	return Vector3(bench.position.x + 0.03 + FREE_CELL.y * (0.5 + row), bench.end.y, along)
+
+
+## The paper at the right of the case, for the list of the parts and the result of the test.
+static func list_box() -> AABB:
+	var bench: AABB = GarageLayout.BENCH
+	var left: float = case_z() + USUAL_CASE.x / 2.0 + LIST_GAP
+	return AABB(Vector3(bench.end.x - 0.07 - LIST.y, bench.end.y, left), Vector3(LIST.y, 0.001, LIST.x))
+
+
+## The box of the power switch of the test bench: at the right of the case, between the
+## paper and the person.
+static func switch_box() -> AABB:
+	var bench: AABB = GarageLayout.BENCH
+	var left: float = case_z() + USUAL_CASE.x / 2.0 + LIST_GAP
+	return AABB(Vector3(bench.position.x + 0.15, bench.end.y, left), SWITCH)
+
+
+## The place of one lamp of the switch box: `good` or `bad`.
+static func lamp_point(kind: String) -> Vector3:
+	var box: AABB = switch_box()
+	return box.position + box.size * Vector3(0.72, 1.0, 0.3 if kind == "good" else 0.7)
 
 
 ## The place of a point of the room in the view of the workshop, in pixels.
 static func project(point: Vector3, size: Vector2) -> Vector2:
-	return GarageLayout.project_from(eye(), FOV, point, size)
+	var aspect: float = size.x / maxf(size.y, 1.0)
+	return GarageLayout.project_from(eye(aspect), fov(aspect), point, size)
 
 
 ## The rectangle around a box in the view of the workshop. `base` is the place of the box.
@@ -72,10 +140,11 @@ static func box_rect(box: AABB, size: Vector2, base: Transform3D = Transform3D.I
 
 
 ## The point above the bench that is below a point of the view, at a height above the
-## top of the bench. The part in the hand of the player is there.
+## top of the bench. The part in the hand of the player is near it.
 static func hand_place(point: Vector2, size: Vector2, height: float) -> Vector3:
-	var camera: Transform3D = eye()
-	var focal: float = size.y / 2.0 / tan(deg_to_rad(FOV) / 2.0)
+	var aspect: float = size.x / maxf(size.y, 1.0)
+	var camera: Transform3D = eye(aspect)
+	var focal: float = size.y / 2.0 / tan(deg_to_rad(fov(aspect)) / 2.0)
 	var way: Vector3 = camera.basis * Vector3((point.x - size.x / 2.0) / focal, -(point.y - size.y / 2.0) / focal, -1.0).normalized()
 	var bench: AABB = GarageLayout.BENCH
 	var level: float = bench.end.y + height
@@ -89,5 +158,15 @@ static func hand_place(point: Vector2, size: Vector2, height: float) -> Vector3:
 static func free_rect(index: int, size: Vector2) -> Rect2:
 	var middle: Vector3 = free_place(index)
 	# The area is flat on the bench, and smaller than the place, so that two areas do not touch.
-	return box_rect(AABB(middle - Vector3(FREE_CELL.y / 2.0 - 0.02, 0.0, FREE_CELL.x / 2.0 - 0.04),
-			Vector3(FREE_CELL.y - 0.04, 0.0, FREE_CELL.x - 0.08)), size)
+	return box_rect(AABB(middle - Vector3(FREE_CELL.y / 2.0 - 0.012, 0.0, FREE_CELL.x / 2.0 - 0.03),
+			Vector3(FREE_CELL.y - 0.024, 0.0, FREE_CELL.x - 0.06)), size)
+
+
+## The paper tag with the values of the free part of one place: at the edge of the place
+## that is near the person. It has whole pixels, so that its text is sharp.
+static func tag_rect(index: int, size: Vector2) -> Rect2:
+	var middle: Vector3 = free_place(index)
+	var at: Vector2 = project(middle - Vector3(FREE_CELL.y / 2.0 - 0.012, 0.0, 0.0), size)
+	var scale: float = size.y / 720.0
+	var tag: Vector2 = Vector2(118.0, 19.0) * scale
+	return Rect2((at - Vector2(tag.x / 2.0, tag.y * 0.6)).round(), tag.round())

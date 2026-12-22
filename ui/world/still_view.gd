@@ -306,6 +306,8 @@ func is_covered() -> bool:
 ## Moves the sway and the weights by some seconds.
 func advance(delta: float) -> void:
 	_clock += delta
+	if world != null and size.y > 0.0:
+		world.view_aspect = size.x / size.y
 	turn = Vector2.ZERO
 	if motion:
 		turn = Vector2(sin(_clock * 0.5) * GarageLayout.SWAY.x, sin(_clock * 0.37 + 1.0) * GarageLayout.SWAY.y) * sway_part

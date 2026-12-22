@@ -26,6 +26,8 @@ var pcs: Array[PcModel] = []
 
 ## The place in the rack of the PC that the view `near` shows, or -1.
 var near_index: int = -1
+## The width of the view divided by its height. The camera of the workshop needs it.
+var view_aspect: float = 16.0 / 9.0
 
 var _is_built: bool = false
 var _env: Environment
@@ -194,12 +196,16 @@ func view_eye(view: String) -> Transform3D:
 		var body: Vector3 = model.size_m()
 		model.free()
 		return GarageLayout.near_eye(near_index, body)
+	if view == "workshop":
+		return BenchLayout.eye(view_aspect)
 	return GarageLayout.view("rack" if view == "near" else view)
 
 
 func view_fov(view: String) -> float:
 	if view == "near" and has_view(view):
 		return WorldShelf.NEAR_FOV
+	if view == "workshop":
+		return BenchLayout.fov(view_aspect)
 	return GarageLayout.view_fov("rack" if view == "near" else view)
 
 
@@ -506,11 +512,13 @@ func _rack_and_bench() -> void:
 	var x: float = bench.get_center().x
 	# The tools lie at the wall, so that the middle of the bench is free for a PC and its parts.
 	_model("bench_vice_01", Vector3(bench.position.x + 0.13, bench.size.y, bench.end.z - 0.09), Vector3(0.0, -90.0, 0.0))
-	_model("flathead_screwdriver", Vector3(bench.end.x - 0.03, bench.size.y + 0.018, bench.get_center().z + 0.42), Vector3(90.0, 94.0, 0.0))
-	_model("ratchet_wrench", Vector3(bench.end.x - 0.035, bench.size.y + 0.012, bench.get_center().z - 0.36), Vector3(90.0, 88.0, 0.0))
+	_model("flathead_screwdriver", Vector3(bench.end.x - 0.12, bench.size.y + 0.018, bench.end.z - 0.2), Vector3(90.0, 60.0, 0.0))
+	_model("ratchet_wrench", Vector3(bench.end.x - 0.3, bench.size.y + 0.012, bench.end.z - 0.22), Vector3(90.0, 120.0, 0.0))
+	# A work lamp above the bench lights the mat and the paper, where the player builds.
+	_omni("power", Vector3(bench.position.x + 0.1, bench.size.y + 0.95, BenchLayout.case_z() - 0.2), Color(1.0, 0.95, 0.86), 1.5, 2.0, false).light_specular = 0.2
 	var box: Node3D = _model("cardboard_box_01", Vector3(x + 0.02, 0.273, bench.get_center().z - 0.1), Vector3(0.0, 184.0, 0.0))
 	_text(box, "parts?", Vector3(0.196, 0.2, 0.0), Vector3(0.0, 90.0, 4.0), 0.0005, Color(0.06, 0.06, 0.07))
-	var lamp: Node3D = _model("desk_lamp_arm_01", Vector3(bench.end.x - 0.14, bench.size.y, bench.end.z - 0.012), Vector3(0.0, 10.0, 0.0))
+	var lamp: Node3D = _model("desk_lamp_arm_01", Vector3(bench.end.x - 0.14, bench.size.y, bench.end.z - 0.012), Vector3(0.0, 190.0, 0.0))
 	lamp.scale = Vector3(0.85, 0.85, 0.85)
 	_use_bulb(lamp)
 	var head: Vector3 = lamp.transform * Vector3(0.0, 0.72, -0.22)
@@ -603,7 +611,6 @@ func _clutter() -> void:
 	batch.box(Vector3(0.0006, 0.28, 0.2), paper, Vector3(left + 0.004, 1.5, 0.52), 0.0, Vector3(3.0, 0.0, 0.0))
 	batch.box(Vector3(0.0006, 0.075, 0.075), yellow, Vector3(left + 0.005, 1.33, 0.76), 0.0, Vector3(-5.0, 0.0, 0.0))
 	batch.box(Vector3(0.075, 0.075, 0.0006), yellow, Vector3(rack.position.x + 0.02, 1.5, rack.end.z + 0.001), 0.0, Vector3(0.0, 0.0, 4.0))
-	batch.box(Vector3(0.0006, 0.297, 0.21), paper, Vector3(GarageLayout.ROOM.end.x - 0.004, 1.3, bench.position.z + 0.5), 0.0, Vector3(-4.0, 0.0, 0.0))
 	batch.node(self)
 	_text(self, "to do:\nless heat\nmore money", Vector3(left + 0.005, 1.56, 0.6), Vector3(3.0, 90.0, 0.0), 0.00028)
 	_text(self, "do not\nunplug", Vector3(rack.position.x - 0.012, 1.52, rack.end.z + 0.002), Vector3(0.0, 0.0, 4.0), 0.0002)

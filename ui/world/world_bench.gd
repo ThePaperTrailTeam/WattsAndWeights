@@ -35,6 +35,11 @@ var motion: bool = true
 ## False if the hand does not follow the mouse: a test or a probe gives the pointer with
 ## `move_hand`.
 var reads_mouse: bool = true
+## The results that `show_test` takes: no lamp, the green lamp blinks while the test
+## runs, the green lamp is on, or the red lamp is on. The two lamps are at different places.
+const TESTS: Array[String] = ["", "run", "good", "bad"]
+## The color of the mark of a slot that takes the part in the hand.
+const FREE_TONE: Color = Color(0.45, 1.0, 0.6)
 ## The number of pictures that the bench drew. A probe reads it.
 var pictures: int = 0
 
@@ -55,6 +60,8 @@ var _env: Environment
 var _lamp: SpotLight3D
 var _sky: DirectionalLight3D
 var _fill: OmniLight3D
+var _rim: OmniLight3D
+var _camera: Camera3D
 var _case_node: Node3D
 var _free_holder: Node3D
 var _hand_node: Node3D
@@ -66,6 +73,7 @@ var _is_dirty: bool = true
 var _light_key: String = ""
 var _cable_left: float = 0.0
 var _seconds: float = 0.0
+var _test: String = ""
 
 
 ## The marks of the slots. They lie above the picture of the bench.
@@ -142,7 +150,34 @@ func slot_count(slot: String) -> int:
 
 ## The area of one place for a part on the screen. It is also the click area.
 func slot_rect(slot: String, index: int = 0) -> Rect2:
+	if slot == "memory":
+		# The slots are near to each other, and the view makes them lean. The area is
+		# upright, around the middle of the slot, and as wide as the space of one slot,
+		# so two areas do not overlap. `slot_at` uses the line of the slot, not this area.
+		var line: PackedVector2Array = _stick_line(index)
+		var wide: float = _stick_wide(index) - 0.5
+		return Rect2((line[0].x + line[1].x - wide) / 2.0, minf(line[0].y, line[1].y), wide, absf(line[1].y - line[0].y))
 	return BenchLayout.box_rect(_model.slot_box(slot, index), size, BenchLayout.case_place(_model.size_m()))
+
+
+## The line in the middle of one memory slot on the screen, from one end to the other end.
+func _stick_line(index: int) -> PackedVector2Array:
+	var box: AABB = _model.slot_box("memory", index)
+	var base: Transform3D = BenchLayout.case_place(_model.size_m())
+	var middle: Vector3 = box.get_center()
+	return PackedVector2Array([
+		BenchLayout.project(base * Vector3(middle.x, box.position.y, middle.z), size),
+		BenchLayout.project(base * Vector3(middle.x, box.end.y, middle.z), size),
+	])
+
+
+## The space of one memory slot on the screen, from its neighbor at one side to its
+## neighbor at the other side.
+func _stick_wide(index: int) -> float:
+	var box: AABB = _model.slot_box("memory", index)
+	var base: Transform3D = BenchLayout.case_place(_model.size_m())
+	var half: Vector3 = Vector3(PartSizes.STICK_PITCH / 2000.0, 0.0, 0.0)
+	return BenchLayout.project(base * (box.get_center() + half), size).distance_to(BenchLayout.project(base * (box.get_center() - half), size))
 
 
 ## The slot at a point of the screen, as `gpu/1`, or an empty text. If two slots are at
@@ -152,6 +187,17 @@ func slot_at(point: Vector2) -> String:
 	for slot: String in PICK_ORDER:
 		var best: int = -1
 		var least: float = INF
+		if slot == "memory":
+			# The nearest slot line wins. A point a little out of the first or the last slot is that slot.
+			for index: int in slot_count(slot):
+				var line: PackedVector2Array = _stick_line(index)
+				var far: float = Geometry2D.get_closest_point_to_segment(point, line[0], line[1]).distance_to(point)
+				if far < least and far <= maxf(_stick_wide(index), 8.0):
+					least = far
+					best = index
+			if best >= 0:
+				return "%s/%d" % [slot, best]
+			continue
 		for index: int in slot_count(slot):
 			var area: Rect2 = slot_rect(slot, index)
 			if area.has_point(point) and area.get_center().distance_to(point) < least:
@@ -173,6 +219,32 @@ func free_at(point: Vector2) -> int:
 		if free_rect(index).has_point(point):
 			return index
 	return -1
+
+
+## The area of the tag with the values of the free part at one place.
+func tag_rect(index: int) -> Rect2:
+	return BenchLayout.tag_rect(index, size)
+
+
+## The area of the paper at the right of the case. The owner writes the list of the
+## parts and the result of the test on it.
+func list_rect() -> Rect2:
+	return BenchLayout.box_rect(BenchLayout.list_box(), size)
+
+
+## The area of the power switch of the test bench. A click on it starts the test.
+func switch_rect() -> Rect2:
+	return BenchLayout.box_rect(BenchLayout.switch_box(), size)
+
+
+## Shows the state of the test on the two lamps of the switch box: a word of `TESTS`.
+func show_test(result: String) -> void:
+	_test = result if TESTS.has(result) else ""
+	_over.queue_redraw()
+
+
+func test_shown() -> String:
+	return _test
 
 
 # ------------------------------------------------------------------- the marks
@@ -226,10 +298,10 @@ func hand_point() -> Vector2:
 func drop_into(slot: String, index: int = 0) -> void:
 	if _held == null:
 		return
+	_snap_from = hand_transform().origin
 	_snap_slot = slot
 	_snap_index = index
 	_snap_left = SNAP_SECONDS
-	_snap_from = hand_place()
 
 
 ## Empties the hand. The owner puts the part back to its place.
@@ -280,7 +352,10 @@ func hand_place() -> Vector3:
 ## The place and the turn of the part in the hand now. During the move into a slot, the
 ## part falls faster and faster, lands, and goes up a little one time, as a thing with weight.
 func hand_transform() -> Transform3D:
-	var rest: Vector3 = hand_place()
+	# The hand holds the part at its right end, so the part is at the left of the
+	# pointer and hides no slot that the pointer is on.
+	var long: float = PartModel.free_size(_held).z if _held != null else 0.1
+	var rest: Vector3 = hand_place() + Vector3(0.03, 0.0, -(long / 2.0 + 0.035))
 	if _snap_left <= 0.0 or _held == null:
 		return Transform3D(Basis.IDENTITY, rest)
 	var part: float = clampf(1.0 - _snap_left / SNAP_SECONDS, 0.0, 1.0)
@@ -290,7 +365,7 @@ func hand_transform() -> Transform3D:
 	var fall: float = pow(part / 0.8, 2.0) if part < 0.8 else 1.0 - 0.07 * sin((part - 0.8) / 0.2 * PI)
 	var at: Vector3 = Vector3(lerpf(_snap_from.x, goal.x, side), lerpf(_snap_from.y, goal.y, fall), lerpf(_snap_from.z, goal.z, side))
 	# The part turns from how it lies in the hand to how it sits in the case.
-	var last: Basis = base.basis * PartModel.free_basis(_held.type).inverse()
+	var last: Basis = base.basis * PartModel.free_turn(_held).inverse()
 	return Transform3D(Basis(Quaternion.IDENTITY.slerp(last.get_rotation_quaternion(), smoothstep(0.0, 1.0, part))), at)
 
 
@@ -316,21 +391,33 @@ func _set_up() -> void:
 	var camera: Camera3D = Camera3D.new()
 	camera.environment = _env
 	camera.transform = BenchLayout.eye()
-	camera.fov = BenchLayout.FOV
+	camera.fov = BenchLayout.fov()
 	camera.near = 0.05
+	_camera = camera
 	camera.far = 10.0
 	world.add_child(camera)
 	camera.current = true
 	# The lamp of the bench, the light of the window, and a weak light from the room.
 	var bench: AABB = GarageLayout.BENCH
+	# The lamp is above the left shoulder of the person and shines into the open case.
 	_lamp = SpotLight3D.new()
-	_lamp.light_color = GarageWorld.WARM
+	_lamp.light_color = Color(1.0, 0.95, 0.86)
 	_lamp.spot_range = 3.0
-	_lamp.spot_angle = 62.0
+	_lamp.spot_angle = 50.0
+	_lamp.spot_attenuation = 0.6
 	_lamp.shadow_enabled = true
-	_lamp.shadow_blur = 1.6
+	_lamp.shadow_blur = 2.0
+	_lamp.light_size = 0.08
 	world.add_child(_lamp)
-	_lamp.look_at_from_position(Vector3(bench.end.x - 0.16, bench.end.y + 0.62, bench.end.z - 0.2), BenchLayout.target(), Vector3.UP)
+	var case_middle: Vector3 = BenchLayout.case_middle() + Vector3(0.0, 0.05, 0.0)
+	_lamp.look_at_from_position(Vector3(bench.position.x - 0.05, bench.end.y + 1.05, BenchLayout.case_z() - 0.3), case_middle, Vector3.UP)
+	# A weak light from the side of the wall gives the dark parts light edges.
+	_rim = OmniLight3D.new()
+	_rim.light_color = Color(0.8, 0.88, 1.0)
+	_rim.omni_range = 2.0
+	_rim.light_specular = 1.5
+	_rim.position = Vector3(bench.end.x + 0.05, bench.end.y + 0.5, BenchLayout.case_z() + 0.5)
+	world.add_child(_rim)
 	_sky = DirectionalLight3D.new()
 	_sky.light_color = Color(0.8, 0.88, 1.0)
 	world.add_child(_sky)
@@ -340,7 +427,7 @@ func _set_up() -> void:
 	_fill.omni_range = 4.0
 	_fill.light_specular = 0.1
 	# It is above the case, at the side of the person, so that the inside of the case shows.
-	_fill.position = Vector3(bench.position.x + 0.05, bench.end.y + 0.95, bench.get_center().z - 0.15)
+	_fill.position = Vector3(bench.position.x + 0.1, bench.end.y + 0.8, BenchLayout.case_z() + 0.15)
 	world.add_child(_fill)
 	_case_node = Node3D.new()
 	world.add_child(_case_node)
@@ -393,10 +480,11 @@ func _use_light() -> void:
 	if key == _light_key:
 		return
 	_light_key = key
-	_lamp.light_energy = 6.0 * power
-	_fill.light_energy = 1.5 * power + 1.0 * day + 0.25 * dusk + 0.03 * night
+	_lamp.light_energy = 9.0 * power
+	_rim.light_energy = 1.2 * power + 0.4 * day
+	_fill.light_energy = 2.0 * power + 1.0 * day + 0.25 * dusk + 0.03 * night
 	_sky.light_energy = 0.9 * day + 0.3 * dusk + 0.05 * night
-	_env.ambient_light_energy = 0.22 * power + 0.6 * day + 0.15 * dusk + 0.04 * night
+	_env.ambient_light_energy = 0.4 * power + 0.6 * day + 0.15 * dusk + 0.04 * night
 	_is_dirty = true
 
 
@@ -427,7 +515,7 @@ func _sync() -> void:
 		_free_holder.remove_child(child)
 		child.queue_free()
 	if _slot_nodes.has("case/0"):
-		_shadow(_free_holder, Vector3(BenchLayout.target().x, BenchLayout.top() + 0.005, BenchLayout.target().z), Vector2(body.y + 0.16, body.x + 0.16))
+		_shadow(_free_holder, BenchLayout.case_middle(body) + Vector3(0.0, 0.005, 0.0), Vector2(body.y + 0.14, body.x + 0.14))
 	for index: int in mini(_free.size(), FREE_PLACES):
 		var model: Node3D = _free_model(_free[index])
 		model.position = BenchLayout.free_place(index)
@@ -447,7 +535,8 @@ func _sync() -> void:
 ## A copy of the free shape of a part. The bench makes each shape one time.
 func _free_model(part: Part) -> Node3D:
 	if not _free_models.has(part.id):
-		_free_models[part.id] = PartModel.make(part, false)
+		# The values of a free part are on a tag at its place, so the shape has no label.
+		_free_models[part.id] = PartModel.make(part, false, false)
 	var copy: Node3D = _free_models[part.id].duplicate()
 	copy.set_meta("size", _free_models[part.id].get_meta("size"))
 	return copy
@@ -463,6 +552,8 @@ func _draw_scene() -> void:
 	var pixels: Vector2i = Vector2i((size * get_viewport().get_stretch_transform().get_scale().y).round())
 	if _view.size != pixels:
 		_view.size = pixels
+		_camera.fov = BenchLayout.fov(size.x / size.y)
+		_camera.transform = BenchLayout.eye(size.x / size.y)
 		_is_dirty = true
 	_use_light()
 	if _is_dirty:
@@ -478,28 +569,61 @@ func _draw_scene() -> void:
 	elif _view.render_target_update_mode == SubViewport.UPDATE_ALWAYS:
 		_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_is_dirty = false
-	if not _marks.is_empty():
+	if not _marks.is_empty() or _test == "run" or is_moving:
 		_over.queue_redraw()
 
 
-## Draws the mark of each slot that has one: the outline of the top of its place.
+## Draws the things that lie above the picture of the bench: the tag of each free part,
+## the two lamps of the switch box, and the mark of each slot that has one.
 func paint_marks(item: CanvasItem) -> void:
+	var font: Font = ArtFonts.typed_bold()
+	var px: int = maxi(roundi(13.0 * size.y / 720.0), 8)
+	for index: int in mini(_free.size(), FREE_PLACES):
+		var text: String = PartModel.label_text(_free[index]).replace("\n", "  ")
+		if text.is_empty():
+			continue
+		var tag: Rect2 = tag_rect(index)
+		var wide: float = minf(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x + float(px), tag.size.x)
+		var paper: Rect2 = Rect2(roundf(tag.get_center().x - wide / 2.0), tag.position.y, roundf(wide), tag.size.y)
+		item.draw_rect(Rect2(paper.position + Vector2(1.0, 2.0), paper.size), Color(0.0, 0.0, 0.0, 0.3))
+		item.draw_rect(paper, Color(0.93, 0.91, 0.82))
+		item.draw_string(font, Vector2(paper.position.x + float(px) * 0.5, roundf(paper.position.y + paper.size.y * 0.5 + float(px) * 0.36)), text,
+				HORIZONTAL_ALIGNMENT_LEFT, -1.0, px, Color(0.07, 0.07, 0.1))
+	# The lamps of the switch box: green at one place, red at the other place.
+	var scale: float = size.y / 720.0
+	for kind: String in ["good", "bad"]:
+		var at: Vector2 = BenchLayout.project(BenchLayout.lamp_point(kind) + Vector3(0.0, 0.004, 0.0), size)
+		var level: float = 0.0
+		if kind == "good" and _test == "good":
+			level = 1.0
+		elif kind == "good" and _test == "run":
+			level = 1.0 if not motion or fposmod(_seconds, 0.6) < 0.3 else 0.15
+		elif kind == "bad" and _test == "bad":
+			level = 1.0
+		var tone: Color = Color(0.3, 1.0, 0.45) if kind == "good" else Tone.RED
+		item.draw_circle(at, 6.0 * scale, Color(0.03, 0.03, 0.035))
+		if level > 0.0:
+			item.draw_circle(at, 17.0 * scale, Color(tone.r, tone.g, tone.b, 0.16 * level))
+			item.draw_circle(at, 10.0 * scale, Color(tone.r, tone.g, tone.b, 0.3 * level))
+			item.draw_circle(at, 5.5 * scale, Color(tone.r, tone.g, tone.b, 0.4 + 0.6 * level))
 	var base: Transform3D = BenchLayout.case_place(_model.size_m())
 	for key: String in _marks:
 		var box: AABB = _model.slot_box(key.get_slice("/", 0), key.get_slice("/", 1).to_int())
 		var points: PackedVector2Array = PackedVector2Array()
 		for corner: Vector2 in [Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 1.0), Vector2(0.0, 1.0), Vector2(0.0, 0.0)]:
 			points.append(BenchLayout.project(base * (box.position + box.size * Vector3(corner.x, corner.y, 1.0)), size))
+		# A dark line below each mark, because some slots are pale and some are dark.
+		item.draw_polyline(points, Color(0.0, 0.0, 0.0, 0.6), 4.6 * scale, true)
 		match _marks[key]:
 			"free":
-				# A place for the part in the hand: a pale line that pulses slowly.
-				var level: float = 0.5 + 0.25 * sin(_seconds * TAU / 1.6) if motion else 0.65
-				item.draw_polyline(points, Color(Tone.BONE.r, Tone.BONE.g, Tone.BONE.b, level), 1.6, true)
+				# A place for the part in the hand: a green line that pulses slowly.
+				var level: float = 0.75 + 0.25 * sin(_seconds * TAU / 1.6) if motion else 0.9
+				item.draw_polyline(points, Color(FREE_TONE.r, FREE_TONE.g, FREE_TONE.b, level), 2.2 * scale, true)
 			"over":
-				item.draw_colored_polygon(points.slice(0, 4), Color(Tone.SPOT.r, Tone.SPOT.g, Tone.SPOT.b, 0.16))
-				item.draw_polyline(points, Tone.SPOT, 2.6, true)
+				item.draw_colored_polygon(points.slice(0, 4), Color(Tone.SPOT.r, Tone.SPOT.g, Tone.SPOT.b, 0.3))
+				item.draw_polyline(points, Tone.SPOT, 3.0 * scale, true)
 			"refused":
 				# Red, and a cross: the part does not go here.
-				item.draw_polyline(points, Tone.RED, 2.6, true)
-				item.draw_line(points[0], points[2], Tone.RED, 2.0, true)
-				item.draw_line(points[1], points[3], Tone.RED, 2.0, true)
+				item.draw_polyline(points, Tone.RED, 3.0 * scale, true)
+				item.draw_line(points[0], points[2], Tone.RED, 2.4 * scale, true)
+				item.draw_line(points[1], points[3], Tone.RED, 2.4 * scale, true)
