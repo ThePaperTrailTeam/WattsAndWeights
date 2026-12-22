@@ -29,6 +29,12 @@ const GLASS_PART: float = 0.92
 ## over the outer edge of the frame.
 const NOTE: Vector2 = Vector2(0.07, 0.07)
 const NOTE_GAP: float = 0.004
+## The lower edge of the paper lifts from the frame by this much, and the corner at the
+## bottom right by this much more.
+const NOTE_LIFT: float = 0.005
+const NOTE_CURL: float = 0.003
+## The strip of tape that holds the top edge of the paper: its length and its width.
+const NOTE_TAPE: Vector2 = Vector2(0.044, 0.016)
 ## The window in the back wall: its left side, its low side, and its size.
 const WINDOW: Rect2 = Rect2(-1.5, 1.38, 0.74, 0.74)
 const BREAKER: AABB = AABB(Vector3(-2.05, 1.42, 0.0), Vector3(0.36, 0.5, 0.1))
@@ -151,17 +157,27 @@ static func glass_rect(size: Vector2) -> Rect2:
 	return Rect2(top_left.round(), (low_right - top_left).round())
 
 
-## The four corners of the paper of the sticky note in the room: top left, top right,
-## bottom right, bottom left. The paper lies flat on the front of the monitor.
-static func note_corners() -> PackedVector3Array:
-	var base: Transform3D = monitor_place()
+## A point of the paper of the sticky note, in the space of the monitor. `u` goes from
+## the left edge (0) to the right edge (1), and `v` from the top edge (0) to the bottom
+## edge (1). The top of the paper is flat on the frame, where the tape holds it. The
+## lower part lifts from the frame, and the corner at the bottom right lifts a little more.
+static func note_local(u: float, v: float) -> Vector3:
 	var left: float = GLASS_AT.x + GLASS.x / 2.0 + NOTE_GAP
 	var top: float = GLASS_AT.y + GLASS.y / 2.0 - 0.012
-	var front: float = GLASS_AT.z + 0.0025
-	return PackedVector3Array([
-		base * Vector3(left, top, front), base * Vector3(left + NOTE.x, top, front),
-		base * Vector3(left + NOTE.x, top - NOTE.y, front), base * Vector3(left, top - NOTE.y, front),
-	])
+	var bend: float = smoothstep(0.22, 1.0, v)
+	var lift: float = NOTE_LIFT * bend * bend + NOTE_CURL * pow(clampf(u * v, 0.0, 1.0), 3.0)
+	return Vector3(left + NOTE.x * u, top - NOTE.y * v, GLASS_AT.z - 0.0003 + lift)
+
+
+## A point of the paper of the sticky note in the room. See `note_local`.
+static func note_point(u: float, v: float) -> Vector3:
+	return monitor_place() * note_local(u, v)
+
+
+## The four corners of the paper of the sticky note in the room: top left, top right,
+## bottom right, bottom left.
+static func note_corners() -> PackedVector3Array:
+	return PackedVector3Array([note_point(0.0, 0.0), note_point(1.0, 0.0), note_point(1.0, 1.0), note_point(0.0, 1.0)])
 
 
 ## The paper of the sticky note in the view of the place `computer`, in whole pixels. No

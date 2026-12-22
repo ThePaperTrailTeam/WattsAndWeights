@@ -74,6 +74,45 @@ static func monitor(batch: WorldBatch, base: Transform3D, lamp: Material) -> voi
 	]), 0.004, 6, 0.02), dark(), base)
 
 
+## The sticky note on the frame of the monitor: a paper with a soft bend, a strip of old
+## tape that holds its top edge, and its shadow on the frame. `base` is the place of the
+## monitor. The text of the note is not here: the room draws it above the picture.
+static func sticky_note(batch: WorldBatch, base: Transform3D) -> void:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var columns: int = 10
+	var rows: int = 16
+	for row: int in rows:
+		for column: int in columns:
+			for corner: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(0, 1)]:
+				var u: float = float(column + corner.x) / float(columns)
+				var v: float = float(row + corner.y) / float(rows)
+				var along: Vector3 = GarageLayout.note_local(u + 0.01, v) - GarageLayout.note_local(u - 0.01, v)
+				var down: Vector3 = GarageLayout.note_local(u, v + 0.01) - GarageLayout.note_local(u, v - 0.01)
+				st.set_normal(down.cross(along).normalized())
+				st.set_uv(Vector2(u, v))
+				st.add_vertex(GarageLayout.note_local(u, v))
+	st.generate_tangents()
+	batch.add(st.commit(), WorldMats.note_paper(), base)
+	# The tape: half on the paper and half on the plastic, and not exactly level.
+	var tape: Vector2 = GarageLayout.NOTE_TAPE
+	var middle: Vector3 = GarageLayout.note_local(0.34, 0.0) + Vector3(0.0, 0.001, 0.0005)
+	var strip: QuadMesh = QuadMesh.new()
+	strip.size = tape
+	batch.add(strip, WorldMats.masking_tape(), base * WorldBatch.place(middle, Vector3(0.0, 0.0, -4.0)))
+	# The shadow on the frame: thin at the tape, and wide below the edge that lifts. It
+	# ends at the edge of the monitor, because the rest of the paper hangs over the wall.
+	var top_left: Vector3 = GarageLayout.note_local(0.0, 0.0)
+	var low_right: Vector3 = GarageLayout.note_local(1.0, 1.0)
+	var monitor_edge: float = 0.196
+	var shade_wide: float = monitor_edge - top_left.x + 0.006
+	var shade_high: float = top_left.y - low_right.y + 0.02
+	var shade: QuadMesh = QuadMesh.new()
+	shade.size = Vector2(shade_wide, shade_high)
+	var shade_at: Vector3 = Vector3(top_left.x - 0.006 + shade_wide / 2.0, top_left.y + 0.002 - shade_high / 2.0, GarageLayout.GLASS_AT.z - 0.0008)
+	batch.add(shade, WorldMats.contact_shadow(), base * Transform3D(Basis.IDENTITY, shade_at))
+
+
 ## A keyboard with two colors of keys. Some keys sit a little crooked.
 ## `is_loud` gives the loud keyboard of the shop: a dark and high one, with keys in three colors.
 static func keyboard(batch: WorldBatch, base: Transform3D, is_loud: bool = false) -> void:

@@ -8,6 +8,9 @@ const ROOT: String = "res://assets/3d/"
 
 static var _made: Dictionary[String, Material] = {}
 static var _maps: Dictionary[String, Texture2D] = {}
+## The light that the paper of the sticky note gives itself, so that its text is easy to
+## read in a dark room.
+const NOTE_GLOW: float = 0.37
 
 
 ## A scanned material of `assets/3d/<id>/`. `meters` is the real size of the picture.
@@ -269,6 +272,180 @@ static func old_plastic(shade: float = 1.0) -> StandardMaterial3D:
 	return made
 
 
+## The paper of a sticky note that was on a monitor for a long time: paper fibers, two
+## soft creases, a worn edge, a light finger mark, and a part of a coffee ring. The marks
+## are at the right and at the bottom, away from the text. The paper gives a little light
+## of its own, so that a person can read it in a dark room.
+static func note_paper() -> StandardMaterial3D:
+	if _made.has("note paper"):
+		return _made["note paper"]
+	var side: int = 384
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 2004
+	# The soft marks come from a small picture: the patches, the finger mark, and the dirt at the edges.
+	var small: int = 96
+	var patches: FastNoiseLite = FastNoiseLite.new()
+	patches.seed = 5
+	patches.frequency = 0.035
+	var soft: Image = Image.create(small, small, false, Image.FORMAT_RGBA8)
+	for y: int in small:
+		for x: int in small:
+			var u: float = (float(x) + 0.5) / float(small)
+			var v: float = (float(y) + 0.5) / float(small)
+			var tone: float = 1.0 + 0.035 * patches.get_noise_2d(float(x), float(y))
+			# The paper is a little darker at its edges, where hands held it.
+			var edge: float = minf(minf(u, 1.0 - u), minf(v, 1.0 - v))
+			tone -= 0.07 * (1.0 - smoothstep(0.0, 0.09, edge))
+			# The finger mark: an oval at the right edge, with weak lines.
+			var finger: Vector2 = (Vector2(u, v) - Vector2(0.88, 0.5)) / Vector2(0.09, 0.13)
+			if finger.length() < 1.0:
+				tone -= (0.045 + 0.02 * sin(finger.length() * 26.0)) * (1.0 - finger.length())
+			# The lower part lifts and gets more light. The paper is a little darker where the bend starts.
+			tone += 0.035 * smoothstep(0.55, 1.0, v) - 0.03 * (1.0 - smoothstep(0.0, 0.14, absf(v - 0.36)))
+			# The tape makes a thin shadow on the paper below it.
+			if u > 0.04 and u < 0.64:
+				tone -= 0.08 * (1.0 - smoothstep(0.0, 0.035, absf(v - 0.13)))
+			soft.set_pixel(x, y, Color(0.93 * tone, 0.85 * tone, 0.45 * tone * tone))
+	soft.resize(side, side, Image.INTERPOLATE_CUBIC)
+	var image: Image = soft
+	var grain: FastNoiseLite = FastNoiseLite.new()
+	grain.seed = 8
+	grain.frequency = 0.22
+	grain.fractal_octaves = 3
+	var height: Image = grain.get_image(side, side)
+	height.convert(Image.FORMAT_RGBA8)
+	var flat: Image = Image.create(side, side, false, Image.FORMAT_RGBA8)
+	flat.fill(Color(0.5, 0.5, 0.5, 0.72))
+	height.blend_rect(flat, Rect2i(0, 0, side, side), Vector2i.ZERO)
+	# The fibers of the paper: many short lines, a little lighter or darker.
+	for fiber: int in 520:
+		var at: Vector2 = Vector2(rng.randf_range(0.0, float(side)), rng.randf_range(0.0, float(side)))
+		var way: Vector2 = Vector2.from_angle(rng.randf_range(0.0, TAU))
+		var tone: float = rng.randf_range(0.88, 0.96) if fiber % 3 != 0 else rng.randf_range(1.03, 1.09)
+		for step: int in rng.randi_range(5, 20):
+			_tint(image, at, tone)
+			_tint(height, at, 1.12 if tone > 1.0 else 0.9)
+			way = way.rotated(rng.randf_range(-0.18, 0.18))
+			at += way
+	# Two soft creases: one across the paper below its middle, and one at the corner at the bottom left.
+	for crease: PackedVector2Array in [PackedVector2Array([Vector2(0.0, 0.6), Vector2(1.0, 0.66)]), PackedVector2Array([Vector2(0.0, 0.8), Vector2(0.24, 1.0)])]:
+		var from: Vector2 = crease[0] * float(side)
+		var to: Vector2 = crease[1] * float(side)
+		var across: Vector2 = (to - from).normalized().orthogonal()
+		for step: int in int(from.distance_to(to)):
+			var at: Vector2 = from.lerp(to, float(step) / from.distance_to(to)) + across * sin(float(step) * 0.05) * 1.5
+			_tint(image, at - across, 1.04)
+			_tint(image, at, 1.07)
+			_tint(image, at + across, 0.9)
+			_tint(image, at + across * 2.0, 0.94)
+			_tint(image, at + across * 3.0, 0.975)
+			_tint(height, at, 1.6)
+			_tint(height, at + across, 0.5)
+			_tint(height, at + across * 2.0, 0.75)
+	# A part of a coffee ring comes in at the corner at the bottom right.
+	var cup: Vector2 = Vector2(1.13, 1.2) * float(side)
+	for step: int in 900:
+		var angle: float = lerpf(PI * 0.98, PI * 1.56, float(step) / 900.0)
+		var wobble: float = 2.0 * sin(angle * 9.0)
+		# The ring is dark and thin at its outer edge, and weak and wide to the inside.
+		var part: float = 0.55 + 0.45 * sin(angle * 23.0 + 1.0) * sin(angle * 5.0)
+		for ring: int in 12:
+			var strength: float = 1.0 - [0.1, 0.2, 0.16, 0.1, 0.07, 0.05, 0.04, 0.035, 0.03, 0.02, 0.015, 0.01][ring] * clampf(part + 0.35, 0.0, 1.0)
+			_tint(image, cup + Vector2.from_angle(angle) * (0.47 * float(side) + wobble - float(ring)), strength, Color(1.0, 0.985, 0.93))
+	# The edge is worn: it is paler, and small pieces are away. The corners are a little round.
+	var wear: FastNoiseLite = FastNoiseLite.new()
+	wear.seed = 3
+	wear.frequency = 0.05
+	var band: int = 7
+	for y: int in side:
+		var is_low_or_high: bool = y < band or y >= side - band
+		for step: int in (side if is_low_or_high else band * 2):
+			var x: int = step if is_low_or_high or step < band else side - band * 2 + step
+			var edge: int = mini(mini(x, side - 1 - x), mini(y, side - 1 - y))
+			var corner: Vector2 = Vector2(float(mini(x, side - 1 - x)), float(mini(y, side - 1 - y)))
+			var far: float = float(edge)
+			if corner.x < 6.0 and corner.y < 6.0:
+				far = 6.0 - corner.distance_to(Vector2(6.0, 6.0))
+			var away: float = far - 1.0 - 0.9 * wear.get_noise_2d(float(x), float(y))
+			var old: Color = image.get_pixel(x, y)
+			var pale: float = 1.0 - smoothstep(0.0, float(band), far)
+			image.set_pixel(x, y, Color(lerpf(old.r, 0.97, pale * 0.35), lerpf(old.g, 0.92, pale * 0.35), lerpf(old.b, 0.66, pale * 0.35), 1.0 if away > 0.0 else 0.0))
+	height.bump_map_to_normal_map(2.2)
+	image.generate_mipmaps()
+	height.generate_mipmaps()
+	var made: StandardMaterial3D = StandardMaterial3D.new()
+	made.albedo_texture = ImageTexture.create_from_image(image)
+	made.normal_enabled = true
+	made.normal_texture = ImageTexture.create_from_image(height)
+	made.normal_scale = 0.6
+	made.roughness = 0.93
+	made.metallic_specular = 0.2
+	made.cull_mode = BaseMaterial3D.CULL_DISABLED
+	made.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	made.alpha_scissor_threshold = 0.5
+	made.emission_enabled = true
+	made.emission_texture = made.albedo_texture
+	made.emission_energy_multiplier = 0.0
+	_made["note paper"] = made
+	return made
+
+
+## Makes one point of a picture lighter or darker, with the tone of a color.
+static func _tint(image: Image, at: Vector2, tone: float, color: Color = Color.WHITE) -> void:
+	var cell: Vector2i = Vector2i(at.round())
+	if cell.x < 0 or cell.y < 0 or cell.x >= image.get_width() or cell.y >= image.get_height():
+		return
+	var old: Color = image.get_pixelv(cell)
+	image.set_pixelv(cell, Color(clampf(old.r * tone * color.r, 0.0, 1.0), clampf(old.g * tone * color.g, 0.0, 1.0), clampf(old.b * tone * color.b, 0.0, 1.0), old.a))
+
+
+## Old masking tape: cream paper with fine folds across it, darker at its edges, and torn
+## at its two ends.
+static func masking_tape() -> StandardMaterial3D:
+	if _made.has("masking tape"):
+		return _made["masking tape"]
+	var wide: int = 176
+	var high: int = 64
+	var torn: FastNoiseLite = FastNoiseLite.new()
+	torn.seed = 14
+	torn.frequency = 0.16
+	var folds: FastNoiseLite = FastNoiseLite.new()
+	folds.seed = 21
+	folds.frequency = 0.5
+	var image: Image = Image.create(wide, high, true, Image.FORMAT_RGBA8)
+	var height: Image = Image.create(wide, high, true, Image.FORMAT_RGBA8)
+	for y: int in high:
+		for x: int in wide:
+			# The folds go across the tape, so they change fast along it.
+			var fold: float = folds.get_noise_2d(float(x), float(y) * 0.12)
+			var tone: float = 1.0 + 0.05 * fold
+			var edge: float = float(mini(y, high - 1 - y)) / float(high)
+			tone -= 0.1 * (1.0 - smoothstep(0.0, 0.16, edge))
+			# The glue became brown in patches.
+			tone -= 0.05 * maxf(torn.get_noise_2d(float(x) * 0.4, float(y) * 0.4 + 90.0), 0.0)
+			var end: float = float(mini(x, wide - 1 - x))
+			var is_there: bool = end > 5.0 + 4.5 * torn.get_noise_2d(float(y) * 1.7, 4.0 if x < wide / 2 else 40.0) + 2.0 * torn.get_noise_2d(float(y) * 6.0, 11.0)
+			image.set_pixel(x, y, Color(0.84 * tone, 0.76 * tone, 0.55 * tone * tone, 1.0 if is_there else 0.0))
+			height.set_pixel(x, y, Color(0.5 + 0.4 * fold, 0.5 + 0.4 * fold, 0.5 + 0.4 * fold))
+	height.bump_map_to_normal_map(2.0)
+	image.generate_mipmaps()
+	height.generate_mipmaps()
+	var made: StandardMaterial3D = StandardMaterial3D.new()
+	made.albedo_texture = ImageTexture.create_from_image(image)
+	made.normal_enabled = true
+	made.normal_texture = ImageTexture.create_from_image(height)
+	made.normal_scale = 0.8
+	made.roughness = 0.8
+	made.cull_mode = BaseMaterial3D.CULL_DISABLED
+	made.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	made.alpha_scissor_threshold = 0.5
+	made.emission_enabled = true
+	made.emission_texture = made.albedo_texture
+	made.emission_energy_multiplier = 0.0
+	_made["masking tape"] = made
+	return made
+
+
 ## Dust in a corner: thick in the corner at the top left of the sheet, and none at the
 ## other edges. Turn the sheet for the other corners.
 static func corner_dust() -> StandardMaterial3D:
@@ -293,4 +470,30 @@ static func corner_dust() -> StandardMaterial3D:
 	made.roughness = 1.0
 	made.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_made["corner dust"] = made
+	return made
+
+
+## The shadow of a thing that is near to a surface: a dark sheet with soft edges. It is
+## dark and thin at the top, and wide and soft at the bottom, as below a paper whose lower
+## edge lifts.
+static func contact_shadow() -> StandardMaterial3D:
+	if _made.has("contact shadow"):
+		return _made["contact shadow"]
+	var side: int = 64
+	var image: Image = Image.create(side, side, false, Image.FORMAT_RGBA8)
+	for y: int in side:
+		for x: int in side:
+			var u: float = (float(x) + 0.5) / float(side)
+			var v: float = (float(y) + 0.5) / float(side)
+			# The soft edge is narrow at the top and wide at the bottom.
+			var soft: float = lerpf(0.06, 0.26, v)
+			var edge: float = minf(minf(u * 1.3, 1.0), minf(v * 1.6, 1.0 - v)) / soft
+			var dark: float = smoothstep(0.0, 1.0, edge) * lerpf(0.75, 0.6, v)
+			image.set_pixel(x, y, Color(0.0, 0.0, 0.0, dark))
+	var made: StandardMaterial3D = StandardMaterial3D.new()
+	made.albedo_texture = ImageTexture.create_from_image(image)
+	made.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	made.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	made.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_made["contact shadow"] = made
 	return made

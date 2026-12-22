@@ -1205,11 +1205,14 @@ func test_the_sticky_note_is_a_paper_on_the_frame_of_the_monitor() -> void:
 	var corners: PackedVector3Array = GarageLayout.note_corners()
 	var glass: PackedVector3Array = GarageLayout.glass_corners()
 	var eye: Transform3D = GarageLayout.view("computer")
-	# The paper is flat on the front of the monitor, so its face points straight at the camera.
-	var face: Vector3 = (corners[1] - corners[0]).cross(corners[3] - corners[0]).normalized()
+	# The top of the paper is flat on the front of the monitor, so its face points straight
+	# at the camera. Only the lower edge lifts a little.
+	var face: Vector3 = (corners[1] - corners[0]).cross(GarageLayout.note_point(0.0, 0.2) - corners[0]).normalized()
 	near(absf(face.dot(eye.basis.z)), 1.0, 0.0001, "the face of the paper points straight at the camera of the computer")
+	var all: Vector3 = (corners[1] - corners[0]).cross(corners[3] - corners[0]).normalized()
+	check(absf(all.dot(eye.basis.z)) > 0.995, "and the paper as a whole does not lean: %.4f" % absf(all.dot(eye.basis.z)))
 	var plane: Plane = Plane(glass[0], glass[1], glass[2])
-	check(absf(plane.distance_to(corners[0])) < 0.006 and absf(plane.distance_to(corners[2])) < 0.006, "the paper lies on the front of the monitor")
+	check(absf(plane.distance_to(corners[0])) < 0.002 and absf(plane.distance_to(corners[2])) < 0.01, "the paper lies on the front of the monitor")
 	near(corners[0].distance_to(corners[1]), GarageLayout.NOTE.x, 0.0001, "the paper has its width")
 	for window: Vector2 in WINDOWS:
 		var stage: WorldStage = _stage(_state(1), window)
@@ -1244,6 +1247,62 @@ func test_the_sticky_note_is_a_paper_on_the_frame_of_the_monitor() -> void:
 		check(far.size.x < 40.0 * window.y / 720.0, "from the garage the paper is small, and nobody reads its text at %s" % window)
 		check(Rect2(stage.room.spot("computer").position, stage.room.spot("computer").size).grow(4.0).encloses(far), "and it is on the monitor")
 		stage.free()
+
+
+func test_the_paper_of_the_note_is_a_bent_shape_with_tape() -> void:
+	# The top of the paper is flat on the frame, and the lower edge lifts a few millimeters.
+	var flat: float = GarageLayout.note_local(0.5, 0.0).z
+	for u: float in [0.0, 0.5, 1.0]:
+		near(GarageLayout.note_local(u, 0.1).z, flat, 0.00001, "the paper is flat where the tape holds it")
+		var lift: float = GarageLayout.note_local(u, 1.0).z - flat
+		check(lift >= 0.003 and lift <= 0.009, "the lower edge lifts a few millimeters: %.4f" % lift)
+		check(GarageLayout.note_local(u, 0.6).z < GarageLayout.note_local(u, 1.0).z, "the bend is soft: the paper lifts more and more")
+	check(GarageLayout.note_local(1.0, 1.0).z > GarageLayout.note_local(0.0, 1.0).z, "the corner at the bottom right lifts most")
+	check(flat > GarageLayout.GLASS_AT.z - 0.002 and flat < GarageLayout.GLASS_AT.z + 0.001, "the paper is on the front of the monitor")
+	# The paper is level and it faces the camera of the computer: it does not lean back.
+	for window: Vector2 in WINDOWS:
+		var corners: PackedVector2Array = PackedVector2Array()
+		for corner: Vector3 in GarageLayout.note_corners():
+			corners.append(GarageLayout.project_from(GarageLayout.view("computer"), GarageLayout.view_fov("computer"), corner, window))
+		near(corners[0].y, corners[1].y, 0.5, "the top edge is level at %s" % window)
+		near(corners[0].x, corners[3].x, window.y * 0.006, "the left edge is upright at %s" % window)
+		var wide: float = corners[1].x - corners[0].x
+		var high: float = corners[3].y - corners[0].y
+		check(absf(wide / high - 1.0) < 0.04, "the paper is square to the eye, so it does not lean back at %s: %.3f" % [window, wide / high])
+	# The shapes: the paper, the tape, and the shadow, each with its own material.
+	var batch: WorldBatch = WorldBatch.new()
+	WorldProps.sticky_note(batch, Transform3D.IDENTITY)
+	var mesh: ArrayMesh = batch.commit()
+	equal(mesh.get_surface_count(), 3, "the note has a paper, a tape, and a shadow")
+	var box: AABB = mesh.get_aabb()
+	var top: float = GarageLayout.note_local(0.0, 0.0).y
+	check(box.end.y > top + 0.005 and box.end.y < top + 0.014, "half of the tape is above the paper, on the plastic: %.4f" % (box.end.y - top))
+	check(box.end.z - box.position.z < 0.012, "the note is thin: %.4f" % (box.end.z - box.position.z))
+	# The paper has marks, and its edge is worn.
+	var paper: StandardMaterial3D = WorldMats.note_paper()
+	var picture: Image = paper.albedo_texture.get_image()
+	equal(picture.get_pixel(0, 0).a, 0.0, "the corner of the paper is round")
+	check(picture.get_pixel(picture.get_width() / 2, picture.get_height() / 2).a > 0.9, "the middle of the paper is there")
+	var tones: Dictionary[int, bool] = {}
+	for x: int in range(40, picture.get_width() - 40, 3):
+		tones[int(picture.get_pixel(x, picture.get_height() / 3).g * 255.0)] = true
+	check(tones.size() >= 6, "the paper has fibers and patches, and not one flat color: %d tones" % tones.size())
+	check(paper.normal_enabled and paper.cull_mode == BaseMaterial3D.CULL_DISABLED, "the light sees the fibers, and the back of the paper shows where it lifts")
+	check(Tone.contrast(picture.get_pixel(picture.get_width() / 3, picture.get_height() / 3), GarageRoom.NOTE_INK) >= 7.0, "the pen is dark on the paper")
+
+
+func test_the_paper_gives_its_own_light_only_in_the_layer_of_the_night() -> void:
+	var stage: WorldStage = _stage(_state(1))
+	var world: GarageWorld = stage.room.world()
+	world.build()
+	for layer: String in GarageWorld.LAYERS:
+		world.show_layer(layer)
+		equal(WorldMats.note_paper().emission_energy_multiplier > 0.0, layer == "night", "the paper gives light in the layer %s: %s" % [layer, layer == "night"])
+	world.show_live({"day": Color.WHITE, "power": Color.WHITE} as Dictionary[String, Color])
+	equal(WorldMats.note_paper().emission_energy_multiplier, 0.0, "by day the camera that moves sees a paper with no light of its own")
+	world.show_live({"night": Color.WHITE} as Dictionary[String, Color])
+	check(WorldMats.note_paper().emission_energy_multiplier > 0.0, "at night it sees a paper that a person can read")
+	stage.free()
 
 
 func test_the_stage_sets_the_note_and_tells_a_click_on_it() -> void:

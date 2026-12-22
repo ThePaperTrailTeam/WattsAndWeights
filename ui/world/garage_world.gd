@@ -28,6 +28,8 @@ var pcs: Array[PcModel] = []
 var near_index: int = -1
 ## The width of the view divided by its height. The camera of the workshop needs it.
 var view_aspect: float = 16.0 / 9.0
+var _has_note: bool = false
+var _note_node: MeshInstance3D
 
 var _is_built: bool = false
 var _env: Environment
@@ -56,7 +58,20 @@ func is_built() -> bool:
 
 ## The text of all that changes the shapes of the room. A new text needs new pictures.
 func key() -> String:
-	return "%s | %s | %s | %s" % [_pc_key, ",".join(_items), ",".join(_desk_items), is_low]
+	return "%s | %s | %s | %s | %s" % [_pc_key, ",".join(_items), ",".join(_desk_items), is_low, _has_note]
+
+
+## Shows the paper of the sticky note on the frame of the monitor, or takes it away. The
+## paper is a part of the room, so this gives new pictures of the room. The text of the
+## note is not a part of the room.
+func set_note(is_on: bool) -> void:
+	_has_note = is_on
+	if _note_node != null:
+		_note_node.visible = is_on
+
+
+func has_note() -> bool:
+	return _has_note
 
 
 ## Gives the PCs of the rack, in the order of their places.
@@ -230,6 +245,10 @@ func show_layer(layer: String) -> void:
 			light.light_color = light.get_meta("color")
 	for lamp: StandardMaterial3D in _lamps:
 		lamp.emission_energy_multiplier = float(lamp.get_meta("energy")) if layer == "power" else 0.0
+	# The paper of the note gives its own light only in the layer of the night. So it is
+	# easy to read in a dark room, and it does not shine in the light of the day or of a lamp.
+	WorldMats.note_paper().emission_energy_multiplier = WorldMats.NOTE_GLOW if layer == "night" else 0.0
+	WorldMats.masking_tape().emission_energy_multiplier = WorldMats.NOTE_GLOW * 0.5 if layer == "night" else 0.0
 	_env.background_mode = Environment.BG_COLOR if layer == "power" else Environment.BG_SKY
 	_env.background_color = Color.BLACK
 	if SKY_LIGHT.has(layer):
@@ -260,6 +279,8 @@ func show_live(weights: Dictionary[String, Color]) -> void:
 	var day: float = (weights.get("day", Color.BLACK) as Color).r
 	var dusk: float = (weights.get("dusk", Color.BLACK) as Color).r
 	var night: float = (weights.get("night", Color.BLACK) as Color).r
+	WorldMats.note_paper().emission_energy_multiplier = WorldMats.NOTE_GLOW * night
+	WorldMats.masking_tape().emission_energy_multiplier = WorldMats.NOTE_GLOW * 0.5 * night
 	_env.background_mode = Environment.BG_SKY
 	_env.sky = _skies["day"] if day + dusk > 0.05 else _skies["night"]
 	_env.background_energy_multiplier = 3.0 * day + 0.6 * dusk if day + dusk > 0.05 else 0.25 * night
@@ -444,6 +465,12 @@ func _desk() -> void:
 	_led = _lamp(Color(0.3, 1.0, 0.4), 4.0)
 	WorldProps.monitor(screen, GarageLayout.monitor_place(), _led)
 	screen.node(self).layers = 2
+	# The paper of the sticky note. The light of the screen does not come to it, as to the monitor.
+	var paper: WorldBatch = WorldBatch.new()
+	WorldProps.sticky_note(paper, GarageLayout.monitor_place())
+	_note_node = paper.node(self)
+	_note_node.layers = 2
+	_note_node.visible = _has_note
 	var batch: WorldBatch = WorldBatch.new()
 	# The keyboard, the mouse, and the mug are where a person in front of the monitor has them.
 	var seat: Transform3D = GarageLayout.monitor_place()
