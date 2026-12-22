@@ -131,6 +131,23 @@ last PCs, and no goal after the guide. These four things close them.
 - **Goals:** ten goals lead from the second PC to a full garage. One shows at a time.
 - **Call:** fame, which brings more users to a good model, comes with the rivals.
 
+### The internet of the garage
+
+The human decided that the garage has an internet connection that the player manages. It
+comes after the garage loop, so that the balance of the loop is known first.
+
+- **The line limits the users.** Each user needs some upload speed, so a line serves only
+  a number of users, also if the PCs can serve more. The models program shows which of the
+  two is the limit.
+- **The player starts with a basic home line.** A better plan costs more each month. A
+  second line costs its own fee, and it continues when the first one fails.
+- **The provider has outages.** Users cannot reach the model during an outage. The mail of
+  the provider says the real cause and time first, and then it can be funny.
+- **Compute rental and repairs need no fast line,** so an outage never stops all income.
+- **The office adds the real network:** switches, ports, and cables. A slow switch limits a
+  training run on several machines. The player can see the bottleneck and correct it.
+- **Call:** the numbers come from a pacing test, as in the garage loop.
+
 ## 5. Building a PC
 
 The player opens a case, drags each part to its place, and connects the cables.
@@ -512,6 +529,19 @@ How the system works:
 The human approved one picture of each scene: `docs/art/scene-*.png`. The pictures are the
 target, with three corrections: the machines go dark in a breaker trip, all numbers come
 from the simulation, and the shadow of a part in the hand touches the part.
+
+### A test of 3D scenes
+
+The human wants a realistic look, because the 2D look of the garage still looks generic. A
+test with one corner of the garage decides if this is the way.
+
+- The garage, the rack, and the workshop can become 3D scenes with a static camera. The
+  camera can sway a little, and a setting turns this off.
+- The gameplay stays 2D. The player does not walk or turn the camera.
+- Shutters 99 stays 2D, on the screen of a 3D monitor.
+- Models and textures are free assets with the license CC0, or our own work. A list names
+  the source of each one.
+- Until the human approves the test, the four scenes stay as they are.
 
 Order of work: the new parts, the shared bar and the way between scenes, the garage, the
 rack, the workshop, and then the work computer. The game stays playable after each one.
