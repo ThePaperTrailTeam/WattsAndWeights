@@ -115,9 +115,7 @@ static func clear(parent: Node) -> void:
 
 ## Dollars and cents, such as `$1,234.50` or `-$12.00`.
 static func money(value: float) -> String:
-	var cents: int = roundi(absf(value) * 100.0)
-	var sign: String = "-" if value < 0.0 and cents > 0 else ""
-	return "%s$%s.%02d" % [sign, count(cents / 100), cents % 100]
+	return Money.text(value)
 
 
 ## The cash of the player, rounded down. The shop compares a price with this value, so each
@@ -141,12 +139,7 @@ static func rate(value: float) -> String:
 
 ## A whole number with a comma after each three digits, such as `3,680`.
 static func count(value: int) -> String:
-	var digits: String = str(absi(value))
-	var text: String = ""
-	while digits.length() > 3:
-		text = "," + digits.right(3) + text
-		digits = digits.left(-3)
-	return ("-" if value < 0 else "") + digits + text
+	return Money.count(value)
 
 
 ## A number with no zeros at its end, such as `4.37` or `6`.
