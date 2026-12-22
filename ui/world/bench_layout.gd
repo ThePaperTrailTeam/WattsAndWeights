@@ -71,6 +71,20 @@ static func box_rect(box: AABB, size: Vector2, base: Transform3D = Transform3D.I
 	return out
 
 
+## The point above the bench that is below a point of the view, at a height above the
+## top of the bench. The part in the hand of the player is there.
+static func hand_place(point: Vector2, size: Vector2, height: float) -> Vector3:
+	var camera: Transform3D = eye()
+	var focal: float = size.y / 2.0 / tan(deg_to_rad(FOV) / 2.0)
+	var way: Vector3 = camera.basis * Vector3((point.x - size.x / 2.0) / focal, -(point.y - size.y / 2.0) / focal, -1.0).normalized()
+	var bench: AABB = GarageLayout.BENCH
+	var level: float = bench.end.y + height
+	var far: float = (level - camera.origin.y) / minf(way.y, -0.05)
+	var at: Vector3 = camera.origin + way * far
+	# The hand stays above the bench.
+	return Vector3(clampf(at.x, bench.position.x, bench.end.x), level, clampf(at.z, bench.position.z, bench.end.z))
+
+
 ## The area of one place for a free part in the view.
 static func free_rect(index: int, size: Vector2) -> Rect2:
 	var middle: Vector3 = free_place(index)

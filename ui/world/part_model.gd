@@ -9,6 +9,7 @@ extends RefCounted
 ## The numbers of the things that the last shapes have, such as `stick` or `card_fan`. A
 ## test sets it to an empty dictionary, builds a shape, and reads it.
 static var tally: Dictionary[String, int] = {}
+static var _slot_meshes: Dictionary[String, ArrayMesh] = {}
 
 
 static func _count(name: String) -> void:
@@ -184,6 +185,58 @@ static func _add_label(out: Node3D, part: Part, size: Vector3) -> void:
 	label.basis = Basis(Vector3(0.0, 0.0, 1.0), Vector3(1.0, 0.0, 0.0), Vector3(0.0, 1.0, 0.0))
 	label.position = top + Vector3(0.0, 0.0005, 0.0)
 	out.add_child(label)
+
+
+## The shape of the part or parts of one slot of a PC, in the space of the PC, or null if
+## the slot is empty. The slot `cables` gives the cables, if the PC has a board and a
+## power supply. A scene that shows a PC part by part uses this: a new part makes only
+## its own shape. The memory is one shape for all kits.
+static func slot_mesh(pc: PcModel, slot: String, index: int = 0) -> ArrayMesh:
+	if pc.build == null:
+		return null
+	var parts: Array[Part] = pc.build.parts_in(slot) if PcBuild.SLOTS.has(slot) else ([] as Array[Part])
+	var board: Part = pc.board_or_usual()
+	var ids: PackedStringArray = PackedStringArray()
+	for item: Part in pc.build.all_parts():
+		if item.type == slot or item.type == "case" or item.type == "motherboard" or slot == "cables":
+			ids.append(item.id)
+	var key: String = "%s/%d|%s" % [slot, index, "/".join(ids)]
+	if _slot_meshes.has(key):
+		return _slot_meshes[key]
+	var batch: WorldBatch = WorldBatch.new()
+	match slot:
+		"case":
+			if not parts.is_empty():
+				add_case(batch, pc)
+		"motherboard":
+			if not parts.is_empty():
+				add_board(batch, pc, parts[0])
+		"cpu":
+			if not parts.is_empty():
+				add_cpu(batch, pc, board, parts[0])
+		"cooler":
+			if not parts.is_empty():
+				add_cooler(batch, pc, board, parts[0])
+		"memory":
+			if not parts.is_empty():
+				add_memory(batch, pc, board, parts)
+		"gpu":
+			if index < parts.size():
+				add_card(batch, pc, board, parts[index], index)
+		"storage":
+			if index < mini(parts.size(), 2):
+				add_drive(batch, pc, index, parts[index])
+		"psu":
+			if not parts.is_empty():
+				add_supply(batch, parts[0], Transform3D(Basis(Vector3.RIGHT, PI), pc.slot_box("psu").get_center()
+						- Vector3((0.165 - PartSizes.supply_depth(parts[0]) / 1000.0) / 2.0, 0.0, 0.0)))
+		"cables":
+			if pc.part("motherboard") != null and pc.part("psu") != null:
+				add_cables(batch, pc, board)
+	if _slot_meshes.size() > 200:
+		_slot_meshes.clear()
+	_slot_meshes[key] = null if batch.is_empty() else batch.commit()
+	return _slot_meshes[key]
 
 
 ## The number of steps in which a scene builds one PC, so that no frame is long.

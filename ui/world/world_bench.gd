@@ -5,6 +5,10 @@ extends Control
 ## reads the areas on the screen, and tells what the hand does. The bench changes no
 ## build itself.
 ##
+## The room behind the bench is a still picture of the stage. The bench draws only the
+## case, the parts, and the hand, in a small world of its own with a clear background.
+## It draws a new picture only after a change, and in each frame only while a part moves.
+##
 ## A slot is a name of `PcBuild.SLOTS` and a number. The memory, the drives, and the
 ## cards have more than one place. All rectangles are in the units of this control.
 
@@ -19,6 +23,20 @@ const MARKS: Array[String] = ["", "free", "over", "refused"]
 const PICK_ORDER: Array[String] = ["cpu", "memory", "storage", "gpu", "cooler", "psu", "motherboard", "case"]
 ## The seconds of the move of a part into its slot.
 const SNAP_SECONDS: float = 0.28
+## The height of the part in the hand above the bench, and the seconds in which the
+## cables come after a part.
+const HAND_HEIGHT: float = 0.34
+const CABLE_SECONDS: float = 0.32
+
+## The still view of the room. It gives the light of the hour. The stage sets it.
+var light_source: StillView
+## False with the setting for less motion: no mark pulses.
+var motion: bool = true
+## False if the hand does not follow the mouse: a test or a probe gives the pointer with
+## `move_hand`.
+var reads_mouse: bool = true
+## The number of pictures that the bench drew. A probe reads it.
+var pictures: int = 0
 
 var _build: PcBuild
 var _model: PcModel
@@ -29,21 +47,68 @@ var _hand: Vector2 = Vector2.ZERO
 var _snap_slot: String = ""
 var _snap_index: int = 0
 var _snap_left: float = 0.0
+var _snap_from: Vector3 = Vector3.ZERO
+var _view: SubViewport
+var _show: TextureRect
+var _over: Marks
+var _env: Environment
+var _lamp: SpotLight3D
+var _sky: DirectionalLight3D
+var _fill: OmniLight3D
+var _case_node: Node3D
+var _free_holder: Node3D
+var _hand_node: Node3D
+var _hand_part: Part
+var _slot_nodes: Dictionary[String, MeshInstance3D] = {}
+var _free_models: Dictionary[String, Node3D] = {}
+var _blob: Texture2D
+var _is_dirty: bool = true
+var _light_key: String = ""
+var _cable_left: float = 0.0
+var _seconds: float = 0.0
+
+
+## The marks of the slots. They lie above the picture of the bench.
+class Marks:
+	extends Control
+	var bench: WorldBench
+
+	func _draw() -> void:
+		bench.paint_marks(self)
 
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_model = PcModel.new()
 	_model.set_build(PcBuild.new())
+	_show = TextureRect.new()
+	_show.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_show.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_show.stretch_mode = TextureRect.STRETCH_SCALE
+	add_child(_show)
+	_over = Marks.new()
+	_over.bench = self
+	_over.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_over)
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and is_instance_valid(_model) and not _model.is_inside_tree():
-		_model.free()
+	if what == NOTIFICATION_PREDELETE:
+		if is_instance_valid(_model) and not _model.is_inside_tree():
+			_model.free()
+		for model: Node3D in _free_models.values():
+			if is_instance_valid(model) and not model.is_inside_tree():
+				model.free()
+	elif what == NOTIFICATION_RESIZED and _show != null:
+		_show.size = size
+		_over.size = size
+		_is_dirty = true
 
 
 func _process(delta: float) -> void:
 	advance(delta)
+	if can_draw():
+		_draw_scene()
 
 
 # ------------------------------------------------------------------- the case and the parts
@@ -52,6 +117,7 @@ func _process(delta: float) -> void:
 func show_build(build: PcBuild) -> void:
 	_build = build
 	_model.set_build(build if build != null else PcBuild.new())
+	_is_dirty = true
 
 
 func shown_build() -> PcBuild:
@@ -62,6 +128,7 @@ func shown_build() -> PcBuild:
 ## `index`. The bench has `FREE_PLACES` places, and it shows no part after them.
 func show_free(parts: Array[Part]) -> void:
 	_free = parts.duplicate()
+	_is_dirty = true
 
 
 func free_parts() -> Array[Part]:
@@ -117,6 +184,7 @@ func mark_slot(slot: String, index: int, mark: String) -> void:
 		_marks.erase(key)
 	else:
 		_marks[key] = mark
+	_over.queue_redraw()
 
 
 func mark_of(slot: String, index: int = 0) -> String:
@@ -125,6 +193,7 @@ func mark_of(slot: String, index: int = 0) -> String:
 
 func clear_marks() -> void:
 	_marks.clear()
+	_over.queue_redraw()
 
 
 # ------------------------------------------------------------------- the hand
@@ -134,6 +203,7 @@ func hold(part: Part) -> void:
 	_held = part
 	_snap_left = 0.0
 	_snap_slot = ""
+	_is_dirty = true
 
 
 ## The part in the hand, or null.
@@ -159,6 +229,7 @@ func drop_into(slot: String, index: int = 0) -> void:
 	_snap_slot = slot
 	_snap_index = index
 	_snap_left = SNAP_SECONDS
+	_snap_from = hand_place()
 
 
 ## Empties the hand. The owner puts the part back to its place.
@@ -166,6 +237,7 @@ func put_back() -> void:
 	_held = null
 	_snap_left = 0.0
 	_snap_slot = ""
+	_is_dirty = true
 
 
 ## True while a part moves into its slot.
@@ -175,6 +247,8 @@ func is_snapping() -> bool:
 
 ## Moves the bench by some seconds.
 func advance(delta: float) -> void:
+	_seconds += delta
+	_cable_left = maxf(_cable_left - delta, 0.0)
 	if _snap_left <= 0.0:
 		return
 	_snap_left -= delta
@@ -183,4 +257,249 @@ func advance(delta: float) -> void:
 		_held = null
 		_snap_slot = ""
 		_snap_left = 0.0
+		_is_dirty = true
 		snapped.emit(slot, _snap_index)
+
+
+# ------------------------------------------------------------------- the picture
+
+## True if the bench is on a real screen. A test with no screen makes no picture.
+func can_draw() -> bool:
+	return is_inside_tree() and is_visible_in_tree() and DisplayServer.get_name() != "headless" and size.x > 8.0 and size.y > 8.0
+
+
+## The place of the part in the hand above the bench, in the room.
+func hand_place() -> Vector3:
+	var point: Vector2 = _hand
+	if reads_mouse and is_inside_tree() and Rect2(Vector2.ZERO, size).has_point(get_local_mouse_position()):
+		point = get_local_mouse_position()
+		_hand = point
+	return BenchLayout.hand_place(point, size, HAND_HEIGHT)
+
+
+## The place and the turn of the part in the hand now. During the move into a slot, the
+## part falls faster and faster, lands, and goes up a little one time, as a thing with weight.
+func hand_transform() -> Transform3D:
+	var rest: Vector3 = hand_place()
+	if _snap_left <= 0.0 or _held == null:
+		return Transform3D(Basis.IDENTITY, rest)
+	var part: float = clampf(1.0 - _snap_left / SNAP_SECONDS, 0.0, 1.0)
+	var base: Transform3D = BenchLayout.case_place(_model.size_m())
+	var goal: Vector3 = base * _model.slot_box(_snap_slot, _snap_index).get_center()
+	var side: float = 1.0 - pow(1.0 - minf(part / 0.7, 1.0), 3.0)
+	var fall: float = pow(part / 0.8, 2.0) if part < 0.8 else 1.0 - 0.07 * sin((part - 0.8) / 0.2 * PI)
+	var at: Vector3 = Vector3(lerpf(_snap_from.x, goal.x, side), lerpf(_snap_from.y, goal.y, fall), lerpf(_snap_from.z, goal.z, side))
+	# The part turns from how it lies in the hand to how it sits in the case.
+	var last: Basis = base.basis * PartModel.free_basis(_held.type).inverse()
+	return Transform3D(Basis(Quaternion.IDENTITY.slerp(last.get_rotation_quaternion(), smoothstep(0.0, 1.0, part))), at)
+
+
+func _set_up() -> void:
+	_view = SubViewport.new()
+	_view.own_world_3d = true
+	_view.transparent_bg = true
+	_view.msaa_3d = Viewport.MSAA_4X
+	_view.positional_shadow_atlas_size = 2048
+	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(_view)
+	var world: Node3D = Node3D.new()
+	_view.add_child(world)
+	_env = Environment.new()
+	_env.background_mode = Environment.BG_CLEAR_COLOR
+	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	_env.ambient_light_color = Color(0.7, 0.76, 0.9)
+	_env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	_env.ssao_enabled = true
+	_env.ssao_radius = 0.2
+	_env.ssao_intensity = 2.0
+	_env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	var camera: Camera3D = Camera3D.new()
+	camera.environment = _env
+	camera.transform = BenchLayout.eye()
+	camera.fov = BenchLayout.FOV
+	camera.near = 0.05
+	camera.far = 10.0
+	world.add_child(camera)
+	camera.current = true
+	# The lamp of the bench, the light of the window, and a weak light from the room.
+	var bench: AABB = GarageLayout.BENCH
+	_lamp = SpotLight3D.new()
+	_lamp.light_color = GarageWorld.WARM
+	_lamp.spot_range = 3.0
+	_lamp.spot_angle = 62.0
+	_lamp.shadow_enabled = true
+	_lamp.shadow_blur = 1.6
+	world.add_child(_lamp)
+	_lamp.look_at_from_position(Vector3(bench.end.x - 0.16, bench.end.y + 0.62, bench.end.z - 0.2), BenchLayout.target(), Vector3.UP)
+	_sky = DirectionalLight3D.new()
+	_sky.light_color = Color(0.8, 0.88, 1.0)
+	world.add_child(_sky)
+	_sky.look_at_from_position(Vector3.ZERO, Vector3(0.5, -1.0, -0.6), Vector3.UP)
+	_fill = OmniLight3D.new()
+	_fill.light_color = Color(0.95, 0.93, 0.9)
+	_fill.omni_range = 4.0
+	_fill.light_specular = 0.1
+	# It is above the case, at the side of the person, so that the inside of the case shows.
+	_fill.position = Vector3(bench.position.x + 0.05, bench.end.y + 0.95, bench.get_center().z - 0.15)
+	world.add_child(_fill)
+	_case_node = Node3D.new()
+	world.add_child(_case_node)
+	_free_holder = Node3D.new()
+	world.add_child(_free_holder)
+	var gradient: Gradient = Gradient.new()
+	gradient.set_color(0, Color(0.0, 0.0, 0.0, 0.55))
+	gradient.set_color(1, Color(0.0, 0.0, 0.0, 0.0))
+	gradient.add_point(0.6, Color(0.0, 0.0, 0.0, 0.42))
+	var blob: GradientTexture2D = GradientTexture2D.new()
+	blob.gradient = gradient
+	blob.fill = GradientTexture2D.FILL_RADIAL
+	blob.fill_from = Vector2(0.5, 0.5)
+	blob.fill_to = Vector2(1.0, 0.5)
+	blob.width = 64
+	blob.height = 64
+	_blob = blob
+	_show.texture = _view.get_texture()
+
+
+## A soft dark spot on the bench below a thing, so that the thing stands on the bench.
+func _shadow(parent: Node3D, at: Vector3, size: Vector2) -> void:
+	var made: MeshInstance3D = MeshInstance3D.new()
+	var quad: QuadMesh = QuadMesh.new()
+	quad.size = size
+	quad.orientation = PlaneMesh.FACE_Y
+	made.mesh = quad
+	var dark: StandardMaterial3D = StandardMaterial3D.new()
+	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dark.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	dark.albedo_texture = _blob
+	made.material_override = dark
+	made.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	made.position = at
+	parent.add_child(made)
+
+
+## Uses the light of the room: the lamp needs power, and the window gives the day.
+func _use_light() -> void:
+	var power: float = 1.0
+	var day: float = 0.0
+	var dusk: float = 0.0
+	var night: float = 1.0
+	if light_source != null:
+		power = light_source.weight("power").r
+		day = light_source.weight("day").r
+		dusk = light_source.weight("dusk").r
+		night = light_source.weight("night").r
+	var key: String = "%.2f %.2f %.2f %.2f" % [power, day, dusk, night]
+	if key == _light_key:
+		return
+	_light_key = key
+	_lamp.light_energy = 6.0 * power
+	_fill.light_energy = 1.5 * power + 1.0 * day + 0.25 * dusk + 0.03 * night
+	_sky.light_energy = 0.9 * day + 0.3 * dusk + 0.05 * night
+	_env.ambient_light_energy = 0.22 * power + 0.6 * day + 0.15 * dusk + 0.04 * night
+	_is_dirty = true
+
+
+## Makes the shapes of the bench equal to the build, the free parts, and the hand.
+func _sync() -> void:
+	var body: Vector3 = _model.size_m()
+	_case_node.transform = BenchLayout.case_place(body)
+	var wanted: Dictionary[String, ArrayMesh] = {}
+	for slot: String in ["case", "motherboard", "cpu", "cooler", "memory", "psu", "cables"]:
+		wanted[slot + "/0"] = PartModel.slot_mesh(_model, slot)
+	for slot: String in ["gpu", "storage"]:
+		for index: int in (_build.parts_in(slot).size() if _build != null else 0):
+			wanted["%s/%d" % [slot, index]] = PartModel.slot_mesh(_model, slot, index)
+	for name: String in _slot_nodes.keys():
+		if wanted.get(name) != _slot_nodes[name].mesh:
+			_slot_nodes[name].queue_free()
+			_slot_nodes.erase(name)
+	for name: String in wanted:
+		if wanted[name] != null and not _slot_nodes.has(name):
+			var made: MeshInstance3D = MeshInstance3D.new()
+			made.mesh = wanted[name]
+			_case_node.add_child(made)
+			_slot_nodes[name] = made
+			if name == "cables/0":
+				# The cables come after the part: they start above their place.
+				_cable_left = CABLE_SECONDS
+	for child: Node in _free_holder.get_children():
+		_free_holder.remove_child(child)
+		child.queue_free()
+	if _slot_nodes.has("case/0"):
+		_shadow(_free_holder, Vector3(BenchLayout.target().x, BenchLayout.top() + 0.005, BenchLayout.target().z), Vector2(body.y + 0.16, body.x + 0.16))
+	for index: int in mini(_free.size(), FREE_PLACES):
+		var model: Node3D = _free_model(_free[index])
+		model.position = BenchLayout.free_place(index)
+		_free_holder.add_child(model)
+		var size: Vector3 = model.get_meta("size")
+		_shadow(_free_holder, model.position + Vector3(0.0, 0.004, 0.0), Vector2(size.x + 0.05, size.z + 0.05))
+	if _hand_part != _held:
+		_hand_part = _held
+		if _hand_node != null:
+			_hand_node.queue_free()
+			_hand_node = null
+		if _held != null:
+			_hand_node = _free_model(_held)
+			_case_node.get_parent().add_child(_hand_node)
+
+
+## A copy of the free shape of a part. The bench makes each shape one time.
+func _free_model(part: Part) -> Node3D:
+	if not _free_models.has(part.id):
+		_free_models[part.id] = PartModel.make(part, false)
+	var copy: Node3D = _free_models[part.id].duplicate()
+	copy.set_meta("size", _free_models[part.id].get_meta("size"))
+	return copy
+
+
+func _draw_scene() -> void:
+	if _view == null:
+		_set_up()
+	# The engine tells nothing about a size that came before the bench is in the tree.
+	if _show.size != size:
+		_show.size = size
+		_over.size = size
+	var pixels: Vector2i = Vector2i((size * get_viewport().get_stretch_transform().get_scale().y).round())
+	if _view.size != pixels:
+		_view.size = pixels
+		_is_dirty = true
+	_use_light()
+	if _is_dirty:
+		_sync()
+	var is_moving: bool = _held != null or _snap_left > 0.0 or _cable_left > 0.0
+	if _hand_node != null:
+		_hand_node.transform = hand_transform()
+	if _slot_nodes.has("cables/0"):
+		_slot_nodes["cables/0"].position.z = 0.07 * pow(_cable_left / CABLE_SECONDS, 2.0)
+	if is_moving or _is_dirty:
+		pictures += 1
+		_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if is_moving else SubViewport.UPDATE_ONCE
+	elif _view.render_target_update_mode == SubViewport.UPDATE_ALWAYS:
+		_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_is_dirty = false
+	if not _marks.is_empty():
+		_over.queue_redraw()
+
+
+## Draws the mark of each slot that has one: the outline of the top of its place.
+func paint_marks(item: CanvasItem) -> void:
+	var base: Transform3D = BenchLayout.case_place(_model.size_m())
+	for key: String in _marks:
+		var box: AABB = _model.slot_box(key.get_slice("/", 0), key.get_slice("/", 1).to_int())
+		var points: PackedVector2Array = PackedVector2Array()
+		for corner: Vector2 in [Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 1.0), Vector2(0.0, 1.0), Vector2(0.0, 0.0)]:
+			points.append(BenchLayout.project(base * (box.position + box.size * Vector3(corner.x, corner.y, 1.0)), size))
+		match _marks[key]:
+			"free":
+				# A place for the part in the hand: a pale line that pulses slowly.
+				var level: float = 0.5 + 0.25 * sin(_seconds * TAU / 1.6) if motion else 0.65
+				item.draw_polyline(points, Color(Tone.BONE.r, Tone.BONE.g, Tone.BONE.b, level), 1.6, true)
+			"over":
+				item.draw_colored_polygon(points.slice(0, 4), Color(Tone.SPOT.r, Tone.SPOT.g, Tone.SPOT.b, 0.16))
+				item.draw_polyline(points, Tone.SPOT, 2.6, true)
+			"refused":
+				# Red, and a cross: the part does not go here.
+				item.draw_polyline(points, Tone.RED, 2.6, true)
+				item.draw_line(points[0], points[2], Tone.RED, 2.0, true)
+				item.draw_line(points[1], points[3], Tone.RED, 2.0, true)

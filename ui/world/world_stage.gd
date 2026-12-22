@@ -227,6 +227,8 @@ func _show_place() -> void:
 	still.sway_part = 1.0 if place == "garage" else 0.0
 	still.show_place(view_name())
 	bench.visible = place == "workshop"
+	bench.light_source = still
+	bench.motion = room.motion
 
 
 ## Ends the move: the view is at `place`. With no move, the old picture stays for some

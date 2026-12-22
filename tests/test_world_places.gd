@@ -203,3 +203,67 @@ func test_the_stage_has_the_bench_and_the_shelf() -> void:
 	check(stage.shelf.machine_rect(state.machines[1].id).has_area(), "the shelf knows the PCs of the game")
 	check(stage.bench.slot_rect("case").has_area(), "the bench has a place for a case")
 	stage.free()
+
+
+# ------------------------------------------------------------------- the shapes on the bench
+
+func test_a_new_part_makes_only_its_own_shape() -> void:
+	var build: PcBuild = _build(["case", "motherboard", "cpu", "psu"] as Array[String])
+	var pc: PcModel = PcModel.new()
+	pc.set_build(build)
+	var board: ArrayMesh = PartModel.slot_mesh(pc, "motherboard")
+	check(board != null and PartModel.slot_mesh(pc, "case") != null and PartModel.slot_mesh(pc, "cpu") != null and PartModel.slot_mesh(pc, "psu") != null,
+			"each part of the build has a shape")
+	check(PartModel.slot_mesh(pc, "cables") != null, "a PC with a board and a power supply has cables")
+	check(PartModel.slot_mesh(pc, "gpu") == null and PartModel.slot_mesh(pc, "cooler") == null and PartModel.slot_mesh(pc, "storage") == null, "an empty slot has no shape")
+	var cables: ArrayMesh = PartModel.slot_mesh(pc, "cables")
+	build.place(TestParts.make("gpu"))
+	pc.set_build(build)
+	check(PartModel.slot_mesh(pc, "gpu") != null, "the new card has a shape")
+	check(PartModel.slot_mesh(pc, "motherboard") == board, "the board keeps its shape")
+	check(PartModel.slot_mesh(pc, "cables") != cables, "the cables are new, because the card has a cable")
+	check(PartModel.slot_mesh(pc, "gpu", 1) == null, "a second card that is not there has no shape")
+	pc.free()
+	var empty: PcModel = PcModel.new()
+	empty.set_build(PcBuild.new())
+	for slot: String in PcBuild.SLOTS + (["cables"] as Array[String]):
+		check(PartModel.slot_mesh(empty, slot) == null, "an empty bench has no shape for %s" % slot)
+	empty.free()
+
+
+func test_a_part_goes_into_its_slot_as_a_thing_with_weight() -> void:
+	var bench: WorldBench = _bench()
+	bench.reads_mouse = false
+	bench.show_build(_build(["case", "motherboard"] as Array[String]))
+	var card: Part = TestParts.make("gpu")
+	bench.hold(card)
+	bench.move_hand(Vector2(300.0, 420.0))
+	var hand: Vector3 = bench.hand_transform().origin
+	check(GarageLayout.BENCH.grow(0.01).has_point(Vector3(hand.x, GarageLayout.BENCH.end.y, hand.z)), "the hand is above the bench")
+	near(hand.y, GarageLayout.BENCH.end.y + WorldBench.HAND_HEIGHT, 0.0001, "and above the open case")
+	check(BenchLayout.project(hand, bench.size).distance_to(Vector2(300.0, 420.0)) < 2.0, "the part is below the pointer")
+	bench.move_hand(Vector2(-4000.0, 9000.0))
+	check(GarageLayout.BENCH.grow(0.01).has_point(Vector3(bench.hand_transform().origin.x, GarageLayout.BENCH.end.y, bench.hand_transform().origin.z)),
+			"a pointer that is far away keeps the part above the bench")
+	bench.move_hand(Vector2(300.0, 420.0))
+	bench.drop_into("gpu", 0)
+	var goal: Vector3 = BenchLayout.case_place(BenchLayout.USUAL_CASE) * Vector3.ZERO
+	var heights: Array[float] = []
+	var last: Transform3D = bench.hand_transform()
+	check(last.origin.distance_to(hand) < 0.0001, "the move starts in the hand")
+	for step: int in 27:
+		bench.advance(0.01)
+		last = bench.hand_transform()
+		heights.append(last.origin.y)
+	goal = last.origin
+	check(heights[5] - heights[6] < heights[15] - heights[16], "the part falls faster and faster")
+	bench.show_build(_build(["case", "motherboard"] as Array[String]))
+	var slot: Vector3 = BenchLayout.case_place(Vector3(0.0, 0.0, 0.0)) * Vector3.ZERO
+	check(heights[26] < hand.y - 0.1, "the part goes down into the case: %.3f" % (hand.y - heights[26]))
+	var low: float = heights[26]
+	for value: float in heights:
+		low = minf(low, value)
+	check(heights[24] > low + 0.001 or heights[25] > low + 0.001, "after it lands, the part goes up a little one time")
+	check(not last.basis.is_equal_approx(Basis.IDENTITY), "the part turns to how it sits in the case")
+	check(goal.distance_to(slot) < 1.0, "the part ends at the case")
+	bench.free()

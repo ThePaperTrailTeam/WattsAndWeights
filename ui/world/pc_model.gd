@@ -175,6 +175,10 @@ func slot_box(slot: String, index: int = 0) -> AABB:
 
 
 ## The board of the build, or a usual board if the build has none.
+func board_or_usual() -> Part:
+	return _board()
+
+
 func _board() -> Part:
 	var board: Part = part("motherboard")
 	if board != null:
