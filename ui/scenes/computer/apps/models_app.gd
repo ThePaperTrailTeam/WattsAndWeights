@@ -222,7 +222,7 @@ func _show_list() -> void:
 	for index: int in range(_state.models.size() - 1, -1, -1):
 		var model: AiModel = _state.models[index]
 		rows.append(OsList.Row.make(str(model.id), PackedStringArray([
-			model.name, "On sale" if model.id == _state.live_model_id else "",
+			model.name, "On sale" if model.id == _state.live_model_id else "Not on sale",
 			"%d" % roundi(model.quality)])))
 	var shown: String = "run/%d" % run_id if run_id != 0 else str(selected_id)
 	if _has_same(rows) and list.selected == shown:

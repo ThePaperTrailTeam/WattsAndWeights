@@ -53,6 +53,7 @@ func test_the_list_has_models_and_runs() -> void:
 			"the runs, and then the newest model")
 	equal(app.selected_id, old.id, "the live model comes first")
 	equal(app.list.rows[2].cells[1], "On sale", "its state")
+	equal(app.list.rows[1].cells[1], "Not on sale", "the state of the other one")
 	equal(app.list.rows[1].cells[2], "61", "the quality")
 	app.list.picked.emit("run/%d" % run.model.id)
 	check(app.run_card.visible and app.run_label.text.contains("Next"), app.run_label.text)
