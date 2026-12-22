@@ -53,6 +53,7 @@ var alert_list: AlertList
 var toast: EventToast
 var guide: GuideLine
 var menu: GameMenu
+var speed_sign: SpeedSign
 
 ## The texts have their own random numbers, so a text never changes the simulation.
 var _text_rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -424,6 +425,8 @@ func _make_screens() -> void:
 	add_child(alert_list)
 	computer.scheme_changed.connect(func(scheme: OsScheme) -> void: status_bar.scheme = scheme)
 	computer.menu_wanted.connect(open_menu)
+	speed_sign = SpeedSign.new()
+	add_child(speed_sign)
 	menu = GameMenu.new()
 	menu.continue_pressed.connect(menu.close)
 	menu.new_game_pressed.connect(_on_new_game)
@@ -515,6 +518,7 @@ func _show_alerts() -> void:
 ## Each change of the speed ends here, so that the bar and the scenes agree with the clock.
 func _sync_clock() -> void:
 	status_bar.refresh()
+	speed_sign.show_speed(clock.index)
 	for scene: GameScene in scenes.values():
 		scene.set_clock_speed(clock.speed())
 	_show_lines()

@@ -136,6 +136,24 @@ func test_keys_select_a_speed() -> void:
 	_close(main)
 
 
+func test_a_small_sign_shows_the_speed() -> void:
+	var main: Main = _open()
+	check(not main.speed_sign.visible, "the usual speed at the start is no news")
+	for name: String in main.scenes:
+		main.show_scene(name)
+		main.handle_key(_key(KEY_4), false)
+		check(main.speed_sign.visible, "a new speed at the %s" % name)
+		equal(main.speed_sign.text(), "Speed 10x", "its text")
+		main.speed_sign._process(SpeedSign.SECONDS)
+		check(not main.speed_sign.visible, "it goes away")
+		main.handle_key(_key(KEY_SPACE), false)
+		main.speed_sign._process(60.0)
+		check(main.speed_sign.visible and main.speed_sign.text() == "Paused", "a pause stays")
+		main.handle_key(_key(KEY_SPACE), false)
+		main.handle_key(_key(KEY_2), false)
+	_close(main)
+
+
 func test_keys_do_nothing_while_the_player_writes() -> void:
 	var main: Main = _open()
 	check(not main.handle_key(_key(KEY_SPACE), true), "Space goes to the text field")
