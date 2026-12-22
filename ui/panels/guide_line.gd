@@ -136,12 +136,38 @@ func refresh(state: GameState, speed_index: int, memory: Dictionary,
 		else:
 			_show("second", "Save money for a second PC. %s cost %s." % [
 				first.name, UiKit.money(price)], "")
+	elif state.models.size() < 2:
+		if state.runs.is_empty():
+			var free: Machine = _free_machine(state)
+			_show("better", "A better model brings more users. Train one on %s." % free.name,
+					"Go to the rack", "rack/%d" % free.id)
+	elif _best_model(state) != state.live_model():
+		_show("release", "%s is better than %s. Release it." % [
+			_best_model(state).name, state.live_model().name], "Go to the models",
+				"computer/models/%d" % _best_model(state).id)
 	else:
 		memory["done"] = true
 
 
 static func _serves(machine: Machine) -> bool:
 	return machine.job == Machine.Job.SERVE
+
+
+## A PC with a card and with no job, or the first one with a card.
+static func _free_machine(state: GameState) -> Machine:
+	for machine: Machine in state.machines:
+		if machine.has_card() and machine.job == Machine.Job.IDLE:
+			return machine
+	return _machine_to_train(state)
+
+
+## The model with the highest quality. The live one wins if two have the same.
+static func _best_model(state: GameState) -> AiModel:
+	var best: AiModel = state.live_model()
+	for model: AiModel in state.models:
+		if best == null or roundi(model.quality) > roundi(best.quality):
+			best = model
+	return best
 
 
 ## The first PC with a graphics card, or the first PC if none has one.
