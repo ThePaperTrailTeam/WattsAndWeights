@@ -247,7 +247,7 @@ func test_bad_values() -> void:
 		[["items", 0, "price"], -1.0], [["items", 0, "price"], NAN], [["items", 0, "name"], null],
 		[["items", 0, "id"], "desk"], [["active"], []], [["active"], {}],
 		[["active"], {"scheme": 7}],
-		[["story"], -1], [["story"], 13], [["mailbox"], []], [["mailbox", "mails"], {}],
+		[["bills"], -1], [["bills"], "x"], [["story"], -1], [["story"], 13], [["mailbox"], []], [["mailbox", "mails"], {}],
 		[["mailbox", "rng_state"], 5], [["mailbox", "next_id"], 1],
 		[["mailbox", "mails", 0, "id"], 0], [["mailbox", "mails", 1, "id"], 1],
 		[["mailbox", "mails", 0, "key"], 7], [["mailbox", "mails", 0, "values"], []],
@@ -277,6 +277,9 @@ func test_bad_values() -> void:
 		place[path[-1]] = change[1]
 		equal(GameState.from_dict(d, s.catalog, s.item_catalog), null, "%s = %s" % change)
 	for key: String in s.to_dict():
+		if key == "bills":
+			# The first saves of version 3 do not have it.
+			continue
 		var d: Dictionary = s.to_dict()
 		d.erase(key)
 		equal(GameState.from_dict(d, s.catalog, s.item_catalog), null, "without " + key)
@@ -328,6 +331,7 @@ func test_a_save_of_version_1_loses_nothing() -> void:
 	equal(s.mailbox.mails().map(func(m: Dictionary) -> String: return m["key"]), ["story_04"],
 			"one mail")
 	want["story"] = 4
+	want["bills"] = 0
 	want["mailbox"] = s.mailbox.to_dict()
 	equal(s.to_dict(), want, "all values")
 
@@ -401,6 +405,7 @@ func test_a_save_of_version_2_loses_nothing() -> void:
 	want["items"] = []
 	want["active"] = ItemCatalog.STANDARD_LOOKS
 	want["story"] = 4
+	want["bills"] = 0
 	want["mailbox"] = s.mailbox.to_dict()
 	equal(s.to_dict(), want, "all values")
 	while s.hour < 69 * 24:

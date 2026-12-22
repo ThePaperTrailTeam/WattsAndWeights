@@ -49,15 +49,21 @@ func to_dict() -> Dictionary:
 	}
 
 
-## The values are texts and whole numbers.
-func add(key: String, values: Dictionary, hour: int) -> void:
+## The values are texts and whole numbers. With a `variant` below zero, the mail gets a random
+## one.
+func add(key: String, values: Dictionary, hour: int, variant: int = -1) -> void:
 	_mails.append({
 		"id": _next_id, "key": key, "values": values.duplicate(), "hour": hour, "is_read": false,
-		"variant": _rng.randi_range(0, MAX_VARIANT),
+		"variant": random(0, MAX_VARIANT) if variant < 0 else variant,
 	})
 	_next_id += 1
 	if _mails.size() > MAX_MAILS:
 		_mails.pop_front()
+
+
+## A random number for a variant. The limits are part of the range.
+func random(low: int, high: int) -> int:
+	return _rng.randi_range(low, high)
 
 
 ## All mails, from the oldest to the newest. The list is a copy.

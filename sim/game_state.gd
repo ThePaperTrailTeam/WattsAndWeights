@@ -30,6 +30,10 @@ const DELIVERY_HOUR: int = 8
 const MAX_DELIVERY_NAMES: int = 3
 ## The days on which a mail of the story comes. The first day of the game is day 1.
 const STORY_DAYS: Array[int] = [1, 10, 25, 45, 70, 100, 130, 165, 200, 240, 290, 350]
+## The texts of the power bills tell one story in this many parts. After it, one of the last
+## parts comes again.
+const BILL_PARTS: int = 9
+const LAST_BILL_PARTS: int = 3
 const PRICE_MIN: float = 1.0
 const PRICE_MAX: float = 1000.0
 ## 1 January 2020, 00:00 UTC.
@@ -85,6 +89,8 @@ var _receipts: Dictionary[String, Dictionary] = {}
 var _buffs: Dictionary[String, float] = {}
 ## The number of the last mail of the story, or 0.
 var _story: int = 0
+## The number of power bills so far.
+var _bills: int = 0
 ## False after `cash_negative`, until the cash is above zero.
 var _can_warn: bool = true
 ## The data of a `TextDeck`. The simulation does not read it. Use only values that JSON has,
@@ -118,7 +124,7 @@ func to_dict() -> Dictionary:
 		"inventory": inventory.duplicate(), "orders": orders.duplicate(true),
 		"ledger": ledger.to_list(),
 		"items": items.map(_item_to_dict), "active": active.duplicate(),
-		"mailbox": mailbox.to_dict(), "story": _story,
+		"mailbox": mailbox.to_dict(), "story": _story, "bills": _bills,
 		"machines": machines.map(_machine_to_dict),
 		"models": models.map(_model_to_dict),
 		"runs": runs.map(_run_to_dict),
@@ -168,6 +174,12 @@ static func from_dict(d: Dictionary, parts: Catalog, shop: ItemCatalog = null) -
 	state._read_items(d, read)
 	state.mailbox = Mailbox.from_dict(read.dictionary(d, "mailbox"), state.hour, read)
 	state._story = read.integer(d, "story", 0, STORY_DAYS.size())
+	if d.has("bills"):
+		state._bills = read.integer(d, "bills", 0, MAX_COUNT)
+	else:
+		# The first saves of version 3 have the bills in the mailbox only.
+		state._bills = state.mailbox.mails().filter(
+				func(mail: Dictionary) -> bool: return mail["key"] == "power_bill").size()
 	if not read.ok or not state._is_consistent():
 		return null
 	state._remove_lost_items()
@@ -761,10 +773,14 @@ func _send_bill() -> void:
 	var amount: float = 0.0
 	for day: int in range(today - yesterday[2].to_int(), today):
 		amount -= ledger.day_total(day, "electricity")
+	var part: int = _bills
+	if part >= BILL_PARTS:
+		part = mailbox.random(BILL_PARTS - LAST_BILL_PARTS, BILL_PARTS - 1)
+	_bills += 1
 	mailbox.add("power_bill", {
 		"month": MONTHS[yesterday[1].to_int() - 1],
 		"kwh": roundi(amount / Market.DOLLARS_PER_KWH), "amount": roundi(amount),
-	}, hour)
+	}, hour, part)
 
 
 ## Sends the newest mail of the story that is due. An older one that did not come is lost.

@@ -112,6 +112,53 @@ func test_the_power_company() -> void:
 	equal(_find(s, "power_bill")[-1]["values"]["month"], "December", "a new year")
 
 
+## The texts of the bills tell one story. After the last text, one of the last three comes.
+func test_the_bills_come_in_the_order_of_their_story() -> void:
+	var s: GameState = _state()
+	var seen: Dictionary[int, bool] = {}
+	var count: int = 0
+	for day: int in 366 * 4:
+		_steps(s, 24)
+		if s.date_text().begins_with("1 "):
+			var variant: int = _find(s, "power_bill")[-1]["variant"]
+			if count < 9:
+				equal(variant, count, "bill %d" % (count + 1))
+			else:
+				check(variant >= 6 and variant <= 8, "bill %d: %d" % [count + 1, variant])
+				seen[variant] = true
+			count += 1
+	equal(count, 48, "four years")
+	equal(seen.size(), 3, "each of the last three")
+
+
+func test_a_load_does_not_start_the_story_of_the_bills_again() -> void:
+	var s: GameState = _state()
+	_steps(s, 24 * 61)
+	var data: Dictionary = s.to_dict()
+	# A save from before this value has the bills in its mailbox only.
+	var old: Dictionary = data.duplicate(true)
+	old.erase("bills")
+	for d: Dictionary in [data, old]:
+		var again: GameState = GameState.from_dict(d, s.catalog, s.item_catalog)
+		if again == null:
+			check(false, "the data must load")
+			return
+		equal(again.to_dict(), data, "the same state")
+		_steps(again, 24 * 31)
+		equal(_find(again, "power_bill").map(func(m: Dictionary) -> int: return m["variant"]),
+				[0, 1, 2], "the next bill")
+
+
+func test_a_mail_with_its_own_variant() -> void:
+	var box: Mailbox = Mailbox.create(1)
+	var other: Mailbox = Mailbox.create(1)
+	box.add("power_bill", {}, 0, 0)
+	equal(box.mails()[0]["variant"], 0, "the variant")
+	box.add("item", {}, 0)
+	other.add("item", {}, 0)
+	equal(box.mails()[1]["variant"], other.mails()[0]["variant"], "it uses no random number")
+
+
 ## The bank writes when the event comes, and not again each hour.
 func test_the_bank() -> void:
 	var s: GameState = _state()
