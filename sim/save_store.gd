@@ -9,8 +9,8 @@ extends RefCounted
 ## to a value for people. A bare number in the file is an integer.
 
 ## Version 2 added the orders and the ledger. Version 3 added the items and
-## the mail.
-const VERSION: int = 3
+## the mail. Version 4 added the repairs.
+const VERSION: int = 4
 const FILE: String = "save.json"
 const BACKUP: String = "save.bak"
 const TEMPORARY: String = "save.tmp"
@@ -200,6 +200,10 @@ func _read_state(file: String, parts: Catalog, shop: ItemCatalog) -> GameState:
 		values["mailbox"] = Mailbox.create(str(values.get("seed")).to_int()).to_dict()
 		# The game then sends only the newest mail of the story that is due.
 		values["story"] = 0
+	if version < 4:
+		values["repair"] = {}
+		values["repair_day"] = 0
+		values["repairs_done"] = 0
 	var state: GameState = GameState.from_dict(values, parts, shop)
 	if state != null:
 		_version = version

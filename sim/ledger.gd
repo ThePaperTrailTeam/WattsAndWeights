@@ -3,7 +3,7 @@ extends RefCounted
 ## The money of each day. An income is above zero, and a cost is below zero, so all entries
 ## together are the change of the cash.
 
-const KINDS: Array[String] = ["income", "electricity", "parts", "sales", "items", "rent"]
+const KINDS: Array[String] = ["income", "electricity", "parts", "sales", "items", "rent", "repairs"]
 ## Older days are removed.
 const MAX_DAYS: int = 90
 

@@ -79,6 +79,11 @@ var items: Array[String] = []
 ## The look of the computer: the id for each kind in `ItemCatalog.STANDARD_LOOKS`.
 var active: Dictionary[String, String] = ItemCatalog.STANDARD_LOOKS.duplicate()
 var mailbox: Mailbox
+## The repairs that customers can bring.
+var repair_book: RepairBook = RepairBook.standard()
+## The repair on the workbench, or null. Its PC is not one of `machines`.
+var repair: RepairJob = null
+var repairs_done: int = 0
 ## What the player must know after a load, or an empty text.
 var load_notice: String = ""
 
@@ -91,6 +96,8 @@ var _buffs: Dictionary[String, float] = {}
 var _equipment: Equipment = Equipment.new()
 ## The number of the last mail of the story, or 0.
 var _story: int = 0
+## The first day of the last offer that the player took or refused, or 0.
+var _repair_day: int = 0
 ## The number of power bills so far.
 var _bills: int = 0
 ## False after `cash_negative`, until the cash is above zero.
@@ -127,6 +134,8 @@ func to_dict() -> Dictionary:
 		"ledger": ledger.to_list(),
 		"items": items.map(_item_to_dict), "active": active.duplicate(),
 		"mailbox": mailbox.to_dict(), "story": _story, "bills": _bills,
+		"repair": {} if repair == null else repair.to_dict(), "repair_day": _repair_day,
+		"repairs_done": repairs_done,
 		"machines": machines.map(_machine_to_dict),
 		"models": models.map(_model_to_dict),
 		"runs": runs.map(_run_to_dict),
@@ -176,6 +185,9 @@ static func from_dict(d: Dictionary, parts: Catalog, shop: ItemCatalog = null) -
 	state._read_items(d, read)
 	state.mailbox = Mailbox.from_dict(read.dictionary(d, "mailbox"), state.hour, read)
 	state._story = read.integer(d, "story", 0, STORY_DAYS.size())
+	state._read_repair(read.dictionary(d, "repair"), read)
+	state._repair_day = read.integer(d, "repair_day", 0, state.hour / 24)
+	state.repairs_done = read.integer(d, "repairs_done", 0, MAX_COUNT)
 	if d.has("bills"):
 		state._bills = read.integer(d, "bills", 0, MAX_COUNT)
 	else:
@@ -659,6 +671,134 @@ func take_apart(machine_id: int) -> String:
 	return _done()
 
 
+## The broken PC that a customer offers now. Null if there is none, if the player took or
+## refused it, or if the player has no PC.
+func repair_offer() -> RepairJob:
+	var start: int = RepairBook.start_day(hour / 24)
+	if machines.is_empty() or start == 0 or start <= _repair_day:
+		return null
+	var job: RepairJob = repair_book.offer(rng.seed, start)
+	return null if job == null or job.build(catalog) == null else job
+
+
+## The days until the offer of now goes away, with today, or 0 with no offer.
+func repair_days_left() -> int:
+	return 0 if repair_offer() == null else RepairBook.DAYS - hour / 24 % RepairBook.DAYS
+
+
+## Why the player cannot take the offer now, or an empty text.
+func take_repair_problem() -> String:
+	if repair_offer() == null:
+		return "There is no repair on offer."
+	if repair != null:
+		return "The workbench has a repair. Finish it first, or give it back."
+	return ""
+
+
+## The repair has no limit of time.
+func take_repair() -> String:
+	var problem: String = take_repair_problem()
+	if not problem.is_empty():
+		return problem
+	repair = repair_offer()
+	_repair_day = RepairBook.start_day(hour / 24)
+	return _done()
+
+
+func refuse_repair() -> String:
+	if repair_offer() == null:
+		return "There is no repair on offer."
+	_repair_day = RepairBook.start_day(hour / 24)
+	return _done()
+
+
+## Gives the PC back as it was. The new parts of the player stay in the inventory.
+func give_back_repair() -> String:
+	if repair == null:
+		return "There is no repair on the workbench."
+	repair = null
+	return _done()
+
+
+## Why the customer does not take this PC, or an empty text. `build` starts as `RepairJob.build`,
+## and each new part must be in the inventory. The heat is no problem for a customer.
+func repair_finish_problem(build: PcBuild) -> String:
+	if repair == null:
+		return "There is no repair on the workbench."
+	var old: PcBuild = repair.build(catalog)
+	for slot: String in PcBuild.SLOTS:
+		if not repair.open.has(slot):
+			var problem: String = _closed_slot_problem(old.parts_in(slot), build.parts_in(slot))
+			if not problem.is_empty():
+				return problem
+	var ids: Array[String] = _ids(old)
+	ids.append_array(inventory)
+	var problem: String = _parts_problem(build, ids)
+	if not problem.is_empty():
+		return problem
+	for issue: BuildIssue in BenchTest.run(build, RoomPower.ROOM_C, 0.0, 0.0, repair.dead_ids()):
+		if issue.code == "dead_part":
+			# Only the bench tells the player which part it is.
+			return "The PC does not work yet. The bench finds the fault."
+		if issue.code != "too_hot":
+			return issue.message
+	return _wish_problem(build)
+
+
+## The new parts go to the customer, who also keeps each old part.
+func finish_repair(build: PcBuild) -> String:
+	var problem: String = repair_finish_problem(build)
+	if not problem.is_empty():
+		return problem
+	var old: Array[String] = _ids(repair.build(catalog))
+	for id: String in _ids(build):
+		if old.has(id):
+			old.erase(id)
+		else:
+			inventory.erase(id)
+	_pay("repairs", repair.pay)
+	repairs_done += 1
+	repair = null
+	return _done()
+
+
+## Why the parts in a slot that the customer does not want to change are not correct.
+func _closed_slot_problem(old: Array[Part], now: Array[Part]) -> String:
+	var left: Array[Part] = now.duplicate()
+	for part: Part in old:
+		var same: int = left.find_custom(func(other: Part) -> bool: return other.id == part.id)
+		if same < 0:
+			return "%s belongs to the customer. Put it back." % part.name
+		left.remove_at(same)
+	return "" if left.is_empty() else "The customer did not ask for %s. Take it out." % left[0].name
+
+
+## Why the cards are not good enough for the customer, or an empty text.
+func _wish_problem(build: PcBuild) -> String:
+	var machine: Machine = Machine.new()
+	machine.build = build
+	var is_slow: bool = machine.speed_tflops < repair.min_tflops
+	if not is_slow and machine.memory_gb >= repair.min_vram_gb:
+		return ""
+	if not machine.has_card():
+		return "The PC has no graphics card, but the customer needs one."
+	var names: PackedStringArray = PackedStringArray()
+	for card: Part in build.parts_in("gpu"):
+		names.append(card.name)
+	if is_slow:
+		return "%s: %.1f TFLOPS in training. The customer needs %.1f." % [
+			" + ".join(names), floorf(machine.speed_tflops * 10.0) / 10.0, repair.min_tflops]
+	return "%s: %d GB of memory. The customer needs %d GB." % [
+		" + ".join(names), floori(machine.memory_gb), ceili(repair.min_vram_gb)]
+
+
+static func _ids(build: PcBuild) -> Array[String]:
+	var ids: Array[String] = []
+	for part: Part in build.all_parts():
+		ids.append(part.id)
+	return ids
+
+
 ## Turns the power on again. Each machine keeps the job that it had.
 func reset_breaker() -> String:
 	if breaker_on:
@@ -1074,6 +1214,17 @@ static func _model_from_dict(d: Dictionary, read: Reader) -> AiModel:
 	if model.params_b == 0.0 or model.tokens_b == 0.0:
 		read.ok = false
 	return model
+
+
+func _read_repair(d: Dictionary, read: Reader) -> void:
+	if d.is_empty():
+		return
+	if not RepairBook.problem(d).is_empty():
+		read.ok = false
+		return
+	repair = RepairJob.from_dict(d)
+	if repair.build(catalog) == null:
+		read.ok = false
 
 
 func _read_items(d: Dictionary, read: Reader) -> void:

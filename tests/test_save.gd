@@ -7,6 +7,8 @@ const TYPES: Array[String] = [
 ## make them again with a newer version.
 const OLD_SAVE: String = "res://tests/data/save_v%d.json"
 const BIG_SEED: int = 9007199254740993
+## The values that a save before version 4 does not have.
+const NEW_IN_4: Dictionary = {"repair": {}, "repair_day": 0, "repairs_done": 0}
 
 
 ## Counts the times that the store reads the newest save.
@@ -294,6 +296,9 @@ func test_bad_values() -> void:
 		[["items", 0, "price"], -1.0], [["items", 0, "price"], NAN], [["items", 0, "name"], null],
 		[["items", 0, "id"], "desk"], [["active"], []], [["active"], {}],
 		[["active"], {"scheme": 7}],
+		[["repair"], []], [["repair"], {"id": "x"}], [["repair", "parts", 0], "toaster"],
+		[["repair", "dead"], ["toaster"]], [["repair", "open"], ["hat"]], [["repair", "pay"], NAN],
+		[["repair_day"], s.hour / 24 + 1], [["repair_day"], 1.5], [["repairs_done"], -1],
 		[["bills"], -1], [["bills"], "x"], [["story"], -1], [["story"], 13], [["mailbox"], []], [["mailbox", "mails"], {}],
 		[["mailbox", "rng_state"], 5], [["mailbox", "next_id"], 1],
 		[["mailbox", "mails", 0, "id"], 0], [["mailbox", "mails", 1, "id"], 1],
@@ -380,6 +385,7 @@ func test_a_save_of_version_1_loses_nothing() -> void:
 	want["story"] = 4
 	want["bills"] = 0
 	want["mailbox"] = s.mailbox.to_dict()
+	want.merge(NEW_IN_4)
 	equal(s.to_dict(), want, "all values")
 
 
@@ -398,7 +404,7 @@ func test_a_game_of_version_1_continues() -> void:
 
 
 func test_the_first_save_keeps_the_old_save() -> void:
-	for version: int in [1, 2]:
+	for version: int in [1, 2, 3]:
 		var s: GameState = _load_old(version)
 		if s == null:
 			return
@@ -409,12 +415,12 @@ func test_the_first_save_keeps_the_old_save() -> void:
 			equal(_read(copy), _old(version), "%s after save %d" % [copy, i + 1])
 		for file: String in ["save.json", "save.bak"]:
 			var saved: Dictionary = JSON.parse_string(_read(file))
-			equal(saved["version"], 3, file)
+			equal(saved["version"], 4, file)
 
 
 ## The newest save is damaged, so the only good save of the old version is the backup.
 func test_an_old_backup_is_also_kept() -> void:
-	for version: int in [1, 2]:
+	for version: int in [1, 2, 3]:
 		_write("save.bak", _old(version))
 		_write("save.json", "{")
 		var s: GameState = _store.load_latest(_old_catalog())
@@ -427,7 +433,7 @@ func test_an_old_backup_is_also_kept() -> void:
 
 
 func test_a_damaged_copy_of_an_old_save_is_written_again() -> void:
-	for version: int in [1, 2]:
+	for version: int in [1, 2, 3]:
 		var s: GameState = _load_old(version)
 		_write("save.v%d.bak" % version, "{")
 		equal(_store.save(s), "", "save")
@@ -454,12 +460,27 @@ func test_a_save_of_version_2_loses_nothing() -> void:
 	want["story"] = 4
 	want["bills"] = 0
 	want["mailbox"] = s.mailbox.to_dict()
+	want.merge(NEW_IN_4)
 	equal(s.to_dict(), want, "all values")
 	while s.hour < 69 * 24:
 		s.step_hour()
 	equal(s.mailbox.mails().map(func(m: Dictionary) -> String: return m["key"]),
 			["story_04", "power_bill", "story_05"], "the mails after this")
 	equal(s.mailbox.mails()[-1]["hour"], 69 * 24, "the story is on time")
+
+
+## The garage of this save is full.
+func test_a_save_of_version_3_loses_nothing() -> void:
+	var s: GameState = _load_old(3)
+	if s == null:
+		return
+	equal(_store.notice, "", "no notice")
+	equal([s.hour, s.machines.size(), s.ordered_count("gpu_2")], [800, 8, 1], "the game")
+	equal(s.items, ["desk_plant", "scheme_teal"] as Array[String], "the items")
+	var old: Dictionary = JSON.parse_string(_old(3))
+	var want: Dictionary = _store._decode(old["state"])
+	want.merge(NEW_IN_4)
+	equal(s.to_dict(), want, "all values")
 
 
 func test_a_new_game_has_no_copy_of_an_old_save() -> void:
@@ -555,6 +576,10 @@ func _busy_game(hours: int) -> GameState:
 	equal(s.buy_item("contrast"), "", "buy an item")
 	equal(s.buy_item("desk"), "", "buy an item")
 	equal(s.use_item("contrast"), "", "use an item")
+	s.repair = RepairJob.from_dict({
+		"id": "a", "parts": TYPES, "dead": ["memory"], "open": ["memory"], "min_tflops": 1.3,
+		"min_vram_gb": 6, "pay": 99.5,
+	})
 	for i: int in hours:
 		s.step_hour()
 	equal(s.buy("gpu"), "", "buy")
