@@ -48,12 +48,6 @@ func test_each_memory_slot_is_a_place() -> void:
 		equal(desk.places("memory"), 0, "no place before the board")
 		_put(desk, ["case", "motherboard"])
 		equal(desk.places("memory"), count, "%d places" % count)
-		var rects: Array[Rect2] = []
-		for index: int in count:
-			var rect: Rect2 = PlaceView.place_mm(desk, "memory", index)
-			for other: Rect2 in rects:
-				check(not rect.intersects(other), "place %d of %d is separate" % [index, count])
-			rects.append(rect)
 		desk.take("memory")
 		var fit: Array[int] = []
 		for index: int in count:
@@ -77,8 +71,8 @@ func test_four_sticks_fill_four_slots() -> void:
 		check(desk.part_at("memory", index) != null, "slot %d has a stick" % index)
 	equal(desk.take_out("memory", 3), "", "one action takes the kit out")
 	equal(desk.hand.id, "memory", "the correct kit")
-	equal(desk.part_at("memory", 1), null, "both of its slots are free")
-	equal(desk.part_at("memory", 0).id, "kit_2", "the other kit stays")
+	equal(desk.part_at("memory", 1).id, "kit_2", "the other kit gets the first slots")
+	equal(desk.part_at("memory", 0), null, "and two slots are free")
 
 
 func test_board_comes_before_its_parts() -> void:
@@ -104,21 +98,6 @@ func test_a_part_below_a_different_part_stays() -> void:
 	equal(desk.take_out("cpu"), "", "then the processor")
 
 
-func test_card_goes_to_the_place_that_the_player_chose() -> void:
-	var desk: BuildDesk = _desk([_part("gpu", "gpu_2"), _part("gpu", "gpu_3")])
-	_put(desk, ["case", "motherboard"])
-	equal(desk.places("gpu"), 2, "two places")
-	desk.take("gpu")
-	equal(desk.drop("gpu", 1), "", "the lower place")
-	equal(desk.part_at("gpu", 0), null, "the upper place is free")
-	desk.take("gpu_2")
-	check(desk.drop("gpu", 1).contains("Test gpu"), "a full place says what is there")
-	desk.take("gpu_2")
-	equal(desk.drop("gpu", 0), "", "the upper place")
-	desk.take("gpu_3")
-	check(desk.drop("gpu", 0).contains("PCIe"), "no third card")
-
-
 func test_no_card_place_is_below_the_floor_of_the_case() -> void:
 	var desk: BuildDesk = _desk([], {"motherboard": {"pcie_slots": 7}})
 	_put(desk, ["case", "motherboard"])
@@ -126,7 +105,9 @@ func test_no_card_place_is_below_the_floor_of_the_case() -> void:
 	var floor_y: float = PartSizes.size_mm(box, PartArt.View.FREE).y - PartSizes.BASEMENT
 	check(desk.places("gpu") >= 2, "room for two cards")
 	for index: int in desk.places("gpu"):
-		check(PlaceView.place_mm(desk, "gpu", index).end.y <= floor_y + 2.0, "place %d" % index)
+		var top: float = PartSizes.BOARD_AT.y \
+				+ PartSizes.card_slot(desk.part_at("motherboard"), index).y
+		check(top + 38.0 <= floor_y + 2.0, "a card of 38 mm in place %d" % index)
 
 
 func test_free_parts_are_in_the_order_of_the_drawing() -> void:
@@ -270,73 +251,46 @@ func _build_all(main: Main, ids: Array[String] = ORDER) -> void:
 		equal(_shop_floor(main).drop_on(main.catalog.find(id).type), "", "%s fits" % id)
 
 
-func test_numbers_of_the_list_are_the_numbers_of_the_drawing() -> void:
+func test_the_list_tells_the_state_of_each_type() -> void:
 	var main: Main = _open()
 	var scene: WorkshopScene = _shop_floor(main)
 	_build_all(main, ["case", "motherboard"])
-	for place: PlaceView in scene.blueprint.places:
-		check(place.tooltip_text.begins_with("%d. " % BuildDesk.number_of(place.slot)), place.tooltip_text)
-	equal(scene.table.state_of("case"), "in place", "the case")
-	equal(scene.table.state_of("cpu"), "free", "the processor")
+	equal(scene.list.state_of("case"), "in place", "the case")
+	equal(scene.list.state_of("cpu"), "free", "the processor")
 	scene.take("cpu")
-	equal(scene.table.state_of("cpu"), "in hand", "in the hand")
+	equal(scene.list.state_of("cpu"), "in hand", "in the hand")
 	scene.put_back()
 	main.state.inventory.erase("gpu")
 	main.state.changed.emit()
 	main.advance(0.0)
-	equal(scene.table.state_of("gpu"), "buy", "no card")
-	scene.table.rows["gpu"].pressed.emit()
+	equal(scene.list.state_of("gpu"), "buy", "no card")
+	scene.list.rows["gpu"].pressed.emit()
 	equal(main.scene_name, "computer", "a click opens the shop")
-	_close(main)
-
-
-func test_each_long_list_of_parts_has_a_row_and_a_head_for_each_type() -> void:
-	var more: Array[Part] = []
-	for number: int in 40:
-		more.append(_part(ORDER[number % 8], "part_%d" % number))
-	var main: Main = _open(more)
-	equal(_shop_floor(main).tray._rows.size(), 48, "a row for each part")
 	_close(main)
 
 
 func test_values_change_with_the_parts() -> void:
 	var main: Main = _open()
-	var block: TitleBlock = _shop_floor(main).block
+	var block: BuildSheet = _shop_floor(main).sheet
 	equal(block.text_of("speed"), "no card", "no card")
 	equal(block.text_of("now"), "0 W", "no part draws power")
 	equal(block.text_of("full"), "275 W of 450 W", "the free parts make a full PC")
 	_build_all(main, ["case", "motherboard"])
 	equal(block.text_of("now"), "60 W", "50 W and the board")
-	equal(block.text_of("drawing"), "WW-0001", "the first drawing")
 	_close(main)
 
 
-## The title block and the bench tell the same number.
+## The sheet and the bench tell the same number.
 func test_a_part_of_a_watt_counts_as_a_full_watt() -> void:
 	var main: Main = _open([_part("gpu", "thirsty", {"watts": 500.2})])
 	_build_all(main, ["case", "motherboard", "cpu", "cooler", "memory", "storage", "psu", "thirsty"])
 	var scene: WorkshopScene = _shop_floor(main)
 	var need: String = "%d W" % ceili(scene.desk.build.load_watts())
-	equal(scene.block.text_of("now"), need, "the parts in place")
-	check(scene.block.text_of("full").begins_with(need), scene.block.text_of("full"))
-	scene.bench.start()
+	equal(scene.sheet.text_of("now"), need, "the parts in place")
+	check(scene.sheet.text_of("full").begins_with(need), scene.sheet.text_of("full"))
+	scene.start_test()
 	scene.bench.advance(2.1)
 	check(scene.bench.note.contains(need), scene.bench.note)
-	_close(main)
-
-
-func test_the_keys_of_the_case_stand_above_the_case() -> void:
-	var main: Main = _open()
-	var scene: WorkshopScene = _shop_floor(main)
-	_build_all(main, ["case"])
-	scene.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	scene.blueprint.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	for shape: Vector2 in [Vector2(1280.0, 720.0), Vector2(1720.0, 720.0)]:
-		scene.size = shape
-		scene.blueprint.size = shape
-		scene._layout()
-		near(scene._corner.position.x + scene._corner.size.x, scene.blueprint.find_place("case").get_rect().end.x, 1.0,
-				"the right side at %s" % shape)
 	_close(main)
 
 
@@ -362,34 +316,34 @@ func test_the_line_offers_the_next_part_while_one_is_on_the_way() -> void:
 
 func test_the_bench_needs_all_parts() -> void:
 	var main: Main = _open()
-	var bench: BenchBox = _shop_floor(main).bench
-	check(bench.switch.disabled, "an empty blueprint")
-	equal(bench.status, "7 PARTS TO GO", "a card is not necessary")
+	var scene: WorkshopScene = _shop_floor(main)
+	check(scene.bench.problem.contains("7 more parts"), "a card is not necessary: " + scene.bench.problem)
 	_build_all(main, ["case", "motherboard", "cpu", "cooler", "memory", "storage"])
-	equal(bench.status, "1 PART TO GO", "one part")
+	check(scene.bench.problem.contains("1 more part."), scene.bench.problem)
+	scene.switch.pressed.emit()
+	equal(scene.bench.step, PowerTest.Step.WAIT, "the switch does nothing")
+	check(scene.message_box.visible, "and the reason shows")
 	_build_all(main, ["psu"])
-	check(not bench.switch.disabled, "ready")
+	equal(scene.bench.problem, "", "ready")
 	main.state.breaker_on = false
 	main.state.changed.emit()
 	main.advance(0.0)
-	check(bench.switch.disabled, "the breaker is off")
+	check(scene.bench.problem.contains("breaker"), scene.bench.problem)
 	_close(main)
 
 
-func test_a_good_pc_lights_three_lamps_in_order() -> void:
+func test_a_good_pc_gets_a_green_lamp() -> void:
 	var main: Main = _open()
 	_build_all(main)
-	var bench: BenchBox = _shop_floor(main).bench
-	bench.switch.pressed.emit()
-	var good: BenchBox.Lamp = BenchBox.Lamp.GOOD
-	var off: BenchBox.Lamp = BenchBox.Lamp.OFF
-	for want: Array in [[good, off, off], [good, good, off], [good, good, good]]:
-		bench.advance(0.7)
-		equal(bench.lamps, want, "the lamps")
-	equal(bench.status, "PASSED", "the result")
-	_shop_floor(main).take_out("gpu")
-	equal(bench.step, BenchBox.Step.WAIT, "a change ends the test")
-	equal(bench.lamps, [off, off, off], "the lamps are off")
+	var scene: WorkshopScene = _shop_floor(main)
+	scene.switch.pressed.emit()
+	equal(scene.bench.lamp(), "run", "the test runs")
+	scene.bench.advance(1.0)
+	equal(scene.bench.lamp(), "run", "it takes two seconds")
+	scene.bench.advance(1.1)
+	equal([scene.bench.lamp(), scene.bench.stamp, scene.list.test_stamp], ["good", "PASSED", "PASSED"], "the result")
+	scene.take_out("gpu")
+	equal([scene.bench.lamp(), scene.list.test_stamp], ["", ""], "a change ends the test")
 	_close(main)
 
 
@@ -398,21 +352,38 @@ func test_a_pc_that_fails_says_why_and_can_go_to_the_rack() -> void:
 			_part("gpu", "hot", {"watts": 500}), _part("psu", "strong", {"capacity_w": 1000})])
 	_build_all(main, ["case", "motherboard", "cpu", "cooler", "memory", "storage", "weak", "gpu"])
 	var scene: WorkshopScene = _shop_floor(main)
-	scene.bench.start()
+	scene.start_test()
 	scene.bench.advance(0.8)
-	equal(scene.bench.lamps[0], BenchBox.Lamp.BAD, "the supply")
-	equal(scene.bench.status, "FAILED", "the test ends at once")
-	check(scene.bench.note.contains("200 W"), scene.bench.note)
+	equal([scene.bench.lamp(), scene.bench.stamp], ["bad", "TOO WEAK"], "the test ends at once")
+	check(scene.hint_label.text.contains("200 W"), scene.hint_label.text)
 	check(not scene.finish_button.disabled, "it can still go to the rack")
 	_build_all(main, ["strong"])
 	scene.take_out("gpu")
 	scene.put_back()
 	_build_all(main, ["hot"])
-	scene.bench.start()
+	scene.start_test()
 	scene.bench.advance(2.1)
-	equal(scene.bench.lamps, [BenchBox.Lamp.GOOD, BenchBox.Lamp.BAD, BenchBox.Lamp.GOOD], "too hot")
-	check(scene.bench.note.contains("°C"), scene.bench.note)
+	equal([scene.bench.lamp(), scene.bench.stamp], ["bad", "HOT"], "too hot")
+	check(scene.hint_label.text.contains("°C"), scene.hint_label.text)
 	equal(scene.finish(), "", "to the rack")
+	_close(main)
+
+
+## A PC that is too hot in a bare garage passes with the equipment, on the bench as in the rack.
+func test_the_test_uses_the_equipment_of_the_garage() -> void:
+	var main: Main = _open([_part("gpu", "warm", {"watts": 380}), _part("psu", "strong", {"capacity_w": 1000})])
+	_build_all(main, ["case", "motherboard", "cpu", "cooler", "memory", "storage", "strong", "warm"])
+	var scene: WorkshopScene = _shop_floor(main)
+	scene.start_test()
+	scene.bench.advance(2.1)
+	equal(scene.bench.stamp, "HOT", "with no equipment")
+	main.state.cash = 100000.0
+	for id: String in ["garage_fan", "garage_vent", "garage_rackfans", "garage_ac"]:
+		equal(main.state.buy_item(id), "", "buy %s" % id)
+	main.advance(0.0)
+	scene.start_test()
+	scene.bench.advance(2.1)
+	equal(scene.bench.stamp, "PASSED", "with all equipment: " + scene.bench.note)
 	_close(main)
 
 
@@ -424,14 +395,14 @@ func test_a_pc_from_the_rack_gets_a_new_card() -> void:
 	var machine: Machine = main.state.machines[0]
 	equal(main.scene_name, "rack", "it stands in the rack")
 	main.go("workshop/%d" % machine.id)
-	equal(scene.block.name_field.text, machine.name, "the name of the PC")
+	equal(scene.sheet.name_field.text, machine.name, "the name of the PC")
 	check(scene.is_at(str(machine.id)), "the path")
 	equal(scene.take_out("gpu"), "", "the old card")
 	scene.put_back()
 	_build_all(main, ["gpu_2"])
 	main.save_now()
-	scene.block.name_field.text = "Better"
-	scene.block.name_field.text_changed.emit("Better")
+	scene.sheet.name_field.text = "Better"
+	scene.sheet.name_field.text_changed.emit("Better")
 	scene.finish_button.pressed.emit()
 	equal([main.state.machines.size(), machine.name], [1, "Better"], "the same machine")
 	equal(machine.build.parts_in("gpu")[0].id, "gpu_2", "the new card")
@@ -440,7 +411,7 @@ func test_a_pc_from_the_rack_gets_a_new_card() -> void:
 	main.go("workshop/%d" % machine.id)
 	scene.take_out("gpu")
 	scene.clear_button.pressed.emit()
-	equal(scene.desk.machine_id, 0, "the blueprint is empty")
+	equal(scene.desk.machine_id, 0, "the bench is empty")
 	equal(machine.build.all_parts().size(), 8, "the PC is as it was")
 	_close(main)
 
@@ -466,10 +437,127 @@ func test_a_trip_puts_the_part_back_and_stops_the_bench() -> void:
 	var main: Main = _open()
 	_build_all(main)
 	var scene: WorkshopScene = _shop_floor(main)
-	scene.bench.start()
+	scene.start_test()
 	main.state.breaker_on = false
 	main.state.changed.emit()
 	main.advance(0.0)
-	equal(scene.bench.step, BenchBox.Step.WAIT, "no power on the bench")
-	equal(scene.desk.build.all_parts().size(), 8, "the parts stay on the blueprint")
+	equal(scene.bench.step, PowerTest.Step.WAIT, "no power on the bench")
+	equal(scene.desk.build.all_parts().size(), 8, "the parts stay on the bench")
+	_close(main)
+
+
+# ---------------------------------------------------------------- the PC of a customer
+
+## A game with one PC in the rack, a repair with dead memory, and half of a new PC on the bench.
+func _repair(more: Array[Part] = []) -> Main:
+	var main: Main = _open(more)
+	var s: GameState = main.state
+	s.repair_book = RepairBook.from_text(JSON.stringify([{"id": "a", "parts": ORDER,
+		"dead": ["memory"], "open": ["memory", "storage"], "min_tflops": 1, "min_vram_gb": 1, "pay": 90}]))
+	equal(s.repair_book.errors.size(), 0, ", ".join(s.repair_book.errors))
+	var other: Machine = Machine.new()
+	other.id = s._take_id()
+	other.name = "Rig 1"
+	other.build = PcBuild.new()
+	for type: String in ORDER:
+		other.build.place(main.catalog.find(type))
+	s.machines.append(other)
+	s.hour = RepairBook.DAYS * 24
+	equal(s.take_repair(), "", "the job")
+	_build_all(main, ["case", "motherboard"])
+	return main
+
+
+func test_a_repair_from_the_fault_to_the_pay() -> void:
+	var main: Main = _repair()
+	var scene: WorkshopScene = _shop_floor(main)
+	main.go("workshop/repair")
+	check(main.is_at("workshop/repair"), "the path")
+	equal(scene.desk.build.all_parts().size(), 8, "the PC of the customer")
+	equal([scene.list.owner_stamp, scene.sheet.name_field.editable], ["CUSTOMER", false], "it is not the PC of the player")
+	check(scene.finish_button.disabled, "it does not work yet")
+	check(not scene.hint_label.text.to_lower().contains("memory"), "nobody names the fault: " + scene.hint_label.text)
+	scene.start_test()
+	scene.bench.advance(0.8)
+	equal(scene.bench.stamp, "DEAD PART", "the bench finds it")
+	check(scene.hint_label.text.contains("Test memory is dead"), scene.hint_label.text)
+	equal(scene.take_out("memory", 1), "", "the dead part comes out")
+	scene.put_back()
+	check(scene.free_order().has("memory#dead"), "it lies on the bench")
+	_build_all(main, ["memory"])
+	equal(scene.finish_button.disabled, false, scene.hint_label.text)
+	var cash: float = main.state.cash
+	scene.finish_button.pressed.emit()
+	near(main.state.cash - cash, 90.0, 0.001, "the pay")
+	equal([main.state.repair, main.state.repairs_done], [null, 1], "the job is complete")
+	check(not main.state.inventory.has("memory"), "the new part is with the customer")
+	equal(scene.desk.build.all_parts().size(), 2, "the own PC comes back as it was")
+	equal(scene.sheet.name_field.text, "Rig 2", "with its name")
+	_close(main)
+
+
+func test_the_free_parts_stay_where_they_are_while_one_is_in_the_hand() -> void:
+	var main: Main = _open()
+	var scene: WorkshopScene = _shop_floor(main)
+	main.show_scene("workshop")
+	equal(scene._shown_free, ["case"] as Array[String], "a case lies alone")
+	_build_all(main, ["case"])
+	var before: Array[String] = scene._shown_free.duplicate()
+	check(before.size() > 2, "the other parts")
+	scene.take(before[1])
+	equal(scene._shown_free, before, "no part moves")
+	scene.put_back()
+	equal(scene._shown_free, before, "and it goes back to its place")
+	_close(main)
+
+
+func test_the_customer_keeps_the_closed_parts() -> void:
+	var main: Main = _repair([_part("gpu", "gpu_2")])
+	var scene: WorkshopScene = _shop_floor(main)
+	main.go("workshop/repair")
+	check(scene.take_out("gpu").contains("keep"), "a closed slot")
+	equal(scene.list.state_of("gpu"), "keep", "the list shows it")
+	equal(scene.list.state_of("memory"), "in place", "an open slot")
+	scene.take("gpu_2")
+	check(scene.drop_on("gpu", 1).contains("did not ask"), scene.message_label.text)
+	_close(main)
+
+
+func test_the_parts_of_the_waiting_pc_are_not_free() -> void:
+	var main: Main = _repair()
+	var scene: WorkshopScene = _shop_floor(main)
+	main.go("workshop/repair")
+	check(not scene.free_order().has("case"), "the own case waits with the own PC")
+	equal(scene.on_bench("case"), 1, "the shop does not sell it")
+	check(scene.free_order().has("cpu"), "a free part is free")
+	scene.other_button.pressed.emit()
+	equal(scene.desk.build.all_parts().size(), 2, "back to the own PC")
+	scene.other_button.pressed.emit()
+	check(scene.desk.is_repair, "and to the customer again")
+	_close(main)
+
+
+func test_a_repair_goes_back_after_a_question() -> void:
+	var main: Main = _repair()
+	var scene: WorkshopScene = _shop_floor(main)
+	main.go("workshop/repair")
+	scene.give_button.pressed.emit()
+	check(main.state.repair != null and scene.is_busy(), "a question comes first")
+	scene.ask.yes_button.pressed.emit()
+	main.advance(0.0)
+	equal(main.state.repair, null, "the job is gone")
+	check(not scene.desk.is_repair and not scene.other_button.visible, "the own PC is on the bench")
+	_close(main)
+
+
+## Odd Jobs can end the repair while its PC is on the bench.
+func test_a_repair_that_ends_elsewhere_leaves_the_bench() -> void:
+	var main: Main = _repair()
+	main.go("workshop/repair")
+	main.show_scene("computer")
+	main.state.give_back_repair()
+	main.show_scene("workshop")
+	main.advance(0.0)
+	check(not _shop_floor(main).desk.is_repair, "the own PC is back")
+	equal(_shop_floor(main).desk.build.all_parts().size(), 2, "with its parts")
 	_close(main)

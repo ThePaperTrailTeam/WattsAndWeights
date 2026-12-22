@@ -49,10 +49,7 @@ func test_a_new_player_reaches_the_first_model() -> void:
 func build(main: Main) -> void:
 	var bench: WorkshopScene = main.scenes["workshop"]
 	for type: String in ["case", "motherboard", "cpu", "cooler", "memory", "storage", "psu", "gpu"]:
-		bench.tray.scroll_to(type)
-		await frames(2)
-		await click_at(bench.tray.place_of(type).get_center())
-		await click(bench.blueprint.find_place(type))
+		await move_part(main, type)
 	equal(bench.desk.build.all_parts().size(), 8, "all parts are in the case")
 	await click(bench.finish_button)
 	equal(main.state.machines.size(), 1, "the first PC")

@@ -1,12 +1,11 @@
 class_name SpeedSign
 extends Control
 ## A small sign in the corner that shows a new speed for a moment. During a pause it stays.
-## Beside it, one line gives a short answer to the player, or a warning that stays.
+## Below it, one line gives a short answer to the player.
 
 const SIZE: Vector2 = Vector2(132.0, 46.0)
 const PLACE: Vector2 = Vector2(16.0, 14.0)
-## The line stands beside the letter of the way back.
-const LINE_AT: Vector2 = Vector2(244.0, 6.0)
+const LINE_AT: Vector2 = Vector2(16.0, 66.0)
 const LINE_HIGH: float = 28.0
 ## The seconds that a new speed shows, and the last part of them in which it fades.
 const SECONDS: float = 1.4
@@ -15,12 +14,6 @@ const GROUND: Color = Color(Tone.NIGHT_0, 0.86)
 
 ## The index in `SimClock.SPEEDS` that the sign knows, or -1.
 var speed: int = -1
-## A text that stays until the owner takes it away, or an empty text.
-var warning: String = "":
-	set(value):
-		if value != warning:
-			warning = value
-			_line.queue_redraw()
 
 var _left: float = 0.0
 var _answer: String = ""
@@ -61,9 +54,9 @@ func say(text: String) -> void:
 	_line.queue_redraw()
 
 
-## The text of the line. An answer is above a warning for its time.
+## The text of the line.
 func line() -> String:
-	return warning if _answer.is_empty() else _answer
+	return _answer
 
 
 func is_shown() -> bool:

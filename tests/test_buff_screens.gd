@@ -142,7 +142,7 @@ func test_the_bench_has_the_heat_of_the_rack() -> void:
 	for type: String in ORDER:
 		scene.take(type)
 		equal(scene.drop_on(type), "", "%s fits" % type)
-	scene.bench.start()
+	scene.start_test()
 	scene.bench.advance(3.0)
 	var room_c: float = main.state.temperature_at(
 			main.state.power_watts() + scene.desk.build.load_watts())

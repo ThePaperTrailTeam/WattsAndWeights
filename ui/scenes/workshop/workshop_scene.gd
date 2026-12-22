@@ -1,42 +1,59 @@
 class_name WorkshopScene
 extends GameScene
-## The workshop: a blueprint on which the player builds a PC, or changes a PC from the rack.
-## The topic is the id of a machine from the rack.
+## The workshop: the workbench of the 3D room, on which the player builds a PC, changes a PC from
+## the rack, or repairs the PC of a customer. The topic is the id of a machine, or `repair`.
 ##
-## The player drags a part to its place, or clicks the part and then the place. `BuildDesk`
-## has the rules. All parts stay in the state until the PC goes to the rack.
+## The player drags a part to its place, or clicks the part and then the place. `BuildDesk` has
+## the rules, and `WorldBench` draws the things. All parts stay in the state until the end.
 
-const TRAY: Rect2 = Rect2(30.0, 74.0, 270.0, 620.0)
-const COLUMN_X: float = 832.0
-const LINE: Rect2 = Rect2(326.0, 652.0, 486.0, 42.0)
-const BASE: Vector2 = Vector2(1280.0, 720.0)
+const REPAIR: String = "repair"
 ## A pointer that moves less than this between a push and a release makes a click.
 const CLICK_MOVE: float = 8.0
+## A drop this near to the case is a drop into the case.
+const NEAR_CASE: float = 20.0
+const SHEET_WIDE: float = 730.0
 
 var desk: BuildDesk = BuildDesk.new()
-var blueprint: Blueprint
-var tray: FreeParts
-var table: PartsTable
-var bench: BenchBox
-var block: TitleBlock
-## The line with the next step.
+var sheet: BuildSheet
+var list: PartsList
+var bench: PowerTest = PowerTest.new()
+var switch: Button
+## The text with the next step.
 var hint_label: Label
 var buy_button: Button
 var finish_button: Button
-## Moves all parts of a new PC off the blueprint, or leaves the PC from the rack as it was.
+## Moves all parts of a new PC off the bench, or leaves the PC from the rack as it was.
 var clear_button: Button
 ## Takes the PC from the rack apart. It asks first.
 var apart_button: Button
+## Goes to the PC of the customer, or back to the PC of the player.
+var other_button: Button
+var give_button: Button
+## Shows the next free parts, if the bench has no space for all of them.
+var more_button: Button
 var ask: AskBox
+## Why a part does not go to a place. It stands beside the place.
+var message_box: PanelContainer
+var message_label: Label
+## The 3D room. Without it, as in a test, the scene has no areas on the screen.
+var stage: WorldStage:
+	set(value):
+		stage = value
+		stage.bench.snapped.connect(func(_slot: String, _index: int) -> void: _show_bench())
 
 var _state: GameState
 var _had_power: bool = true
 var _speed_index: int = 2
 var _is_named: bool = false
 var _hint_type: String = ""
-var _line: PanelContainer
+var _strip: PanelContainer
+var _more_strip: PanelContainer
 var _question: PanelContainer
-var _corner: HBoxContainer
+var _over: StatusBar.Value
+var _pointer: Vector2 = Vector2(-100.0, -100.0)
+## The free parts on the bench, and the number of the first one of all free parts.
+var _shown_free: Array[String] = []
+var _first_free: int = 0
 ## What the screen shows. After a change, it shows all again.
 var _seen_inventory: Array[String] = []
 var _seen_orders: Array[Dictionary] = []
@@ -46,50 +63,95 @@ var _is_carried: bool = false
 
 
 func _init() -> void:
-	blueprint = Blueprint.new()
-	blueprint.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	blueprint.place_pushed.connect(_on_place)
-	tray = FreeParts.new()
-	tray.picked.connect(_on_picked)
-	tray.shop_wanted.connect(func() -> void: go_wanted.emit("computer/shop"))
-	table = PartsTable.new()
-	table.shop_wanted.connect(func(type: String) -> void: go_wanted.emit("computer/shop/" + type))
-	bench = BenchBox.new()
-	bench.powered.connect(blueprint.set_power)
-	block = TitleBlock.new()
-	block.name_field.text_changed.connect(func(_text: String) -> void:
+	_over = StatusBar.Value.new()
+	_over.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_over.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_over.paint = _paint_over
+	list = PartsList.new()
+	list.shop_wanted.connect(func(type: String) -> void: go_wanted.emit("computer/shop/" + type))
+	add_child(list)
+	switch = RackScene.RackSpot.new()
+	switch.focus_mode = Control.FOCUS_ALL
+	switch.pressed.connect(_on_switch)
+	for call: Signal in [switch.focus_entered, switch.focus_exited, switch.mouse_entered, switch.mouse_exited]:
+		call.connect(_over.queue_redraw)
+	add_child(switch)
+	bench.changed.connect(_on_test)
+	sheet = BuildSheet.new()
+	hint_label = sheet.hint_label
+	sheet.name_field.text_changed.connect(func(_text: String) -> void:
 		_is_named = true
 		_show_names())
-	block.name_field.text_submitted.connect(func(_text: String) -> void:
-		block.name_field.release_focus())
-	add_child(blueprint)
-	# The hand and the message of the blueprint are above the other things.
-	for part: Control in [tray, table, bench, block]:
-		blueprint.add_child(part)
-		blueprint.move_child(part, 1)
-	_make_line()
-	_make_question()
+	sheet.name_field.text_submitted.connect(func(_text: String) -> void:
+		sheet.name_field.release_focus())
+	buy_button = _button(sheet.row, func() -> void: go_wanted.emit("computer/shop/" + _hint_type))
+	finish_button = _button(sheet.row, func() -> void: finish(), "PrimaryButton")
+	add_child(sheet)
+	_strip = _make_strip()
+	other_button = _button(_strip.get_child(0), _on_other)
+	clear_button = _button(_strip.get_child(0), clear_build)
+	apart_button = _button(_strip.get_child(0), _take_apart)
+	apart_button.text = "Take it apart"
+	apart_button.tooltip_text = "Move all parts of this PC to your free parts."
+	give_button = _button(_strip.get_child(0), _give_back)
+	give_button.text = "Give it back..."
+	give_button.tooltip_text = "The customer gets the PC as it was. You get no money."
+	_more_strip = _make_strip()
+	more_button = _button(_more_strip.get_child(0), func() -> void:
+		_first_free += _shown_free.size()
+		_show_bench())
+	message_box = PanelContainer.new()
+	message_box.theme = PaperTheme.build()
+	message_box.add_theme_stylebox_override("panel", PaperTheme.sheet(9.0))
+	message_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	message_box.visible = false
+	message_label = UiKit.paragraph("")
+	message_label.custom_minimum_size.x = 250.0
+	message_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	message_box.add_child(message_label)
+	add_child(message_box)
+	add_child(_over)
+	_question = PanelContainer.new()
+	_question.theme = PaperTheme.build()
+	_question.add_theme_stylebox_override("panel", PaperTheme.sheet(14.0))
+	_question.custom_minimum_size.x = 380.0
+	_question.visible = false
+	ask = AskBox.new()
+	ask.no_button.pressed.connect(func() -> void: _question.visible = false)
+	_question.add_child(ask)
+	var middle: CenterContainer = CenterContainer.new()
+	middle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	middle.add_child(_question)
+	add_child(middle)
 	resized.connect(_layout)
-	_layout()
 
 
 func bind(state: GameState) -> void:
 	_state = state
 	_had_power = state.breaker_on
 	_is_named = false
+	_first_free = 0
 	desk.bind(state)
 	ask.close()
 	_question.visible = false
-	blueprint.drop_hand()
-	blueprint.hide_message()
+	_drop_hand()
+	hide_message()
 	bench.reset()
 	_show_all()
+
+
+func enter() -> void:
+	_layout()
+	if not _drop_lost():
+		_show_all()
 
 
 func leave() -> bool:
 	if ask.is_asking():
 		return false
 	put_back()
+	hide_message()
 	bench.reset()
 	return true
 
@@ -99,17 +161,34 @@ func refresh() -> void:
 		put_back()
 		bench.reset()
 	_had_power = _state.breaker_on
-	if desk.has_lost_part():
-		desk.clear()
-		blueprint.drop_hand()
-		_is_named = false
-		blueprint.show_desk(desk)
-		blueprint.show_message("Something of this PC is not yours any more, so the blueprint is empty.")
-		_show_all()
-	elif _seen_inventory != _state.inventory or _seen_orders != _state.orders:
+	for paper: Control in [sheet, _strip, _more_strip, message_box]:
+		paper.modulate = Color.WHITE if _state.breaker_on else PaperTheme.DARK_ROOM
+	list.is_dark = not _state.breaker_on
+	if _drop_lost():
+		return
+	if _seen_inventory != _state.inventory or _seen_orders != _state.orders:
 		_show_all()
 	else:
 		_show_values()
+
+
+## A different screen can give the PC of the customer back, or sell a part. True if the bench had
+## such a thing. The desk then shows the PC of the player, or nothing.
+func _drop_lost() -> bool:
+	if not desk.has_lost_part():
+		return false
+	var was_repair: bool = desk.is_repair
+	desk.close_repair()
+	var is_empty: bool = desk.has_lost_part()
+	if is_empty:
+		desk.clear()
+	_drop_hand()
+	_is_named = false
+	bench.reset()
+	_show_all()
+	if is_empty or not was_repair:
+		show_message("Something of this PC is not yours any more, so the bench is empty.")
+	return true
 
 
 func set_clock_speed(speed: float) -> void:
@@ -118,21 +197,33 @@ func set_clock_speed(speed: float) -> void:
 		_show_line()
 
 
-## Puts a PC from the rack on the blueprint. The parts of a different PC are free again.
+## Puts a PC from the rack on the bench, or the PC of the customer. The parts of a different PC
+## are free again, but the PC of the player comes back after a repair.
 func open(topic: String) -> void:
-	if not topic.is_valid_int() or is_at(topic) or _state.find_machine(topic.to_int()) == null:
+	if topic == REPAIR:
+		if _state.repair == null or desk.is_repair:
+			return
+		put_back()
+		bench.reset()
+		desk.open_repair()
+	elif not topic.is_valid_int() or is_at(topic) or _state.find_machine(topic.to_int()) == null:
 		return
-	var had_parts: bool = desk.machine_id == 0 and not desk.build.all_parts().is_empty()
-	put_back()
-	bench.reset()
-	desk.open_machine(topic.to_int())
+	else:
+		put_back()
+		bench.reset()
+		desk.close_repair()
+		var had_parts: bool = desk.machine_id == 0 and not desk.build.all_parts().is_empty()
+		desk.open_machine(topic.to_int())
+		if had_parts:
+			show_message("The parts of the new PC are back with your free parts.")
 	_is_named = false
+	_first_free = 0
 	_show_all()
-	if had_parts:
-		blueprint.show_message("The parts of the new PC are back with your free parts.")
 
 
 func is_at(topic: String) -> bool:
+	if topic == REPAIR:
+		return desk.is_repair
 	return topic.is_empty() or (desk.machine_id != 0 and topic == str(desk.machine_id))
 
 
@@ -150,33 +241,34 @@ func go_back() -> bool:
 		ask.close()
 		_question.visible = false
 		return true
+	if desk.hand != null:
+		put_back()
+		return true
 	return false
 
 
-## The parts with this id on the blueprint that are in the inventory, for the shop.
+## The parts with this id on the bench that are in the inventory, for the shop.
 func on_bench(part_id: String) -> int:
 	return desk.from_inventory(part_id)
 
 
-## A copy of the PC on the blueprint, for the programs of the computer.
+## The PC on the bench, for the shop.
 func draft_build() -> PcBuild:
-	return PartPicks.copy_of(desk.build)
+	return desk.build
 
 
-## The name of the PC on the blueprint.
 func draft_name() -> String:
-	var name: String = block.name_field.text.strip_edges()
-	return name if not name.is_empty() else "this PC"
+	return sheet.name_field.text
 
 
-# ---------------------------------------------------------------- what the player does
+# ---------------------------------------------------------------- the commands
 
-## Moves a free part into the hand. False if there is none.
+## Takes a free part into the hand. False if there is none.
 func take(part_id: String) -> bool:
 	put_back()
 	if not desk.take(part_id):
 		return false
-	blueprint.hide_message()
+	hide_message()
 	_after_change()
 	return true
 
@@ -186,9 +278,9 @@ func take_out(slot: String, index: int = 0) -> String:
 	put_back()
 	var reason: String = desk.take_out(slot, index)
 	if not reason.is_empty():
-		blueprint.show_message(reason, blueprint.find_place(slot, index))
+		show_message(reason, slot, index)
 		return reason
-	blueprint.hide_message()
+	hide_message()
 	_after_change()
 	return ""
 
@@ -197,17 +289,19 @@ func take_out(slot: String, index: int = 0) -> String:
 func drop_on(slot: String, index: int = 0) -> String:
 	if desk.hand == null:
 		return "There is no part in your hand."
-	var id: String = desk.hand.id
 	var type: String = desk.hand.type
 	var reason: String = desk.drop(slot, index)
 	if not reason.is_empty():
+		_drop_hand()
 		_after_change()
-		_refuse(id, type, reason, blueprint.find_place(slot, index))
+		_refuse(type, reason, slot, index)
 		return reason
-	blueprint.drop_hand()
-	blueprint.hide_message()
+	hide_message()
+	if stage != null and stage.bench.held() != null:
+		# The part moves into its place first. Then `snapped` shows the PC with it.
+		var at: int = desk.build.parts_in(slot).size() - 1
+		stage.bench.drop_into(slot, desk.first_place(slot, at))
 	_after_change()
-	blueprint.bounce(slot, index)
 	return ""
 
 
@@ -215,101 +309,202 @@ func drop_on(slot: String, index: int = 0) -> String:
 func put_back() -> void:
 	if desk.hand == null:
 		return
-	var id: String = desk.hand.id
 	desk.put_back()
+	_drop_hand()
 	_after_change()
-	blueprint.send_hand(_home_of.bind(id), false)
 
 
-## Moves the PC to the rack. An empty text on success, or the reason.
+## Ends the work: the PC goes to the rack, or to the customer. An empty text on success, or the
+## reason.
 func finish() -> String:
 	put_back()
-	var problem: String = desk.finish(block.name_field.text)
+	var pay: float = 0.0 if _state.repair == null else _state.repair.pay
+	var is_repair: bool = desk.is_repair
+	var problem: String = desk.finish(sheet.name_field.text)
 	if not problem.is_empty():
-		blueprint.show_message(problem)
+		show_message(problem)
 		return problem
 	bench.reset()
-	blueprint.hide_message()
+	hide_message()
 	_is_named = false
+	_first_free = 0
 	_show_all()
-	go_wanted.emit("rack/%d" % desk.finished_id)
+	if is_repair:
+		told.emit("The customer paid %s." % UiKit.money(pay), false)
+	else:
+		go_wanted.emit("rack/%d" % desk.finished_id)
 	return ""
 
 
-## Makes the blueprint empty. A PC from the rack stays there as it was.
+## Makes the bench empty. A PC from the rack stays there as it was.
 func clear_build() -> void:
 	desk.clear()
-	blueprint.drop_hand()
-	blueprint.hide_message()
+	_drop_hand()
+	hide_message()
 	_is_named = false
 	_after_change()
+
+
+func _on_other() -> void:
+	put_back()
+	if desk.is_repair:
+		desk.close_repair()
+		_is_named = false
+		_after_change()
+	else:
+		open(REPAIR)
 
 
 func _take_apart() -> void:
 	var id: int = desk.machine_id
-	ask.ask("Take %s apart? All of its parts go to your free parts. You lose no money." % \
+	_ask("Take %s apart? All of its parts go to your free parts. You lose no money." % \
 			_state.find_machine(id).name, "Take it apart", func() -> void:
 				desk.clear()
 				_state.take_apart(id)
-				_question.visible = false
 				_is_named = false
 				_after_change())
+
+
+func _give_back() -> void:
+	_ask("Give the PC back as it is? You get no money, and you keep your parts.", "Give it back",
+			func() -> void:
+				desk.close_repair()
+				_state.give_back_repair()
+				_is_named = false
+				_after_change())
+
+
+func _ask(question: String, yes: String, action: Callable) -> void:
+	put_back()
+	ask.ask(question, yes, func() -> void:
+		_question.visible = false
+		action.call())
 	_question.visible = true
-	_layout()
 
 
-## The part shakes and goes back to the free parts. The reason stands next to the place.
-func _refuse(id: String, type: String, reason: String, place: PlaceView) -> void:
+## The test uses the garage as it is, with its equipment.
+func _on_switch() -> void:
+	if bench.step != PowerTest.Step.WAIT:
+		bench.reset()
+		_show_values()
+	elif bench.problem.is_empty():
+		hide_message()
+		start_test()
+	else:
+		show_message(bench.problem)
+
+
+func start_test() -> void:
+	var dead: Array[String] = []
+	if desk.is_repair:
+		dead = _state.repair.dead_ids()
+	bench.start(desk.build, _room_c(), _state.heat_change(), _state.machine_cut(), dead)
+
+
+## The temperature of the garage without the PC on the bench.
+func _room_c() -> float:
+	var own: Machine = _state.find_machine(desk.machine_id)
+	return _state.temperature_at(_state.power_watts() - (0.0 if own == null else own.watts()))
+
+
+func _process(delta: float) -> void:
+	bench.advance(delta)
+
+
+func _on_test() -> void:
+	list.test_stamp = bench.stamp
+	if stage != null:
+		stage.bench.show_test(bench.lamp())
+	if _state != null:
+		_show_line()
+
+
+# ---------------------------------------------------------------- the messages
+
+## A reason beside a place, or in the middle of the bench.
+func show_message(text: String, slot: String = "", index: int = 0) -> void:
+	message_label.text = text
+	message_box.visible = true
+	message_box.reset_size()
+	if stage == null or stage.size.x <= 0.0:
+		return
+	var place: Rect2 = stage.bench.slot_rect("case" if slot.is_empty() else slot, index)
+	var at: Vector2 = Vector2(place.end.x + 12.0, place.position.y)
+	if slot.is_empty() or slot == "case":
+		at = place.get_center() - message_box.size / 2.0
+	message_box.position = at.clamp(Vector2(8.0, BuildSheet.HIGH + 16.0),
+			(size - message_box.size - Vector2(8.0, 8.0)).max(Vector2(8.0, 8.0))).round()
+
+
+func hide_message() -> void:
+	message_box.visible = false
+
+
+## The place gets a red mark, and the reason stands beside it.
+func _refuse(type: String, reason: String, slot: String, index: int) -> void:
 	# A part with no place needs the motherboard or the case first.
-	for slot: String in [type, "motherboard", "case"]:
-		if place == null:
-			place = blueprint.find_place(slot)
-	blueprint.show_message(reason, place)
-	blueprint.send_hand(_home_of.bind(id), true)
-
-
-func _home_of(part_id: String) -> Vector2:
-	return tray.place_of(part_id).get_center() - global_position
+	for name: String in [slot, type, "motherboard", "case"]:
+		if desk.places(name) > index or name == "case":
+			slot = name
+			break
+	show_message(reason, slot, index)
+	if stage != null and desk.places(slot) > index:
+		stage.bench.mark_slot(slot, index, "refused")
 
 
 # ---------------------------------------------------------------- the pointer
 
-func _on_picked(part_id: String) -> void:
-	if take(part_id):
-		_start_move()
-
-
-func _on_place(place: PlaceView) -> void:
-	if desk.hand != null:
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		_pointer = (event as InputEventMouseMotion).position
+		_over.queue_redraw()
 		return
-	if place.part != null:
-		if take_out(place.slot, place.index).is_empty():
+	var push: InputEventMouseButton = event as InputEventMouseButton
+	if push == null or not push.pressed or push.button_index != MOUSE_BUTTON_LEFT \
+			or desk.hand != null or stage == null:
+		return
+	accept_event()
+	_push_point = push.position
+	var free: int = stage.bench.free_at(push.position)
+	if free >= 0 and free < _shown_free.size():
+		if take(_shown_free[free]):
 			_start_move()
 		return
-	match table.state_of(place.slot):
+	var slot: String = stage.bench.slot_at(push.position)
+	if not slot.is_empty():
+		_on_place(slot.get_slice("/", 0), slot.get_slice("/", 1).to_int())
+
+
+func _on_place(slot: String, index: int) -> void:
+	if desk.places(slot) <= index:
+		# The board or the case comes first, so the place does not exist yet.
+		slot = "case" if desk.places("case") == 0 or desk.build.parts_in("case").is_empty() else "motherboard"
+		index = 0
+	if desk.part_at(slot, index) != null:
+		if take_out(slot, index).is_empty():
+			_start_move()
+		return
+	match list.state_of(slot):
 		"free":
-			tray.scroll_to(place.slot)
-			blueprint.show_message("You have a part for this place. Drag it here from the free parts.",
-					place)
+			show_message("You have a part for this place. Drag it here from the free parts.", slot, index)
 		"on the way":
-			blueprint.show_message("A part for this place is on the way.", place)
+			show_message("A part for this place is on the way.", slot, index)
 		"buy":
-			go_wanted.emit("computer/shop/" + place.slot)
+			go_wanted.emit("computer/shop/" + slot)
 
 
 func _start_move() -> void:
 	_is_carried = false
-	blueprint.move_hand(_push_point)
+	if stage != null:
+		stage.bench.move_hand(_push_point)
 
 
 func _input(event: InputEvent) -> void:
-	# This comes before the control below the pointer gets the push and gives a part.
-	if desk.hand == null and event is InputEventMouseButton and event.pressed:
-		_push_point = (make_input_local(event) as InputEventMouseButton).position
 	if desk.hand == null or not is_visible_in_tree():
 		return
 	if event is InputEventMouseMotion:
-		blueprint.move_hand((make_input_local(event) as InputEventMouseMotion).position)
+		_pointer = (make_input_local(event) as InputEventMouseMotion).position
+		_show_marks()
 		return
 	if event.is_action_pressed("ui_cancel"):
 		put_back()
@@ -330,37 +525,53 @@ func _input(event: InputEvent) -> void:
 		else:
 			_drop_at(point)
 	elif button.pressed and _is_carried:
-		if blueprint.case_area().grow(20.0).has_point(point):
+		if _is_in_case(point):
 			_drop_at(point)
 			get_viewport().set_input_as_handled()
 			return
-		# A click on the row of this part puts it back. A click on another control also works.
-		var is_own_row: bool = tray.place_of(desk.hand.id).has_point(button.global_position)
+		# A click beside the case puts the part back. A click on a control also works.
 		put_back()
-		if is_own_row:
-			get_viewport().set_input_as_handled()
+
+
+func _is_in_case(point: Vector2) -> bool:
+	return stage != null and stage.bench.slot_rect("case").grow(NEAR_CASE).has_point(point)
+
+
+## The place for the part in the hand at this point, or -1.
+func _target_at(point: Vector2) -> int:
+	var slot: String = desk.hand.type
+	var at: String = stage.bench.slot_at(point)
+	if at.get_slice("/", 0) == slot:
+		return at.get_slice("/", 1).to_int()
+	for index: int in stage.bench.slot_count(slot):
+		if stage.bench.slot_rect(slot, index).has_point(point):
+			return index
+	return -1
 
 
 ## Lets the part go at a point of the scene.
 func _drop_at(point: Vector2) -> void:
-	var place: PlaceView = blueprint.target_at(point)
-	if place != null:
-		drop_on(place.slot, place.index)
-		return
-	if not blueprint.case_area().grow(20.0).has_point(point):
+	if not _is_in_case(point):
 		put_back()
 		return
+	var slot: String = desk.hand.type
+	var index: int = _target_at(point)
+	if index >= 0:
+		drop_on(slot, index)
+		return
 	# The player let it go beside its place. The message says where the place is.
-	var part: Part = desk.hand
-	var goal: PlaceView = null
-	for each: PlaceView in blueprint.places:
-		if each.slot == part.type and (goal == null or (each.fits and not goal.fits)):
-			goal = each
-	var reason: String = desk.drop_problem(part, part.type, 0 if goal == null else goal.index)
-	desk.put_back()
-	_after_change()
-	_refuse(part.id, part.type, "This part goes here." if reason.is_empty() else reason,
-			blueprint.find_place(part.type, 0 if goal == null else goal.index))
+	index = 0
+	for each: int in desk.places(slot):
+		if desk.fits(slot, each):
+			index = each
+			break
+	var reason: String = desk.drop_problem(desk.hand, slot, index)
+	put_back()
+	if reason.is_empty():
+		show_message("This part goes here.", slot, index)
+		stage.bench.mark_slot(slot, index, "free")
+	else:
+		_refuse(slot, reason, slot, index)
 
 
 # ---------------------------------------------------------------- what the screen shows
@@ -374,88 +585,185 @@ func _after_change() -> void:
 func _show_all() -> void:
 	_seen_inventory = _state.inventory.duplicate()
 	_seen_orders = _state.orders.duplicate()
-	blueprint.show_desk(desk)
-	tray.show_parts(_state, desk)
 	_show_names()
 	_show_values()
+	_show_bench()
+
+
+## The free parts in the order in which a person needs them: first the types that the PC does
+## not have. An extra case comes last, because it covers the bench.
+func free_order() -> Array[String]:
+	var first: Array[String] = []
+	var later: Array[String] = []
+	for id: String in desk.free_ids():
+		var type: String = desk.find(id).type
+		(first if desk.build.parts_in(type).is_empty() and not desk.is_closed(type) else later).append(id)
+	later.sort_custom(func(a: String, b: String) -> bool:
+		return desk.find(a).type != "case" and desk.find(b).type == "case")
+	return first + later
+
+
+## Gives the 3D bench the PC, the free parts, and the part in the hand. While a part moves into
+## its place, the PC waits for the end of this move.
+func _show_bench() -> void:
+	var all: Array[String] = free_order()
+	if _first_free >= all.size():
+		_first_free = 0
+	var parts: Array[Part] = []
+	var absent: int = -1
+	if desk.hand != null and _shown_free.has(desk.hand.id):
+		# The other parts stay where they are while the player holds one of them.
+		for id: String in _shown_free:
+			parts.append(desk.find(id))
+		if desk.free_count(desk.hand.id) <= 0:
+			absent = _shown_free.find(desk.hand.id)
+	else:
+		for id: String in all.slice(_first_free, _first_free + WorldBench.FREE_PLACES):
+			var part: Part = desk.find(id)
+			if part.type == "case" and not parts.is_empty():
+				break
+			parts.append(part)
+			if part.type == "case":
+				# A case fills the bench, so it lies there alone.
+				break
+	if stage != null:
+		stage.bench.show_free(parts, absent)
+		# A large part takes two places, so the last parts can have none.
+		while not parts.is_empty() and stage.size.x > 0.0 \
+				and not stage.bench.free_rect(parts.size() - 1).has_area():
+			parts.pop_back()
+			stage.bench.show_free(parts, absent)
+		if not stage.bench.is_snapping() or desk.hand != null:
+			stage.bench.show_build(null if desk.build.parts_in("case").is_empty() else desk.build)
+		if desk.hand != null and stage.bench.held() != desk.hand and stage.size.x > 0.0:
+			stage.bench.hold(desk.hand)
+	_shown_free.clear()
+	for part: Part in parts:
+		_shown_free.append(part.id)
+	_more_strip.visible = parts.size() < all.size() and desk.hand == null
+	more_button.text = "More parts: %d of %d" % [_first_free + parts.size(), all.size()]
+	_show_marks()
+	_layout()
+
+
+func _show_marks() -> void:
+	if stage == null:
+		return
+	stage.bench.clear_marks()
+	_over.queue_redraw()
+	if desk.hand == null or stage.size.x <= 0.0:
+		return
+	var slot: String = desk.hand.type
+	for index: int in desk.places(slot):
+		if desk.fits(slot, index):
+			stage.bench.mark_slot(slot, index, "free")
+	var over: int = _target_at(_pointer)
+	if over >= 0 and over < maxi(desk.places(slot), 1):
+		stage.bench.mark_slot(slot, over, "over" if desk.fits(slot, over) else "refused")
+
+
+func _drop_hand() -> void:
+	if stage != null and stage.bench.held() != null:
+		stage.bench.put_back()
 
 
 func _show_names() -> void:
-	if not _is_named:
+	sheet.name_field.editable = not desk.is_repair
+	if not _is_named or desk.is_repair:
 		var name: String = _free_name()
-		if desk.machine_id != 0:
+		if desk.is_repair:
+			name = "Customer's PC"
+		elif desk.machine_id != 0:
 			name = _state.find_machine(desk.machine_id).name
-		if block.name_field.text != name:
-			block.name_field.text = name
-			block.fit_name()
-	var shown: String = block.name_field.text.strip_edges()
-	if shown.is_empty():
-		shown = "This PC"
-	blueprint.title = "%s  ·  %s" % [shown.to_upper(),
-		"CASE OPEN, SEEN FROM ABOVE" if desk.machine_id == 0 else "FROM THE RACK"]
-	table.show_desk(_state, desk, shown)
+		if sheet.name_field.text != name:
+			sheet.name_field.text = name
+	var shown: String = sheet.name_field.text.strip_edges()
+	list.show_desk(_state, desk, "This PC" if shown.is_empty() else shown)
 
 
 func _show_values() -> void:
-	if not _is_named and desk.machine_id == 0 and block.name_field.text != _free_name():
+	if not _is_named and not desk.is_repair and desk.machine_id == 0 \
+			and sheet.name_field.text != _free_name():
 		_show_names()
-	block.show_desk(_state, desk)
-	var own: Machine = _state.find_machine(desk.machine_id)
-	var watts: float = _state.power_watts() - (0.0 if own == null else own.watts())
-	bench.show_build(desk.build, _state.temperature_at(watts),
-			"" if _state.breaker_on else "The breaker is off, so the bench has no power.",
-			_state.buff("room_heat"))
+	sheet.show_desk(desk)
+	bench.look_at(desk.build,
+			"" if _state.breaker_on else "The breaker is off, so the bench has no power.")
 	_show_line()
 
 
-## The line with the next step, and the keys.
+## The next step, and the buttons.
 func _show_line() -> void:
 	var problem: String = desk.finish_problem()
 	var is_from_rack: bool = desk.machine_id != 0
 	finish_button.text = "Back to the rack" if is_from_rack else "To the rack"
-	finish_button.disabled = not problem.is_empty()
 	finish_button.tooltip_text = problem if not problem.is_empty() else (
 			"The rack gets the PC with these parts." if is_from_rack else "Put this PC into the rack.")
-	clear_button.visible = is_from_rack or not desk.build.all_parts().is_empty()
+	if desk.is_repair:
+		finish_button.text = "Finish for %s" % UiKit.money(_state.repair.pay)
+		finish_button.tooltip_text = "The customer takes the PC and pays."
+	finish_button.disabled = not problem.is_empty()
+	clear_button.visible = not desk.is_repair and (is_from_rack or not desk.build.all_parts().is_empty())
 	clear_button.text = "Leave it as it was" if is_from_rack else "Take all out"
 	clear_button.tooltip_text = "The PC stays in the rack with its old parts." if is_from_rack \
 			else "Move all parts back to your free parts."
 	apart_button.visible = is_from_rack
-	_corner.reset_size()
-	_place_corner()
+	give_button.visible = desk.is_repair
+	other_button.visible = _state.repair != null
+	other_button.text = "Your own PC" if desk.is_repair else "The customer's PC"
+	other_button.tooltip_text = "Your PC is as you left it." if desk.is_repair \
+			else "Your PC waits, and it comes back as it is now."
+	_strip.visible = clear_button.visible or apart_button.visible or other_button.visible
 	_hint_type = ""
-	var text: String = "All parts are in place. Test the PC, or take it to the rack."
-	if desk.hand != null:
-		text = "Put it where the lines lead. A right click puts it back."
-		if not blueprint.places.any(func(place: PlaceView) -> bool: return place.fits):
-			text = "This part has no place here now. Let it go to see the reason."
-	elif not desk.next_type().is_empty():
-		var type: String = desk.next_type()
-		text = BuildDesk.STEPS[type]
-		match table.state_of(type):
-			"on the way":
-				text = GuideLine.delivery_text(_state, _speed_index)
-				_hint_type = _type_to_buy()
-			"buy":
-				_hint_type = type
-	elif not problem.is_empty():
-		text = problem
-	elif is_from_rack and not desk.is_changed():
-		text = "Drag a part out to change it, or put a new part in."
+	var text: String = _hint(problem, is_from_rack)
 	if hint_label.text != text:
 		hint_label.text = text
 	buy_button.visible = not _hint_type.is_empty()
 	if buy_button.visible:
-		buy_button.text = "Buy one" if _hint_type == desk.next_type() else "Buy the next part"
+		buy_button.text = "Buy one" if _hint_type == desk.next_type() or desk.is_repair else "Buy the next part"
 		buy_button.tooltip_text = "See %s in the shop" % PartFacts.PLURALS[_hint_type].to_lower()
-	# Two keys leave no space for the text. The rack is not the next step while a part is absent.
+	# The rack is not the next step while a part is absent.
 	finish_button.visible = not buy_button.visible or problem.is_empty()
+	switch.tooltip_text = ""
+
+
+func _hint(problem: String, is_from_rack: bool) -> String:
+	if bench.step != PowerTest.Step.WAIT:
+		var end: String = ""
+		if bench.stamp in ["HOT", "TOO WEAK"] and not desk.is_repair:
+			end = " It can still go to the rack."
+		elif bench.stamp == "HOT":
+			end = " The customer does not mind."
+		elif bench.stamp == "PASSED" and desk.build.parts_in("gpu").is_empty():
+			return "The PC works. With no graphics card, it cannot train or serve."
+		return bench.note + end
+	if desk.hand != null:
+		var slot: String = desk.hand.type
+		for index: int in desk.places(slot):
+			if desk.fits(slot, index):
+				return "Put it into the green place. A right click puts it back."
+		return "This part has no place here now. Let it go to see the reason."
+	if not desk.next_type().is_empty() and not (desk.is_repair and problem.is_empty()):
+		var type: String = desk.next_type()
+		match list.state_of(type):
+			"on the way":
+				_hint_type = _type_to_buy()
+				return GuideLine.delivery_text(_state, _speed_index)
+			"buy":
+				_hint_type = type
+		return BuildDesk.STEPS[type]
+	if desk.is_repair:
+		return problem if not problem.is_empty() else "The PC works. The customer can have it back."
+	if not problem.is_empty():
+		return problem
+	if is_from_rack and not desk.is_changed():
+		return "Drag a part out to change it, or put a new part in."
+	return "All parts are in place. Test the PC with the red switch, or take it to the rack."
 
 
 ## The first type of part that the player does not have and does not expect, or an empty text.
 func _type_to_buy() -> String:
 	for type: String in BuildDesk.ORDER:
-		if table.state_of(type) == "buy":
+		if list.state_of(type) == "buy":
 			return type
 	return ""
 
@@ -469,98 +777,79 @@ func _free_name() -> String:
 	return "Rig %d" % number
 
 
+# ---------------------------------------------------------------- the small label
+
+## The name and the state of the thing below the pointer.
+func label_text() -> PackedStringArray:
+	if stage == null or desk.hand != null or _state == null:
+		return PackedStringArray()
+	if switch.is_hovered() or switch.has_focus(true):
+		var state: String = "Tests the PC at full load"
+		if bench.step != PowerTest.Step.WAIT:
+			state = "Turns the PC off"
+		elif not bench.problem.is_empty():
+			state = bench.problem
+		return PackedStringArray(["Power switch", state])
+	var free: int = stage.bench.free_at(_pointer)
+	if free >= 0 and free < _shown_free.size():
+		var count: int = desk.free_count(_shown_free[free])
+		return PackedStringArray([desk.find(_shown_free[free]).name, "" if count < 2 else "%d of them" % count])
+	var slot: String = stage.bench.slot_at(_pointer)
+	if slot.is_empty():
+		return PackedStringArray()
+	var type: String = slot.get_slice("/", 0)
+	var part: Part = desk.part_at(type, slot.get_slice("/", 1).to_int())
+	if part != null:
+		var is_kept: bool = desk.is_closed(type)
+		return PackedStringArray([part.name, "The customer keeps it" if is_kept else "Drag it out"])
+	var words: Dictionary[String, String] = {"free": "You have one", "on the way": "Ordered", "buy": "Click to buy one"}
+	return PackedStringArray([PartFacts.NAMES[type], words.get(list.state_of(type), "A free place")])
+
+
+func _paint_over(ink: Ink) -> void:
+	if switch.has_focus(true):
+		ink.frame(switch.get_rect(), Tone.BONE, 2.0)
+	var texts: PackedStringArray = label_text()
+	if texts.is_empty() or message_box.visible:
+		return
+	var at: Vector2 = _over.get_local_mouse_position() + Vector2(14.0, 18.0)
+	if switch.has_focus(true) and not switch.is_hovered():
+		at = switch.position + Vector2(0.0, -26.0)
+	SmallLabel.paint(ink, texts, at, size)
+
+
 # ---------------------------------------------------------------- the controls
 
-func _make_line() -> void:
-	_line = PanelContainer.new()
-	_line.theme = PaperTheme.build()
-	_line.add_theme_stylebox_override("panel", Metal.sheet(Tone.PAPER, 5.0))
-	var row: HBoxContainer = UiKit.row(Palette.S8)
-	_line.add_child(row)
-	var space: MarginContainer = MarginContainer.new()
-	space.add_theme_constant_override("margin_left", 6)
-	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(space)
-	hint_label = UiKit.paragraph("")
-	hint_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	hint_label.max_lines_visible = 2
-	hint_label.add_theme_constant_override("line_spacing", -3)
-	hint_label.custom_minimum_size = Vector2(200.0, 34.0)
-	space.add_child(hint_label)
-	buy_button = UiKit.button("")
-	buy_button.pressed.connect(func() -> void: go_wanted.emit("computer/shop/" + _hint_type))
-	row.add_child(buy_button)
-	finish_button = UiKit.button("", "", "PrimaryButton")
-	finish_button.pressed.connect(func() -> void: finish())
-	row.add_child(finish_button)
-	for button: Button in [buy_button, finish_button]:
-		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	blueprint.add_child(_line)
-	blueprint.move_child(_line, 1)
-	_corner = UiKit.row(Palette.S16)
-	clear_button = _link()
-	clear_button.pressed.connect(clear_build)
-	apart_button = _link()
-	apart_button.text = "Take it apart"
-	apart_button.tooltip_text = "Move all parts of this PC to your free parts."
-	apart_button.pressed.connect(_take_apart)
-	blueprint.add_child(_corner)
-	blueprint.move_child(_corner, 1)
-
-
-## A small text on the paper that works as a button.
-func _link() -> Button:
-	var made: Button = Button.new()
-	made.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	for name: String in ["normal", "hover", "pressed", "disabled", "focus"]:
-		var box: StyleBoxFlat = StyleBoxFlat.new()
-		box.draw_center = false
-		box.border_color = Tone.SPOT if name == "hover" or name == "focus" else Tone.PAPER
-		box.border_width_bottom = 1
-		made.add_theme_stylebox_override(name, box)
-	made.add_theme_font_override("font", ArtFonts.sans_medium())
-	made.add_theme_font_size_override("font_size", 13)
-	made.add_theme_color_override("font_color", Tone.PAPER)
-	made.add_theme_color_override("font_focus_color", Tone.PAPER)
-	made.add_theme_color_override("font_hover_color", Tone.SPOT)
-	made.add_theme_color_override("font_pressed_color", Tone.SPOT)
-	_corner.add_child(made)
+func _make_strip() -> PanelContainer:
+	var made: PanelContainer = PanelContainer.new()
+	made.theme = PaperTheme.build()
+	made.add_theme_stylebox_override("panel", PaperTheme.sheet(6.0))
+	made.add_child(UiKit.row(Palette.S8))
+	add_child(made)
 	return made
 
 
-func _make_question() -> void:
-	_question = PanelContainer.new()
-	_question.theme = PaperTheme.build()
-	_question.add_theme_stylebox_override("panel", Metal.sheet(Metal.PLATE, 12.0))
-	_question.custom_minimum_size.x = 360.0
-	_question.visible = false
-	ask = AskBox.new()
-	ask.no_button.pressed.connect(func() -> void: _question.visible = false)
-	_question.add_child(ask)
-	_question.minimum_size_changed.connect(_layout)
-	add_child(_question)
+func _button(parent: Node, action: Callable, look: String = "") -> Button:
+	var made: Button = UiKit.button("", "", look)
+	made.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	made.pressed.connect(action)
+	parent.add_child(made)
+	return made
 
 
 func _layout() -> void:
-	var extra: Vector2 = (size - BASE).max(Vector2.ZERO)
-	_put(tray, Rect2(TRAY.position, TRAY.size + Vector2(0.0, extra.y)))
-	table.position = Vector2(COLUMN_X + extra.x, 34.0)
-	bench.position = Vector2(COLUMN_X + extra.x, 300.0 + extra.y)
-	block.position = Vector2(COLUMN_X + extra.x, 512.0 + extra.y)
-	_put(_line, Rect2(LINE.position + Vector2(extra.x / 2.0, extra.y), LINE.size))
-	# The blueprint finds the place of the case first.
-	if _state != null:
-		blueprint.show_desk(desk)
-	_place_corner()
-	if _question != null:
-		_question.reset_size()
-		_question.position = (blueprint.case_area().get_center() - _question.size / 2.0).round()
-
-
-func _place_corner() -> void:
-	_corner.position = Vector2(blueprint.case_box().end.x - _corner.size.x, 25.0)
-
-
-func _put(control: Control, rect: Rect2) -> void:
-	control.position = rect.position
-	control.size = rect.size
+	if stage == null or stage.size.x <= 0.0:
+		return
+	var paper: Rect2 = stage.bench.list_rect()
+	list.position = paper.position
+	list.size = paper.size
+	var key: Rect2 = stage.bench.switch_rect()
+	switch.position = key.position
+	switch.size = key.size
+	sheet.size = Vector2(SHEET_WIDE, BuildSheet.HIGH)
+	sheet.position = Vector2(maxf(paper.position.x - SHEET_WIDE - 16.0, 240.0), 6.0).round()
+	for strip: PanelContainer in [_strip, _more_strip]:
+		strip.reset_size()
+	var box: Rect2 = stage.bench.slot_rect("case")
+	_strip.position = Vector2(box.get_center().x - _strip.size.x / 2.0, size.y - _strip.size.y - 10.0).round()
+	_more_strip.position = Vector2(40.0, BuildSheet.HIGH + 20.0)

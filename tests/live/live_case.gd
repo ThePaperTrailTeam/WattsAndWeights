@@ -167,3 +167,28 @@ func click_row(list: OsList, id: String) -> void:
 	check(place >= 0 and place < list.visible_count(), "the row %s shows" % id)
 	await click_at(list.global_position + Vector2(40.0,
 			OsList.EDGE + OsList.HEAD + (float(place) + 0.5) * OsList.LINE))
+
+
+## Clicks on a free part on the bench, and then on its place. The part moves into the place.
+func move_part(main: Main, id: String) -> void:
+	var scene: WorkshopScene = main.scenes["workshop"]
+	for page: int in 10:
+		if scene._shown_free.has(id) or not scene._more_strip.visible:
+			break
+		await click(scene.more_button)
+	var at: int = scene._shown_free.find(id)
+	check(at >= 0, "%s lies on the bench" % id)
+	if at < 0:
+		return
+	await click_at(main.stage.bench.free_rect(at).get_center())
+	check(scene.desk.hand != null and scene.desk.hand.id == id, "%s is in the hand" % id)
+	if scene.desk.hand == null:
+		return
+	var slot: String = scene.desk.hand.type
+	var index: int = 0
+	while index < scene.desk.places(slot) - 1 and not scene.desk.fits(slot, index):
+		index += 1
+	await click_at(main.stage.bench.slot_rect(slot, index).get_center())
+	await wait_until(func() -> bool: return not main.stage.bench.is_snapping(), "the part is in its place")
+	await frames(2)
+	equal(scene.desk.hand, null, "%s: %s" % [id, scene.message_label.text])

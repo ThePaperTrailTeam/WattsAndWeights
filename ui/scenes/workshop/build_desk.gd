@@ -1,11 +1,12 @@
 class_name BuildDesk
 extends RefCounted
-## The PC on the blueprint and the part in the hand of the player, with the rules for a place.
-## It has no picture.
+## The PC on the workbench and the part in the hand of the player, with the rules for a place.
+## It has no picture. The PC is a new one, one from the rack, or the one of a customer.
 ##
 ## The desk owns no part. A part on the desk stays in the inventory of the state, and a PC
 ## from the rack stays in the rack, until `finish`. So a save, a trip, or an exit in the
-## middle loses nothing and doubles nothing.
+## middle loses nothing and doubles nothing. While the PC of a customer is on the desk, the PC
+## of the player waits beside it, and its parts are not free.
 
 ## The numbers of the parts on the drawing: the first type is number 1. A person builds a PC
 ## in this order.
@@ -31,17 +32,22 @@ var hand: Part
 var machine_id: int = 0
 ## The id of the PC that `finish` moved last.
 var finished_id: int = 0
+## True while the PC of the customer is on the desk.
+var is_repair: bool = false
 
 var _state: GameState
-## The number of the card slot of each card, in the order of `build.parts_in("gpu")`.
-var _card_places: Array[int] = []
+## The PC of the player that waits during a repair, and its id in the rack or 0.
+var _aside: PcBuild
+var _aside_id: int = 0
 ## The numbers of the memory slots of each kit, in the order of `build.parts_in("memory")`.
 var _kit_places: Array[PackedInt32Array] = []
 
 
 func bind(state: GameState) -> void:
 	_state = state
-	hand = null
+	is_repair = false
+	_aside = null
+	_aside_id = 0
 	clear()
 
 
@@ -62,27 +68,28 @@ func on_desk(part_id: String) -> int:
 
 ## The parts with this id that the player can still take.
 func free_count(part_id: String) -> int:
-	return _state.inventory.count(part_id) + _in_machine(part_id) - on_desk(part_id)
+	return _state.inventory.count(part_id) + _in_machine(part_id) - on_desk(part_id) \
+			- _in_aside(part_id)
 
 
 ## The parts with this id on the desk that are in the inventory of the state, for the shop.
 func from_inventory(part_id: String) -> int:
 	if _state == null:
 		return 0
-	return clampi(on_desk(part_id) - _in_machine(part_id), 0, _state.inventory.count(part_id))
+	return clampi(maxi(on_desk(part_id) - _in_machine(part_id), 0) + _in_aside(part_id), 0, _state.inventory.count(part_id))
 
 
 ## The ids of the parts that the player can take. Each id is there one time, in the order of
 ## the numbers, and the cheap parts first.
 func free_ids() -> Array[String]:
 	var ids: Array[String] = _state.inventory.duplicate()
-	var machine: Machine = _state.find_machine(machine_id)
-	if machine != null:
-		for part: Part in machine.build.all_parts():
+	var whole: PcBuild = _whole()
+	if whole != null:
+		for part: Part in whole.all_parts():
 			ids.append(part.id)
 	var found: Array[Part] = []
 	for id: String in ids:
-		var part: Part = _state.catalog.find(id)
+		var part: Part = find(id)
 		if not found.has(part) and free_count(id) > 0:
 			found.append(part)
 	found.sort_custom(func(a: Part, b: Part) -> bool:
@@ -97,6 +104,8 @@ func free_ids() -> Array[String]:
 
 ## A different screen can sell a part or a PC. True if the desk has something that is gone.
 func has_lost_part() -> bool:
+	if is_repair and _state.repair == null:
+		return true
 	if machine_id != 0 and _state.find_machine(machine_id) == null:
 		return true
 	if hand != null and free_count(hand.id) < 0:
@@ -141,6 +150,11 @@ func part_at(slot: String, index: int = 0) -> Part:
 	return null if at < 0 else build.parts_in(slot)[at]
 
 
+## The first place on the board or in the case of the part with this number in the build.
+func first_place(slot: String, number: int) -> int:
+	return _kit_places[number][0] if slot == "memory" else maxi(number, 0)
+
+
 ## The memory slots that the kit in this slot uses.
 func kit_places(index: int) -> PackedInt32Array:
 	var at: int = _index_of("memory", index)
@@ -170,7 +184,7 @@ func plan() -> PcBuild:
 	if hand != null:
 		full.place(hand)
 	for id: String in free_ids():
-		var part: Part = _state.catalog.find(id)
+		var part: Part = find(id)
 		if full.parts_in(part.type).is_empty():
 			full.place(part)
 	return full
@@ -183,7 +197,7 @@ func take(part_id: String) -> bool:
 	put_back()
 	if free_count(part_id) <= 0:
 		return false
-	hand = _state.catalog.find(part_id)
+	hand = find(part_id)
 	return true
 
 
@@ -196,17 +210,14 @@ func take_out(slot: String, index: int = 0) -> String:
 	if not reason.is_empty():
 		return reason
 	put_back()
-	if slot == "gpu":
-		_card_places.remove_at(at)
-	elif slot == "memory":
-		_kit_places.remove_at(at)
 	hand = build.remove(slot, at)
+	_lay_kits()
 	return ""
 
 
 ## Puts the part from the hand into a place. An empty text on success, or the reason. A part
-## that is refused goes back to the free parts. A kit fills all of its slots together, so
-## each memory slot is good for it.
+## that is refused goes back to the free parts. Each free slot of a type is good: a card goes
+## to the first free card slot, and a kit fills all of its slots together.
 func drop(slot: String, index: int = 0) -> String:
 	if hand == null:
 		return "There is no part in your hand."
@@ -215,12 +226,8 @@ func drop(slot: String, index: int = 0) -> String:
 	hand = null
 	if not reason.is_empty():
 		return reason
-	var slots: PackedInt32Array = _slots_for(part) if slot == "memory" else PackedInt32Array()
 	build.place(part)
-	if slot == "gpu":
-		_card_places.append(index)
-	elif slot == "memory":
-		_kit_places.append(slots)
+	_lay_kits()
 	return ""
 
 
@@ -234,6 +241,8 @@ func drop_problem(part: Part, slot: String, index: int = 0) -> String:
 		return "This place is for a different part: %s." % PartFacts.NAMES[slot].to_lower()
 	if part.type != "case" and _one("case") == null:
 		return STEPS["case"]
+	if is_closed(slot) and not _belongs_here(part):
+		return "The customer did not ask for %s." % PartFacts.NAMES[slot].to_lower()
 	if ON_BOARD.has(part.type) and _one("motherboard") == null:
 		return "Put the motherboard into the case first. This part goes on it."
 	var is_many: bool = PcBuild.MANY.has(part.type)
@@ -251,8 +260,26 @@ func drop_problem(part: Part, slot: String, index: int = 0) -> String:
 	return ""
 
 
+## True if the customer wants to keep the part in this slot. A cooler comes off for a new
+## processor, and all parts come off for a new motherboard.
+func is_closed(slot: String) -> bool:
+	if not is_repair or _state.repair == null:
+		return false
+	var open: Array[String] = _state.repair.open
+	return not open.has(slot) and not (slot == "cooler" and open.has("cpu")) \
+			and not (ON_BOARD.has(slot) and open.has("motherboard"))
+
+
+## True if this part came with the PC of the customer and is not in it now.
+func _belongs_here(part: Part) -> bool:
+	return is_repair and _in_machine(part.id) > build.all_parts().filter(
+			func(other: Part) -> bool: return other.id == part.id).size()
+
+
 ## Why the part in this slot cannot come out, or an empty text.
 func cover_problem(slot: String) -> String:
+	if is_closed(slot):
+		return "The customer wants to keep this part."
 	match slot:
 		"case":
 			if build.all_parts().size() > 1:
@@ -274,7 +301,6 @@ func clear() -> void:
 	hand = null
 	build = PcBuild.new()
 	machine_id = 0
-	_card_places.clear()
 	_kit_places.clear()
 
 
@@ -290,14 +316,38 @@ func open_machine(id: int) -> void:
 	var machine: Machine = _state.find_machine(id)
 	if machine == null:
 		return
+	close_repair()
 	clear()
 	machine_id = id
-	for part: Part in machine.build.all_parts():
-		if part.type == "memory":
-			_kit_places.append(_slots_for(part))
-		elif part.type == "gpu":
-			_card_places.append(_card_places.size())
-		build.place(part)
+	build = _copy(machine.build)
+	_lay_kits()
+
+
+## Puts the PC of the customer on the desk. The PC of the player waits beside it.
+func open_repair() -> void:
+	if is_repair or _state.repair == null:
+		return
+	hand = null
+	_aside = build
+	_aside_id = machine_id
+	is_repair = true
+	machine_id = 0
+	build = _state.repair.build(_state.catalog)
+	_lay_kits()
+
+
+## Takes the PC of the customer away and brings the PC of the player back, as it was. The
+## changes to the PC of the customer are gone.
+func close_repair() -> void:
+	if not is_repair:
+		return
+	hand = null
+	is_repair = false
+	build = _aside
+	machine_id = _aside_id
+	_aside = null
+	_aside_id = 0
+	_lay_kits()
 
 
 ## True if the PC from the rack has different parts now.
@@ -314,6 +364,8 @@ func is_changed() -> bool:
 
 ## Why the PC cannot go to the rack, or an empty text.
 func finish_problem() -> String:
+	if is_repair:
+		return _state.repair_finish_problem(build)
 	if machine_id != 0:
 		return _state.rebuild_problem(machine_id, build)
 	return _state.assemble_problem(build)
@@ -321,6 +373,11 @@ func finish_problem() -> String:
 
 ## Moves the PC to the rack, or changes the PC that is there. `finished_id` is its id.
 func finish(name: String) -> String:
+	if is_repair:
+		var reason: String = _state.finish_repair(build)
+		if reason.is_empty():
+			close_repair()
+		return reason
 	var problem: String = _state.rebuild(machine_id, build, name) if machine_id != 0 \
 			else _state.assemble(build, name)
 	if problem.is_empty():
@@ -336,31 +393,63 @@ func _one(slot: String) -> Part:
 	return null if parts.is_empty() else parts[0]
 
 
-func _in_machine(part_id: String) -> int:
+## The part with this id. A dead part of a customer is not in the catalog.
+func find(part_id: String) -> Part:
+	var part: Part = _state.catalog.find(part_id)
+	if part == null and is_repair and _state.repair != null:
+		for other: Part in _state.repair.build(_state.catalog).all_parts():
+			if other.id == part_id:
+				return other
+	return part
+
+
+## The PC as it came to the desk: the one of the rack or of the customer. Null for a new PC.
+func _whole() -> PcBuild:
+	if is_repair:
+		return null if _state.repair == null else _state.repair.build(_state.catalog)
 	var machine: Machine = _state.find_machine(machine_id)
-	if machine == null:
-		return 0
-	return machine.build.all_parts().filter(
+	return null if machine == null else machine.build
+
+
+static func _count(from: PcBuild, part_id: String) -> int:
+	return 0 if from == null else from.all_parts().filter(
 			func(part: Part) -> bool: return part.id == part_id).size()
 
 
-func _copy() -> PcBuild:
+func _in_machine(part_id: String) -> int:
+	return _count(_whole(), part_id)
+
+
+## The parts of the inventory that the waiting PC of the player uses.
+func _in_aside(part_id: String) -> int:
+	if _aside == null:
+		return 0
+	var machine: Machine = _state.find_machine(_aside_id)
+	return maxi(_count(_aside, part_id) - _count(null if machine == null else machine.build, part_id), 0)
+
+
+func _copy(from: PcBuild = build) -> PcBuild:
 	var copy: PcBuild = PcBuild.new()
-	for part: Part in build.all_parts():
+	for part: Part in from.all_parts():
 		copy.place(part)
 	return copy
 
 
 ## The index in `build.parts_in(slot)` of the part in this place, or -1.
 func _index_of(slot: String, index: int) -> int:
-	if slot == "gpu":
-		return _card_places.find(index)
 	if slot == "memory":
 		for kit: int in _kit_places.size():
 			if _kit_places[kit].has(index):
 				return kit
 		return -1
 	return index if index < build.parts_in(slot).size() else -1
+
+
+## Gives each kit its slots, in the order of the build. The 3D PC uses the same order.
+func _lay_kits() -> void:
+	_kit_places.clear()
+	for kit: Part in build.parts_in("memory"):
+		_kit_places.append(_slots_for(kit))
 
 
 ## The slots that this kit gets. A board wants each second slot first: 1 and 3, and then 0

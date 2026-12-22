@@ -18,7 +18,6 @@ const BAD: Color = Color("a3281c")
 const FOCUS: Color = Color("1d3f8f")
 
 static var _made: Theme
-static var _blue: Theme
 
 
 static func build() -> Theme:
@@ -26,30 +25,6 @@ static func build() -> Theme:
 		_made = Theme.new()
 		_fill(_made)
 	return _made
-
-
-## The same controls on the blueprint of the workshop: cream text and thin cream lines.
-static func blueprint() -> Theme:
-	if _blue == null:
-		_blue = Theme.new()
-		_fill(_blue)
-		for type: String in ["Label", "DimLabel", "SmallLabel", "NumberLabel", "HeadLabel",
-				"CapsLabel"]:
-			_blue.set_color("font_color", type, Tone.PAPER)
-		var track: StyleBoxFlat = StyleBoxFlat.new()
-		track.bg_color = Tone.BLUE_HIGH
-		track.content_margin_left = 4.0
-		track.content_margin_right = 4.0
-		_blue.set_stylebox("scroll", "VScrollBar", track)
-		var line: StyleBoxLine = StyleBoxLine.new()
-		line.color = Tone.PAPER
-		_blue.set_stylebox("separator", "HSeparator", line)
-		_blue.set_stylebox("scroll_focus", "VScrollBar", track)
-		for name: String in ["grabber", "grabber_highlight", "grabber_pressed"]:
-			var grabber: StyleBoxFlat = StyleBoxFlat.new()
-			grabber.bg_color = Tone.PAPER_OLD if name == "grabber" else Tone.SPOT
-			_blue.set_stylebox(name, "VScrollBar", grabber)
-	return _blue
 
 
 ## The sheet itself, with a soft shadow on the thing behind it.

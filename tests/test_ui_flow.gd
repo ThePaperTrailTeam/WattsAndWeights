@@ -86,9 +86,10 @@ func _bench(main: Main) -> WorkshopScene:
 ## The type of each place that takes the part in the hand.
 func _good_places(main: Main) -> Array[String]:
 	var found: Array[String] = []
-	for place: PlaceView in _bench(main).blueprint.places:
-		if place.fits:
-			found.append(place.slot)
+	for slot: String in PcBuild.SLOTS:
+		for index: int in _bench(main).desk.places(slot):
+			if _bench(main).desk.fits(slot, index):
+				found.append(slot)
 	return found
 
 
@@ -356,7 +357,7 @@ func test_player_builds_a_pc() -> void:
 	_deliver(main)
 	main.show_scene("workshop")
 	_put_all(main, ORDER)
-	_bench(main).block.name_field.text = "Kevin"
+	_bench(main).sheet.name_field.text = "Kevin"
 	_bench(main).finish_button.pressed.emit()
 	equal(main.state.machines.size(), 1, "one machine")
 	equal(main.state.machines[0].name, "Kevin", "its name")
@@ -385,12 +386,12 @@ func test_refused_part_returns_with_the_message_of_the_issue() -> void:
 	_put_all(main, ["case", "motherboard"])
 	var want: String = _bench(main).desk.build.place(wrong).message
 	equal(_put(main, "wrong", "cpu"), want, "the reason")
-	equal(_bench(main).blueprint.message_label.text, want, "the message on the screen")
-	check(_bench(main).blueprint.message_box.visible, "the message shows")
+	equal(_bench(main).message_label.text, want, "the message on the screen")
+	check(_bench(main).message_box.visible, "the message shows")
 	equal(_bench(main).desk.build.parts_in("cpu").size(), 0, "the build did not change")
 	equal(_bench(main).desk.free_count("wrong"), 1, "the part is in the inventory")
 	_put_all(main, ["cpu"])
-	check(not _bench(main).blueprint.message_box.visible, "a good part removes the message")
+	check(not _bench(main).message_box.visible, "a good part removes the message")
 	_close(main)
 
 
@@ -411,14 +412,12 @@ func test_only_slots_that_fit_glow() -> void:
 	_close(main)
 
 
-func test_missing_parts_show_as_outlines() -> void:
+func test_missing_parts_have_a_free_place() -> void:
 	var main: Main = _open_bench()
 	_put_all(main, ["case", "motherboard"])
 	for type: String in ["cpu", "cooler", "memory", "storage", "psu", "gpu"]:
-		var slot: PlaceView = _bench(main).blueprint.find_place(type)
-		check(slot != null and slot.part == null, "%s has an outline" % type)
-		if slot != null:
-			check(slot.tooltip_text.contains(PartFacts.NAMES[type]), "the name of the outline")
+		check(_bench(main).desk.places(type) > 0, "%s has a place" % type)
+		equal(_bench(main).desk.part_at(type), null, "the place is free")
 	_close(main)
 
 
@@ -444,18 +443,18 @@ func test_covered_processor_stays() -> void:
 	_close(main)
 
 
-func test_card_stays_in_the_slot_that_the_player_chose() -> void:
+## The cards fill the slots from the top, and the 3D PC shows them in the same order.
+func test_cards_fill_the_slots_in_order() -> void:
 	var main: Main = _open_bench([TestParts.make("gpu", {"id": "gpu_2"})])
 	_put_all(main, ["case", "motherboard"])
-	equal(_put(main, "gpu", "gpu", 1), "", "the lower slot")
-	equal(_bench(main).blueprint.find_place("gpu", 0).part, null, "the upper slot is free")
-	equal(_bench(main).blueprint.find_place("gpu", 1).part.id, "gpu", "the card is in the lower slot")
-	equal(_put(main, "gpu_2", "gpu", 0), "", "the upper slot")
-	equal(_bench(main).blueprint.find_place("gpu", 0).part.id, "gpu_2", "the second card")
-	equal(_bench(main).take_out("gpu", 1), "", "the lower card comes out")
+	equal(_put(main, "gpu", "gpu", 1), "", "a drop on the lower slot")
+	equal(_bench(main).desk.part_at("gpu", 0).id, "gpu", "the first card is in the first slot")
+	equal(_put(main, "gpu_2", "gpu", 1), "", "the second card")
+	equal(_bench(main).desk.part_at("gpu", 1).id, "gpu_2", "it is below")
+	equal(_bench(main).take_out("gpu", 0), "", "the first card comes out")
 	equal(_bench(main).desk.hand.id, "gpu", "it is the correct card")
 	_bench(main).put_back()
-	equal(_bench(main).blueprint.find_place("gpu", 0).part.id, "gpu_2", "the upper card stays")
+	equal(_bench(main).desk.part_at("gpu", 0).id, "gpu_2", "the other card moves up")
 	_close(main)
 
 
@@ -492,30 +491,30 @@ func test_finish_needs_all_parts() -> void:
 
 func test_name_suggestion_is_free() -> void:
 	var main: Main = _open_bench()
-	equal(_bench(main).block.name_field.text, "Rig 1", "the first name")
+	equal(_bench(main).sheet.name_field.text, "Rig 1", "the first name")
 	_add_machine(main, 100.0).name = "Rig 1"
 	main.state.changed.emit()
 	main.advance(0.0)
-	equal(_bench(main).block.name_field.text, "Rig 2", "the next free name")
-	_bench(main).block.name_field.text = "Kevin"
-	_bench(main).block.name_field.text_changed.emit("Kevin")
+	equal(_bench(main).sheet.name_field.text, "Rig 2", "the next free name")
+	_bench(main).sheet.name_field.text = "Kevin"
+	_bench(main).sheet.name_field.text_changed.emit("Kevin")
 	main.state.changed.emit()
 	main.advance(0.0)
-	equal(_bench(main).block.name_field.text, "Kevin", "the name of the player stays")
+	equal(_bench(main).sheet.name_field.text, "Kevin", "the name of the player stays")
 	_close(main)
 
 
 func test_summary_shows_what_the_pc_can_do() -> void:
 	var main: Main = _open_bench()
 	_put_all(main, ORDER)
-	var block: TitleBlock = _bench(main).block
+	var block: BuildSheet = _bench(main).sheet
 	equal(block.text_of("price"), "$800.00", "eight parts of 100 dollars")
 	equal(block.text_of("now"), "275 W", "65 + 120 + 4 x 10 + 50")
 	equal(block.text_of("full"), "275 W of 450 W", "the same for a full PC")
 	equal(block.text_of("speed"), "1.32 TFLOPS", "4.4 x 30 percent")
 	equal(block.text_of("memory"), "6 GB", "the memory of the card")
 	equal(block.text_of("model"), "0.31 billion", "6 / 19.2, rounded down")
-	for name: String in TitleBlock.CELLS:
+	for name: String in BuildSheet.CELLS:
 		check(not block.tip_of(name).is_empty(), "%s has a tooltip" % name)
 	_close(main)
 
@@ -950,21 +949,20 @@ func test_new_game_asks_first() -> void:
 func test_workbench_shows_the_parts_on_the_way() -> void:
 	var main: Main = _open()
 	main.show_scene("workshop")
-	equal(_bench(main).tray.orders_text, "", "no order")
 	main.set_speed(0)
 	for id: String in ["case", "gpu", "gpu"]:
 		main.state.buy(id)
 	main.advance(0.0)
-	equal(_bench(main).tray.orders_text, "Test case\n2 x Test gpu", "each part")
+	equal(_bench(main).list.state_of("gpu"), "on the way", "the list says it")
 	check(_bench(main).hint_label.text.contains("paused"), _bench(main).hint_label.text)
 	check(not _bench(main).take("case"), "a part on the way does not go into the hand")
-	_bench(main).blueprint.find_place("case").button_down.emit()
+	_bench(main)._on_place("case", 0)
 	equal(main.scene_name, "workshop", "the shop stays closed")
-	check(_bench(main).blueprint.message_label.text.contains("way"), _bench(main).blueprint.message_label.text)
+	check(_bench(main).message_label.text.contains("way"), _bench(main).message_label.text)
 	main.set_speed(2)
 	check(_bench(main).hint_label.text.contains("4 seconds"), _bench(main).hint_label.text)
 	_deliver(main)
-	equal(_bench(main).tray.orders_text, "", "nothing is on the way")
+	equal(_bench(main).list.state_of("gpu"), "free", "nothing is on the way")
 	check(_bench(main).take("case"), "the part is here")
 	_bench(main).put_back()
 	_close(main)
@@ -1180,10 +1178,6 @@ func test_the_guide_helps_while_the_player_saves() -> void:
 	state.repair_book = RepairBook.from_text(JSON.stringify([job]))
 	state.hour = RepairBook.DAYS * 24
 	check(state.repair_offer() != null, "there is an offer")
-	main.guide.can_repair = false
-	main.guide.refresh(state, 2, memory, false)
-	equal(main.guide.step, "save", "no line leads to a repair that nobody can finish")
-	main.guide.can_repair = true
 	main.guide.refresh(state, 2, memory, false)
 	equal(main.guide.path, "computer/jobs", "the offer")
 	check(main.guide.text().contains("$110.00"), main.guide.text())
@@ -1403,7 +1397,6 @@ func test_each_text_of_the_guide_fits_on_the_note() -> void:
 	state.cash = 99999.99
 	for id: String in Goals.LIST:
 		state.goals_done.assign(Goals.LIST.filter(func(other: String) -> bool: return other != id))
-		line.can_repair = true
 		look.call(2, {"done": true})
 		equal(line.step, "goal", "the goal %s" % id)
 	for type: String in Main.NOTES:
