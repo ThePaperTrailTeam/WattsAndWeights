@@ -25,7 +25,7 @@ func test_the_file_of_the_game_is_good() -> void:
 func test_each_repair_has_a_fix_that_pays() -> void:
 	var parts: Catalog = Catalog.load_dir("res://data/parts")
 	for job: RepairJob in RepairBook.standard().all():
-		var price: float = _cheapest_fix(job, parts)
+		var price: float = RepairFix.cheapest(job, parts).price
 		check(is_finite(price), "%s: no fix" % job.id)
 		var profit: float = job.pay - price
 		check(profit >= 25.0 and profit <= 90.0, "%s: the fix costs %.0f, and the pay is %.0f" % [
@@ -250,54 +250,6 @@ func test_an_offer_needs_parts_that_exist() -> void:
 	s.repair_book = RepairBook.standard()
 	_to_day(s, 5)
 	equal(s.repair_offer(), null, "the test shop has no part of the game")
-
-
-## The lowest price of new parts that makes this PC complete. It tries each mix of the old and
-## of up to two new parts in each open slot.
-func _cheapest_fix(job: RepairJob, parts: Catalog) -> float:
-	var s: GameState = _with_repair(job, parts)
-	for part_id: String in ["cpu", "motherboard", "cooler", "memory", "storage", "gpu", "psu", "case"]:
-		for part: Part in parts.of_type(part_id):
-			s.inventory.append_array([part.id, part.id] as Array[String])
-	var mixes: Array[Array] = [[]]
-	for slot: String in job.open:
-		var more: Array[Array] = []
-		for mix: Array in mixes:
-			for choice: Array in _choices(job.build(parts).parts_in(slot), parts.of_type(slot), slot):
-				more.append(mix + choice)
-		mixes = more
-	var best: float = INF
-	for mix: Array in mixes:
-		var pc: PcBuild = job.build(parts)
-		for slot: String in job.open:
-			while pc.remove(slot, 0) != null:
-				pass
-		var price: float = 0.0
-		var fits: bool = true
-		for pair: Array in mix:
-			price += pair[1]
-			fits = fits and pc.place(pair[0]) == null
-		if fits and price < best and s.repair_finish_problem(pc).is_empty():
-			best = price
-	return best
-
-
-## Each choice is a list of pairs: the part, and what the player pays for it.
-func _choices(old: Array[Part], fresh: Array[Part], slot: String) -> Array[Array]:
-	var pairs: Array[Array] = []
-	for part: Part in old:
-		pairs.append([part, 0.0])
-	for part: Part in fresh:
-		pairs.append([part, part.price])
-		if PcBuild.MANY.has(slot):
-			pairs.append([part, part.price])
-	var found: Array[Array] = [[]]
-	for a: int in pairs.size():
-		found.append([pairs[a]])
-		if PcBuild.MANY.has(slot):
-			for b: int in range(a + 1, pairs.size()):
-				found.append([pairs[a], pairs[b]])
-	return found
 
 
 func _offers(book: RepairBook, seed_value: int, count: int) -> Array[String]:
