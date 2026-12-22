@@ -249,3 +249,175 @@ func test_a_cursor_has_a_dark_line_and_a_light_part() -> void:
 func test_an_unknown_cursor_is_the_arrow() -> void:
 	check(OsCursor.image("cursor_of_doom") == OsCursor.image("cursor_arrow"), "an unknown id gives the arrow")
 	equal(OsCursor.hot_spot("cursor_of_doom"), OsCursor.hot_spot("cursor_arrow"), "and its point")
+
+
+# ------------------------------------------------------------------- the screen savers
+
+## A saver on a screen of the test. The screen takes the place of the desktop.
+func _saver(id: String) -> OsSaver:
+	var screen: Control = Control.new()
+	screen.size = Vector2(1212.0, 543.0)
+	var saver: OsSaver = OsSaver.new()
+	saver.id = id
+	saver.size = screen.size
+	screen.add_child(saver)
+	return saver
+
+
+func _key() -> InputEventKey:
+	var event: InputEventKey = InputEventKey.new()
+	event.keycode = KEY_A
+	event.pressed = true
+	return event
+
+
+func _move(by: Vector2) -> InputEventMouseMotion:
+	var event: InputEventMouseMotion = InputEventMouseMotion.new()
+	event.relative = by
+	return event
+
+
+func _click() -> InputEventMouseButton:
+	var event: InputEventMouseButton = InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = true
+	return event
+
+
+func _drop(saver: OsSaver) -> void:
+	saver.get_parent().free()
+
+
+func test_a_saver_starts_after_one_minute_with_no_input() -> void:
+	equal(OsSaver.WAIT, 60.0, "the saver waits one minute")
+	for id: String in ["saver_slats", "saver_loss"]:
+		var saver: OsSaver = _saver(id)
+		saver.advance(59.0)
+		check(not saver.is_on, "%s is off before the minute ends" % id)
+		equal(saver.mouse_filter, Control.MOUSE_FILTER_IGNORE, "a saver that is off lets the pointer through")
+		saver.advance(1.5)
+		check(saver.is_on, "%s starts after the minute" % id)
+		equal(saver.mouse_filter, Control.MOUSE_FILTER_STOP, "a saver that is on covers the screen")
+		_drop(saver)
+
+
+func test_no_saver_never_starts() -> void:
+	for id: String in ["saver_none", "", "saver_of_tears"]:
+		var saver: OsSaver = _saver(id)
+		saver.advance(4000.0)
+		check(not saver.is_on, "the id '%s' starts no saver" % id)
+		_drop(saver)
+
+
+func test_each_input_starts_the_minute_again() -> void:
+	var events: Array[InputEvent] = [_key(), _move(Vector2(3.0, 0.0)), _click()]
+	for event: InputEvent in events:
+		var saver: OsSaver = _saver("saver_slats")
+		saver.advance(50.0)
+		check(not saver.take(event), "the saver does not take an input while it is off")
+		saver.advance(50.0)
+		check(not saver.is_on, "the minute starts again after %s" % event.get_class())
+		saver.advance(11.0)
+		check(saver.is_on, "the saver starts one minute after the last input")
+		_drop(saver)
+	# The engine sends a move of zero when a control comes below the pointer.
+	var saver: OsSaver = _saver("saver_slats")
+	saver.advance(50.0)
+	saver.take(_move(Vector2.ZERO))
+	saver.advance(11.0)
+	check(saver.is_on, "a move of zero is not an input")
+	check(not saver.take(_move(Vector2.ZERO)), "and it does not end the saver")
+	check(saver.is_on, "the saver stays on")
+	_drop(saver)
+
+
+func test_an_input_ends_the_saver_and_does_nothing_else() -> void:
+	var events: Array[InputEvent] = [_key(), _move(Vector2(0.0, -2.0)), _click()]
+	for event: InputEvent in events:
+		var saver: OsSaver = _saver("saver_loss")
+		saver.advance(61.0)
+		check(saver.take(event), "the saver takes the input that ends it: %s" % event.get_class())
+		check(not saver.is_on, "the input ends the saver")
+		check(not saver.take(event), "the next input goes to the screen")
+		saver.advance(59.0)
+		check(not saver.is_on, "the minute starts again")
+		_drop(saver)
+
+
+func test_a_saver_runs_only_on_a_screen_that_shows() -> void:
+	var saver: OsSaver = _saver("saver_slats")
+	var screen: Control = saver.get_parent()
+	# The player is in a different scene, or the breaker tripped.
+	screen.visible = false
+	saver.advance(500.0)
+	check(not saver.is_on, "the saver does not start on a screen that is hidden")
+	screen.visible = true
+	saver.advance(59.0)
+	check(not saver.is_on, "the minute starts when the screen shows again")
+	saver.advance(2.0)
+	check(saver.is_on, "the saver starts")
+	screen.visible = false
+	saver.advance(0.1)
+	check(not saver.is_on, "a screen that goes dark ends the saver")
+	_drop(saver)
+
+
+func test_a_change_of_the_saver_ends_the_old_one() -> void:
+	var saver: OsSaver = _saver("saver_slats")
+	saver.advance(61.0)
+	saver.id = "saver_loss"
+	check(not saver.is_on, "a new saver starts with a new minute")
+	saver.show_now()
+	check(saver.is_on, "the settings can show a saver at once")
+	check(saver.take(_key()), "and an input ends it")
+	_drop(saver)
+
+
+func test_each_saver_draws_in_each_scheme_at_each_time() -> void:
+	for scheme: OsScheme in OsScheme.all():
+		for id: String in SAVERS:
+			var saver: OsSaver = _saver(id)
+			saver.scheme = scheme
+			var off: Trace = Trace.new()
+			saver.paint(off)
+			equal(off.calls, 0, "%s draws nothing while it is off" % id)
+			saver.show_now()
+			for seconds: float in [0.0, 0.4, 7.0, 95.0, 3600.0, 90000.0]:
+				saver.seconds = seconds
+				var trace: Trace = Trace.new()
+				saver.paint(trace)
+				if id == "saver_none":
+					equal(trace.calls, 0, "no saver draws nothing")
+					continue
+				check(trace.calls > 5, "%s draws at %s s in %s" % [id, seconds, scheme.id])
+				check(trace.calls < 400, "%s is a small picture: %d calls" % [id, trace.calls])
+				check(trace.log[0].begins_with("box 0,0"), "%s covers the screen first" % id)
+				var bright: bool = false
+				for color: Color in trace.colors:
+					bright = bright or Tone.contrast(color, Color.BLACK) >= 4.5
+				check(bright, "%s shows on the black screen in %s" % [id, scheme.id])
+			_drop(saver)
+
+
+func test_a_saver_moves() -> void:
+	for id: String in ["saver_slats", "saver_loss"]:
+		var saver: OsSaver = _saver(id)
+		saver.show_now()
+		var first: Trace = Trace.new()
+		saver.paint(first)
+		saver.advance(0.5)
+		var next: Trace = Trace.new()
+		saver.paint(next)
+		check("\n".join(first.log) != "\n".join(next.log), "%s moves in half a second" % id)
+		near(saver.seconds, 0.5, 0.001, "the saver counts its own time")
+		_drop(saver)
+
+
+func test_the_loss_never_goes_up_for_long() -> void:
+	# The curve has noise. Over each 200 steps, it is lower at the end than at the start.
+	var step: float = 0.0
+	while step < 400000.0:
+		check(OsSaver.loss_at(step + 200.0) < OsSaver.loss_at(step), "the loss goes down at step %d" % int(step))
+		step += 1700.0
+	check(OsSaver.loss_at(0.0) > OsSaver.loss_at(1.0e7), "it goes down for ever")
+
