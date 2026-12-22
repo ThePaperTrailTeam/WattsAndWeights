@@ -91,8 +91,8 @@ static func screen_glass() -> StandardMaterial3D:
 	if not _made.has("screen glass"):
 		var made: StandardMaterial3D = StandardMaterial3D.new()
 		made.albedo_color = Color(0.012, 0.014, 0.014)
-		made.roughness = 0.34
-		made.metallic_specular = 0.22
+		made.roughness = 0.5
+		made.metallic_specular = 0.08
 		_made["screen glass"] = made
 	return _made["screen glass"]
 
