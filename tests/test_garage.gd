@@ -712,6 +712,8 @@ func test_a_small_label_tells_the_thing_below_the_pointer() -> void:
 	var ink: Ink = Ink.new(null)
 	room.paint_over(ink)
 	check(ink.calls >= 2 and ink.calls <= 4, "the label is one small plate with its text: %d calls" % ink.calls)
+	check(room.label_rect().end.y <= room.machine_spot(id).position.y + 0.5 or room.label_rect().position.y < 5.0, "with no pointer, the label is above the thing")
+	check(Rect2(Vector2.ZERO, room.size).encloses(room.label_rect()), "and it is in the picture")
 	room.machine_spot(id).is_pointed = false
 	ink = Ink.new(null)
 	room.paint_over(ink)

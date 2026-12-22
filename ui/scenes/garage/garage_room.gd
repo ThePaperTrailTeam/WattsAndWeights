@@ -92,6 +92,7 @@ var _seconds: float = 0.0
 var _minute: float = 0.0
 var _clock_hour: int = -1
 var _is_near_limit: bool = false
+var _label_rect: Rect2 = Rect2()
 
 
 ## What the room knows about one machine: its place, its fans, and its state.
@@ -924,6 +925,11 @@ func _show_tags() -> void:
 		_live.queue_redraw()
 
 
+## The place of the label that the room drew last. A test reads it.
+func label_rect() -> Rect2:
+	return _label_rect
+
+
 ## The small label with the name and the state of the thing below the pointer.
 func paint_over(ink: Ink) -> void:
 	var thing: String = pointed_thing()
@@ -934,13 +940,14 @@ func paint_over(ink: Ink) -> void:
 	var state_wide: float = Ink.width_of(ArtFonts.typed(), texts[1], 12) if not texts[1].is_empty() else 0.0
 	var wide: float = 10.0 + name_wide + (10.0 + state_wide if state_wide > 0.0 else 0.0) + 10.0
 	var area: GarageSpot = _machine_spots[thing.get_slice("/", 1).to_int()] if thing.begins_with("machine/") else _spots[thing]
-	# With the keyboard, the label is at the thing.
-	var at: Vector2 = area.position + Vector2(8.0, 8.0)
+	# With the keyboard, the label is above the thing, so that it covers no light of it.
+	var at: Vector2 = area.position + Vector2(0.0, -26.0)
 	if is_inside_tree() and not area.has_focus() and Rect2(Vector2.ZERO, size).has_point(_over.get_local_mouse_position()):
 		at = _over.get_local_mouse_position() + Vector2(14.0, 18.0)
 	at.x = clampf(at.x, 4.0, maxf(size.x - wide - 4.0, 4.0))
 	at.y = clampf(at.y, 4.0, maxf(size.y - 26.0, 4.0))
 	var plate: Rect2 = Rect2(at.round(), Vector2(wide, 22.0))
+	_label_rect = plate
 	ink.box(plate, Color(Tone.NIGHT_0.r, Tone.NIGHT_0.g, Tone.NIGHT_0.b, 0.9))
 	ink.text(ArtFonts.typed_bold(), plate.position + Vector2(10.0, 15.5), texts[0], 12, Tone.BONE)
 	if state_wide > 0.0:
