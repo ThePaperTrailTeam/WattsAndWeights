@@ -12,13 +12,13 @@ signal workshop_wanted
 const SIZE: Vector2 = Vector2(262.0, 214.0)
 
 var machine_id: int = 0
-var train_key: KeyCap
-var run_key: KeyCap
-var serve_key: KeyCap
-var stop_key: KeyCap
-var models_key: KeyCap
-var workshop_key: KeyCap
-var sell_key: KeyCap
+var train_key: PaperButton
+var run_key: PaperButton
+var serve_key: PaperButton
+var stop_key: PaperButton
+var models_key: PaperButton
+var workshop_key: PaperButton
+var sell_key: PaperButton
 var ask: AskBox
 
 var _state: GameState
@@ -117,13 +117,13 @@ func refresh() -> void:
 func _join_keys() -> void:
 	if not is_inside_tree():
 		return
-	var working: Array[KeyCap] = []
+	var working: Array[PaperButton] = []
 	for child: Node in _keys.get_children():
-		var key: KeyCap = child as KeyCap
+		var key: PaperButton = child as PaperButton
 		if key.visible and not key.disabled:
 			working.append(key)
 	for index: int in working.size():
-		var key: KeyCap = working[index]
+		var key: PaperButton = working[index]
 		key.focus_neighbor_top = key.get_path_to(working[index - 1])
 		key.focus_neighbor_bottom = key.get_path_to(working[(index + 1) % working.size()])
 
@@ -133,7 +133,7 @@ func take_focus(is_hidden: bool) -> void:
 	if not is_inside_tree():
 		return
 	for child: Node in _keys.get_children():
-		var key: KeyCap = child as KeyCap
+		var key: PaperButton = child as PaperButton
 		if key.visible and not key.disabled:
 			key.grab_focus(is_hidden)
 			return
@@ -228,8 +228,8 @@ func _draw() -> void:
 			StatusSkin.fit(ArtFonts.typed_bold(), power_text, 12, size.x - 32.0 - tape.end.x), Tone.BONE)
 
 
-func _key(caption: String, action: Callable) -> KeyCap:
-	var made: KeyCap = KeyCap.new()
+func _key(caption: String, action: Callable) -> PaperButton:
+	var made: PaperButton = PaperButton.new()
 	made.caption = caption
 	made.pressed.connect(action)
 	_keys.add_child(made)

@@ -22,7 +22,7 @@ var selected: int = 0
 var places: Array[RackPlace] = []
 var keys: KeyBox
 var form: TrainForm
-var form_paper: RackPaper
+var form_paper: PaperSheet
 var run_paper: RunPaper
 ## It shows while the rack has no machine.
 var empty_sign: PanelContainer
@@ -65,12 +65,12 @@ func _init() -> void:
 	keys.models_wanted.connect(func() -> void: go_wanted.emit("computer/models"))
 	keys.workshop_wanted.connect(func() -> void: go_wanted.emit("workshop/%d" % keys.machine_id))
 	add_child(keys)
-	form_paper = RackPaper.new()
+	form_paper = PaperSheet.new()
 	form_paper.title_label.text = "Training form"
 	form = TrainForm.new()
 	form_paper.body.add_child(form)
 	run_paper = RunPaper.new()
-	for paper: RackPaper in [form_paper, run_paper]:
+	for paper: PaperSheet in [form_paper, run_paper]:
 		paper.close_pressed.connect(func() -> void: _show(Open.KEYS))
 		paper.minimum_size_changed.connect(_layout)
 		add_child(paper)
@@ -113,8 +113,8 @@ static func paper_rect(index: int, room: Vector2) -> Rect2:
 	var start: Vector2 = origin(room)
 	var x: float = 28.0
 	if index % COLUMNS < COLUMNS / 2:
-		x = BASE.x - 28.0 - RackPaper.WIDTH
-	return Rect2(start + Vector2(x, TOP + 8.0), Vector2(RackPaper.WIDTH, BASE.y - TOP - 20.0))
+		x = BASE.x - 28.0 - PaperSheet.WIDTH
+	return Rect2(start + Vector2(x, TOP + 8.0), Vector2(PaperSheet.WIDTH, BASE.y - TOP - 20.0))
 
 
 # ---------------------------------------------------------------- the scene
@@ -357,7 +357,7 @@ func _layout() -> void:
 		place.size = rect.size
 	keys.position = key_rect(selected, size).position
 	keys.size = KeyBox.SIZE
-	for paper: RackPaper in [form_paper, run_paper]:
+	for paper: PaperSheet in [form_paper, run_paper]:
 		if paper == null:
 			continue
 		paper.reset_size()

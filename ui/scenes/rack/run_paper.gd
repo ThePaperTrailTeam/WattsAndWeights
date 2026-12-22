@@ -1,5 +1,5 @@
 class_name RunPaper
-extends RackPaper
+extends PaperSheet
 ## The live run of one machine: the chart, a punched tape for the progress, and three values.
 
 const HOLES: int = 40

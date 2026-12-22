@@ -252,7 +252,7 @@ func test_a_key_that_does_not_work_says_why() -> void:
 	equal(keys.train_key.tape, "no power", "the breaker")
 	main.state.breaker_on = true
 	_train(main, machine)
-	for key: KeyCap in [keys.workshop_key, keys.sell_key]:
+	for key: PaperButton in [keys.workshop_key, keys.sell_key]:
 		check(key.disabled, "%s waits for the end of the job" % key.caption)
 		equal(key.tape, "stop the job first", key.caption)
 		check(not key.tooltip_text.is_empty(), "the full reason")
