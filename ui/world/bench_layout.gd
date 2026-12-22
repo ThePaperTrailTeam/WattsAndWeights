@@ -32,6 +32,8 @@ const LIST_GAP: float = 0.13
 ## The paper for the list of parts and the result of the test, and the box of the switch.
 const LIST: Vector2 = Vector2(0.2, 0.29)
 const SWITCH: Vector3 = Vector3(0.12, 0.035, 0.12)
+## The sheet on the wall above the bench: its width along the wall, and its height.
+const WALL_SHEET: Vector2 = Vector2(0.9, 0.3)
 
 
 ## The top of the bench.
@@ -116,6 +118,32 @@ static func switch_box() -> AABB:
 	var bench: AABB = GarageLayout.BENCH
 	var left: float = case_z() + USUAL_CASE.x / 2.0 + LIST_GAP
 	return AABB(Vector3(bench.position.x + 0.15, bench.end.y, left), SWITCH)
+
+
+## The wide sheet that is taped to the wall above the bench, for the name and the values
+## of the PC on the bench. Its low edge is a little above the top of the bench. The view
+## shows only its low part, because the camera looks down.
+static func wall_sheet_box() -> AABB:
+	var bench: AABB = GarageLayout.BENCH
+	# The sheet is above the case, and not above the free parts: a high part in the row at
+	# the wall would cover its text.
+	var middle: float = case_z() - 0.03
+	return AABB(Vector3(bench.end.x - 0.004, bench.end.y + 0.012, middle - WALL_SHEET.x / 2.0), Vector3(0.002, WALL_SHEET.y, WALL_SHEET.x))
+
+
+## The part of the sheet on the wall that the view shows, in pixels: from the low edge of
+## the sheet to the top of the view.
+static func wall_sheet_rect(size: Vector2) -> Rect2:
+	var box: AABB = wall_sheet_box()
+	var low_left: Vector2 = project(Vector3(box.position.x, box.position.y, box.position.z), size)
+	var low_right: Vector2 = project(Vector3(box.position.x, box.position.y, box.end.z), size)
+	var low: float = minf(low_left.y, low_right.y)
+	# The sides of the sheet lean out at the top of the view. The area is the part between them.
+	var top_left: Vector2 = project(Vector3(box.position.x, box.position.y + 0.08, box.position.z), size)
+	var top_right: Vector2 = project(Vector3(box.position.x, box.position.y + 0.08, box.end.z), size)
+	var left: float = maxf(low_left.x, lerpf(low_left.x, top_left.x, clampf(low_left.y / maxf(low_left.y - top_left.y, 0.001), 0.0, 1.0)))
+	var right: float = minf(low_right.x, lerpf(low_right.x, top_right.x, clampf(low_right.y / maxf(low_right.y - top_right.y, 0.001), 0.0, 1.0)))
+	return Rect2(Vector2(ceilf(left), 0.0), Vector2(floorf(right) - ceilf(left), floorf(low)))
 
 
 ## The place of one lamp of the switch box: `good` or `bad`.

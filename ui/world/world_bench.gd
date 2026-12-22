@@ -299,6 +299,12 @@ func list_rect() -> Rect2:
 	return BenchLayout.box_rect(BenchLayout.list_box(), size)
 
 
+## The area of the wide sheet on the wall above the bench that the view shows. The owner
+## writes the name and the values of the PC on it.
+func sheet_rect() -> Rect2:
+	return BenchLayout.wall_sheet_rect(size)
+
+
 ## The area of the power switch of the test bench. A click on it starts the test.
 func switch_rect() -> Rect2:
 	return BenchLayout.box_rect(BenchLayout.switch_box(), size)

@@ -215,6 +215,27 @@ func _line_x(from: Vector2, to: Vector2, y: float) -> float:
 	return lerpf(from.x, to.x, clampf((y - from.y) / (to.y - from.y), 0.0, 1.0))
 
 
+func test_the_sheet_on_the_wall_above_the_bench_has_an_area_for_text() -> void:
+	var box: AABB = BenchLayout.wall_sheet_box()
+	near(box.end.x, GarageLayout.BENCH.end.x, 0.01, "the sheet is on the wall behind the bench")
+	check(box.position.y > BenchLayout.top() and box.position.y < BenchLayout.top() + 0.03, "its low edge is a little above the top of the bench")
+	for window: Vector2 in WINDOWS:
+		var bench: WorldBench = _bench(window)
+		bench.show_build(_build())
+		var scale: float = minf(window.x / 1280.0, window.y / 720.0)
+		var area: Rect2 = bench.sheet_rect()
+		check(Rect2(Vector2.ZERO, window).encloses(area), "the area of the sheet is in the view at %s: %s" % [window, area])
+		equal(area.position.y, 0.0, "it starts at the top of the view")
+		check(area.size.x >= 640.0 * scale and area.size.y >= 76.0 * scale, "it has room for a title and a row of values at %s: %s" % [window, area.size])
+		check(area.end.y <= bench.slot_rect("case").position.y + 6.0 * scale, "the sheet is above the case at %s" % window)
+		# Each corner of the area is on the paper of the sheet.
+		var low_left: Vector2 = BenchLayout.project(Vector3(box.position.x, box.position.y, box.position.z), window)
+		var low_right: Vector2 = BenchLayout.project(Vector3(box.position.x, box.position.y, box.end.z), window)
+		check(area.position.x >= low_left.x - 1.0 and area.end.x <= low_right.x + 1.0 and area.end.y <= minf(low_left.y, low_right.y) + 1.0,
+				"the area is on the paper at %s" % window)
+		bench.free()
+
+
 func test_the_lamps_of_the_switch_show_the_test() -> void:
 	var bench: WorldBench = _bench()
 	equal(bench.test_shown(), "", "at the start no lamp is on")
