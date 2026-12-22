@@ -235,6 +235,14 @@ func _drop_old() -> void:
 		_valid.erase(place)
 
 
+## True if the picture that shows has the paper of the sticky note. The camera that
+## moves shows the world as it is now. A still picture shows the world as it was at its time.
+func has_note_paper() -> bool:
+	if world == null or not world.has_note():
+		return false
+	return (_is_live and _live_alpha >= 1.0) or (has_view(_shown) and _stage != 1)
+
+
 ## True if the pictures of a place show the world as it is now.
 func has_view(place: String) -> bool:
 	return world != null and _valid.get(place, "") == _place_key(place)

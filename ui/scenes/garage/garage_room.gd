@@ -59,19 +59,20 @@ var motion: bool = true:
 	set(value):
 		motion = value
 		_still.motion = value
-		_live.queue_redraw()
+		_redraw_live()
 
 ## True while a message waits on the computer: a light on the monitor pulses slowly, and
 ## a letter shows on its screen. The owner sets it.
 var is_waiting: bool = false:
 	set(value):
 		is_waiting = value
-		_live.queue_redraw()
+		_redraw_live()
 
 var _state: GameState
 var _still: StillView
 var _world: GarageWorld
 var _live: Live
+var _pen: Pen
 var _over: Over
 var _spots: Dictionary[String, GarageSpot] = {}
 var _units: Dictionary[int, Unit] = {}
@@ -105,8 +106,12 @@ var _minute: float = 0.0
 var _clock_hour: int = -1
 var _is_near_limit: bool = false
 var _label_rect: Rect2 = Rect2()
+const INK: Shader = preload("res://ui/scenes/garage/note_ink.gdshader")
+## The color of the paper of the sticky note in full light, and the color of the pen.
 const NOTE_FACE: Color = Color(0.95, 0.86, 0.42)
-const NOTE_INK: Color = Color(0.08, 0.08, 0.14)
+const NOTE_INK: Color = Color(0.03, 0.03, 0.1)
+## The color of the pen of the action line.
+const NOTE_ACTION: Color = Color(0.04, 0.1, 0.42)
 
 var _note_text: String = ""
 var _note_action: String = ""
@@ -186,6 +191,15 @@ class Live:
 		room.paint_live(self)
 
 
+## The text of the sticky note. The ink makes the paper below it darker.
+class Pen:
+	extends Control
+	var room: GarageRoom
+
+	func _draw() -> void:
+		room.paint_ink(self)
+
+
 ## The tags, the keys, and the strips of tape. They lie above the room, and they do not move.
 class Over:
 	extends Control
@@ -204,6 +218,13 @@ func _init() -> void:
 	_live.room = self
 	_live.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_still.live.add_child(_live)
+	_pen = Pen.new()
+	_pen.room = self
+	_pen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ink: ShaderMaterial = ShaderMaterial.new()
+	ink.shader = INK
+	_pen.material = ink
+	_still.live.add_child(_pen)
 	_over = Over.new()
 	_over.room = self
 	_over.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -316,7 +337,7 @@ func settle() -> void:
 	_gear_level = 1.0 if _has_power and motion and not _equipment.is_empty() else 0.0
 	_clock.advance(LightClock.HOLD, _state.hour, 0.0)
 	_show_light(true)
-	_live.queue_redraw()
+	_redraw_live()
 
 
 func set_clock_speed(speed: float) -> void:
@@ -357,7 +378,7 @@ func advance(delta: float) -> void:
 	_gear_level = move_toward(_gear_level, goal, delta / (START_SECONDS if goal > _gear_level else TRIP_SECONDS)) if motion else 0.0
 	_gear_angle = fposmod(_gear_angle + _gear_level * TAU * delta, TAU * 1000.0)
 	if ((is_moving or _gear_level > 0.0 or _is_near_limit or is_waiting) and motion) or _still.is_live():
-		_live.queue_redraw()
+		_redraw_live()
 	if _clock.advance(delta, _state.hour, _speed):
 		_show_light()
 
@@ -377,7 +398,7 @@ func is_active() -> bool:
 
 ## Draws the 2D things of the room again, after the view changed.
 func repaint() -> void:
-	_live.queue_redraw()
+	_redraw_live()
 	_over.queue_redraw()
 
 
@@ -658,7 +679,7 @@ func _show_machine(machine: Machine) -> void:
 	# A machine that waits for its turn after a reset, or that plays its start, stays as it is.
 	if not _waiting.has(machine.id) and unit_now.powered != is_on:
 		unit_now.powered = is_on
-		_live.queue_redraw()
+		_redraw_live()
 
 
 ## The breaker tripped: all lights go out at once, and the fans turn down.
@@ -689,6 +710,8 @@ func _layout() -> void:
 	_still.position = Vector2.ZERO
 	_still.size = size
 	_live.size = size
+	_pen.size = size
+	(_pen.material as ShaderMaterial).set_shader_parameter("grain", maxf(get_viewport().get_stretch_transform().get_scale().y, 0.5) if is_inside_tree() else 1.0)
 	_over.size = size
 	for name: String in SPOT_NAMES:
 		var area: Rect2 = GarageLayout.spot_rect(name, size)
@@ -698,7 +721,7 @@ func _layout() -> void:
 		_place_machines()
 		_still.refresh()
 	_over.queue_redraw()
-	_live.queue_redraw()
+	_redraw_live()
 
 
 ## Gives the light of the hour and of the power to the picture. A trip shows at once.
@@ -718,7 +741,7 @@ func _show_light(at_once: bool = false) -> void:
 	_light_key = key
 	_still.set_mix(GarageLight.mix(float(hour), _has_power), GarageLight.exposure(float(hour)), at_once or is_switch)
 	_over.queue_redraw()
-	_live.queue_redraw()
+	_redraw_live()
 
 
 ## Keeps the desk items and the equipment of the player.
@@ -736,7 +759,7 @@ func _show_things() -> void:
 	if gear != _equipment:
 		_equipment = gear
 		_equipment_changes += 1
-		_live.queue_redraw()
+		_redraw_live()
 
 
 # ------------------------------------------------------------------- the moving things
@@ -786,7 +809,6 @@ func paint_live(item: CanvasItem) -> void:
 					_paint_air(item, _units[machine.id])
 	_paint_clock(item, level)
 	_paint_breaker(item)
-	_paint_note(item, level)
 	for id: String in _equipment:
 		var fans: Array[Transform3D] = GarageLayout.equipment_fans(id)
 		for index: int in fans.size():
@@ -872,6 +894,12 @@ static func sign_px(px: int, is_moving: bool) -> int:
 		if step <= px:
 			out = step
 	return out
+
+
+## Draws the live things and the ink of the note again.
+func _redraw_live() -> void:
+	_live.queue_redraw()
+	_pen.queue_redraw()
 
 
 ## The tape with the name of one machine, on the front of its shelf.
@@ -981,7 +1009,7 @@ func _show_tags() -> void:
 	if key != _tags_key:
 		_tags_key = key
 		_over.queue_redraw()
-		_live.queue_redraw()
+		_redraw_live()
 
 
 ## The place of the label that the room drew last. A test reads it.
@@ -1017,13 +1045,18 @@ func paint_over(ink: Ink) -> void:
 
 ## Puts a sticky note on the frame of the monitor, or takes it away with an empty text.
 ## `action` is one line below the text. With `can_hide`, the note has a small cross. The
-## note is a thing that draws in 2D, so a new text makes no new picture of the room.
+## paper is a shape of the room, and the text is ink that draws in 2D above it. So a new
+## text makes no new picture of the room. Only a paper that comes or goes makes one.
 func set_note(text: String, action: String = "", can_hide: bool = false) -> void:
 	_note_text = text
 	_note_action = action
 	_note_can_hide = can_hide
 	_place_note()
-	_live.queue_redraw()
+	if _world.has_note() == text.is_empty():
+		_world.set_note(not text.is_empty())
+		_still.refresh()
+	_redraw_live()
+	_redraw_live()
 
 
 func note_text() -> String:
@@ -1097,68 +1130,56 @@ static func note_light(level: float, is_near: bool) -> float:
 	return maxf(light, 0.7) if is_near else light
 
 
-## The paper of the note: a soft shadow, the paper with one corner that lifts, and its
-## text if the paper is large enough to read. It is one object at each camera.
-func _paint_note(item: CanvasItem, level: float) -> void:
-	if _note_text.is_empty():
+## The ink of the note: its text, the line below the action, and the small cross. The
+## paper itself is a shape of the room. The ink follows the bend of the paper: each line
+## starts at the point of the paper where it is. From far, the text is some thin lines.
+func paint_ink(item: CanvasItem) -> void:
+	if _note_text.is_empty() or not _still.has_note_paper():
 		return
 	var corners: PackedVector3Array = GarageLayout.note_corners()
 	if not _shows(corners[0]):
 		return
-	var points: PackedVector2Array = PackedVector2Array()
-	for corner: Vector3 in corners:
-		points.append(_see(corner))
-	var wide: float = points[0].distance_to(points[1])
-	var is_near: bool = wide >= 110.0 and absf(points[0].y - points[1].y) < 1.0
-	if is_near:
-		# At the computer, the paper is on whole pixels, so that its text is sharp.
-		var paper: Rect2 = note_area()
-		points = PackedVector2Array([paper.position, Vector2(paper.end.x, paper.position.y), paper.end, Vector2(paper.position.x, paper.end.y)])
-		wide = paper.size.x
-	var light: float = note_light(level, is_near)
-	var fold: float = 0.2
-	# The corner at the bottom right lifts: the paper ends before it, and its back shows.
-	var cut_a: Vector2 = points[2].lerp(points[1], fold)
-	var cut_b: Vector2 = points[2].lerp(points[3], fold)
-	var tip: Vector2 = points[2].lerp(points[0], fold * 0.62)
-	var shade: Vector2 = Vector2(wide * 0.02, wide * 0.035)
-	for step: int in 3:
-		var grow: Vector2 = shade * (0.6 + float(step) * 0.5)
-		item.draw_colored_polygon(PackedVector2Array([points[0] + grow * Vector2(0.4, 0.6), points[1] + grow, points[2] + grow * 1.3, points[3] + grow * Vector2(0.4, 1.0)]),
-				Color(0.0, 0.0, 0.0, 0.09 * light))
-	var face: Color = NOTE_FACE * light
-	face.a = 1.0
-	item.draw_colored_polygon(PackedVector2Array([points[0], points[1], cut_a, cut_b, points[3]]), face)
-	item.draw_colored_polygon(PackedVector2Array([cut_a, tip, cut_b]), Color(0.99 * light, 0.93 * light, 0.62 * light))
-	item.draw_line(cut_a, cut_b, Color(0.55 * light, 0.48 * light, 0.2 * light, 0.8), maxf(wide * 0.006, 1.0), true)
-	# The thickness of the paper: a darker line at its low side.
-	item.draw_line(points[3], cut_b, Color(0.6 * light, 0.52 * light, 0.22 * light), maxf(wide * 0.008, 1.0), true)
-	var ink: Color = NOTE_INK * light
-	ink.a = 1.0
+	var top_left: Vector2 = _see(corners[0])
+	var top_right: Vector2 = _see(corners[1])
+	var wide: float = top_left.distance_to(top_right)
+	var high: float = top_left.distance_to(_see(corners[3]))
+	var is_near: bool = wide >= 110.0 and absf(top_left.y - top_right.y) < 1.0
 	if not is_near:
-		# From far, the text is only some thin lines.
 		if wide >= 9.0:
 			for line: int in 3:
-				var from: Vector2 = points[0].lerp(points[3], 0.25 + float(line) * 0.2).lerp(points[1].lerp(points[2], 0.25 + float(line) * 0.2), 0.15)
-				var to: Vector2 = points[0].lerp(points[3], 0.25 + float(line) * 0.2).lerp(points[1].lerp(points[2], 0.25 + float(line) * 0.2), 0.85 - float(line) * 0.15)
-				item.draw_line(from, to, Color(ink.r, ink.g, ink.b, 0.6), maxf(wide * 0.04, 1.0))
+				var v: float = 0.25 + float(line) * 0.2
+				item.draw_line(_see(GarageLayout.note_point(0.15, v)), _see(GarageLayout.note_point(0.85 - float(line) * 0.15, v)),
+						Color(NOTE_INK.r, NOTE_INK.g, NOTE_INK.b, 0.7), maxf(wide * 0.04, 1.0))
 		return
 	var font: Font = ArtFonts.hand()
 	var px: int = sign_px(note_letter(wide), _still.is_live())
 	var pad: float = float(px) * 0.45
+	var is_still: bool = not _still.is_live()
 	var lines: PackedStringArray = note_lines(_note_text, wide, px, hide_area().size.x if _note_can_hide else 0.0)
-	var y: float = points[0].y + pad + float(px) * 0.95
+	var y: float = pad + float(px) * 0.95
 	for line: String in lines:
-		item.draw_string(font, Vector2(points[0].x + pad, roundf(y)), line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px, ink)
+		# The line starts on the paper at its height, so it moves with the bend.
+		var start: Vector2 = _see(GarageLayout.note_point(pad / wide, y / high))
+		item.draw_string(font, start.round() if is_still else start, line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px, NOTE_INK)
 		y += float(px) * 1.16
 	if not _note_action.is_empty():
-		# The action is the last line, with a line below it.
-		var base: float = roundf(points[3].y - pad - float(px) * 0.3)
+		# The action is the last line. A hand drew the line below it: it is not straight.
+		var base: Vector2 = _see(GarageLayout.note_point(pad / wide, 1.0 - (pad + float(px) * 0.3) / high))
+		base = base.round() if is_still else base
 		var action_wide: float = font.get_string_size(_note_action, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x
-		var tone: Color = Color(0.1 * light, 0.2 * light, 0.5 * light)
-		item.draw_string(font, Vector2(points[0].x + pad, base), _note_action, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px, tone)
-		item.draw_line(Vector2(points[0].x + pad, base + 3.0), Vector2(points[0].x + pad + action_wide, base + 3.0), tone, 1.5)
+		item.draw_string(font, base, _note_action, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px, NOTE_ACTION)
+		var stroke: PackedVector2Array = PackedVector2Array()
+		for step: int in 13:
+			var part: float = float(step) / 12.0
+			stroke.append(base + Vector2(-float(px) * 0.1 + (action_wide + float(px) * 0.25) * part,
+					float(px) * (0.24 + 0.05 * sin(part * 7.0) - 0.06 * part)))
+		item.draw_polyline(stroke, NOTE_ACTION, maxf(float(px) * 0.09, 1.2), true)
 	if _note_can_hide:
-		var cross: Rect2 = hide_area().grow(-hide_area().size.x * 0.3)
-		item.draw_line(cross.position, cross.end, Color(ink.r, ink.g, ink.b, 0.7), 1.8, true)
-		item.draw_line(Vector2(cross.end.x, cross.position.y), Vector2(cross.position.x, cross.end.y), Color(ink.r, ink.g, ink.b, 0.7), 1.8, true)
+		# The cross is two fast lines of the pen. They are not equal.
+		var side: float = hide_area().size.x
+		var cross: Rect2 = Rect2(hide_area().position + Vector2(side * 0.18, side * 0.35), Vector2(side * 0.4, side * 0.4))
+		var bend: Vector2 = Vector2(cross.size.x * 0.08, -cross.size.y * 0.06)
+		item.draw_polyline(PackedVector2Array([cross.position, cross.get_center() + bend, cross.end + Vector2(cross.size.x * 0.06, 0.0)]),
+				Color(NOTE_INK.r, NOTE_INK.g, NOTE_INK.b, 0.85), maxf(float(px) * 0.1, 1.4), true)
+		item.draw_polyline(PackedVector2Array([Vector2(cross.end.x, cross.position.y - cross.size.y * 0.05), cross.get_center() - bend, Vector2(cross.position.x, cross.end.y)]),
+				Color(NOTE_INK.r, NOTE_INK.g, NOTE_INK.b, 0.85), maxf(float(px) * 0.1, 1.4), true)

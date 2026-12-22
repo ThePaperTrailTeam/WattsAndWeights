@@ -1305,14 +1305,31 @@ func test_the_paper_gives_its_own_light_only_in_the_layer_of_the_night() -> void
 	stage.free()
 
 
+func test_the_ink_of_the_note_shows_only_with_its_paper() -> void:
+	var stage: WorldStage = _stage(_state(1))
+	var still: StillView = stage.room.still()
+	check(not still.has_note_paper(), "with no note, the room has no paper")
+	stage.set_note("Buy a case.", "Open the shop", true)
+	check(stage.room.world().has_note(), "the note puts the paper into the world")
+	stage.set_note("")
+	check(not stage.room.world().has_note() and not still.has_note_paper(), "an empty text takes the paper away")
+	stage.free()
+
+
 func test_the_stage_sets_the_note_and_tells_a_click_on_it() -> void:
 	var stage: WorldStage = _stage(_state(1))
 	var room: GarageRoom = stage.room
 	var asked: int = room.still().requests
 	var key: String = room.world().key()
 	equal(room.note_text(), "", "at the start the monitor has no note")
+	check(not room.world().has_note(), "and the room has no paper")
 	stage.set_note("Build your first PC.", "Go to the workshop", true)
 	equal(room.note_text(), "Build your first PC.", "the stage puts the note on the monitor")
+	# The paper is a shape of the room: it comes with one new picture.
+	check(room.world().has_note() and room.world().key() != key, "the paper is a shape of the world")
+	equal(room.still().requests, asked + 1, "the paper comes with one new picture of the room")
+	asked = room.still().requests
+	key = room.world().key()
 	stage.set_note("Now rent it out.", "", false)
 	equal(room.note_text(), "Now rent it out.", "a new text replaces the old one")
 	stage.refresh()
