@@ -360,6 +360,18 @@ func test_a_place_that_the_player_left_gives_its_pictures_back() -> void:
 	stage.free()
 
 
+func test_the_room_draws_no_screen_of_a_monitor_that_is_behind_the_camera() -> void:
+	var stage: WorldStage = _stage(_state(1))
+	check(stage.room.screen_shows(), "from the garage, the camera sees the screen of the monitor")
+	stage.go_to("workshop", true)
+	check(not stage.room.screen_shows(), "at the bench, the monitor is behind the person, so the room draws no screen")
+	stage.go_to("computer", true)
+	check(stage.room.screen_shows(), "at the computer, the glass is in front of the camera")
+	stage.go_to("garage", true)
+	check(stage.room.screen_shows(), "and the screen is back in the garage")
+	stage.free()
+
+
 func test_a_sign_draws_few_sizes_of_letters_while_the_camera_moves() -> void:
 	# A font keeps each size that it draws in the video memory. A turn of the camera
 	# must not ask for a new size in each frame.

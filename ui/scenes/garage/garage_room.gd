@@ -816,7 +816,7 @@ func paint_live(item: CanvasItem) -> void:
 				continue
 			var angle: float = _gear_angle * GEAR_TURNS.get(id, 1.0) + float(index) * 0.9
 			item.draw_mesh(_blades, null, _disc(fans[index]) * Transform2D(angle, Vector2.ZERO), blade)
-	if _has_power and (_still.shown_place() != "computer" or _still.live_alpha() > 0.0):
+	if _has_power and screen_shows() and (_still.shown_place() != "computer" or _still.live_alpha() > 0.0):
 		# At the computer, the glass is empty: the system itself shows there.
 		_paint_screen(item)
 	if _has_power and _shows(GarageLayout.monitor_lamp()):
@@ -950,6 +950,16 @@ func _paint_breaker(item: CanvasItem) -> void:
 	var warn: float = (1.0 if not motion or fposmod(_seconds, 1.0) < 0.5 else 0.12) if on.has("warn") else 0.0
 	_lamp(item, GarageLayout.breaker_lamp("warn"), Tone.SPOT, warn, 0.011)
 	_lamp(item, GarageLayout.breaker_lamp("trip"), Tone.RED, 1.0 if on.has("trip") else 0.0, 0.013)
+
+
+## True if the glass of the monitor is in front of the camera. At the bench, the monitor
+## is behind the person. A point behind the camera has no place in the picture, so the
+## room must not draw the screen then.
+func screen_shows() -> bool:
+	for corner: Vector3 in GarageLayout.glass_corners():
+		if not _shows(corner):
+			return false
+	return true
 
 
 ## The desktop of Shutters 99 on the glass of the monitor, in the colors that the player uses.
