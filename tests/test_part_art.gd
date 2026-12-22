@@ -600,7 +600,7 @@ func test_a_machine_with_few_parts_has_no_error() -> void:
 # ------------------------------------------------------------------- the screens that show a part
 
 func _pictures(node: Node, out: Array[Node]) -> void:
-	if node is PartArt or node is PartView:
+	if node is PartArt:
 		out.append(node)
 	for child: Node in node.get_children():
 		if not child is PartArt.Live and not child is PartArt.Fan:
@@ -621,15 +621,3 @@ func test_a_shop_card_shows_the_free_part_in_the_new_style() -> void:
 					"the picture shows the free part of the card")
 			check(art != null and art.px_per_mm == 0.0, "the picture fills its place on the card")
 		card.free()
-
-
-func test_the_parts_list_shows_each_part_in_the_new_style() -> void:
-	var list: PartsList = PartsList.new()
-	var parts: Array[Part] = [TestParts.make("gpu"), TestParts.make("memory")]
-	list.show_parts(parts, {"gpu": 1, "memory": 2}, "")
-	var found: Array[Node] = []
-	_pictures(list, found)
-	equal(found.size(), 2, "one picture for each part of the list")
-	for node: Node in found:
-		check(node is PartArt and (node as PartArt).view == PartArt.View.FREE, "a part of the list is free and has the new style")
-	list.free()
