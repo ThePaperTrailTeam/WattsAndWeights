@@ -244,6 +244,7 @@ func _post(text: String, is_important: bool, action: String, path: String) -> vo
 		notices.show_event(text, is_important)
 	else:
 		notices.show_event(text, is_important, action, path)
+	_show_lines()
 
 
 ## Puts a few words on the note in the room for some seconds.
@@ -523,6 +524,7 @@ func _show_lines() -> void:
 		_remember_texts()
 	if not _message.is_empty() and not guide.step in ["breaker", "power", "paused"]:
 		guide.say(_message["text"], _message["action"], _message["path"])
+	stage.is_waiting = notices.card_count() > 0 and not _is_at_screen()
 	guide.visible = not guide.step.is_empty() and not stage.is_moving() \
 			and (guide.step == "message" or not scenes[scene_name].shows_step(guide.step))
 	if not guide.path.is_empty() and is_at(guide.path):
