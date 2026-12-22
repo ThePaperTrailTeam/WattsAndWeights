@@ -259,3 +259,78 @@ func test_a_trip_makes_the_room_dark_and_a_reset_starts_the_machines_in_order() 
 	scene.enter()
 	check(first.dark, "a player who comes into a dark garage sees dark machines at once")
 	scene.free()
+
+
+# ------------------------------------------------------------------- the tags of the events
+
+func test_an_event_tag_keeps_the_fact_the_joke_and_the_button() -> void:
+	var toast: EventToast = EventToast.new()
+	toast.size = Vector2(1280.0, 664.0)
+	toast.show_event("The breaker tripped.\nIt is dark.", true, "Open the garage", "garage")
+	equal(toast.card_count(), 1, "one tag shows")
+	var tag: EventToast.Card = toast.card(0)
+	equal(tag.fact, "The breaker tripped.", "the first line is the fact")
+	equal(tag.joke, "It is dark.", "the text after it is the joke")
+	check(tag.button != null and tag.button.text == "Open the garage", "the tag has its button")
+	var went: Array[String] = []
+	toast.go_wanted.connect(func(path: String) -> void: went.append(path))
+	tag.button.pressed.emit()
+	equal(went, ["garage"], "the button leads to the place of the event")
+	equal(toast.card_count(), 0, "the tag goes away after its button")
+	toast.show_event("One line only.", false)
+	check(toast.card(0).button == null and toast.card(0).joke.is_empty(), "a tag with no joke and no button")
+	toast.free()
+
+
+func test_a_tag_grows_with_its_text() -> void:
+	var short: float = EventToast.tag_height("A fact.\nA joke.", false)
+	var long: float = EventToast.tag_height("A fact. " .repeat(12) + "\n" + "A joke. ".repeat(20), false)
+	check(long > short + 40.0, "a long text makes a higher tag")
+	check(EventToast.tag_height("A fact.\nA joke.", true) > short, "a button needs its own room")
+
+
+func test_the_longest_event_of_the_game_fits_on_a_tag() -> void:
+	var file: FileAccess = FileAccess.open("res://data/text/events.json", FileAccess.READ)
+	check(file != null, "the events of the game are there")
+	if file == null:
+		return
+	var events: Dictionary = JSON.parse_string(file.get_as_text())
+	var longest: float = 0.0
+	for name: String in events:
+		var event: Dictionary = events[name]
+		var jokes: Array = []
+		jokes.append_array(event.get("dry", []))
+		jokes.append_array(event.get("absurd", []))
+		for joke: Variant in jokes:
+			# Each value in braces becomes a long value, as a long name or a large number.
+			var text: String = "%s\n%s" % [event.get("fact", ""), joke]
+			var regex: RegEx = RegEx.new()
+			regex.compile("\\{[a-z_]+\\}")
+			text = regex.sub(text, "Unbelievable Rig 12,345,678", true)
+			var high: float = EventToast.tag_height(text, true)
+			longest = maxf(longest, high)
+			check(high <= EventToast.MAX_HIGH, "the event '%s' fits on a tag: %d of %d pixels" % [name, int(high), int(EventToast.MAX_HIGH)])
+	check(longest > 100.0, "the longest tag has a real height, %d pixels" % int(longest))
+
+
+func test_a_tag_stays_for_a_time_that_fits_its_text() -> void:
+	near(EventToast.seconds_for("Short."), EventToast.SECONDS_MIN, 0.001, "a short text stays the least time")
+	near(EventToast.seconds_for("A long text. ".repeat(60)), EventToast.SECONDS_MAX, 0.001, "a very long text stays the most time")
+	check(EventToast.seconds_for("A text of a usual length for one event of the game, with its joke.")
+			> EventToast.SECONDS_MIN, "a usual text stays longer than the least time")
+
+
+func test_more_events_than_tags_wait_for_a_free_place() -> void:
+	var toast: EventToast = EventToast.new()
+	toast.size = Vector2(1280.0, 664.0)
+	for index: int in EventToast.MAX_CARDS + 2:
+		toast.show_event("Event %d.\nA joke." % index, false)
+	equal(toast.card_count(), EventToast.MAX_CARDS, "the tags that show")
+	equal(toast.waiting_count(), 2, "the events that wait")
+	toast.dismiss(toast.card(0))
+	equal(toast.card_count(), EventToast.MAX_CARDS, "an event that waited takes the free place")
+	equal(toast.waiting_count(), 1, "one event still waits")
+	equal(toast.card(EventToast.MAX_CARDS - 1).fact, "Event %d." % EventToast.MAX_CARDS, "the oldest event that waited comes first")
+	toast.show_event("   ", false)
+	equal(toast.waiting_count(), 1, "an empty text is no event")
+	toast.free()
