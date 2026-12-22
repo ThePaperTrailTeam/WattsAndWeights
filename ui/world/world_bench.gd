@@ -37,6 +37,10 @@ var motion: bool = true
 var reads_mouse: bool = true
 ## The results that `show_test` takes: no lamp, the green lamp blinks while the test
 ## runs, the green lamp is on, or the red lamp is on. The two lamps are at different places.
+## The bench draws again for a new light of the room after this time, or at once if one
+## part of the light changes by this much.
+const LIGHT_SECONDS: float = 0.5
+const LIGHT_STEP: float = 0.3
 ## The size of the picture of the bench while the player is not at the bench.
 const IDLE_SIZE: Vector2i = Vector2i(2, 2)
 const TESTS: Array[String] = ["", "run", "good", "bad"]
@@ -73,7 +77,8 @@ var _slot_nodes: Dictionary[String, MeshInstance3D] = {}
 var _free_models: Dictionary[String, Node3D] = {}
 var _blob: Texture2D
 var _is_dirty: bool = true
-var _light_key: String = ""
+var _light: PackedFloat32Array = PackedFloat32Array()
+var _light_at: float = 0.0
 var _cable_left: float = 0.0
 var _seconds: float = 0.0
 var _test: String = ""
@@ -566,16 +571,30 @@ func _use_light() -> void:
 		day = light_source.weight("day").r
 		dusk = light_source.weight("dusk").r
 		night = light_source.weight("night").r
-	var key: String = "%.2f %.2f %.2f %.2f" % [power, day, dusk, night]
-	if key == _light_key:
+	var light: PackedFloat32Array = PackedFloat32Array([power, day, dusk, night])
+	if not light_changes(_light, light, _seconds - _light_at):
 		return
-	_light_key = key
+	_light = light
+	_light_at = _seconds
 	_lamp.light_energy = 7.0 * power
 	_rim.light_energy = 1.2 * power + 0.4 * day
 	_fill.light_energy = 2.0 * power + 1.0 * day + 0.25 * dusk + 0.03 * night
 	_sky.light_energy = 0.9 * day + 0.3 * dusk + 0.05 * night
 	_env.ambient_light_energy = 0.4 * power + 0.6 * day + 0.15 * dusk + 0.04 * night
 	_is_dirty = true
+
+
+## True if the bench must draw again for a new light of the room. The light of the day
+## changes a little in each frame at a high speed of the game. The bench then draws again
+## only each `LIGHT_SECONDS`, and at once after a large change, such as a breaker trip.
+## `waited` is the time in seconds from the last picture for a new light.
+static func light_changes(from: PackedFloat32Array, to: PackedFloat32Array, waited: float) -> bool:
+	if from.size() != to.size():
+		return true
+	var most: float = 0.0
+	for index: int in to.size():
+		most = maxf(most, absf(to[index] - from[index]))
+	return most >= LIGHT_STEP or (most >= 0.005 and waited >= LIGHT_SECONDS)
 
 
 ## Makes the shapes of the bench equal to the build, the free parts, and the hand.
