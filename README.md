@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/media/banner.png" alt="Watts & Weights: the title over a dark garage with a PC on a bench and a red light on the breaker box" width="760">
+<img src="docs/media/banner.png" alt="Watts & Weights: a lit garage with the name on the wall above the rack, an old PC on the left, and the breaker box with no red light" width="760">
 
 ### Try not to trip the breaker.
 
@@ -64,14 +64,14 @@ The game is free, offline, and has no account. It sends nothing to anyone.
 
 ## Gallery
 
-![The garage at night, with the PC on the left, the rack ahead, and the bench on the right](docs/media/garage-night.png)
+![The lit garage: the PC on the left, the rack of 8 PCs ahead, and the workshop on the right, with the keys A, W, and D](docs/media/garage-night.png)
 
 | | |
 |:---:|:---:|
-| ![The PC with Shutters 99 on the monitor](docs/media/pc.png) | ![The workbench seen from above with the parts of a PC](docs/media/bench.png) |
-| The PC with Shutters 99 | The workbench |
-| ![The rack with PCs, labels, and lights](docs/media/rack.png) | ![The garage with the lights out after a breaker trip](docs/media/breaker-off.png) |
-| The rack | The breaker is off |
+| ![The shop of Shutters 99 on the PC, with 12 parts and a sticky note with the next goal](docs/media/pc.png) | ![The workshop seen from above: an open case with a board, and the parts on the table](docs/media/bench.png) |
+| The shop on the PC | The workbench |
+| ![The near view of a PC on the rack, with a paper to stop serving or to sell it](docs/media/rack.png) | ![The dark garage after a breaker trip, with a red light on the breaker box](docs/media/breaker-off.png) |
+| A PC on the rack | The breaker is off |
 
 ## How to play
 
