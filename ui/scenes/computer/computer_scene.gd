@@ -25,6 +25,8 @@ var models: ModelPanel
 ## The note on the black screen after a breaker trip, and its button.
 var dark_note: PanelContainer
 var garage_button: Button
+## The pointer that the player sees now, or an empty text for the one of the system.
+var cursor_id: String = ""
 
 var _state: GameState
 var _art: DeskArt
@@ -68,10 +70,16 @@ func bind(state: GameState) -> void:
 	var memory: Variant = state.text_memory.get("chat")
 	models.chat.book.restore(
 			(memory as Dictionary).duplicate(true) if memory is Dictionary else {})
+	_show_looks()
 	var places: Variant = state.text_memory.get(MEMORY)
 	desktop.restore(places as Dictionary if places is Dictionary else {})
 	if not places is Dictionary:
 		desktop.open_app("shop" if state.models.is_empty() else "models")
+
+
+func enter() -> void:
+	cursor_id = _state.active["cursor"]
+	OsCursor.use(cursor_id)
 
 
 func leave() -> bool:
@@ -79,10 +87,14 @@ func leave() -> bool:
 		return false
 	desktop.end_drag()
 	desktop.close_begin()
+	cursor_id = ""
+	OsCursor.release()
 	return true
 
 
 func refresh() -> void:
+	_art.items = _state.items
+	_show_looks()
 	if _art.is_dark == _state.breaker_on:
 		_set_dark(not _state.breaker_on)
 	if is_dark():
@@ -150,7 +162,39 @@ func join_workshop(workshop: WorkshopScene) -> void:
 func set_scheme(scheme_id: String) -> void:
 	var scheme: OsScheme = OsScheme.find(scheme_id)
 	desktop.set_scheme(scheme)
+	_art.scheme = scheme
 	scheme_changed.emit(scheme)
+
+
+## Shows the wallpaper, the saver, the colors, and the pointer that the player selected.
+func _show_looks() -> void:
+	var active: Dictionary[String, String] = _state.active
+	if desktop.wallpaper.id != active["wallpaper"]:
+		desktop.wallpaper.id = active["wallpaper"]
+		# The names of the icons can need a field now.
+		desktop.draw_again()
+	desktop.saver.id = active["saver"]
+	if desktop.scheme.id != OsScheme.find(active["scheme"]).id:
+		set_scheme(active["scheme"])
+	if not cursor_id.is_empty() and cursor_id != active["cursor"]:
+		cursor_id = active["cursor"]
+		OsCursor.use(cursor_id)
+
+
+func _enter_tree() -> void:
+	get_viewport().size_changed.connect(_on_view_changed)
+
+
+func _exit_tree() -> void:
+	get_viewport().size_changed.disconnect(_on_view_changed)
+	OsCursor.release()
+
+
+## The pointer has real pixels, so a new scale needs a new picture.
+func _on_view_changed() -> void:
+	if not cursor_id.is_empty():
+		Shutters.measure(get_viewport())
+		OsCursor.use(cursor_id)
 
 
 func _add_app(app: OsApp) -> void:

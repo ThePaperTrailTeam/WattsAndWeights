@@ -266,6 +266,38 @@ func test_shut_down_opens_the_menu_of_the_game() -> void:
 	_close(main)
 
 
+func test_the_computer_uses_what_the_player_bought() -> void:
+	var main: Main = _open()
+	var computer: ComputerScene = _computer(main)
+	main.state.item_catalog = ItemCatalog.from_text(JSON.stringify([
+		{"id": "wall_brick", "kind": "wallpaper", "name": "Brick", "price": 0},
+		{"id": "saver_loss", "kind": "saver", "name": "Loss", "price": 0},
+		{"id": "scheme_teal", "kind": "scheme", "name": "Teal", "price": 0},
+		{"id": "cursor_big", "kind": "cursor", "name": "Big", "price": 0},
+		{"id": "desk_plant", "kind": "desk", "name": "Plant", "price": 0},
+	]))
+	for id: String in ["wall_brick", "saver_loss", "scheme_teal", "cursor_big", "desk_plant"]:
+		equal(main.state.buy_item(id), "", "buy %s" % id)
+	for id: String in ["wall_brick", "saver_loss", "scheme_teal", "cursor_big"]:
+		equal(main.state.use_item(id), "", "use %s" % id)
+	main.advance(0.0)
+	equal(computer.desktop.wallpaper.id, "wall_brick", "the wallpaper")
+	equal(computer.desktop.saver.id, "saver_loss", "the saver")
+	equal(computer.desktop.scheme.id, "scheme_teal", "the scheme")
+	equal(main.status_bar.scheme.id, "scheme_teal", "the scheme of the bar")
+	equal(computer.cursor_id, "cursor_big", "the pointer")
+	equal(computer._art.items, main.state.items, "the desk")
+	equal(computer._art.scheme.id, "scheme_teal", "the second monitor")
+	main.show_scene("rack")
+	equal(computer.cursor_id, "", "a different scene has the pointer of the player")
+	main.show_scene("computer")
+	equal(computer.cursor_id, "cursor_big", "the pointer is back")
+	main.play(GameState.create(main.catalog, 1))
+	equal(computer.desktop.scheme.id, "scheme_slat", "a new game has the standard looks")
+	equal(computer.desktop.wallpaper.id, "wall_shutter", "and the standard wallpaper")
+	_close(main)
+
+
 func test_the_bar_takes_the_colors_of_the_computer() -> void:
 	var main: Main = _open()
 	_computer(main).set_scheme("scheme_teal")
