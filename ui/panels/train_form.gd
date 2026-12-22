@@ -33,6 +33,7 @@ var time_label: Label
 var real_label: Label
 var cost_label: Label
 var quality_label: Label
+var better_label: Label
 var warning_label: Label
 var reason_label: Label
 var start_button: Button
@@ -78,6 +79,7 @@ func _init() -> void:
 	cost_label = _value(values, "Electricity")
 	quality_label = _value(values, "Expected quality")
 
+	better_label = _note()
 	warning_label = _note()
 	reason_label = _note()
 	start_button = UiKit.button("Start training", "", "PrimaryButton")
@@ -129,6 +131,7 @@ func refresh() -> void:
 	_show_time(machine, size, tokens)
 	var guess: Vector2i = quality_range(size, tokens)
 	quality_label.text = "%d to %d of 100" % [guess.x, guess.y]
+	_show_best(ModelMath.quality(ModelMath.loss(size, tokens, 1.0)))
 	UiKit.tip(quality_label, "A guess from the size and the text of the model.\n"
 			+ "The run shows the exact quality at its end.")
 	var problem: String = _state.training_problem(_machine_id, name_field.text, size, tokens)
@@ -136,6 +139,18 @@ func refresh() -> void:
 	reason_label.visible = not problem.is_empty()
 	start_button.disabled = not problem.is_empty()
 	start_button.tooltip_text = problem
+
+
+## Says when the player has a model that is as good as this one.
+func _show_best(quality: float) -> void:
+	var best: AiModel = null
+	for model: AiModel in _state.models:
+		if best == null or model.quality > best.quality:
+			best = model
+	better_label.visible = best != null and roundi(quality) <= roundi(best.quality)
+	if better_label.visible:
+		better_label.text = "%s has %d of 100. Use more parameters or more text to be better." % [
+			best.name, roundi(best.quality)]
 
 
 func _show_memory(machine: Machine, size: float) -> void:

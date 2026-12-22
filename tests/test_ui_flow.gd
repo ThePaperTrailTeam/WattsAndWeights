@@ -551,6 +551,24 @@ func test_training_form_shows_the_reason() -> void:
 	_close(main)
 
 
+func test_the_training_form_says_when_a_model_is_not_better() -> void:
+	var main: Main = _open_machine()
+	main.go("rack/%d" % main.state.machines[0].id)
+	_rack(main).keys.train_key.pressed.emit()
+	var form: TrainForm = _rack(main).form
+	form.size_slider.value = 0.1
+	form.tokens_slider.value = 2.0
+	check(not form.better_label.visible, "the first model has nothing to compare with")
+	_add_model(main, "Kevin", 10.0)
+	form.refresh()
+	check(form.better_label.visible, "the same size and text")
+	check(form.better_label.text.begins_with("Kevin has 10 of 100."), form.better_label.text)
+	form.tokens_slider.value = 20.0
+	form.refresh()
+	check(not form.better_label.visible, "more text is better")
+	_close(main)
+
+
 func test_training_form_shows_memory_time_cost_and_quality() -> void:
 	var main: Main = _open_machine()
 	_rack(main).keys.train_key.pressed.emit()
