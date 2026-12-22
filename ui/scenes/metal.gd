@@ -59,11 +59,11 @@ static func screw(ink: Ink, at: Vector2, degrees: float) -> void:
 static func style_key(button: Button, is_main: bool = false) -> void:
 	var face: Color = Tone.SPOT if is_main else KEY
 	var side: Color = Tone.SPOT_LOW if is_main else KEY_SIDE
-	button.add_theme_stylebox_override("normal", _key_box(face, side, 3, 0.0))
-	button.add_theme_stylebox_override("hover", _key_box(face.lightened(0.25), side, 3, 0.0))
-	button.add_theme_stylebox_override("pressed", _key_box(face.darkened(0.12), side, 0, 3.0))
-	button.add_theme_stylebox_override("hover_pressed", _key_box(face.darkened(0.12), side, 0, 3.0))
-	button.add_theme_stylebox_override("disabled", _key_box(KEY_DOWN, KEY_SIDE, 0, 0.0))
+	button.add_theme_stylebox_override("normal", key_box(face, side, 3, 0.0))
+	button.add_theme_stylebox_override("hover", key_box(face.lightened(0.25), side, 3, 0.0))
+	button.add_theme_stylebox_override("pressed", key_box(face.darkened(0.12), side, 0, 3.0))
+	button.add_theme_stylebox_override("hover_pressed", key_box(face.darkened(0.12), side, 0, 3.0))
+	button.add_theme_stylebox_override("disabled", key_box(KEY_DOWN, KEY_SIDE, 0, 0.0))
 	var focus: StyleBoxFlat = StyleBoxFlat.new()
 	focus.draw_center = false
 	focus.border_color = Tone.PEN
@@ -91,7 +91,7 @@ static func sheet(color: Color, margin: float, line: int = 2) -> StyleBoxFlat:
 	return box
 
 
-static func _key_box(face: Color, side: Color, low: int, top: float) -> StyleBoxFlat:
+static func key_box(face: Color, side: Color, low: int, top: float) -> StyleBoxFlat:
 	var box: StyleBoxFlat = StyleBoxFlat.new()
 	box.bg_color = face
 	box.border_color = side
