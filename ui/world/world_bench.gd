@@ -37,10 +37,6 @@ var motion: bool = true
 var reads_mouse: bool = true
 ## The results that `show_test` takes: no lamp, the green lamp blinks while the test
 ## runs, the green lamp is on, or the red lamp is on. The two lamps are at different places.
-## The bench draws again for a new light of the room after this time, or at once if one
-## part of the light changes by this much.
-const LIGHT_SECONDS: float = 0.5
-const LIGHT_STEP: float = 0.3
 ## The size of the picture of the bench while the player is not at the bench.
 const IDLE_SIZE: Vector2i = Vector2i(2, 2)
 const TESTS: Array[String] = ["", "run", "good", "bad"]
@@ -77,8 +73,7 @@ var _slot_nodes: Dictionary[String, MeshInstance3D] = {}
 var _free_models: Dictionary[String, Node3D] = {}
 var _blob: Texture2D
 var _is_dirty: bool = true
-var _light: PackedFloat32Array = PackedFloat32Array()
-var _light_at: float = 0.0
+var _light_key: String = ""
 var _cable_left: float = 0.0
 var _seconds: float = 0.0
 var _test: String = ""
@@ -280,8 +275,22 @@ func slot_at(point: Vector2) -> String:
 
 ## The area of one place for a free part on the screen.
 func free_rect(index: int) -> Rect2:
+	if index == 0 and _is_first_case():
+		var body: Vector3 = PartModel.free_size(_free[0])
+		return BenchLayout.box_rect(AABB(BenchLayout.first_case_place() - Vector3(body.x / 2.0, 0.0, body.z / 2.0), Vector3(body.x, 0.0, body.z)), size)
 	var span: Vector3i = _span(index)
 	return BenchLayout.span_rect(span.x, span.y, span.z, size) if span.y > 0 else Rect2()
+
+
+## True if a case is the only free part here and the PC has no case yet.
+func _is_first_case() -> bool:
+	return _free.size() == 1 and _free[0].type == "case" \
+			and (_build == null or _build.parts_in("case").is_empty())
+
+
+## The area of the slip of paper in front of the case. The owner puts the actions on it.
+func slip_rect() -> Rect2:
+	return BenchLayout.box_rect(BenchLayout.slip_box(), size)
 
 
 ## The place for a free part at a point of the screen, or -1.
@@ -294,6 +303,9 @@ func free_at(point: Vector2) -> int:
 
 ## The area of the tag with the values of the free part at one place.
 func tag_rect(index: int) -> Rect2:
+	if index == 0 and _is_first_case():
+		var area: Rect2 = free_rect(0)
+		return Rect2(area.get_center().x - 80.0, area.end.y - 40.0, 160.0, 20.0)
 	var span: Vector3i = _span(index)
 	return BenchLayout.span_tag(span.x, span.y, span.z, size) if span.y > 0 else Rect2()
 
@@ -554,30 +566,16 @@ func _use_light() -> void:
 		day = light_source.weight("day").r
 		dusk = light_source.weight("dusk").r
 		night = light_source.weight("night").r
-	var light: PackedFloat32Array = PackedFloat32Array([power, day, dusk, night])
-	if not light_changes(_light, light, _seconds - _light_at):
+	var key: String = "%.2f %.2f %.2f %.2f" % [power, day, dusk, night]
+	if key == _light_key:
 		return
-	_light = light
-	_light_at = _seconds
+	_light_key = key
 	_lamp.light_energy = 7.0 * power
 	_rim.light_energy = 1.2 * power + 0.4 * day
 	_fill.light_energy = 2.0 * power + 1.0 * day + 0.25 * dusk + 0.03 * night
 	_sky.light_energy = 0.9 * day + 0.3 * dusk + 0.05 * night
 	_env.ambient_light_energy = 0.4 * power + 0.6 * day + 0.15 * dusk + 0.04 * night
 	_is_dirty = true
-
-
-## True if the bench must draw again for a new light of the room. The light of the day
-## changes a little in each frame at a high speed of the game. The bench then draws again
-## only each `LIGHT_SECONDS`, and at once after a large change, such as a breaker trip.
-## `waited` is the time in seconds from the last picture for a new light.
-static func light_changes(from: PackedFloat32Array, to: PackedFloat32Array, waited: float) -> bool:
-	if from.size() != to.size():
-		return true
-	var most: float = 0.0
-	for index: int in to.size():
-		most = maxf(most, absf(to[index] - from[index]))
-	return most >= LIGHT_STEP or (most >= 0.005 and waited >= LIGHT_SECONDS)
 
 
 ## Makes the shapes of the bench equal to the build, the free parts, and the hand.
@@ -613,7 +611,8 @@ func _sync() -> void:
 		if span.y <= 0 or index == _absent:
 			continue
 		var model: Node3D = _free_model(_free[index])
-		model.position = BenchLayout.span_place(span.x, span.y, span.z)
+		model.position = BenchLayout.first_case_place() if _is_first_case() \
+				else BenchLayout.span_place(span.x, span.y, span.z)
 		_free_holder.add_child(model)
 		var size: Vector3 = model.get_meta("size")
 		_shadow(_free_holder, model.position + Vector3(0.0, 0.004, 0.0), Vector2(size.x + 0.05, size.z + 0.05))

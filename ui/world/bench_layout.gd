@@ -32,6 +32,8 @@ const LIST_GAP: float = 0.13
 ## The paper for the list of parts and the result of the test, and the box of the switch.
 const LIST: Vector2 = Vector2(0.2, 0.29)
 const SWITCH: Vector3 = Vector3(0.12, 0.035, 0.12)
+## The slip of paper between the case and the person, for the actions on the full PC.
+const SLIP: Vector2 = Vector2(0.52, 0.062)
 ## The sheet on the wall above the bench: its width along the wall, and its height.
 const WALL_SHEET: Vector2 = Vector2(0.9, 0.3)
 
@@ -110,6 +112,21 @@ static func list_box() -> AABB:
 	var bench: AABB = GarageLayout.BENCH
 	var left: float = case_z() + USUAL_CASE.x / 2.0 + LIST_GAP
 	return AABB(Vector3(bench.end.x - 0.07 - LIST.y, bench.end.y, left), Vector3(LIST.y, 0.001, LIST.x))
+
+
+## The slip of paper in front of the case. Its left end is at the free parts.
+static func slip_box() -> AABB:
+	var bench: AABB = GarageLayout.BENCH
+	return AABB(Vector3(bench.position.x + 0.008, bench.end.y + 0.004, case_z() - USUAL_CASE.x / 2.0 - 0.01),
+			Vector3(SLIP.y, 0.001, SLIP.x))
+
+
+## The middle of a free case before the PC has one: the middle of the mat. It is the first thing
+## that a new player sees.
+static func first_case_place() -> Vector3:
+	var bench: AABB = GarageLayout.BENCH
+	var left: float = free_place(0).z - FREE_CELL.x / 2.0
+	return Vector3(bench.position.x + CASE_EDGE + USUAL_CASE.y / 2.0, bench.end.y, (left + case_z() + USUAL_CASE.x / 2.0) / 2.0)
 
 
 ## The box of the power switch of the test bench: at the right of the case, between the

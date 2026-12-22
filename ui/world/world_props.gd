@@ -289,6 +289,10 @@ static func bench(batch: WorldBatch) -> void:
 	batch.add(paper_sheet(Vector2(list.size.z, list.size.x)), WorldMats.sheet_paper(),
 			Transform3D(lies, Vector3(list.get_center().x, box.size.y + 0.0046, list.get_center().z)))
 	batch.box(Vector3(0.018, 0.012, 0.07), frame_steel(), Vector3(list.end.x - 0.004, box.size.y + 0.01, list.get_center().z), 0.003)
+	# The slip of paper in front of the case.
+	var slip: AABB = BenchLayout.slip_box()
+	batch.add(paper_sheet(Vector2(slip.size.z, slip.size.x)), WorldMats.sheet_paper(), Transform3D(
+			Basis(Vector3(0.0, 0.0, 1.0), Vector3(1.0, 0.0, 0.0), Vector3(0.0, 1.0, 0.0)), slip.get_center()))
 	# The wide sheet on the wall above the bench. It faces the room. Two strips of tape
 	# hold its low corners, because the tape at its top is above the view of the bench.
 	var wall: AABB = BenchLayout.wall_sheet_box()
@@ -418,23 +422,6 @@ static func pc_wear(batch: WorldBatch, base: Transform3D, body: Vector3, seed: i
 			# A blue note at the side of the front, and a screwdriver that somebody forgot is not here: only the note.
 			batch.box(Vector3(0.0006, 0.07, 0.07), WorldMats.paint(Color(0.45, 0.68, 0.85), 0.85, 0.0, 8.0, 0.3, 30.0),
 					Vector3(front, body.y * 0.5, -0.03), 0.0, Vector3(8.0, 0.0, 0.0), base)
-
-
-## The words on the paper or the note of a PC that has one, with their place in the
-## space of the PC: the text, the place, the turn in degrees, and the size of one point.
-## A paper with no words looks like a note that lost its text. An empty list means that
-## the PC has no paper.
-static func pc_wear_words(body: Vector3, seed: int) -> Array:
-	var front: float = body.x / 2.0 + 0.002
-	var side: float = body.z / 2.0 + 0.002
-	match seed % 8:
-		1:
-			return ["loud\nfan", Vector3(front, body.y * 0.74, 0.01), Vector3(-6.0, 90.0, 0.0), 0.0002]
-		4:
-			return ["No. %d" % (seed + 1), Vector3(-body.x * 0.28, body.y * 0.2 - 0.004, side), Vector3(0.0, 0.0, 5.0), 0.00032]
-		7:
-			return ["new\npaste", Vector3(front, body.y * 0.5, -0.03), Vector3(8.0, 90.0, 0.0), 0.00018]
-	return []
 
 
 ## A power strip on the floor: a pale bar with sockets and a switch that gives light.

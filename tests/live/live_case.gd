@@ -185,7 +185,7 @@ func click_row(list: OsList, id: String) -> void:
 func move_part(main: Main, id: String) -> void:
 	var scene: WorkshopScene = main.scenes["workshop"]
 	for page: int in 10:
-		if scene._shown_free.has(id) or not scene._more_strip.visible:
+		if scene._shown_free.has(id) or not scene.more_button.visible:
 			break
 		await click(scene.more_button)
 	var at: int = scene._shown_free.find(id)

@@ -46,7 +46,8 @@ var _speed_index: int = 2
 var _is_named: bool = false
 var _hint_type: String = ""
 var _strip: PanelContainer
-var _more_strip: PanelContainer
+## The paper of the slip is too dark for the ink with no power, so the slip gets its own paper.
+var _slip_look: StyleBoxEmpty = StyleBoxEmpty.new()
 var _question: PanelContainer
 var _over: StatusBar.Value
 var _pointer: Vector2 = Vector2(-100.0, -100.0)
@@ -86,7 +87,14 @@ func _init() -> void:
 	buy_button = _button(sheet.row, func() -> void: go_wanted.emit("computer/shop/" + _hint_type))
 	finish_button = _button(sheet.row, func() -> void: finish(), "PrimaryButton")
 	add_child(sheet)
-	_strip = _make_strip()
+	_strip = PanelContainer.new()
+	_strip.theme = PaperTheme.build()
+	_strip.add_child(UiKit.row(Palette.S8))
+	(_strip.get_child(0) as HBoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
+	add_child(_strip)
+	more_button = _button(_strip.get_child(0), func() -> void:
+		_first_free += _shown_free.size()
+		_show_bench())
 	other_button = _button(_strip.get_child(0), _on_other)
 	clear_button = _button(_strip.get_child(0), clear_build)
 	apart_button = _button(_strip.get_child(0), _take_apart)
@@ -95,10 +103,6 @@ func _init() -> void:
 	give_button = _button(_strip.get_child(0), _give_back)
 	give_button.text = "Give it back..."
 	give_button.tooltip_text = "The customer gets the PC as it was. You get no money."
-	_more_strip = _make_strip()
-	more_button = _button(_more_strip.get_child(0), func() -> void:
-		_first_free += _shown_free.size()
-		_show_bench())
 	message_box = PanelContainer.new()
 	message_box.theme = PaperTheme.build()
 	message_box.add_theme_stylebox_override("panel", PaperTheme.sheet(9.0))
@@ -161,8 +165,9 @@ func refresh() -> void:
 		bench.reset()
 	_had_power = _state.breaker_on
 	var light: Color = PaperTheme.room_light(float(_state.hour % 24), _state.breaker_on)
-	for paper: Control in [_strip, _more_strip, message_box]:
-		paper.modulate = light
+	message_box.modulate = light
+	_strip.modulate = Color.WHITE if _state.breaker_on else light
+	_strip.add_theme_stylebox_override("panel", _slip_look if _state.breaker_on else PaperTheme.sheet(4.0))
 	sheet.set_dark(not _state.breaker_on)
 	sheet.modulate = Color.WHITE if _state.breaker_on else light
 	list.is_dark = not _state.breaker_on
@@ -657,7 +662,7 @@ func _show_bench() -> void:
 	_shown_free.clear()
 	for part: Part in parts:
 		_shown_free.append(part.id)
-	_more_strip.visible = parts.size() < all.size() and desk.hand == null
+	more_button.visible = parts.size() < all.size() and desk.hand == null
 	more_button.text = "More parts: %d of %d" % [_first_free + parts.size(), all.size()]
 	_show_marks()
 	_layout()
@@ -732,7 +737,6 @@ func _show_line() -> void:
 	other_button.text = "Your own PC" if desk.is_repair else "The customer's PC"
 	other_button.tooltip_text = "Your PC is as you left it." if desk.is_repair \
 			else "Your PC waits, and it comes back as it is now."
-	_strip.visible = clear_button.visible or apart_button.visible or other_button.visible
 	_hint_type = ""
 	var text: String = _hint(problem, is_from_rack)
 	if hint_label.text != text:
@@ -849,15 +853,6 @@ func _paint_over(ink: Ink) -> void:
 
 # ---------------------------------------------------------------- the controls
 
-func _make_strip() -> PanelContainer:
-	var made: PanelContainer = PanelContainer.new()
-	made.theme = PaperTheme.build()
-	made.add_theme_stylebox_override("panel", PaperTheme.sheet(6.0))
-	made.add_child(UiKit.row(Palette.S8))
-	add_child(made)
-	return made
-
-
 func _button(parent: Node, action: Callable, look: String = "") -> Button:
 	var made: Button = UiKit.button("", "", look)
 	made.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -878,8 +873,6 @@ func _layout() -> void:
 	var wall: Rect2 = stage.bench.sheet_rect()
 	sheet.size = wall.size
 	sheet.position = wall.position
-	for strip: PanelContainer in [_strip, _more_strip]:
-		strip.reset_size()
-	var box: Rect2 = stage.bench.slot_rect("case")
-	_strip.position = Vector2(box.get_center().x - _strip.size.x / 2.0, size.y - _strip.size.y - 10.0).round()
-	_more_strip.position = Vector2(40.0, BuildSheet.HIGH + 20.0)
+	var slip: Rect2 = stage.bench.slip_rect()
+	_strip.position = slip.position.round()
+	_strip.size = slip.size.round()
