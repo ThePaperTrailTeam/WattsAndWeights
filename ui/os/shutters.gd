@@ -13,10 +13,6 @@ const NAME: String = "Shutters 99"
 ## The colors of the standard scheme, for a small picture of the computer in the room.
 const GRAY: Color = Color("c6c3b8")
 const WALL: Color = Color("35706f")
-const WALL_LOW: Color = Color("2c6362")
-const LIGHT: Color = Color("f6f3e8")
-const TEXT: Color = Color("14151a")
-const FIELD: Color = Color("fbf9f1")
 
 ## The shapes. STRONG is a raised button with a dark line around it: the default answer.
 ## GROOVE is a low frame of one line, and EDGE is a flat box with a dark line.

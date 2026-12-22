@@ -1,13 +1,12 @@
 class_name DeskArt
 extends Control
-## The picture of the work computer: the monitor on the desk, the wallpaper, and the bar of
-## the tasks. It has no control. `screen_rect` tells where the screen is.
+## The picture of the work computer: the monitor on the desk. `screen_rect` tells where the
+## glass is. `OsDesktop` draws all that is on it, and here the glass is only dark.
 
 const K0: Color = Tone.NIGHT_0
 const CASE: Color = Color("cfc8b2")
 const CASE_LOW: Color = Color("a59e88")
 const COFFEE: Color = Color("5a3b22")
-const TASK_BAR: float = 30.0
 ## The height of the desk and of the frame of the monitor below the screen.
 const BELOW: float = 128.0
 const DESK: float = 86.0
@@ -46,8 +45,6 @@ func paint(ink: Ink) -> void:
 			var x: float = screen.end.x - 150.0 + float(step) * 26.0
 			ink.line(Vector2(x, screen.end.y - 40.0), Vector2(x + 70.0, screen.end.y - 110.0),
 					Tone.NIGHT_2, 2.0)
-	else:
-		_wall(ink, screen)
 	ink.frame(screen.grow(1.0), K0, 2.5)
 	_desk(ink)
 
@@ -73,30 +70,6 @@ func _monitor(ink: Ink) -> void:
 	var light: Rect2 = Rect2(size.x - 78.0, y + 7.0, 8.0, 6.0)
 	ink.box(light, Tone.UNLIT if is_dark else Tone.SPOT)
 	ink.frame(light, K0, 1.0)
-
-
-## The wallpaper: a closed shutter. One slat hangs.
-func _wall(ink: Ink, screen: Rect2) -> void:
-	ink.box(screen, Shutters.WALL)
-	var y: float = screen.position.y + 36.0
-	var row: int = 0
-	while y < screen.end.y - TASK_BAR - 27.0:
-		if row == 9:
-			ink.fill(PackedVector2Array([
-				Vector2(screen.position.x, y + 21.0), Vector2(screen.end.x, y + 37.0),
-				Vector2(screen.end.x, y + 43.0), Vector2(screen.position.x, y + 27.0),
-			]), Shutters.WALL_LOW)
-		else:
-			ink.box(Rect2(screen.position.x, y + 21.0, screen.size.x, 6.0), Shutters.WALL_LOW)
-		y += 27.0
-		row += 1
-	var at: Vector2 = Vector2(screen.position.x + 216.0, screen.end.y - 84.0)
-	Shutters.mark(ink, at, 44.0)
-	ink.text(ArtFonts.head_tight(), at + Vector2(44.0, 35.0), Shutters.NAME, 36, Shutters.LIGHT)
-	ink.text(ArtFonts.sans_medium(), at + Vector2(208.0, 22.0), "Most of the slats", 13,
-			Shutters.LIGHT)
-	ink.text(ArtFonts.sans_medium(), at + Vector2(208.0, 37.0), "are there.", 13, Shutters.LIGHT)
-	Shutters.raised(ink, Rect2(screen.position.x, screen.end.y - TASK_BAR, screen.size.x, TASK_BAR))
 
 
 func _desk(ink: Ink) -> void:

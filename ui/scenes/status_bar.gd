@@ -45,6 +45,12 @@ var is_dark: bool = false:
 			is_dark = value
 			_draw_again()
 
+## The colors of the work computer.
+var scheme: OsScheme = OsScheme.standard():
+	set(value):
+		scheme = value
+		_draw_again()
+
 var scene_buttons: Dictionary[String, Button] = {}
 var speed_buttons: Array[Button] = []
 var alert_button: Button
@@ -268,6 +274,21 @@ static func short_money(value: float, room: int, is_rate: bool = false) -> Strin
 	return "%s$%.1fM" % [sign, floorf(size / 100000.0) / 10.0]
 
 
+func _enter_tree() -> void:
+	Shutters.measure(get_viewport())
+	get_viewport().size_changed.connect(_on_view_changed)
+
+
+func _exit_tree() -> void:
+	get_viewport().size_changed.disconnect(_on_view_changed)
+
+
+## The bevels of the bar have lines of one real pixel, so a new scale draws them again.
+func _on_view_changed() -> void:
+	Shutters.measure(get_viewport())
+	_draw_again()
+
+
 func _process(delta: float) -> void:
 	advance(delta)
 
@@ -338,6 +359,7 @@ func _item(tooltip: String) -> Item:
 func _look(item: Button = null) -> StatusSkin.Look:
 	var look: StatusSkin.Look = StatusSkin.Look.new()
 	look.kind = skin
+	look.scheme = scheme
 	look.dark = is_dark and skin == StatusSkin.Kind.SHUTTERS
 	if item != null:
 		look.hovered = item.is_hovered()

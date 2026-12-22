@@ -132,7 +132,6 @@ func test_text_of_the_bar_is_easy_to_read() -> void:
 		[StatusSkin.K0, Metal.PLATE], [StatusSkin.K0, Metal.KEY], [StatusSkin.K0, Metal.KEY_DOWN],
 		[StatusSkin.K0, Tone.SPOT], [Metal.TAPE_TEXT, Tone.NIGHT_2], [Tone.PRINT, Tone.PAPER],
 		[Tone.PAPER, Tone.RED_PRINT], [StatusSkin.K0, Tone.RED], [Tone.RED_PRINT, Metal.PLATE],
-		[Shutters.TEXT, Shutters.GRAY], [Tone.RED_PRINT, Shutters.FIELD],
 		[StatusSkin.OFF_TEXT, Shutters.GLASS_OFF], [Tone.BONE, Metal.STEEL_HIGH],
 	]:
 		check(Tone.contrast(pair[0], pair[1]) >= 4.5, "%s on %s: %.1f" % [
@@ -215,7 +214,63 @@ func test_the_game_starts_at_the_computer() -> void:
 	var main: Main = _open()
 	equal(main.scene_name, "computer", "the first scene")
 	equal(main.scenes.keys(), ["computer", "workshop", "rack", "garage"], "the scenes")
-	equal(_computer(main).window, "shop", "the shop is open")
+	equal(_computer(main).desktop.front(), "shop", "the shop is open")
+	_close(main)
+
+
+func test_the_shop_and_the_models_are_open_together() -> void:
+	var main: Main = _open()
+	var desktop: OsDesktop = _computer(main).desktop
+	main.go("computer/shop/gpu")
+	check(main.is_at("computer/shop") and main.is_at("computer/shop/gpu"), "the path of the shop")
+	main.go("computer/models")
+	check(main.is_at("computer/models") and not main.is_at("computer/shop"), "the front window counts")
+	check(desktop.is_shown("shop") and desktop.is_shown("models"), "both are on the screen")
+	desktop.tasks["shop"].pressed.emit()
+	check(main.is_at("computer/shop/gpu"), "the shop shows the same type")
+	_close(main)
+
+
+func test_the_save_has_the_windows() -> void:
+	var main: Main = _open()
+	var desktop: OsDesktop = _computer(main).desktop
+	desktop.size = Vector2(1212.0, 543.0)
+	main.go("computer/models")
+	desktop.move_window("models", Vector2(140.0, 20.0))
+	desktop.minimize_app("shop")
+	equal(main.save_now(), "", "the save is good")
+	var place: Rect2 = desktop.window_rect("models")
+	desktop.close_app("models")
+	desktop.close_app("shop")
+	main.play(main.store.load_latest(main.catalog))
+	equal(desktop.front(), "models", "the front window")
+	equal(desktop.window_rect("models"), place, "at its place")
+	check(desktop.open_ids().has("shop") and not desktop.is_shown("shop"), "the shop is on the task bar")
+	_close(main)
+
+
+func test_a_save_with_no_windows_loads() -> void:
+	var main: Main = _open()
+	main.state.text_memory.erase("desktop")
+	main.play(main.state)
+	equal(_computer(main).desktop.front(), "shop", "the first program")
+	_close(main)
+
+
+func test_shut_down_opens_the_menu_of_the_game() -> void:
+	var main: Main = _open()
+	var desktop: OsDesktop = _computer(main).desktop
+	desktop.open_begin()
+	desktop.begin_menu.shut_down.pressed.emit()
+	check(main.menu.visible, "the menu of the game")
+	_close(main)
+
+
+func test_the_bar_takes_the_colors_of_the_computer() -> void:
+	var main: Main = _open()
+	_computer(main).set_scheme("scheme_teal")
+	equal(main.status_bar.scheme.id, "scheme_teal", "the bar")
+	equal(_computer(main).desktop.scheme.id, "scheme_teal", "the desktop")
 	_close(main)
 
 
@@ -403,8 +458,7 @@ func test_a_trip_turns_the_computer_off() -> void:
 	_trip(main)
 	check(computer.is_dark(), "the screen is black in the same frame")
 	check(main.status_bar.is_dark, "the bar on the screen is black too")
-	check(not computer.windows["shop"].visible, "the shop is off")
-	check(not computer.icons["shop"].visible and not computer.tasks["shop"].visible, "no icon")
+	check(not computer.desktop.visible, "no window, no icon, and no task bar")
 	check(computer.dark_note.visible, "a note says what to do")
 	check(not main.guide.visible, "one line is sufficient")
 	equal(main.state.ordered_count("case"), 1, "the purchase is complete")
@@ -418,7 +472,7 @@ func test_a_trip_turns_the_computer_off() -> void:
 	main.advance(0.0)
 	main.show_scene("computer")
 	check(not computer.is_dark(), "the power is back")
-	check(computer.windows["shop"].visible, "the window is as it was")
+	check(computer.desktop.visible and computer.desktop.is_shown("shop"), "the window is as it was")
 	equal(main.state.ordered_count("case"), 1, "the order is still there")
 	_close(main)
 
@@ -434,6 +488,35 @@ func test_a_trip_in_the_other_scenes_leads_to_the_garage() -> void:
 		main.guide.button.pressed.emit()
 		equal(main.scene_name, "garage", "one click")
 		_close(main)
+
+
+func test_a_trip_stops_a_drag_and_keeps_a_question() -> void:
+	var main: Main = _open()
+	var computer: ComputerScene = _computer(main)
+	main.go("computer/shop")
+	computer.desktop.windows["shop"].grabbed.emit("move", Vector2(300.0, 100.0))
+	computer.desktop.windows["shop"].pulled.emit(Vector2(330.0, 110.0))
+	var place: Rect2 = computer.desktop.window_rect("shop")
+	var answers: Array[int] = []
+	_trip(main)
+	check(not computer.is_busy(), "the player can go to the garage")
+	computer.desktop.windows["shop"].pulled.emit(Vector2(900.0, 400.0))
+	equal(computer.desktop.window_rect("shop"), place, "the window stays")
+	main.state.reset_breaker()
+	main.advance(0.0)
+	computer.desktop.ask("Order", "Buy all parts?", ["Buy", "Cancel"],
+			func(index: int) -> void: answers.append(index))
+	main.show_scene("rack")
+	equal(main.scene_name, "computer", "the question needs an answer first")
+	_trip(main)
+	main.show_scene("garage")
+	equal(main.scene_name, "garage", "a dark computer keeps nobody")
+	main.state.reset_breaker()
+	main.advance(0.0)
+	main.show_scene("computer")
+	equal(computer.desktop.box.text(), "Buy all parts?", "the question is still there")
+	equal(answers.size(), 0, "nothing was answered")
+	_close(main)
 
 
 func test_a_trip_puts_the_part_in_the_hand_back() -> void:
@@ -490,7 +573,7 @@ func _color_behind(control: Control) -> Color:
 				and (box as StyleBoxFlat).bg_color.a > 0.9:
 			return (box as StyleBoxFlat).bg_color
 		up = up.get_parent()
-	return Shutters.GRAY
+	return OsScheme.standard().face
 
 
 func _is_shown(control: Control, top: Control) -> bool:
@@ -503,7 +586,7 @@ func _is_shown(control: Control, top: Control) -> bool:
 
 
 func _check_contrast(main: Main, name: String, state: String) -> void:
-	var window: OsWindow = _computer(main).windows[name]
+	var window: OsWindow = _computer(main).desktop.windows[name]
 	var count: int = 0
 	for found: Node in window.find_children("*", "Control", true, false):
 		var control: Control = found as Control

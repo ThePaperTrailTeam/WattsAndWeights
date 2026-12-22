@@ -372,6 +372,8 @@ func _make_screens() -> void:
 		alert_list.visible = false
 		go(path))
 	add_child(alert_list)
+	computer.scheme_changed.connect(func(scheme: OsScheme) -> void: status_bar.scheme = scheme)
+	computer.menu_wanted.connect(open_menu)
 	menu = GameMenu.new()
 	menu.continue_pressed.connect(menu.close)
 	menu.new_game_pressed.connect(_on_new_game)

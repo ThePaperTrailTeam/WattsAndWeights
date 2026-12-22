@@ -20,6 +20,7 @@ const NUMBER_SIZE: int = 15
 ## The gray bar on the screen of the computer: the distance from the sides and from the top.
 const SCREEN_X: float = 34.0
 const SCREEN_Y: float = 12.0
+const BAR_HIGH: float = 37.0
 ## The glass of a dark screen shows only thin lines and pale text.
 const OFF_TEXT: Color = Tone.TINT
 const OFF_LINE: Color = Tone.NIGHT_2
@@ -30,6 +31,8 @@ class Look:
 	var kind: Kind = Kind.METAL
 	## The computer has no power. Only the look SHUTTERS uses it.
 	var dark: bool = false
+	## The colors of the look SHUTTERS.
+	var scheme: OsScheme = OsScheme.standard()
 	var hovered: bool = false
 	var pushed: bool = false
 	var focused: bool = false
@@ -48,11 +51,11 @@ static func back(ink: Ink, look: Look, wide: float) -> void:
 			ink.box(Rect2(16.0, 47.0, wide - 32.0, 2.6), Tone.PRINT)
 			ink.box(Rect2(16.0, 52.5, wide - 32.0, 1.0), Tone.PRINT)
 		Kind.SHUTTERS:
-			var bar: Rect2 = Rect2(SCREEN_X, SCREEN_Y, wide - SCREEN_X * 2.0, 37.0)
+			var bar: Rect2 = Rect2(SCREEN_X, SCREEN_Y, wide - SCREEN_X * 2.0, BAR_HIGH)
 			if look.dark:
 				ink.box(bar, Shutters.GLASS_OFF)
 			else:
-				Shutters.raised(ink, bar)
+				Shutters.raised(ink, bar, look.scheme)
 
 
 ## The plate below all values.
@@ -79,20 +82,20 @@ static func value(ink: Ink, look: Look, size: Vector2, head: String, number: Str
 			color = Tone.PRINT
 			ink.box(Rect2(1.0, 2.0, 1.0, 32.0), Tone.PRINT)
 		Kind.SHUTTERS:
-			color = OFF_TEXT if look.dark else Shutters.TEXT
-			bad = Tone.RED if look.dark else bad
+			color = OFF_TEXT if look.dark else look.scheme.text
+			bad = Tone.RED if look.dark else look.scheme.bad
 			var field: Rect2 = Rect2(4.0, 18.0, size.x - 5.0, 21.0)
 			if look.dark:
 				ink.frame(field, OFF_LINE, 1.0)
 			else:
-				Shutters.sunken(ink, field)
+				Shutters.sunken(ink, field, look.scheme)
 	ink.text(ArtFonts.head(), Vector2(NUMBER_X, HEAD_Y), head, 11, color)
 	if share >= 0.0:
 		var scale: Rect2 = Rect2(NUMBER_X + 49.0, 8.0, size.x - NUMBER_X - 59.0, 5.0)
 		if look.kind == Kind.SHUTTERS and not look.dark:
-			ink.box(scale, Shutters.FIELD)
+			ink.box(scale, look.scheme.field)
 		ink.frame(scale, color, 1.0)
-		ink.box(Rect2(scale.end.x - 13.0, scale.position.y, 13.0, scale.size.y), Tone.RED_PRINT)
+		ink.box(Rect2(scale.end.x - 13.0, scale.position.y, 13.0, scale.size.y), bad)
 		ink.box(Rect2(scale.position, Vector2(scale.size.x * clampf(share, 0.0, 1.0),
 				scale.size.y)), bad if is_bad else color)
 	ink.text(ArtFonts.typed_bold(), Vector2(NUMBER_X, NUMBER_Y), number,
@@ -134,14 +137,14 @@ static func scene(ink: Ink, look: Look, size: Vector2, letter: String, name: Str
 				ink.frame(Rect2(5.0, 11.0, size.x - 10.0, 23.0), Tone.PEN, 2.0)
 		Kind.SHUTTERS:
 			var key: Rect2 = Rect2(0.0, 7.0, size.x, 27.0)
-			var text: Color = Shutters.TEXT
+			var text: Color = look.scheme.text
 			var move: float = 1.0 if is_down else 0.0
 			if look.dark:
 				ink.frame(key, Tone.SPOT if look.hovered else OFF_LINE, 1.0)
 				text = OFF_TEXT
 				move = 0.0
 			else:
-				Shutters.button(ink, key, is_down, look.hovered)
+				Shutters.button(ink, key, is_down, look.hovered, look.scheme)
 			ink.text(ArtFonts.sans_bold(), Vector2(8.0 + move, 25.0 + move), letter, 13, text)
 			ink.box(Rect2(8.0 + move, 27.0 + move,
 					Ink.width_of(ArtFonts.sans_bold(), letter, 13), 1.0), text)
@@ -182,13 +185,13 @@ static func speed(ink: Ink, look: Look, size: Vector2, name: String, is_on: bool
 			var key: Rect2 = Rect2(0.0, 7.0, size.x, 27.0)
 			var is_down: bool = is_on or look.pushed
 			var move: float = 1.0 if is_down else 0.0
-			var text: Color = Shutters.TEXT
+			var text: Color = look.scheme.text
 			if look.dark:
 				ink.frame(key, OFF_TEXT if is_on else OFF_LINE, 1.0)
 				text = OFF_TEXT
 				move = 0.0
 			else:
-				Shutters.button(ink, key, is_down, look.hovered)
+				Shutters.button(ink, key, is_down, look.hovered, look.scheme)
 			if name.is_empty():
 				ink.icon("pause", Vector2(middle - 8.0 + move, 12.0 + move), 16.0, text)
 			else:
@@ -244,22 +247,16 @@ static func alert(ink: Ink, look: Look, size: Vector2, count: int, is_red: bool)
 			ink.upright()
 		Kind.SHUTTERS:
 			var key: Rect2 = Rect2(0.0, 5.0, size.x, 27.0)
-			var line: Color = Shutters.TEXT
+			var line: Color = look.scheme.text
 			if look.dark:
 				ink.frame(key, OFF_LINE, 1.0)
 				line = OFF_TEXT
 			else:
-				Shutters.button(ink, key, look.pushed, look.hovered)
-			var sign: PackedVector2Array = PackedVector2Array([
-				Vector2(14.0, 10.5), Vector2(23.0, 26.0), Vector2(5.0, 26.0),
-			])
-			if is_red:
-				ink.fill(sign, Tone.RED)
-			elif count > 0 and not look.dark:
-				ink.fill(sign, Tone.SPOT)
-			ink.edge(sign, line, 1.4)
-			ink.box(Rect2(13.3, 15.5, 1.6, 5.0), line)
-			ink.box(Rect2(13.3, 22.0, 1.6, 1.6), line)
+				Shutters.button(ink, key, look.pushed, look.hovered, look.scheme)
+			if is_red or (count > 0 and not look.dark):
+				Shutters.warning(ink, Vector2(6.0, 10.5), 16.0, Tone.RED if is_red else Tone.SPOT)
+			else:
+				ink.icon("warning", Vector2(5.0, 10.0), 17.0, line)
 			ink.text(ArtFonts.sans_bold(), Vector2(27.0, 23.5), text,
 					fit(ArtFonts.sans_bold(), text, 13, size.x - 29.0), line)
 			_dots(ink, look, key)
@@ -281,11 +278,11 @@ static func gear(ink: Ink, look: Look, size: Vector2) -> void:
 				ink.frame(Rect2(0.0, 1.0, size.x, 26.0), Tone.PEN, 1.5)
 		Kind.SHUTTERS:
 			var key: Rect2 = Rect2(0.0, 5.0, size.x, 27.0)
-			color = OFF_TEXT if look.dark else Shutters.TEXT
+			color = OFF_TEXT if look.dark else look.scheme.text
 			if look.dark:
 				ink.frame(key, OFF_LINE, 1.0)
 			else:
-				Shutters.button(ink, key, look.pushed, look.hovered)
+				Shutters.button(ink, key, look.pushed, look.hovered, look.scheme)
 			ink.icon("settings", Vector2(size.x / 2.0 - 8.0, 10.5), 16.0, color)
 			_dots(ink, look, key)
 			return
@@ -306,4 +303,4 @@ static func _dots(ink: Ink, look: Look, key: Rect2) -> void:
 		return
 	var frame: PackedVector2Array = Ink.corners(key.grow(-4.0))
 	frame.append(frame[0])
-	ink.dashes(frame, OFF_TEXT if look.dark else Shutters.TEXT, 1.0, 1.0, 1.0)
+	ink.dashes(frame, OFF_TEXT if look.dark else look.scheme.text, 1.0, 1.0, 1.0)
