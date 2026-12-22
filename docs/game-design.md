@@ -555,7 +555,7 @@ each question: **if a person who stands there cannot see it, it is not on the sc
   looks down at the workbench.
 - No bar, plate, tag, or key floats in the picture. The name of a PC is on real tape on the
   shelf. Its lights and its fans show its state, and hot air moves above a hot PC.
-- The time is on a clock on the wall. A hint is a handwritten note on a real surface.
+- The time is on a clock on the wall. A hint is a handwritten note on the monitor.
 - A breaker trip has no card. The lights go out, and a red light shows on the breaker box.
 - Three exceptions keep the game playable. A small, plain label shows the name and the state
   of the thing under the pointer. A small sign shows a new speed and fades, and stays during
@@ -585,7 +585,10 @@ in each scene, this part is correct.
   is ready. A warning never uses only a color.
 - **A place shows the numbers that a decision there needs.** The rack shows what each PC
   earns, and the workshop shows the watts and the test. The player buys only on the PC.
-- **The guide and the goal are sticky notes** on the monitor, the rack, or the workbench.
+- **The guide and the goal are one sticky note on the monitor.** The human decided that it is
+  a real object: a paper model with the text on it, stuck flat on the frame of the monitor.
+  The player reads and clicks it at the PC. From the garage it is only a small yellow paper
+  on the monitor, and no note floats in the view. The rack and the workshop have no note.
 
 ### The menus
 
