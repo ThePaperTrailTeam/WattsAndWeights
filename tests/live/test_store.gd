@@ -59,3 +59,23 @@ func test_a_trip_ends_a_preview() -> void:
 	equal(screen.store.item().id, "scheme_condiment", "the item is still selected")
 	equal(main.state.items.size(), 0, "nothing was bought")
 	await close(main)
+
+
+## A message can lie above the thing that the player wants.
+func test_a_message_is_never_in_the_way() -> void:
+	var main: Main = await start()
+	main.go("computer/shop")
+	await arrive(main)
+	var desk: OsDesktop = computer(main).desktop
+	desk.notices.clear()
+	desk.notices.show_event("A message.\nA joke.", false)
+	await frames(3)
+	var buy: Rect2 = computer(main).shop.buy_button.get_global_rect()
+	check(not desk.notices.card(0).get_global_rect().intersects(buy), "it does not cover the button of the shop")
+	await click(desk.begin_button)
+	await click(desk.begin_menu.items["goals"])
+	equal(desk.front(), "goals", "the menu is above the message")
+	equal(desk.notices.card_count(), 1, "the message is still there")
+	await click(desk.notices.card(0))
+	equal(desk.notices.card_count(), 0, "a click takes it away")
+	await close(main)

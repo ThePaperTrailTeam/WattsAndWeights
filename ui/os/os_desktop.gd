@@ -112,6 +112,8 @@ func _init() -> void:
 	_bar.add_child(begin_button)
 	_clock = _picture(_draw_clock)
 	_bar.add_child(_clock)
+	notices = OsNotices.new()
+	add_child(notices)
 	begin_menu = OsBeginMenu.new()
 	begin_menu.app_chosen.connect(func(app_id: String) -> void:
 		close_begin()
@@ -126,8 +128,6 @@ func _init() -> void:
 			close_begin()
 		else:
 			open_begin())
-	notices = OsNotices.new()
-	add_child(notices)
 	box = OsBox.new()
 	box.answered.connect(_on_answered)
 	add_child(box)

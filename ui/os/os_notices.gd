@@ -3,8 +3,8 @@ extends Control
 ## The messages of the game on the screen of Shutters 99. Each one is a small box above the
 ## task bar. It takes no key from the player, and the windows behind it still work.
 ##
-## An important box stays until the player closes it. Any other box goes away after a time
-## that fits its length, and it waits while the pointer is on it. If there are more messages
+## An important box stays until the player closes it. Any other box goes away after a click on
+## it, or after a time that fits its length. It waits while the pointer is on it. If there are more messages
 ## than `MAX_CARDS`, the next one waits for a free place. A box that nobody sees does not
 ## become older, because the engine stops this control with the computer.
 
@@ -13,7 +13,7 @@ signal go_wanted(path: String)
 
 const WIDTH: float = 340.0
 const GAP: float = 6.0
-const MAX_CARDS: int = 3
+const MAX_CARDS: int = 2
 ## A person reads this many letters in one second.
 const LETTERS_PER_SECOND: float = 16.0
 const SECONDS_MIN: float = 4.0
@@ -177,6 +177,13 @@ func _add(text: String, important: bool, action: String, path: String) -> void:
 			go_wanted.emit(path))
 		column.add_child(shown.button)
 	shown.body = margin
+	if not important:
+		margin.mouse_filter = Control.MOUSE_FILTER_STOP
+		margin.gui_input.connect(func(event: InputEvent) -> void:
+			var push: InputEventMouseButton = event as InputEventMouseButton
+			if push != null and push.pressed and push.button_index == MOUSE_BUTTON_LEFT:
+				margin.accept_event()
+				dismiss(shown))
 	shown.hold(margin)
 	margin.minimum_size_changed.connect(arrange)
 	add_child(shown)
