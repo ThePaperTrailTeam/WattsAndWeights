@@ -95,7 +95,8 @@ static func gray() -> StandardMaterial3D:
 
 ## The bright metal of the inner plates of a case.
 static func zinc() -> StandardMaterial3D:
-	return WorldMats.paint(Color(0.36, 0.37, 0.39), 0.42, 0.85, 30.0, 0.15, 20.0, 0.3)
+	# It is not a mirror: a lamp above the open case must not make it white.
+	return WorldMats.paint(Color(0.2, 0.21, 0.23), 0.7, 0.4, 30.0, 0.15, 20.0, 0.3)
 
 
 static func alu() -> StandardMaterial3D:

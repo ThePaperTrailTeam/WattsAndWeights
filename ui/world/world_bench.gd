@@ -547,7 +547,7 @@ func _use_light() -> void:
 	if key == _light_key:
 		return
 	_light_key = key
-	_lamp.light_energy = 9.0 * power
+	_lamp.light_energy = 7.0 * power
 	_rim.light_energy = 1.2 * power + 0.4 * day
 	_fill.light_energy = 2.0 * power + 1.0 * day + 0.25 * dusk + 0.03 * night
 	_sky.light_energy = 0.9 * day + 0.3 * dusk + 0.05 * night
