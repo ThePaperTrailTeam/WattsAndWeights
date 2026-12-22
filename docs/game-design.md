@@ -604,10 +604,12 @@ flat, simple rows, so that they are fast to read.
   tests and bug reports exact.
 - **Data files:** parts, events, rivals, research, and text are data, not code.
 - **Mods:** a folder can add or replace data files.
-- **Saves:** versioned files, three auto-saves, and a safe write that cannot destroy
-  the last good save.
+- **Saves:** a versioned file each 30 seconds and at each important event, one backup, and a
+  safe write that cannot destroy the last good save. The last save of each older version
+  of the file stays too.
 - **Tests:** the simulation runs without a window. One test plays a simple strategy for
-  many years to check that the game does not stop or explode in value.
+  one year to check that the game does not stop or explode in value. A second group of
+  tests plays the interface with real keys and clicks.
 - **Target:** 60 frames each second on a laptop with integrated graphics.
 - **Releases:** GitHub Actions builds all three systems for each tag.
 
