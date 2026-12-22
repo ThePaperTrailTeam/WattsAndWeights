@@ -427,6 +427,36 @@ func test_each_command_signals_one_time() -> void:
 	equal(_changed, 4, "a refused command gives no signal")
 
 
+func test_a_basket_is_one_purchase() -> void:
+	var s: GameState = _state()
+	_changed = 0
+	equal(s.buy_all(["case", "gpu", "gpu"] as Array[String]), "", "three parts")
+	equal(s.cash, 700.0, "the sum")
+	equal(_changed, 1, "one signal")
+	equal(s.orders.size(), 3, "three orders")
+	equal(s.ordered_count("gpu"), 2, "two cards")
+	_deliver(s)
+	equal(s.inventory.size(), 3, "all arrive together")
+
+
+func test_a_basket_buys_all_or_nothing() -> void:
+	var late: Part = TestParts.make("gpu", {"id": "late", "launch": "2030-01-01"})
+	var s: GameState = _state([late])
+	s.cash = 250.0
+	_changed = 0
+	for ids: Array[String] in [
+		[] as Array[String], ["case", "gone"] as Array[String], ["case", "late"] as Array[String],
+		["case", "cpu", "gpu"] as Array[String],
+	]:
+		var reason: String = s.buy_all(ids)
+		check(not reason.is_empty(), "%s has a reason" % [ids])
+		equal(s.buy_all_problem(ids), reason, "the same reason before the purchase")
+		equal(s.cash, 250.0, "%s costs nothing" % [ids])
+		equal(s.orders.size(), 0, "%s orders nothing" % [ids])
+	equal(_changed, 0, "no signal")
+	check(s.buy_all_problem(["case", "cpu", "gpu"] as Array[String]).contains("50.00"), "50 dollars are missing")
+
+
 func _state(more: Array[Part] = []) -> GameState:
 	var c: Catalog = Catalog.new()
 	for type: String in TYPES:
