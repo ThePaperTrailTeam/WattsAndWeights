@@ -57,13 +57,10 @@ func refresh(state: GameState, on_bench: int) -> void:
 	sell_button.visible = owned > 0
 	sell_button.disabled = on_bench >= owned
 	sell_button.tooltip_text = "This part is in the PC that you build. Take it out first." \
-			if sell_button.disabled else "%d percent of %s = %s" % [
-				roundi(GameState.SELL_SHARE * 100.0), UiKit.money(part.price), UiKit.money(sale())]
-
-
-## The money that the player gets for this part.
-func sale() -> float:
-	return part.price * GameState.SELL_SHARE
+			if sell_button.disabled else "%s percent of %s = %s" % [
+				UiKit.number(state.sell_share() * 100.0, 1), UiKit.money(part.price),
+				UiKit.money(part.price * state.sell_share())]
+	sell_button.text = "Sell %s" % UiKit.money(part.price * state.sell_share())
 
 
 ## A short light on the number of parts after a purchase.
@@ -161,7 +158,7 @@ func _make_trade(buy_look: String) -> Control:
 	UiKit.tint(order_label, Palette.AMBER_HIGH)
 	line.add_child(order_label)
 	line.add_child(UiKit.spring())
-	sell_button = UiKit.button("Sell %s" % UiKit.money(sale()))
+	sell_button = UiKit.button("Sell")
 	sell_button.pressed.connect(func() -> void: sell_pressed.emit(part.id))
 	line.add_child(sell_button)
 	buy_button = UiKit.button("Buy", "", buy_look)

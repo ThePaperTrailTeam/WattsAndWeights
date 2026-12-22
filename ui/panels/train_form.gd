@@ -152,15 +152,21 @@ func _show_memory(machine: Machine, size: float) -> void:
 ## A hot PC trains slower, so the time uses the heat of the garage with this PC at work.
 func _show_time(machine: Machine, size: float, tokens: float) -> void:
 	var watts: float = _state.power_watts() - machine.watts() + machine.load_watts
-	var celsius: float = machine.busy_temperature(RoomPower.temperature(watts))
-	var speed: float = RoomPower.speed_factor(celsius)
+	var celsius: float = machine.busy_temperature(_state.temperature_at(watts))
+	var heat: float = RoomPower.speed_factor(celsius)
+	var speed: float = _state.training_speed(celsius)
 	var hours: float = ModelMath.train_hours(size, tokens, machine.speed_tflops) / speed
 	time_label.text = UiKit.game_time(hours)
 	var help: String = "6 x %.2f billion x %.1f billion operations\n/ %s TFLOPS = %s" % [
 		size, tokens, UiKit.number(machine.speed_tflops), UiKit.game_time(hours * speed)]
-	if speed < 1.0:
-		help += "\nThis PC gets %d °C at work, so it runs at %d percent: %s" % [
-			roundi(celsius), roundi(speed * 100.0), UiKit.game_time(hours)]
+	if heat < 1.0:
+		help += "\nThis PC gets %d °C at work, so it runs at %d percent." % [
+			roundi(celsius), roundi(heat * 100.0)]
+	if speed != heat:
+		help += "\nYour items make each training %s percent faster." % \
+				UiKit.number(_state.buff("training_speed") * 100.0, 1)
+	if speed != 1.0:
+		help += "\n= %s" % UiKit.game_time(hours)
 	UiKit.tip(time_label, help)
 	real_label.text = UiKit.real_time(hours)
 	UiKit.tip(real_label, "One game day is 10 seconds at 1x.\nAt 10x: %s. At 100x: %s." % [

@@ -329,7 +329,8 @@ func _power_tip() -> String:
 		lines.append("No machine draws power.")
 	lines.append("Above %s W the breaker trips." % UiKit.count(roundi(RoomPower.LIMIT_W)))
 	lines.append("The room: %d °C + %d W x %s °C for each watt = %.1f °C" % [
-		roundi(RoomPower.ROOM_C), roundi(watts), RoomPower.C_PER_WATT, room_c])
+		roundi(RoomPower.ROOM_C), roundi(watts),
+		UiKit.number(RoomPower.C_PER_WATT * (1.0 + _state.buff("room_heat")), 5), room_c])
 	lines.append("A PC above %d °C slows down." % roundi(RoomPower.HOT_C))
 	return "\n".join(lines)
 

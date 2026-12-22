@@ -28,6 +28,7 @@ var _issue: BuildIssue
 var _has_card: bool = true
 var _build: PcBuild
 var _room_c: float = 20.0
+var _heat_buff: float = 0.0
 
 
 func _init() -> void:
@@ -43,8 +44,10 @@ func _init() -> void:
 
 
 ## Shows what the bench can do with this PC. `room_c` is the temperature of the garage without
-## the PC. `problem` says why the bench has no power, or is empty.
-func show_build(build: PcBuild, room_c: float, problem: String) -> void:
+## the PC. `problem` says why the bench has no power, or is empty. `heat_buff` is the buff of
+## the items on the heat of the PC.
+func show_build(build: PcBuild, room_c: float, problem: String, heat_buff: float = 0.0) -> void:
+	_heat_buff = heat_buff
 	_build = build
 	_room_c = room_c
 	if step != Step.WAIT:
@@ -83,7 +86,7 @@ func start() -> void:
 	step = Step.RUN
 	_seconds = 0.0
 	_has_card = not _build.parts_in("gpu").is_empty()
-	var issues: Array[BuildIssue] = BenchTest.run(_build, _room_c)
+	var issues: Array[BuildIssue] = BenchTest.run(_build, _room_c, _heat_buff)
 	_issue = null if issues.is_empty() else issues[0]
 	switch.tooltip_text = "Turn the PC off."
 	_say("The PC works at full load now.", "TESTING")

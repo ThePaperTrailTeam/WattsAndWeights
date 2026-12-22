@@ -225,7 +225,7 @@ func _tip(machine: Machine, label: RackLabel) -> String:
 		UiKit.number(machine.speed_tflops), UiKit.number(machine.memory_gb),
 		PartFacts.model_text(machine.memory_gb)])
 	lines.append("%d W at work, %d W with no job, from a supply of %d W" % [
-		roundi(machine.load_watts), roundi(machine.load_watts * Machine.IDLE_SHARE),
+		roundi(machine.load_watts), roundi(machine.idle_watts()),
 		roundi(machine.supply_watts)])
 	for part: Part in machine.build.all_parts():
 		lines.append("%s: %s" % [PartFacts.NAMES[part.type], part.name])

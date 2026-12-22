@@ -100,11 +100,11 @@ func refresh() -> void:
 	workshop_key.tooltip_text = reason if not is_idle else \
 			"Change the parts of this PC on the blueprint, or take it apart."
 	var price: float = machine.build.price()
-	sell_key.caption = "Sell %s" % UiKit.money(price * GameState.SELL_SHARE)
+	sell_key.caption = "Sell %s" % UiKit.money(price * _state.sell_share())
 	sell_key.tape = busy
-	sell_key.tooltip_text = reason if not is_idle else "%d percent of %s = %s" % [
-		roundi(GameState.SELL_SHARE * 100.0), UiKit.money(price),
-		UiKit.money(price * GameState.SELL_SHARE)]
+	sell_key.tooltip_text = reason if not is_idle else "%s percent of %s = %s" % [
+		UiKit.number(_state.sell_share() * 100.0, 1), UiKit.money(price),
+		UiKit.money(price * _state.sell_share())]
 	_join_keys()
 
 
@@ -198,7 +198,7 @@ func _on_stop() -> void:
 func _on_sell() -> void:
 	var machine: Machine = _state.find_machine(machine_id)
 	ask.ask("Sell %s with all of its parts for %s?" % [
-		machine.name, UiKit.money(machine.build.price() * GameState.SELL_SHARE)], "Sell it",
+		machine.name, UiKit.money(machine.build.price() * _state.sell_share())], "Sell it",
 			func() -> void: _state.sell_machine(machine_id))
 
 

@@ -47,7 +47,7 @@ func show_run(state: GameState, machine: Machine, run: TrainingRun) -> void:
 	done_label.text = "%d percent" % percent
 	UiKit.tip(done_label, "%d of %d hours of work = %d percent" % [
 		roundi(run.done_hours), roundi(run.total_hours), percent])
-	var speed: float = RoomPower.speed_factor(machine.temperature(state.temperature()))
+	var speed: float = state.training_speed(machine.temperature(state.temperature()))
 	var hours: float = (run.total_hours - run.done_hours) / speed
 	left_label.text = "%s, or %s at 1x" % [UiKit.game_time(hours), UiKit.real_time(hours)]
 	UiKit.tip(left_label,

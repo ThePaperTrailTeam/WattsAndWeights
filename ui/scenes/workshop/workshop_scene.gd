@@ -410,8 +410,9 @@ func _show_values() -> void:
 	block.show_desk(_state, desk)
 	var own: Machine = _state.find_machine(desk.machine_id)
 	var watts: float = _state.power_watts() - (0.0 if own == null else own.watts())
-	bench.show_build(desk.build, RoomPower.temperature(watts),
-			"" if _state.breaker_on else "The breaker is off, so the bench has no power.")
+	bench.show_build(desk.build, _state.temperature_at(watts),
+			"" if _state.breaker_on else "The breaker is off, so the bench has no power.",
+			_state.buff("room_heat"))
 	_show_line()
 
 
