@@ -7,6 +7,9 @@ extends Control
 ## The angle of the camera in the near view.
 const NEAR_FOV: float = 34.0
 
+## The near view changed: one PC is near now, or the full rack shows again.
+signal near_changed
+
 var _state: GameState
 var _near_id: int = 0
 
@@ -32,12 +35,15 @@ func place_of(machine_id: int) -> int:
 
 ## Looks at one PC from near. An id that is not in the rack shows the full rack.
 func look_at(machine_id: int) -> void:
+	var before: int = near_id()
 	_near_id = machine_id if place_of(machine_id) >= 0 else 0
+	if near_id() != before:
+		near_changed.emit()
 
 
 ## Looks at the full rack again.
 func look_at_all() -> void:
-	_near_id = 0
+	look_at(0)
 
 
 ## The PC of the near view, or 0 for the full rack.

@@ -9,7 +9,7 @@ const FOV: float = 54.0
 ## The number of places for free parts on the bench: four at each side of the case.
 const FREE_PLACES: int = 8
 ## The size of one place for a free part: along the bench, and from the person to the wall.
-const FREE_CELL: Vector2 = Vector2(0.24, 0.27)
+const FREE_CELL: Vector2 = Vector2(0.24, 0.24)
 ## The size of a usual case: from the back to the front, the height, and the width.
 const USUAL_CASE: Vector3 = Vector3(0.411, 0.465, 0.212)
 

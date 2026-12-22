@@ -5,9 +5,9 @@ extends Control
 ## the right. The stage shows the room, moves the view to a place, and tells what the
 ## player clicks. It opens no scene itself.
 ##
-## A move to the rack or to the workshop is a push into the still picture of the garage.
-## A move to or from the computer is a real turn of the camera: the world draws in each
-## frame at half the size, and the still picture of the goal comes with a short fade.
+## Each move is a real turn of the camera: the world draws in each frame at half the
+## size, and the still picture of the goal comes with a short fade. The workshop and the
+## rack have their own things: `bench` and `shelf`.
 
 ## The view is at this place now. It comes at the end of each move, also of a move at once.
 signal arrived(place: String)
@@ -16,13 +16,16 @@ signal arrived(place: String)
 signal thing_pressed(path: String)
 
 const PLACES: Array[String] = ["garage", "computer", "rack", "workshop"]
-## The seconds of a push, of a turn of the camera, and of the fades at its start and its end.
-const PUSH_SECONDS: float = 0.45
+## The seconds of a turn of the camera, and of the fades at its start and its end.
 const TURN_SECONDS: float = 0.48
 const FADE_SECONDS: float = 0.1
 const FADE_IN_SECONDS: float = 0.06
 
-enum Move { NONE, PUSH, TURN, FADE }
+## The longest time that the last picture of the camera stays while the still pictures
+## of a new place come.
+const WAIT_SECONDS: float = 2.0
+
+enum Move { NONE, TURN, WAIT, FADE, CUT }
 
 ## The place where the player is. During a move, it is the goal of the move.
 var place: String = "garage"
@@ -44,7 +47,6 @@ var shelf: WorldShelf
 var _state: GameState
 var _move: Move = Move.NONE
 var _time: float = 0.0
-var _window_from: Rect2 = Rect2(0.0, 0.0, 1.0, 1.0)
 var _eye_from: Transform3D
 var _eye_to: Transform3D
 var _eye_now: Transform3D
@@ -69,7 +71,9 @@ func _init() -> void:
 	bench = WorldBench.new()
 	add_child(bench)
 	shelf = WorldShelf.new()
+	shelf.near_changed.connect(_on_near)
 	add_child(shelf)
+	bench.visible = false
 
 
 func _notification(what: int) -> void:
@@ -113,52 +117,48 @@ func refresh() -> void:
 func go_to(new_place: String, at_once: bool = false) -> void:
 	if not PLACES.has(new_place):
 		return
-	var still: StillView = room.still()
-	var was_moving: bool = _move != Move.NONE
-	var is_near_computer: bool = _move == Move.TURN or _move == Move.FADE or still.shown_place() == "computer"
-	if new_place == place and not was_moving:
+	if new_place == place and _move == Move.NONE:
 		arrived.emit(place)
 		return
 	place = new_place
 	if at_once or not room.motion:
 		_finish()
 		return
-	room.set_active(false)
-	_time = 0.0
-	if new_place != "computer" and not is_near_computer:
-		# A push: the part of the picture of the garage changes, from the part that shows now.
-		_window_from = still.window
-		_move = Move.PUSH
-		return
-	# A real turn of the camera, from the view that shows now.
-	if _move == Move.TURN or _move == Move.FADE:
-		_eye_from = _eye_now
-		_fov_from = _fov_now
-	elif still.shown_place() == "computer":
-		_eye_from = GarageLayout.view("computer")
-		_fov_from = GarageLayout.view_fov("computer")
-	else:
-		_eye_from = GarageLayout.window_eye(still.window, size, still.turn)
-		_fov_from = GarageLayout.window_fov(still.window)
-	if new_place == "computer":
-		_eye_to = GarageLayout.view("computer")
-		_fov_to = GarageLayout.view_fov("computer")
-	else:
-		var goal: Rect2 = GarageLayout.push_window(new_place, size)
-		_eye_to = GarageLayout.window_eye(goal, size)
-		_fov_to = GarageLayout.window_fov(goal)
-	_sway_from = still.sway_part
-	_eye_now = _eye_from
-	_fov_now = _fov_from
-	_is_first_frame = _move != Move.TURN and _move != Move.FADE
-	_move = Move.TURN
-	still.set_eye(_eye_now, _fov_now)
-	still.set_live(true)
+	_turn()
 
 
 ## True while the view moves to `place`.
 func is_moving() -> bool:
 	return _move != Move.NONE
+
+
+## The still pictures that `place` shows: its own, or those of the near PC of the rack.
+func view_name() -> String:
+	return "near" if place == "rack" and shelf.near_id() != 0 else place
+
+
+## Starts a real turn of the camera, from the view that shows now to the view of `place`.
+func _turn() -> void:
+	var still: StillView = room.still()
+	room.set_active(false)
+	var is_turning: bool = _move == Move.TURN or _move == Move.WAIT or _move == Move.FADE
+	_eye_from = _eye_now if is_turning else still.eye()
+	_fov_from = _fov_now if is_turning else still.fov()
+	_use_near()
+	_eye_to = room.world().view_eye(view_name())
+	_fov_to = room.world().view_fov(view_name())
+	_eye_now = _eye_from
+	_fov_now = _fov_from
+	_time = 0.0
+	_is_first_frame = not is_turning
+	_move = Move.TURN
+	still.set_eye(_eye_now, _fov_now)
+	still.set_live(true)
+
+
+## Tells the world which PC the near view shows.
+func _use_near() -> void:
+	room.world().near_index = shelf.place_of(shelf.near_id()) if place == "rack" else -1
 
 
 ## Moves the view by some seconds.
@@ -171,13 +171,6 @@ func advance(delta: float) -> void:
 		return
 	_time += delta
 	match _move:
-		Move.PUSH:
-			var part: float = clampf(_time / PUSH_SECONDS, 0.0, 1.0)
-			var goal: Rect2 = GarageLayout.push_window(place, size)
-			var eased: float = smoothstep(0.0, 1.0, part)
-			still.window = Rect2(_window_from.position.lerp(goal.position, eased), _window_from.size.lerp(goal.size, eased))
-			if part >= 1.0:
-				_finish()
 		Move.TURN:
 			var part: float = clampf(_time / TURN_SECONDS, 0.0, 1.0)
 			var eased: float = smoothstep(0.0, 1.0, part)
@@ -187,17 +180,32 @@ func advance(delta: float) -> void:
 			still.set_eye(_eye_now, _fov_now)
 			still.set_live_alpha(move_toward(still.live_alpha(), 1.0, delta / FADE_IN_SECONDS))
 			if part >= 1.0:
-				# The camera is at its goal. The still picture of the goal comes below it.
-				_show_place()
+				# The camera is at its goal. The still pictures of the goal come below it.
 				still.set_live_alpha(1.0)
-				_move = Move.FADE
+				still.want_view(view_name())
 				_time -= TURN_SECONDS
-				if _time >= FADE_SECONDS:
-					_finish()
+				if still.can_draw() and not still.has_view(view_name()):
+					# The first visit of this place: the last picture of the camera stays
+					# while the view makes the still pictures.
+					still.pause_live()
+					_move = Move.WAIT
+				else:
+					_show_place()
+					_move = Move.FADE
+					if _time >= FADE_SECONDS:
+						_finish()
+		Move.WAIT:
+			if still.has_view(view_name()) or _time > WAIT_SECONDS:
+				_show_place()
+				_move = Move.FADE
+				_time = 0.0
 		Move.FADE:
 			still.set_live_alpha(1.0 - _time / FADE_SECONDS)
 			if _time >= FADE_SECONDS:
 				_finish()
+		Move.CUT:
+			if still.has_view(view_name()) or _time > WAIT_SECONDS:
+				_end()
 	room.repaint()
 
 
@@ -213,23 +221,46 @@ func note_rect(of_place: String) -> Rect2:
 	return GarageLayout.note_rect(of_place, size)
 
 
-## Shows the still picture of `place`: the picture of the computer, or the part of the
-## picture of the garage. Only the garage and its parts have a sway.
+## Shows the still pictures of `place`. Only the garage has a sway.
 func _show_place() -> void:
 	var still: StillView = room.still()
-	still.sway_part = 0.0 if place == "computer" else 1.0
-	still.window = GarageLayout.push_window(place, size)
-	still.show_place("computer" if place == "computer" else "garage")
+	still.sway_part = 1.0 if place == "garage" else 0.0
+	still.show_place(view_name())
+	bench.visible = place == "workshop"
 
 
-## Ends the move: the view is at `place`.
+## Ends the move: the view is at `place`. With no move, the old picture stays for some
+## frames if the pictures of the place are not ready.
 func _finish() -> void:
+	var still: StillView = room.still()
+	_use_near()
+	still.want_view(view_name())
+	if _move != Move.FADE and still.can_draw() and not still.has_view(view_name()):
+		still.set_live(false)
+		room.set_active(false)
+		_move = Move.CUT
+		_time = 0.0
+		return
+	_end()
+
+
+func _end() -> void:
 	_move = Move.NONE
 	_show_place()
 	room.still().set_live(false)
 	room.set_active(place == "garage")
 	room.repaint()
 	arrived.emit(place)
+
+
+## The near view of the rack changed: the camera goes to the PC, or back.
+func _on_near() -> void:
+	if place != "rack":
+		return
+	if room.motion and is_inside_tree():
+		_turn()
+	else:
+		_finish()
 
 
 func _on_breaker() -> void:

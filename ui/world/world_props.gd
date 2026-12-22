@@ -217,8 +217,8 @@ static func bench(batch: WorldBatch) -> void:
 	batch.box(Vector3(box.size.x - 0.08, 0.018, box.size.z - 0.1), WorldMats.scan("plywood", "1k", 0.5),
 			Vector3(box.get_center().x, 0.264, box.get_center().z), 0.002)
 	# A cutting mat, where the PC parts lie.
-	batch.box(Vector3(0.42, 0.003, 0.6), WorldMats.paint(Color(0.05, 0.16, 0.3), 0.7, 0.0, 30.0, 0.2, 20.0, 0.8),
-			Vector3(box.get_center().x + 0.02, box.size.y + 0.0015, box.get_center().z + 0.12), 0.001, Vector3(0.0, 2.0, 0.0))
+	batch.box(Vector3(0.52, 0.003, 0.5), WorldMats.paint(Color(0.05, 0.16, 0.3), 0.7, 0.0, 30.0, 0.2, 20.0, 0.8),
+			Vector3(box.get_center().x - 0.02, box.size.y + 0.0015, box.get_center().z), 0.001, Vector3(0.0, 1.0, 0.0))
 
 
 ## A board of pressed wood with holes for hooks.

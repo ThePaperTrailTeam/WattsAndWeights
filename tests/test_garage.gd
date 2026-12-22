@@ -970,32 +970,40 @@ func test_the_stage_goes_to_each_place_and_tells_when_it_is_there() -> void:
 	stage.free()
 
 
-func test_a_push_goes_into_the_picture_of_the_garage() -> void:
-	var stage: WorldStage = _stage(_state(1))
+func test_the_rack_and_the_workshop_have_their_own_view() -> void:
+	var state: GameState = _state(3)
+	var stage: WorldStage = _stage(state)
 	var still: StillView = stage.room.still()
 	var came: Array[String] = []
 	stage.arrived.connect(func(place: String) -> void: came.append(place))
-	equal(still.window, Rect2(0.0, 0.0, 1.0, 1.0), "the garage is the full picture")
 	for place: String in ["rack", "workshop"]:
 		stage.go_to("garage", true)
 		came.clear()
 		stage.go_to(place)
-		check(stage.is_moving() and stage.place == place, "the push to the %s starts at once" % place)
-		check(not still.is_live(), "a push draws no new picture of the room")
-		stage.advance(0.2)
-		var part: Rect2 = still.window
-		check(stage.is_moving() and part.size.x < 1.0 and part.size.x > GarageLayout.push_window(place, stage.size).size.x, "the picture grows during the push")
-		check(came.is_empty(), "the stage tells nothing before the end")
-		stage.advance(0.4)
-		check(not stage.is_moving(), "the push to the %s takes 0.6 seconds or less" % place)
+		check(stage.is_moving() and stage.place == place and still.is_live(), "the camera really turns to the %s" % place)
+		var spent: float = 0.0
+		while stage.is_moving() and spent < 2.0:
+			stage.advance(0.02)
+			spent += 0.02
+		check(spent <= 0.64, "the move to the %s takes 0.6 seconds or less: %.2f" % [place, spent])
 		equal(came, [place] as Array[String], "the stage tells the place at the end")
-		var goal: Rect2 = GarageLayout.push_window(place, stage.size)
-		check(still.window.is_equal_approx(goal), "the view shows the part of the %s" % place)
-		check(Rect2(0.0, 0.0, 1.0, 1.0).encloses(goal) and goal.size.x < 0.75, "the part is in the picture, and it is nearer")
-		near(goal.size.x, goal.size.y, 0.0001, "the part has the shape of the view")
-		var middle: Vector2 = GarageLayout.project(GarageLayout.view_target(place), stage.size) / stage.size
-		check(goal.grow(-0.05).has_point(middle), "the thing is in the part: %s" % place)
-		equal(still.shown_place(), "garage", "the %s uses the picture of the garage" % place)
+		equal(still.shown_place(), place, "the %s shows its own still pictures" % place)
+		check(still.eye().origin.distance_to(GarageLayout.view(place).origin) < 0.0001, "the 2D things use the camera of the %s" % place)
+		equal(still.sway_part, 0.0, "the view does not sway at the %s" % place)
+		equal(stage.bench.visible, place == "workshop", "the bench shows only at the workshop")
+	# The near view of one PC of the rack.
+	stage.go_to("rack", true)
+	stage.shelf.look_at(state.machines[1].id)
+	equal(stage.view_name(), "near", "the rack shows the near view")
+	equal(still.shown_place(), "near", "with its own still pictures")
+	equal(stage.room.world().near_index, 1, "the world knows the PC of the near view")
+	check(still.eye().origin.distance_to(GarageLayout.pc_place(1).origin) < 1.3, "the camera is near the PC")
+	stage.shelf.look_at_all()
+	equal(still.shown_place(), "rack", "and the full rack shows again")
+	stage.shelf.look_at(state.machines[0].id)
+	stage.go_to("garage", true)
+	equal(stage.room.world().near_index, -1, "in the garage no PC is near")
+	equal(still.shown_place(), "garage", "and the garage shows")
 	stage.free()
 
 
@@ -1033,9 +1041,9 @@ func test_the_camera_turns_to_the_computer_and_back() -> void:
 	stage.advance(0.3)
 	stage.advance(0.3)
 	stage.advance(0.01)
-	check(not stage.is_moving() and still.shown_place() == "garage", "then the part of the garage shows")
-	check(still.window.is_equal_approx(GarageLayout.push_window("rack", stage.size)), "and it is the part of the rack")
-	equal(still.sway_part, 1.0, "the sway is back")
+	check(not stage.is_moving() and still.shown_place() == "rack", "then the pictures of the rack show")
+	stage.go_to("garage", true)
+	equal(still.sway_part, 1.0, "the sway is back in the garage")
 	stage.free()
 
 
@@ -1058,12 +1066,14 @@ func test_a_second_command_during_a_move_changes_the_goal_at_once() -> void:
 	check(spent <= 0.62, "the new move takes 0.6 seconds or less: %.2f" % spent)
 	equal(came, ["workshop"] as Array[String], "the stage tells only the last goal")
 	stage.go_to("rack")
+	stage.advance(0.016)
 	stage.advance(0.1)
-	var part: Rect2 = still.window
+	var eye: Vector3 = still.eye().origin
 	stage.go_to("garage")
-	check(still.window.is_equal_approx(part), "a push goes on from the part that shows")
-	stage.advance(0.5)
-	check(not stage.is_moving() and still.window == Rect2(0.0, 0.0, 1.0, 1.0), "and the garage shows again")
+	check(still.eye().origin.distance_to(eye) < 0.0001, "the way back starts where the camera is")
+	stage.advance(0.3)
+	stage.advance(0.3)
+	check(not stage.is_moving() and still.shown_place() == "garage", "and the garage shows again")
 	equal(came, ["workshop", "garage"] as Array[String], "the rack never came")
 	stage.free()
 

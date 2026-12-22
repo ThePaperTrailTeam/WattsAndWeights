@@ -384,6 +384,11 @@ func still() -> StillView:
 	return _still
 
 
+## The 3D world of the room.
+func world() -> GarageWorld:
+	return _world
+
+
 ## The name and the state of a machine, as the label below the pointer tells them.
 func state_text(machine_id: int) -> PackedStringArray:
 	var machine: Machine = _state.find_machine(machine_id)
@@ -804,7 +809,7 @@ func _paint_lights(item: CanvasItem, machine_id: int) -> void:
 		for glow: Array in unit_now.glows:
 			var point: Vector3 = place * (glow[0] as Vector3)
 			var color: Color = glow[1]
-			var radius: float = maxf(_pixels(point) * 0.03, 3.0)
+			var radius: float = clampf(_pixels(point) * 0.03, 3.0, 11.0)
 			item.draw_circle(_see(point), radius, Color(color.r, color.g, color.b, 0.13))
 			item.draw_circle(_see(point), radius * 0.45, Color(color.r, color.g, color.b, 0.3))
 	for light: String in LIGHTS:

@@ -20,6 +20,9 @@ const COVER_SECONDS: float = 0.3
 const SIZE_WAIT: float = 0.2
 ## The size of the 3D viewport while it does not draw.
 const IDLE_SIZE: Vector2i = Vector2i(2, 2)
+## The places whose pictures are always ready. The view makes the pictures of each other
+## place when the player goes there, so that they use no video memory before.
+const EAGER: Array[String] = ["garage", "computer"]
 
 ## The world with `LAYERS`, `key()`, `build()` and `show_layer()`.
 var world: GarageWorld
@@ -64,6 +67,10 @@ var _fov: float = GarageLayout.FOV
 ## True if the lights of the world are those of the camera that moves, and its first frame is made.
 var _is_warm: bool = false
 var _warm_left: int = 0
+## For each place, the key of the world that its pictures show. And the place that the
+## owner wants next.
+var _valid: Dictionary[String, String] = {}
+var _wanted: String = ""
 var _shown_key: String = ""
 var _goal: Dictionary[String, Color] = {}
 var _now: Dictionary[String, Color] = {}
@@ -151,24 +158,59 @@ func refresh() -> void:
 	if world == null:
 		return
 	var key: String = "%s | %s" % [world.key(), is_low]
-	if key == _shown_key:
-		return
-	_shown_key = key
-	_request()
+	if key != _shown_key:
+		_shown_key = key
+		requests += 1
+		_is_warm = false
+	_fill_queue()
 
 
+## New pictures for all places, after a new size of the window.
 func _request() -> void:
 	requests += 1
+	_valid.clear()
 	_queue.clear()
-	# The pictures of the place that shows come first.
-	var places: Array[String] = [_shown]
-	for place: String in GarageWorld.STILLS:
-		if not places.has(place):
-			places.append(place)
-	for place: String in places:
-		for layer: String in world.LAYERS:
-			_queue.append("%s/%s" % [place, layer])
 	_is_warm = false
+	_fill_queue()
+
+
+## The key of the pictures that a place needs now.
+func _place_key(place: String) -> String:
+	return "%s | %s | %s" % [world.key(), is_low, world.view_key(place)]
+
+
+## Puts the layers of each place that needs new pictures into the queue: the place that
+## shows, the place that the owner wants, and the places that are always ready.
+func _fill_queue() -> void:
+	if world == null:
+		return
+	var places: Array[String] = [_shown, _wanted]
+	places.append_array(EAGER)
+	for place: String in places:
+		if place.is_empty() or not world.has_view(place) or _valid.get(place, "") == _place_key(place) or _queue.has("%s/%s" % [place, world.LAYERS[0]]):
+			continue
+		for layer: String in world.LAYERS:
+			if not _queue.has("%s/%s" % [place, layer]):
+				_queue.append("%s/%s" % [place, layer])
+
+
+## Asks for the pictures of a place. The owner calls this when the player goes there.
+func want_view(place: String) -> void:
+	_wanted = place
+	_fill_queue()
+
+
+## True if the pictures of a place show the world as it is now.
+func has_view(place: String) -> bool:
+	return world != null and _valid.get(place, "") == _place_key(place)
+
+
+## Stops the camera that moves, and keeps its last picture on the screen. Then the view
+## can make still pictures behind it.
+func pause_live() -> void:
+	_is_live = false
+	if _live_view != null:
+		_live_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 
 
 # ------------------------------------------------------------------- the places and the moves
@@ -180,6 +222,7 @@ func show_place(place: String) -> void:
 	_shown = place
 	for name: String in _pictures:
 		_pictures[name].visible = name == place
+	_fill_queue()
 	_place()
 
 
@@ -232,14 +275,16 @@ func set_eye(eye: Transform3D, fov: float) -> void:
 func eye() -> Transform3D:
 	if _live_alpha > 0.0:
 		return _eye
-	var out: Transform3D = GarageLayout.view(_shown)
+	var out: Transform3D = world.view_eye(_shown) if world != null else GarageLayout.view(_shown)
 	if _shown == "garage" and turn != Vector2.ZERO:
 		out.basis = out.basis * Basis.from_euler(Vector3(deg_to_rad(turn.y), deg_to_rad(turn.x), 0.0))
 	return out
 
 
 func fov() -> float:
-	return _fov if _live_alpha > 0.0 else GarageLayout.view_fov(_shown)
+	if _live_alpha > 0.0:
+		return _fov
+	return world.view_fov(_shown) if world != null else GarageLayout.view_fov(_shown)
 
 
 ## True if the 2D things must follow the part of the picture and the sway themselves:
@@ -372,6 +417,7 @@ func _set_up() -> void:
 			mix.shader = SHADER
 			for index: int in world.LAYERS.size():
 				var store: SubViewport = SubViewport.new()
+				store.size = IDLE_SIZE
 				store.disable_3d = true
 				store.use_hdr_2d = true
 				store.render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -420,8 +466,10 @@ func _set_up() -> void:
 	# The camera that moves draws at half the size of the view.
 	var scale_now: float = get_viewport().get_stretch_transform().get_scale().y
 	_live_view.size = Vector2i(maxi(roundi(size.x * scale_now * 0.5), 8), maxi(roundi(size.y * scale_now * 0.5), 8))
-	for store: SubViewport in _stores.values():
-		if store.size != pixels:
+	# A place that the player did not see yet has no pictures, and its stores stay small.
+	for name: String in _stores:
+		var store: SubViewport = _stores[name]
+		if store.size != pixels and (EAGER.has(name.get_slice("/", 0)) or store.size != IDLE_SIZE):
 			store.size = pixels
 			(store.get_child(0) as Control).size = Vector2(pixels)
 
@@ -450,7 +498,9 @@ func _draw_next() -> void:
 			if _warm_left > 0:
 				_live_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 		return
-	if _stage != 1:
+	var next: String = (_queue[0] as String).get_slice("/", 0)
+	# Only new pictures of the place that shows need the cover.
+	if _stage != 1 and next == _shown and _live_alpha < 1.0:
 		_cover_up()
 		if _has_pictures:
 			return
@@ -463,15 +513,32 @@ func _draw_next() -> void:
 	if world.has_work():
 		world.do_work()
 		return
+	var pixels: Vector2i = picture_size()
+	if (_stores[_queue[0]] as SubViewport).size != pixels:
+		# The first pictures of this place: its stores get their size now.
+		for layer: String in world.LAYERS:
+			var store: SubViewport = _stores["%s/%s" % [next, layer]]
+			store.size = pixels
+			(store.get_child(0) as Control).size = Vector2(pixels)
+		return
 	var entry: String = _queue.pop_front()
-	world.use_view(entry.get_slice("/", 0))
+	world.use_view(next)
 	world.show_layer(entry.get_slice("/", 1))
 	_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_stores[entry].render_target_update_mode = SubViewport.UPDATE_ONCE
 	layers_drawn += 1
-	if _queue.is_empty():
-		_has_pictures = true
+	_is_warm = false
+	var is_last: bool = true
+	var has_shown: bool = false
+	for other: String in _queue:
+		is_last = is_last and other.get_slice("/", 0) != next
+		has_shown = has_shown or other.get_slice("/", 0) == _shown
+	if is_last:
+		_valid[next] = _place_key(next)
+	if _stage == 1 and not has_shown:
 		_stage = 2
+	if _queue.is_empty() or (not _has_pictures and not has_shown):
+		_has_pictures = true
 
 
 ## Hides the layers behind a copy of the picture that they show now. At the first time,

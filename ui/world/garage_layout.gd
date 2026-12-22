@@ -37,7 +37,7 @@ const TOP_SHELF: float = 1.9
 const COLUMNS: int = 4
 const PC_TURN: float = -28.0
 ## The workbench stands along the right wall.
-const BENCH: AABB = AABB(Vector3(1.56, 0.0, 0.1), Vector3(0.58, 0.9, 1.7))
+const BENCH: AABB = AABB(Vector3(1.56, 0.0, 0.1), Vector3(0.58, 0.9, 2.0))
 const AC: AABB = AABB(Vector3(-1.34, 0.0, 0.1), Vector3(0.38, 0.74, 0.34))
 ## The box fan stands behind the seat of the desk, and it blows at the rack.
 const BOX_FAN: AABB = AABB(Vector3(-1.26, 0.0, 0.62), Vector3(0.5, 0.56, 0.16))

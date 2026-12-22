@@ -9,7 +9,7 @@ extends Node3D
 const LAYERS: Array[String] = ["day", "dusk", "night", "power"]
 const WARM: Color = Color(1.0, 0.8, 0.6)
 ## The places that have their own still pictures. Each other place uses the picture of the garage.
-const STILLS: Array[String] = ["garage", "computer"]
+const STILLS: Array[String] = ["garage", "computer", "rack", "workshop", "near"]
 ## The light of the sky in each layer: the sky, its energy, and the color and the energy
 ## of the light from all sides.
 const SKY_LIGHT: Dictionary[String, Array] = {
@@ -23,6 +23,9 @@ var is_low: bool = false
 var camera: Camera3D
 ## The PCs by their place in the rack.
 var pcs: Array[PcModel] = []
+
+## The place in the rack of the PC that the view `near` shows, or -1.
+var near_index: int = -1
 
 var _is_built: bool = false
 var _env: Environment
@@ -173,14 +176,41 @@ func apply_quality() -> void:
 				light.light_size = soft
 
 
+## True if a view of `STILLS` has something to show. The view `near` needs a PC.
+func has_view(view: String) -> bool:
+	return STILLS.has(view) and (view != "near" or (near_index >= 0 and near_index < _builds.size()))
+
+
+## What a view shows in addition to the shapes of the room: the PC of the view `near`.
+func view_key(view: String) -> String:
+	return str(near_index) if view == "near" else ""
+
+
+## The camera of one view of `STILLS`.
+func view_eye(view: String) -> Transform3D:
+	if view == "near" and has_view(view):
+		var model: PcModel = PcModel.new()
+		model.set_build(_builds[near_index])
+		var body: Vector3 = model.size_m()
+		model.free()
+		return GarageLayout.near_eye(near_index, body)
+	return GarageLayout.view("rack" if view == "near" else view)
+
+
+func view_fov(view: String) -> float:
+	if view == "near" and has_view(view):
+		return WorldShelf.NEAR_FOV
+	return GarageLayout.view_fov("rack" if view == "near" else view)
+
+
 ## Puts the camera at the place of one still picture. The picture of the garage is
 ## larger than the view, for the sway.
 func use_view(view: String) -> void:
 	if not _is_built:
 		return
-	camera.transform = GarageLayout.view(view)
+	camera.transform = view_eye(view)
 	var more: float = 1.0 + 2.0 * GarageLayout.MARGIN if view == "garage" else 1.0
-	camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(GarageLayout.view_fov(view)) / 2.0) * more))
+	camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(view_fov(view)) / 2.0) * more))
 
 
 ## Shows the room in one light only.
@@ -474,9 +504,10 @@ func _rack_and_bench() -> void:
 	_model("pipe_wrench", board + Vector3(-0.07, 0.03, 0.025), Vector3(0.0, 0.0, -2.0))
 	_model("combination_wrench", board + Vector3(0.07, 0.0, 0.023), Vector3(90.0, 0.0, 4.0))
 	var x: float = bench.get_center().x
-	_model("bench_vice_01", Vector3(bench.position.x + 0.13, bench.size.y, bench.end.z - 0.16), Vector3(0.0, -90.0, 0.0))
-	_model("flathead_screwdriver", Vector3(x + 0.05, bench.size.y + 0.018, bench.get_center().z + 0.2), Vector3(90.0, 150.0, 0.0))
-	_model("ratchet_wrench", Vector3(x - 0.08, bench.size.y + 0.012, bench.get_center().z - 0.05), Vector3(90.0, 120.0, 0.0))
+	# The tools lie at the wall, so that the middle of the bench is free for a PC and its parts.
+	_model("bench_vice_01", Vector3(bench.position.x + 0.13, bench.size.y, bench.end.z - 0.09), Vector3(0.0, -90.0, 0.0))
+	_model("flathead_screwdriver", Vector3(bench.end.x - 0.03, bench.size.y + 0.018, bench.get_center().z + 0.42), Vector3(90.0, 94.0, 0.0))
+	_model("ratchet_wrench", Vector3(bench.end.x - 0.035, bench.size.y + 0.012, bench.get_center().z - 0.36), Vector3(90.0, 88.0, 0.0))
 	var box: Node3D = _model("cardboard_box_01", Vector3(x + 0.02, 0.273, bench.get_center().z - 0.1), Vector3(0.0, 184.0, 0.0))
 	_text(box, "parts?", Vector3(0.196, 0.2, 0.0), Vector3(0.0, 90.0, 4.0), 0.0005, Color(0.06, 0.06, 0.07))
 	var lamp: Node3D = _model("desk_lamp_arm_01", Vector3(bench.end.x - 0.14, bench.size.y, bench.end.z - 0.012), Vector3(0.0, 10.0, 0.0))
@@ -563,7 +594,7 @@ func _clutter() -> void:
 	var seat: Transform3D = GarageLayout.monitor_place()
 	seat.origin.y = desk
 	WorldProps.mug(batch, seat * WorldBatch.place(Vector3(0.36, 0.0, -0.02), Vector3(0.0, 70.0, 0.0)))
-	WorldProps.mug(batch, WorldBatch.place(Vector3(bench.get_center().x + 0.14, bench.size.y, bench.position.z + 0.2), Vector3(0.0, 130.0, 0.0)))
+	WorldProps.mug(batch, WorldBatch.place(Vector3(bench.get_center().x + 0.12, bench.size.y, bench.position.z + 0.09), Vector3(0.0, 130.0, 0.0)))
 	WorldProps.mug(batch, WorldBatch.place(Vector3(rack.position.x + 0.14, GarageLayout.TOP_SHELF, rack.get_center().z + 0.1), Vector3(0.0, 20.0, 0.0)))
 	# Notes: on the wall above the desk, on a post of the rack, and on the bench.
 	var paper: StandardMaterial3D = WorldMats.paint(Color(0.86, 0.84, 0.74), 0.85, 0.0, 8.0, 0.3, 30.0)
@@ -572,7 +603,7 @@ func _clutter() -> void:
 	batch.box(Vector3(0.0006, 0.28, 0.2), paper, Vector3(left + 0.004, 1.5, 0.52), 0.0, Vector3(3.0, 0.0, 0.0))
 	batch.box(Vector3(0.0006, 0.075, 0.075), yellow, Vector3(left + 0.005, 1.33, 0.76), 0.0, Vector3(-5.0, 0.0, 0.0))
 	batch.box(Vector3(0.075, 0.075, 0.0006), yellow, Vector3(rack.position.x + 0.02, 1.5, rack.end.z + 0.001), 0.0, Vector3(0.0, 0.0, 4.0))
-	batch.box(Vector3(0.21, 0.0006, 0.297), paper, Vector3(bench.get_center().x - 0.02, bench.size.y + 0.001, bench.position.z + 0.42), 0.0, Vector3(0.0, 17.0, 0.0))
+	batch.box(Vector3(0.0006, 0.297, 0.21), paper, Vector3(GarageLayout.ROOM.end.x - 0.004, 1.3, bench.position.z + 0.5), 0.0, Vector3(-4.0, 0.0, 0.0))
 	batch.node(self)
 	_text(self, "to do:\nless heat\nmore money", Vector3(left + 0.005, 1.56, 0.6), Vector3(3.0, 90.0, 0.0), 0.00028)
 	_text(self, "do not\nunplug", Vector3(rack.position.x - 0.012, 1.52, rack.end.z + 0.002), Vector3(0.0, 0.0, 4.0), 0.0002)
