@@ -10,7 +10,7 @@ const STRIP: float = 26.0
 
 ## The lines of the menu, by the id of the program.
 var items: Dictionary[String, Button] = {}
-var shut_down: Button
+var shut_down: Line
 
 var _scheme: OsScheme = OsScheme.standard()
 var _lines: VBoxContainer
@@ -28,9 +28,10 @@ class Strip:
 class Line:
 	extends Button
 	var picture: String = ""
+	var scheme: OsScheme = OsScheme.standard()
 
 	func _draw() -> void:
-		OsIcons.draw(Ink.new(self), picture, Rect2(6.0, 4.0, 22.0, 22.0))
+		OsIcons.draw(Ink.new(self), picture, Rect2(6.0, 4.0, 22.0, 22.0), scheme)
 
 
 func _init() -> void:
@@ -78,10 +79,11 @@ func _add_app(app: OsApp) -> void:
 	items[app.app_id] = line
 
 
-func _add_line(text: String, picture: String) -> Button:
+func _add_line(text: String, picture: String) -> Line:
 	var made: Line = Line.new()
 	made.text = "        " + text
 	made.picture = picture
+	made.scheme = _scheme
 	made.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	made.theme_type_variation = "MenuItem"
 	made.custom_minimum_size.y = 30.0

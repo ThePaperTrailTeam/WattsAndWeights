@@ -718,7 +718,8 @@ func _draw_task(ink: Ink, me: OsButton, id: String) -> void:
 	Shutters.button(ink, Rect2(Vector2.ZERO, me.size), is_down, me.is_hovered(), scheme)
 	var move: Vector2 = Vector2.ONE if is_down else Vector2.ZERO
 	var app: OsApp = apps[id]
-	OsIcons.draw(ink, _icon_of(app), Rect2(Vector2(6.0, 4.0) + move, Vector2(16.0, 16.0)))
+	OsIcons.draw(ink, _icon_of(app), Rect2(Vector2(6.0, 4.0) + move, Vector2(16.0, 16.0)),
+			scheme)
 	var font: Font = ArtFonts.sans_bold() if front() == id else ArtFonts.sans_medium()
 	ink.text(font, Vector2(27.0, 17.0) + move, OsWindow.short(font, app.title, 13, me.size.x - 34.0),
 			13, scheme.text)
@@ -729,7 +730,7 @@ func _draw_task(ink: Ink, me: OsButton, id: String) -> void:
 func _draw_icon(ink: Ink, me: OsButton, id: String) -> void:
 	var app: OsApp = apps[id]
 	var middle: float = me.size.x / 2.0
-	OsIcons.draw(ink, _icon_of(app), Rect2(middle - 16.0, 6.0, 32.0, 32.0))
+	OsIcons.draw(ink, _icon_of(app), Rect2(middle - 16.0, 6.0, 32.0, 32.0), scheme)
 	var name: String = app.title if app.short_name.is_empty() else app.short_name
 	var font: Font = ArtFonts.sans_medium()
 	var shown: String = OsWindow.short(font, name, 13, me.size.x - 4.0)

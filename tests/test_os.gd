@@ -331,6 +331,13 @@ func test_the_number_on_an_icon_and_the_title_change() -> void:
 	desktop.free()
 
 
+func test_the_menu_has_the_colors_of_the_scheme() -> void:
+	var desktop: OsDesktop = _desktop()
+	desktop.set_scheme(OsScheme.find("scheme_teal"))
+	equal(desktop.begin_menu.shut_down.scheme.id, "scheme_teal", "the pictures of the menu")
+	desktop.free()
+
+
 # ---------------------------------------------------------------- the schemes and the theme
 
 func test_the_schemes_have_their_ids() -> void:
