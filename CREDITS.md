@@ -8,6 +8,7 @@ The full license texts of the engine and the fonts are in the folder `licenses/`
 
 - A game by Paper Trail Development.
 - Written by Stiven Gjekaj.
+- The icon is original art. The script tools/make_icon.gd draws it.
 - Free software under the GPL-3.0 license, with no paid content.
 - The source code is at github.com/ThePaperTrailTeam/WattsAndWeights
 
