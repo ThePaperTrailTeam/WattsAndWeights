@@ -15,7 +15,7 @@ var details_button: LinkButton
 var owned_label: Label
 var reason_label: Label
 
-var _picture: PartView
+var _picture: PartArt
 var _price_label: Label
 var _owned: int = -1
 
@@ -121,7 +121,7 @@ func _make_picture(smallest: Vector2) -> Control:
 	var well: PanelContainer = UiKit.panel("Well")
 	well.custom_minimum_size = smallest
 	well.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	_picture = PartView.new()
+	_picture = PartArt.new()
 	_picture.part = part
 	_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	well.add_child(_picture)

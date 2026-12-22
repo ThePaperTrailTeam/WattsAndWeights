@@ -2,7 +2,7 @@ extends Control
 ## The reference of the visual style: each part, each icon, and each control in each state.
 ## Open this scene before you build a screen. Set `page` to show a different page.
 
-const PAGES: Array[String] = ["parts", "states", "icons", "controls", "surfaces"]
+const PAGES: Array[String] = ["parts", "states", "machines", "icons", "controls", "surfaces"]
 const BUTTON_TYPES: Array[String] = ["Button", "PrimaryButton", "DangerButton", "FlatButton"]
 const BUTTON_STATES: Array[String] = ["normal", "hover", "pressed", "focus", "disabled"]
 const PART_TYPES: Array[String] = [
@@ -10,7 +10,18 @@ const PART_TYPES: Array[String] = [
 ]
 const STATE_TYPES: Array[String] = ["gpu", "cooler", "memory", "psu", "storage", "cpu"]
 const PART_STATES: Array[String] = [
-	"normal", "hovered", "selected", "powered", "full load", "refused",
+	"normal", "hovered", "selected", "powered", "full load", "hot", "refused", "lifted", "dark",
+]
+## The types that show a different side in a case.
+const EDGE_TYPES: Array[String] = ["gpu", "memory", "storage"]
+## The parts of each machine on the page of the machines, more than the usual parts.
+const MACHINE_EXTRAS: Array[Array] = [
+	["gtx_1060_6gb"], ["vengeance_lpx_16gb_3200", "rtx_2060"],
+	["vengeance_lpx_16gb_3200", "gtx_1080_ti", "rtx_2060", "samsung_860_evo_500gb"],
+]
+const MACHINE_PARTS: Array[String] = [
+	"meshify_c", "b450_tomahawk_max", "ryzen_5_3600", "hyper_212_black", "corsair_rm750x",
+	"samsung_860_evo_500gb", "vengeance_lpx_16gb_3200",
 ]
 const SWATCHES: Dictionary[String, Color] = {
 	"BG": Palette.BG, "PANEL_LOW": Palette.PANEL_LOW, "PANEL": Palette.PANEL,
@@ -85,6 +96,8 @@ func _show_page() -> void:
 			_body.add_child(_parts_page())
 		"states":
 			_body.add_child(_states_page())
+		"machines":
+			_body.add_child(_machines_page())
 		"icons":
 			_body.add_child(_icons_page())
 		"controls":
@@ -106,6 +119,8 @@ func _parts_page() -> Control:
 		group.add_theme_constant_override("separation", Palette.S4)
 		for part: Part in catalog.of_type(type):
 			group.add_child(_captioned(_part(part, 0.8, "normal"), part.name))
+			if EDGE_TYPES.has(type):
+				group.add_child(_captioned(_part(part, 0.8, "normal", PartArt.View.INSTALLED), "in a case"))
 		flow.add_child(group)
 	return flow
 
@@ -134,7 +149,7 @@ func _states_page() -> Control:
 			if parts.is_empty():
 				grid.add_child(Control.new())
 				continue
-			var view: PartView = _part(parts[0], 0.47, state)
+			var view: PartArt = _part(parts[0], 0.36, state)
 			view.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			view.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			grid.add_child(view)
@@ -156,7 +171,7 @@ func _states_page() -> Control:
 	room.add_child(small)
 	for type: String in PART_TYPES:
 		for part: Part in catalog.of_type(type):
-			var view: PartView = _part(part, 0.25, "powered")
+			var view: PartArt = _part(part, 0.25, "powered")
 			view.load = 0.5
 			view.size_flags_vertical = Control.SIZE_SHRINK_END
 			small.add_child(view)
@@ -253,10 +268,61 @@ func _icons_page() -> Control:
 	return page
 
 
+## Three machines with their parts in place, at the size of the workshop, the rack, and
+## the garage. The buttons play the start and the stop.
+func _machines_page() -> Control:
+	var catalog: Catalog = Catalog.load_dir("res://data/parts")
+	var page: VBoxContainer = VBoxContainer.new()
+	page.add_theme_constant_override("separation", Palette.S12)
+	var keys: HBoxContainer = HBoxContainer.new()
+	keys.add_theme_constant_override("separation", Palette.S8)
+	page.add_child(keys)
+	var machines: Array[MachineArt] = []
+	for scale: float in [0.5, 0.47, 0.25]:
+		var row: HBoxContainer = HBoxContainer.new()
+		row.add_theme_constant_override("separation", Palette.S24)
+		page.add_child(row)
+		for index: int in MACHINE_EXTRAS.size():
+			var build: PcBuild = PcBuild.new()
+			for id: String in MACHINE_PARTS:
+				build.place(catalog.find(id))
+			for id: String in MACHINE_EXTRAS[index]:
+				build.place(catalog.find(id))
+			var machine: MachineArt = MachineArt.new()
+			machine.px_per_mm = scale
+			machine.build = build
+			machine.load = [0.4, 0.8, 1.0][index]
+			machine.powered = true
+			machine.size_flags_vertical = Control.SIZE_SHRINK_END
+			row.add_child(machine)
+			machines.append(machine)
+		if scale == 0.25:
+			var off: MachineArt = MachineArt.new()
+			off.px_per_mm = scale
+			off.build = machines[machines.size() - 1].build
+			off.dark = true
+			off.size_flags_vertical = Control.SIZE_SHRINK_END
+			row.add_child(off)
+	var start: Button = Button.new()
+	start.text = "Start"
+	start.pressed.connect(func() -> void:
+		for machine: MachineArt in machines:
+			machine.start())
+	keys.add_child(start)
+	var stop: Button = Button.new()
+	stop.text = "Stop"
+	stop.pressed.connect(func() -> void:
+		for machine: MachineArt in machines:
+			machine.stop())
+	keys.add_child(stop)
+	return page
+
+
 ## One part at one scale in one state of `PART_STATES`.
-func _part(part: Part, px_per_mm: float, state: String) -> PartView:
-	var view: PartView = PartView.new()
+func _part(part: Part, px_per_mm: float, state: String, view_of: PartArt.View = PartArt.View.FREE) -> PartArt:
+	var view: PartArt = PartArt.new()
 	view.part = part
+	view.view = view_of
 	view.px_per_mm = px_per_mm
 	view.tooltip_text = part.name
 	match state:
@@ -273,6 +339,15 @@ func _part(part: Part, px_per_mm: float, state: String) -> PartView:
 			view.powered = true
 			view.fan_speed = 1.0
 			view.load = 1.0
+		"hot":
+			view.powered = true
+			view.fan_speed = 1.0
+			view.load = 0.8
+			view.hot = true
+		"lifted":
+			view.lifted = true
+		"dark":
+			view.dark = true
 	return view
 
 

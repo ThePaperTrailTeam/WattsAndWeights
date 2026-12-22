@@ -66,7 +66,7 @@ func _make_row(part: Part, count: int) -> Button:
 	line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(line)
-	var picture: PartView = PartView.new()
+	var picture: PartArt = PartArt.new()
 	picture.part = part
 	picture.custom_minimum_size = Vector2(72.0, 0.0)
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
