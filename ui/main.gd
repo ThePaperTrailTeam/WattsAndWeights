@@ -578,6 +578,12 @@ func _clear_old_messages() -> void:
 
 func _on_changed() -> void:
 	_is_changed = true
+	if state.breaker_on and not _had_power and clock.index > 0 \
+			and state.power_watts() > state.power_limit():
+		# The breaker would trip again in the next hour, before the player can stop a PC.
+		clock.select(0)
+		_sync_clock()
+		speed_sign.say("The PCs need too much power. Stop one at the rack, and then continue.")
 
 
 func _on_happened(event: Dictionary) -> void:

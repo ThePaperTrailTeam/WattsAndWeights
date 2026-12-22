@@ -1002,6 +1002,24 @@ func test_workbench_is_free_when_the_player_comes_back() -> void:
 	_close(main)
 
 
+## A player can continue the time in the dark, and then turn the power on.
+func test_a_reset_with_too_many_watts_stops_the_time() -> void:
+	var main: Main = _open_machine()
+	main.set_speed(2)
+	main.state.breaker_on = false
+	main.state.changed.emit()
+	main.advance(0.0)
+	main.state.machines[0].load_watts = 99999.0
+	main.state.machines[0].job = Machine.Job.RENT
+	main.show_scene("garage")
+	equal(main.state.reset_breaker(), "", "the power is on")
+	equal(main.clock.index, 0, "the time stops")
+	check(main.speed_sign.line().contains("Stop one"), "the line says what to do")
+	main.advance(5.0)
+	check(main.state.breaker_on, "the breaker does not trip again")
+	_close(main)
+
+
 func test_guide_helps_after_a_breaker_trip() -> void:
 	var main: Main = _open()
 	for time: int in 2:
