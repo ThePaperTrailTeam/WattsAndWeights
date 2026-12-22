@@ -1,6 +1,6 @@
 #!/bin/sh
 # Import the project and run all tests with no window.
-# The exit code is not 0 after a failed test or a script error.
+# The exit code is not 0 after a failed test, a script error, or a warning of a test run.
 # Set GODOT to use a different Godot program.
 
 GODOT="${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}"
@@ -24,7 +24,16 @@ run() {
 	fi
 }
 
+# The tests expect no warning. Thus each one is a fault, such as a file that the game cannot read.
+run_tests() {
+	run --script "$1"
+	if grep -Eq "^(WARNING|ERROR|USER WARNING|USER ERROR):" "$log"; then
+		echo "check: a warning or an error in $1"
+		exit 1
+	fi
+}
+
 run --import
-run --script res://tests/run_tests.gd
-run --script res://tests/run_live.gd
+run_tests res://tests/run_tests.gd
+run_tests res://tests/run_live.gd
 echo "check: OK"
