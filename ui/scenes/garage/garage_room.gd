@@ -103,6 +103,9 @@ var _minute: float = 0.0
 var _clock_hour: int = -1
 var _is_near_limit: bool = false
 var _label_rect: Rect2 = Rect2()
+const NOTE_FACE: Color = Color(0.95, 0.86, 0.42)
+const NOTE_INK: Color = Color(0.08, 0.08, 0.14)
+
 var _note_text: String = ""
 var _note_action: String = ""
 var _note_can_hide: bool = false
@@ -1062,6 +1065,13 @@ func _place_note() -> void:
 	_hide_spot.size = hide_area().size
 
 
+## The light on the paper. In the dark room the player must still read it, because it is the
+## only thing at the computer that says what to do.
+static func note_light(level: float, is_near: bool) -> float:
+	var light: float = 0.2 + 0.8 * level
+	return maxf(light, 0.7) if is_near else light
+
+
 ## The paper of the note: a soft shadow, the paper with one corner that lifts, and its
 ## text if the paper is large enough to read. It is one object at each camera.
 func _paint_note(item: CanvasItem, level: float) -> void:
@@ -1080,7 +1090,7 @@ func _paint_note(item: CanvasItem, level: float) -> void:
 		var paper: Rect2 = note_area()
 		points = PackedVector2Array([paper.position, Vector2(paper.end.x, paper.position.y), paper.end, Vector2(paper.position.x, paper.end.y)])
 		wide = paper.size.x
-	var light: float = 0.2 + 0.8 * level
+	var light: float = note_light(level, is_near)
 	var fold: float = 0.2
 	# The corner at the bottom right lifts: the paper ends before it, and its back shows.
 	var cut_a: Vector2 = points[2].lerp(points[1], fold)
@@ -1091,13 +1101,15 @@ func _paint_note(item: CanvasItem, level: float) -> void:
 		var grow: Vector2 = shade * (0.6 + float(step) * 0.5)
 		item.draw_colored_polygon(PackedVector2Array([points[0] + grow * Vector2(0.4, 0.6), points[1] + grow, points[2] + grow * 1.3, points[3] + grow * Vector2(0.4, 1.0)]),
 				Color(0.0, 0.0, 0.0, 0.09 * light))
-	var face: Color = Color(0.95 * light, 0.86 * light, 0.42 * light)
+	var face: Color = NOTE_FACE * light
+	face.a = 1.0
 	item.draw_colored_polygon(PackedVector2Array([points[0], points[1], cut_a, cut_b, points[3]]), face)
 	item.draw_colored_polygon(PackedVector2Array([cut_a, tip, cut_b]), Color(0.99 * light, 0.93 * light, 0.62 * light))
 	item.draw_line(cut_a, cut_b, Color(0.55 * light, 0.48 * light, 0.2 * light, 0.8), maxf(wide * 0.006, 1.0), true)
 	# The thickness of the paper: a darker line at its low side.
 	item.draw_line(points[3], cut_b, Color(0.6 * light, 0.52 * light, 0.22 * light), maxf(wide * 0.008, 1.0), true)
-	var ink: Color = Color(0.08 * light, 0.08 * light, 0.14 * light)
+	var ink: Color = NOTE_INK * light
+	ink.a = 1.0
 	if not is_near:
 		# From far, the text is only some thin lines.
 		if wide >= 9.0:

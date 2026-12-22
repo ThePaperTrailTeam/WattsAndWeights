@@ -1414,3 +1414,10 @@ func test_each_text_of_the_guide_fits_on_the_note() -> void:
 		check(text.length() <= GuideLine.MOST_LETTERS, "%d letters: %s" % [text.length(), text])
 		check(texts[text].length() <= GuideLine.MOST_ACTION, "%d letters: %s" % [texts[text].length(), texts[text]])
 	_close(main)
+
+
+func test_the_note_is_easy_to_read_in_a_dark_room() -> void:
+	for level: float in [0.0, 0.2, 0.5, 1.0]:
+		var light: float = GarageRoom.note_light(level, true)
+		var ratio: float = Tone.contrast(GarageRoom.NOTE_FACE * light, GarageRoom.NOTE_INK * light)
+		check(ratio >= 4.5, "the light %.1f gives a contrast of %.1f" % [level, ratio])
