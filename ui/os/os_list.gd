@@ -41,6 +41,8 @@ class Row:
 	var cells: PackedStringArray
 	## A quiet row has a weak color: the player cannot use it now.
 	var is_quiet: bool = false
+	## A strong row has bold text, such as a mail that nobody read.
+	var is_strong: bool = false
 
 	static func make(new_id: String, new_cells: PackedStringArray, new_quiet: bool = false) -> Row:
 		var made: Row = Row.new()
@@ -269,8 +271,12 @@ func _cell_text(index: int, column: int, places: PackedFloat32Array) -> String:
 	var text: String = rows[index].cells[column]
 	if columns[column].is_number:
 		return text
-	return OsWindow.short(get_theme_font("font", "Tree"), text, SIZE,
+	return OsWindow.short(_font_of(index), text, SIZE,
 			places[column + 1] - places[column] - 14.0)
+
+
+func _font_of(index: int) -> Font:
+	return get_theme_font("font", "HeadLabel" if rows[index].is_strong else "Tree")
 
 
 func _draw_row(to: RID, index: int, places: PackedFloat32Array, color: Color) -> void:
@@ -286,8 +292,7 @@ func _draw_row(to: RID, index: int, places: PackedFloat32Array, color: Color) ->
 		get_theme_stylebox("hovered", "Tree").draw(to, line)
 	for at: int in mini(columns.size(), row.cells.size()):
 		var is_number: bool = columns[at].is_number
-		var font: Font = get_theme_font("font", "NumberLabel") if is_number \
-				else get_theme_font("font", "Tree")
+		var font: Font = get_theme_font("font", "NumberLabel") if is_number else _font_of(index)
 		draw_string(font, Vector2(places[at] + 7.0, y + 15.0), _cell_text(index, at, places),
 				HORIZONTAL_ALIGNMENT_RIGHT if is_number else HORIZONTAL_ALIGNMENT_LEFT,
 				places[at + 1] - places[at] - 14.0, SIZE, color)

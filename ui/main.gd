@@ -9,6 +9,8 @@ extends Control
 const PARTS_FOLDER: String = "res://data/parts"
 const TEXT_FILE: String = "res://data/text/events.json"
 const CHAT_FILE: String = "res://data/text/chat.json"
+const MAIL_FILE: String = "res://data/text/mail.json"
+const SYSTEM_FILE: String = "res://data/text/os.json"
 const ITEM_FILE: String = "res://data/text/items.json"
 ## The game starts here.
 const FIRST_SCENE: String = "computer"
@@ -343,7 +345,11 @@ func _make_screens() -> void:
 	computer.chat.book = ChatBook.from_text(FileAccess.get_file_as_string(CHAT_FILE))
 	for problem: String in computer.chat.book.errors:
 		push_warning(problem)
+	var system: Dictionary = _read_texts(SYSTEM_FILE)
+	var empty: Dictionary = system.get("empty", {})
 	computer.store.lines = _read_texts(ITEM_FILE)
+	computer.mail.texts = _read_texts(MAIL_FILE)
+	computer.mail.empty_text = empty.get("mail", "")
 	computer.price_chosen.connect(_on_price_chosen)
 	computer.shopping.connect(_slow_down)
 	var workshop: WorkshopScene = WorkshopScene.new()
@@ -388,12 +394,12 @@ func _make_screens() -> void:
 
 
 ## The texts of a file. With a damaged file, the game works with no text.
-func _read_texts(file: String) -> Dictionary:
+func _read_texts(file: String, empty: Variant = {}) -> Variant:
 	var texts: Variant = JSON.parse_string(FileAccess.get_file_as_string(file))
-	if texts is Dictionary:
+	if typeof(texts) == typeof(empty):
 		return texts
 	push_warning("The game cannot read %s." % file)
-	return {}
+	return empty
 
 
 func _add_scene(name: String, scene: GameScene) -> void:
