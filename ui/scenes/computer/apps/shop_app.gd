@@ -1,42 +1,438 @@
 class_name ShopApp
 extends OsApp
-## The shop as a program: the present shop panel in a window. A topic is a type of part.
+## Parts Barn: the shop for parts. It has a list of all parts with tabs, a search, and two
+## filters. A topic is a type of part.
 
-var panel: ShopPanel
+signal bought
+
+const SIDE: float = 226.0
+
+## What the shop asks the workshop. `ComputerScene.join_workshop` sets them.
+## The number of free parts with an id that are on the blueprint.
+var on_bench: Callable = func(_part_id: String) -> int: return 0
+## A copy of the PC on the blueprint, and its name.
+var draft: Callable = func() -> PcBuild: return PcBuild.new()
+var draft_name: Callable = func() -> String: return "Rig 1"
+
+## The type that the list shows, or an empty text for all parts.
+var type: String = ""
+var tabs: TabBar
+var search: LineEdit
+var fits_box: CheckBox
+var pay_box: CheckBox
+var list: OsList
+## The side with the selected part.
+var name_label: Label
+var fit_label: Label
+var reason_label: Label
+var after_label: Label
+var owned_label: Label
+var buy_button: Button
+var count_label: Label
+var message_label: Label
+
+var _state: GameState
+var _parts: Array[Part] = []
+var _words: Dictionary[String, String] = {}
+var _is_reversed: bool = false
+var _sort: int = -1
+var _order: Array[Part] = []
+var _misfits: Dictionary[String, String] = {}
+var _draft_key: String = "?"
+## What the list shows, so that a frame with no change does no work.
+var _list_key: String = ""
+## The hour in which the parts of the last message arrive, or -1.
+var _message_end: int = -1
+var _side_key: String = ""
+var _picture: PartArt
+var _facts: VBoxContainer
+var _list_page: VBoxContainer
+var _side: Control
 
 
 func _init() -> void:
 	app_id = "shop"
 	title = "Parts Barn - Shop"
 	short_name = "Shop"
-	first_size = Vector2(1000.0, 452.0)
-	smallest = Vector2(860.0, 300.0)
-	panel = ShopPanel.new()
-	# The panel has the look of the first version until the new shop takes its place.
-	panel.theme = ThemeBuilder.build()
-	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(panel)
+	first_size = Vector2(860.0, 462.0)
+	smallest = Vector2(660.0, 380.0)
+	var margin: MarginContainer = MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side: String in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 6)
+	add_child(margin)
+	var body: VBoxContainer = UiKit.column(6)
+	margin.add_child(body)
+	_list_page = UiKit.column(6)
+	_list_page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(_list_page)
+	_make_tabs()
+	_make_filters()
+	var middle: HBoxContainer = UiKit.row(6)
+	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_list_page.add_child(middle)
+	_make_list(middle)
+	_make_side(middle)
+	_make_status(body)
 
 
 func bind(state: GameState) -> void:
-	panel.bind(state)
-	panel.show_type("")
+	_state = state
+	_parts.clear()
+	_words.clear()
+	for slot: String in PcBuild.SLOTS:
+		_parts.append_array(state.catalog.of_type(slot))
+	for part: Part in _parts:
+		_words[part.id] = PartPicks.words_of(part)
+	search.text = ""
+	fits_box.set_pressed_no_signal(false)
+	pay_box.set_pressed_no_signal(false)
+	_draft_key = "?"
+	_say_when()
+	_sort_parts(-1)
+	show_type("")
 
 
+## Shows the cash, the reasons, and the numbers of parts again.
 func refresh() -> void:
-	panel.refresh()
+	if _state == null:
+		return
+	if _message_end >= 0 and _state.hour >= _message_end:
+		_say_when()
+	_look_at_draft()
+	if _find_list_key() != _list_key:
+		_show_list()
+	_show_side()
 
 
 func open(topic: String) -> void:
-	panel.show_type(topic)
+	search.text = ""
+	show_type(topic if PartPicks.TABS.has(topic) else "")
+	if is_inside_tree() and list.is_visible_in_tree():
+		list.grab_focus()
 
 
 func is_at(topic: String) -> bool:
-	return topic == panel.type
+	return topic == type
 
 
 func go_back() -> bool:
-	if panel.details_id.is_empty():
+	if not search.text.is_empty():
+		search.text = ""
+		_show_list()
+		return true
+	return false
+
+
+func use_key(event: InputEventKey) -> bool:
+	if event.keycode != KEY_F or not (event.ctrl_pressed or event.meta_pressed):
 		return false
-	panel.close_details()
+	if search.is_inside_tree():
+		search.grab_focus()
+		search.edit()
+		search.select_all()
 	return true
+
+
+# ---------------------------------------------------------------- the list
+
+## Shows the parts of one type, or all parts for an empty text.
+func show_type(new_type: String) -> void:
+	type = new_type
+	var tab: int = PartPicks.TABS.keys().find(type)
+	if tabs.current_tab != tab:
+		tabs.set_block_signals(true)
+		tabs.current_tab = tab
+		tabs.set_block_signals(false)
+	list.selected = ""
+	_look_at_draft()
+	_show_list()
+	_show_side()
+
+
+## The ids of the parts in the list, from top to bottom.
+func shown_ids() -> Array[String]:
+	return list.ids()
+
+
+func select(part_id: String) -> void:
+	list.select(part_id)
+	_show_side()
+
+
+## The selected part, or null.
+func part() -> Part:
+	return null if _state == null else _state.catalog.find(list.selected)
+
+
+## Orders the parts by a column. The same column again turns the order.
+func sort_by(column: int) -> void:
+	_is_reversed = _sort == column and not _is_reversed
+	_sort_parts(column)
+	_show_list()
+	list.select(list.selected)
+
+
+func _sort_parts(column: int) -> void:
+	if column < 0:
+		_is_reversed = false
+	_sort = column
+	_order = _parts.duplicate()
+	_order.sort_custom([PartPicks.by_type, PartPicks.by_name, PartPicks.by_value,
+		PartPicks.by_price][column + 1])
+	if _is_reversed:
+		_order.reverse()
+	list.sort_column = column
+	list.is_reversed = _is_reversed
+
+
+func _show_list() -> void:
+	_list_key = _find_list_key()
+	var wanted: PackedStringArray = search.text.to_lower().split(" ", false)
+	var rows: Array[OsList.Row] = []
+	var today: String = _today()
+	for each: Part in _order:
+		if not type.is_empty() and each.type != type:
+			continue
+		if not wanted.is_empty() and not PartPicks.has_words(_words[each.id], wanted):
+			continue
+		var is_open: bool = each.price <= _state.cash and each.launch <= today
+		if (pay_box.button_pressed and not is_open) \
+				or (fits_box.button_pressed and _misfits.has(each.id)):
+			continue
+		rows.append(OsList.Row.make(each.id, PackedStringArray([
+			each.name, PartPicks.short(each), PartPicks.price(each.price)]),
+				not is_open or _misfits.has(each.id)))
+	list.empty_text = "The shop has no part like this. Change the search, the tab, or the filters."
+	list.show_rows(rows)
+	if list.selected.is_empty() and not rows.is_empty():
+		list.select(rows[0].id)
+	count_label.text = "1 part" if rows.size() == 1 else "%d parts" % rows.size()
+
+
+## Changes only when a part gets possible or not possible, or when the blueprint changes. The
+## cash changes in each frame.
+func _find_list_key() -> String:
+	var count: int = 0
+	for each: Part in _parts:
+		if each.price <= _state.cash:
+			count += 1
+	return "%d %d %s" % [count, _state.hour / 24, _draft_key]
+
+
+func _today() -> String:
+	return Time.get_date_string_from_unix_time(GameState.START_UNIX + _state.hour / 24 * 86400)
+
+
+## Reads the PC on the blueprint. The player can change it only at the workshop.
+func _look_at_draft() -> void:
+	var build: PcBuild = draft.call()
+	var name: String = draft_name.call()
+	var key: String = name
+	for each: Part in build.all_parts():
+		key += " " + each.id
+	if key == _draft_key:
+		return
+	_draft_key = key
+	_misfits = PartPicks.misfits(build, _parts)
+	var short: String = OsWindow.short(ArtFonts.sans_medium(), name, 14, 110.0)
+	var is_empty: bool = build.all_parts().is_empty()
+	fits_box.text = "Fits %s" % short
+	fits_box.disabled = is_empty
+	fits_box.tooltip_text = "The blueprint in the workshop is empty, so each part fits." if is_empty \
+			else "Only parts that fit the PC on the blueprint."
+	if is_empty:
+		fits_box.set_pressed_no_signal(false)
+
+
+# ---------------------------------------------------------------- the selected part
+
+func _show_side() -> void:
+	var each: Part = part()
+	_side.visible = each != null
+	if each == null:
+		_side_key = ""
+		return
+	var owned: int = _state.inventory.count(each.id)
+	var ordered: int = _state.ordered_count(each.id)
+	var key: String = "%s %d %d %d %d %s" % [each.id, floori(_state.cash * 100.0), owned, ordered,
+		_state.hour / 24, _draft_key]
+	if key == _side_key:
+		return
+	if not _side_key.begins_with(each.id + " "):
+		_show_part(each)
+	_side_key = key
+	var problem: String = _state.buy_problem(each.id)
+	buy_button.text = "Buy for %s" % PartPicks.price(each.price)
+	buy_button.disabled = not problem.is_empty()
+	reason_label.text = problem
+	reason_label.visible = not problem.is_empty()
+	after_label.text = "Cash after: %s" % UiKit.cash(_state.cash - each.price)
+	after_label.visible = problem.is_empty()
+	fit_label.text = _misfits.get(each.id, "")
+	fit_label.visible = not fit_label.text.is_empty()
+	var notes: PackedStringArray = PackedStringArray()
+	if owned > 0:
+		notes.append("You own %d" % owned)
+	if ordered > 0:
+		notes.append("%d on the way" % ordered)
+	owned_label.text = ", ".join(notes)
+	owned_label.visible = not notes.is_empty()
+
+
+## The picture, the name, and the values, with the important ones first.
+func _show_part(each: Part) -> void:
+	_picture.part = each
+	name_label.text = each.name
+	UiKit.clear(_facts)
+	var seen: Array[String] = []
+	for fact: PartFacts.Fact in PartFacts.main(each) + PartFacts.all(each):
+		# The important values come one more time in the full list.
+		var mark: String = fact.name if fact.key.is_empty() else fact.key
+		if seen.has(mark):
+			continue
+		seen.append(mark)
+		var line: HBoxContainer = UiKit.row(6)
+		line.tooltip_text = fact.help
+		var head: Label = UiKit.label(fact.name)
+		head.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		line.add_child(head)
+		var value: Label = UiKit.paragraph(fact.value)
+		value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		line.add_child(value)
+		_facts.add_child(line)
+
+
+## Buys the selected part.
+func buy() -> void:
+	var each: Part = part()
+	if each == null:
+		return
+	var when: String = PartPicks.arrival(_state.hour)
+	var problem: String = _state.buy(each.id)
+	message_label.text = problem if not problem.is_empty() \
+			else "You ordered %s. It arrives %s." % [each.name, when]
+	if problem.is_empty():
+		_message_end = _state.next_delivery_hour()
+		bought.emit()
+	refresh()
+
+
+## Return, or two clicks on a row. A part that costs more than half of the cash needs an answer.
+func _on_activated(id: String) -> void:
+	select(id)
+	var each: Part = part()
+	var problem: String = _state.buy_problem(id)
+	if not problem.is_empty():
+		message_label.text = problem
+	elif each.price > _state.cash / 2.0:
+		ask("Parts Barn", "Buy %s for %s? You keep %s." % [each.name, PartPicks.price(each.price),
+			UiKit.cash(_state.cash - each.price)], ["Buy it", "Cancel"], func(index: int) -> void:
+				if index == 0 and list.index_of(id) >= 0:
+					select(id)
+					buy())
+	else:
+		buy()
+
+
+## The usual text of the line at the bottom.
+func _say_when() -> void:
+	_message_end = -1
+	message_label.text = "Each part arrives at %02d:00 on the next morning." % GameState.DELIVERY_HOUR
+
+
+# ---------------------------------------------------------------- the controls
+
+func _make_tabs() -> void:
+	tabs = TabBar.new()
+	tabs.clip_tabs = true
+	for key: String in PartPicks.TABS:
+		tabs.add_tab(PartPicks.TABS[key])
+	tabs.tab_changed.connect(func(index: int) -> void: show_type(PartPicks.TABS.keys()[index]))
+	_list_page.add_child(tabs)
+
+
+func _make_filters() -> void:
+	var row: HBoxContainer = UiKit.row(8)
+	_list_page.add_child(row)
+	search = LineEdit.new()
+	search.placeholder_text = "Search"
+	search.tooltip_text = "A name, a maker, or a value, such as 1080 or DDR4 (Ctrl+F)"
+	search.clear_button_enabled = true
+	search.custom_minimum_size.x = 150.0
+	search.text_changed.connect(func(_text: String) -> void:
+		_show_list()
+		_show_side())
+	search.text_submitted.connect(func(_text: String) -> void:
+		if list.is_inside_tree():
+			list.grab_focus())
+	row.add_child(search)
+	fits_box = CheckBox.new()
+	pay_box = CheckBox.new()
+	pay_box.text = "I can pay"
+	pay_box.tooltip_text = "Only parts that you can buy now."
+	for box: CheckBox in [fits_box, pay_box]:
+		box.toggled.connect(func(_is_on: bool) -> void:
+			_show_list()
+			_show_side())
+		row.add_child(box)
+
+
+func _make_list(parent: Container) -> void:
+	list = OsList.new()
+	list.columns = [
+		OsList.Column.make("Part", 150.0, 1.2), OsList.Column.make("Specification", 130.0, 1.0),
+		OsList.Column.make("Price", 76.0, 0.0, true),
+	]
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.picked.connect(func(_id: String) -> void: _show_side())
+	list.activated.connect(_on_activated)
+	list.head_pressed.connect(sort_by)
+	parent.add_child(list)
+
+
+func _make_side(parent: Container) -> void:
+	var frame: PanelContainer = UiKit.panel()
+	frame.custom_minimum_size.x = SIDE
+	parent.add_child(frame)
+	_side = UiKit.column(5)
+	frame.add_child(_side)
+	var well: PanelContainer = UiKit.panel("Picture")
+	well.custom_minimum_size.y = 100.0
+	_picture = PartArt.new()
+	_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	well.add_child(_picture)
+	_side.add_child(well)
+	name_label = UiKit.paragraph("", "HeadLabel")
+	_side.add_child(name_label)
+	_facts = UiKit.column(2)
+	var scroll: ScrollContainer = UiKit.scroll(_facts)
+	scroll.theme_type_variation = "PlainScroll"
+	_side.add_child(scroll)
+	fit_label = UiKit.paragraph("", "BadLabel")
+	reason_label = UiKit.paragraph("", "BadLabel")
+	owned_label = UiKit.label("", "DimLabel")
+	owned_label.tooltip_text = "Parts that are not in a finished PC. The inventory has all of them."
+	owned_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	buy_button = UiKit.button("", "", "PrimaryButton")
+	buy_button.pressed.connect(buy)
+	after_label = UiKit.label("")
+	for label: Label in [after_label, owned_label]:
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	for item: Control in [fit_label, reason_label, buy_button, after_label, owned_label]:
+		_side.add_child(item)
+
+
+func _make_status(parent: Container) -> void:
+	var row: HBoxContainer = UiKit.row(3)
+	parent.add_child(row)
+	count_label = UiKit.label("")
+	message_label = UiKit.label("")
+	message_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	for label: Label in [count_label, message_label]:
+		var field: PanelContainer = UiKit.panel("Status")
+		field.add_child(label)
+		row.add_child(field)
+	count_label.custom_minimum_size.x = 80.0
+	(message_label.get_parent() as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL

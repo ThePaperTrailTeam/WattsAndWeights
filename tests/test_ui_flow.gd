@@ -226,49 +226,49 @@ func test_shop_shows_the_chosen_type() -> void:
 	_close(main)
 
 
-func test_shop_buys_and_sells() -> void:
+func test_shop_buys_and_the_inventory_sells() -> void:
 	var main: Main = _open()
 	main.go("computer/shop")
-	_computer(main).shop.card("gpu").buy_button.pressed.emit()
-	main.advance(0.0)
+	_buy(main, "gpu")
 	equal(main.state.cash, 900.0, "the price")
 	equal(main.state.ordered_count("gpu"), 1, "the part is on the way")
-	check(_computer(main).shop.card("gpu").order_label.visible, "the card shows it")
-	check(_computer(main).shop.card("gpu").order_label.text.contains("1"), _computer(main).shop.card("gpu").order_label.text)
-	check(not _computer(main).shop.card("gpu").sell_button.visible, "it cannot be sold yet")
+	check(_computer(main).shop.owned_label.text.contains("1 on the way"), "the shop shows it")
 	_deliver(main)
 	equal(main.state.inventory, ["gpu"] as Array[String], "the part")
-	check(_computer(main).shop.card("gpu").owned_label.text.contains("1"), "the card shows the number")
-	check(not _computer(main).shop.card("gpu").order_label.visible, "nothing is on the way")
-	check(_computer(main).shop.card("gpu").sell_button.visible, "an owned part can be sold")
-	check(_computer(main).shop.card("gpu").sell_button.text.contains("$60.00"), "60 percent of the price")
-	_computer(main).shop.card("gpu").sell_button.pressed.emit()
+	check(_computer(main).shop.owned_label.text.contains("You own 1"), "the shop shows the number")
+	main.go("computer/inventory")
+	var inventory: InventoryApp = _computer(main).inventory
+	inventory.select("free/gpu")
+	check(inventory.action_button.text.contains("$60.00"), "60 percent of the price")
+	inventory.action_button.pressed.emit()
+	equal(main.state.inventory.size(), 1, "a question comes first")
+	_computer(main).desktop.box.buttons[0].pressed.emit()
 	main.advance(0.0)
 	equal(main.state.cash, 960.0, "60 percent comes back")
-	check(not _computer(main).shop.card("gpu").sell_button.visible, "there is nothing to sell")
+	equal(inventory.shown().size(), 0, "there is nothing to sell")
 	_close(main)
 
 
 func test_shop_shows_why_a_purchase_is_not_possible() -> void:
 	var late: Part = TestParts.make("gpu", {"id": "late", "launch": "2022-01-01"})
 	var main: Main = _open([late, TestParts.make("gpu", {"id": "dear", "price": 5000})])
+	var shop: ShopApp = _computer(main).shop
 	for id: String in ["late", "dear"]:
-		check(_computer(main).shop.card(id).buy_button.disabled, "%s is off" % id)
-		equal(_computer(main).shop.card(id).reason_label.text, main.state.buy_problem(id), id)
-		check(_computer(main).shop.card(id).reason_label.visible, "the reason of %s shows" % id)
-	check(not _computer(main).shop.card("gpu").reason_label.visible, "no reason for a part that is possible")
+		shop.select(id)
+		check(shop.buy_button.disabled, "%s is off" % id)
+		equal(shop.reason_label.text, main.state.buy_problem(id), id)
+		check(shop.reason_label.visible, "the reason of %s shows" % id)
+	shop.select("gpu")
+	check(not shop.reason_label.visible, "no reason for a part that is possible")
 	_close(main)
 
 
-func test_shop_shows_all_details() -> void:
-	var main: Main = _open()
-	_computer(main).shop.card("gpu").details_button.pressed.emit()
-	equal(_computer(main).shop.details_id, "gpu", "the open part")
-	_computer(main).shop.details.buy_button.pressed.emit()
-	equal(main.state.ordered_count("gpu"), 1, "the page can buy the part")
-	_computer(main).shop.close_details()
-	equal(_computer(main).shop.details_id, "", "the list is back")
-	_close(main)
+## Buys one part as a player does: a click on the row, and a click on the button.
+func _buy(main: Main, id: String) -> void:
+	_computer(main).shop.show_type("")
+	_computer(main).shop.select(id)
+	_computer(main).shop.buy_button.pressed.emit()
+	main.advance(0.0)
 
 
 func test_numbers_as_text() -> void:
@@ -314,7 +314,7 @@ func _put_all(main: Main, types: Array[String]) -> void:
 func test_player_builds_a_pc() -> void:
 	var main: Main = _open()
 	for type: String in ORDER:
-		_computer(main).shop.card(type).buy_button.pressed.emit()
+		_buy(main, type)
 	main.advance(0.0)
 	equal(main.state.cash, 200.0, "eight parts of 100 dollars")
 	_deliver(main)
@@ -435,8 +435,9 @@ func test_new_part_replaces_the_old_part() -> void:
 func test_part_on_the_workbench_is_not_for_sale() -> void:
 	var main: Main = _open_bench()
 	_put_all(main, ["case"])
-	main.go("computer/shop")
-	check(_computer(main).shop.card("case").sell_button.disabled, "the shop does not buy it")
+	main.go("computer/inventory")
+	_computer(main).inventory.select("bench/case")
+	check(not _computer(main).inventory.action_button.text.contains("Sell"), "it has no sale")
 	main.state.sell_part("case")
 	main.show_scene("workshop")
 	equal(_bench(main).desk.build.all_parts().size(), 0, "a part that is gone leaves the build")
@@ -946,7 +947,7 @@ func test_guide_helps_after_a_breaker_trip() -> void:
 
 func _buy_all(main: Main, types: Array[String]) -> void:
 	for type: String in types:
-		_computer(main).shop.card(type).buy_button.pressed.emit()
+		_buy(main, type)
 	main.advance(0.0)
 
 

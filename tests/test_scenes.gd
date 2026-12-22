@@ -332,7 +332,8 @@ func test_orders_in_a_pause_need_the_time() -> void:
 	var main: Main = _open()
 	main.set_speed(0)
 	for type: String in ORDER:
-		_computer(main).shop.card(type).buy_button.pressed.emit()
+		_computer(main).shop.select(type)
+		_computer(main).shop.buy_button.pressed.emit()
 	main.advance(0.25)
 	check(main.guide.visible and main.guide.text().contains("paused"), main.guide.text())
 	_close(main)
@@ -569,6 +570,8 @@ func _color_behind(control: Control) -> Color:
 			box = _box_of(up as Control, "panel")
 		elif up is Button:
 			box = _box_of(up as Control, "normal")
+		if box is OsBevel:
+			return (box as OsBevel).face
 		if box is StyleBoxFlat and (box as StyleBoxFlat).draw_center \
 				and (box as StyleBoxFlat).bg_color.a > 0.9:
 			return (box as StyleBoxFlat).bg_color
@@ -586,6 +589,8 @@ func _is_shown(control: Control, top: Control) -> bool:
 
 
 func _check_contrast(main: Main, name: String, state: String) -> void:
+	# The models still have the look of the first version.
+	_look = ThemeBuilder.build() if name == "models" else OsTheme.build(OsScheme.standard())
 	var window: OsWindow = _computer(main).desktop.windows[name]
 	var count: int = 0
 	for found: Node in window.find_children("*", "Control", true, false):
@@ -616,8 +621,10 @@ func test_text_on_the_gray_windows_is_easy_to_read() -> void:
 	main.state.inventory.append("cpu")
 	computer.shop.refresh()
 	_check_contrast(main, "shop", "no money")
-	computer.shop.show_details("gpu")
+	computer.shop.select("gpu")
 	_check_contrast(main, "shop", "one part")
+	main.go("computer/inventory")
+	_check_contrast(main, "inventory", "one part")
 	main.go("computer/models")
 	_check_contrast(main, "models", "no machine")
 	var machine: Machine = _add_machine(main)

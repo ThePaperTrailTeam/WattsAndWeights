@@ -607,17 +607,15 @@ func _pictures(node: Node, out: Array[Node]) -> void:
 			_pictures(child, out)
 
 
-func test_a_shop_card_shows_the_free_part_in_the_new_style() -> void:
+func test_the_shop_shows_the_free_part_in_the_new_style() -> void:
+	var shop: ShopApp = ShopApp.new()
 	var part: Part = TestParts.make("gpu")
-	for is_large: bool in [false, true]:
-		var card: ShopCard = ShopCard.make(part, is_large)
-		var found: Array[Node] = []
-		_pictures(card, found)
-		equal(found.size(), 1, "a shop card has one picture, large: %s" % is_large)
-		if found.size() == 1:
-			check(found[0] is PartArt, "the picture has the new style")
-			var art: PartArt = found[0] as PartArt
-			check(art != null and art.part == part and art.view == PartArt.View.FREE,
-					"the picture shows the free part of the card")
-			check(art != null and art.px_per_mm == 0.0, "the picture fills its place on the card")
-		card.free()
+	shop._show_part(part)
+	var found: Array[Node] = []
+	_pictures(shop, found)
+	equal(found.size(), 1, "the shop has one picture")
+	if found.size() == 1:
+		var art: PartArt = found[0] as PartArt
+		check(art.part == part and art.view == PartArt.View.FREE, "it shows the free part")
+		check(art.px_per_mm == 0.0, "the picture fills its place")
+	shop.free()

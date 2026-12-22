@@ -80,14 +80,14 @@ func test_the_price_of_a_sale_is_the_money_that_comes() -> void:
 	_has(keys.sell_key.caption, got, "the key of the rack")
 	_has(keys.sell_key.tooltip_text, got, "its tooltip")
 	_has(question, got, "the question")
+	keys.ask.close()
 	main.state.inventory.append("gpu")
-	main.go("computer/shop")
-	(main.scenes["computer"] as ComputerScene).shop.refresh()
-	var card: ShopCard = (main.scenes["computer"] as ComputerScene).shop.card("gpu")
+	main.go("computer/inventory")
+	(main.scenes["computer"] as ComputerScene).inventory.select("free/gpu")
 	before = main.state.cash
-	var text: String = card.sell_button.text + card.sell_button.tooltip_text
+	var text: String = (main.scenes["computer"] as ComputerScene).inventory.action_button.text
 	main.state.sell_part("gpu")
-	_has(text, UiKit.money(main.state.cash - before), "the shop")
+	_has(text, UiKit.money(main.state.cash - before), "the inventory")
 	_close(main)
 
 

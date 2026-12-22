@@ -19,7 +19,7 @@ signal scheme_changed(scheme: OsScheme)
 const MEMORY: String = "desktop"
 
 var desktop: OsDesktop
-var shop: ShopPanel
+var shop: ShopApp
 var inventory: InventoryApp
 var models: ModelPanel
 ## The note on the black screen after a breaker trip, and its button.
@@ -41,10 +41,9 @@ func _init() -> void:
 	desktop.add_tray("power", "The breaker is in the garage").pressed.connect(
 			func() -> void: go_wanted.emit("garage"))
 	add_child(desktop)
-	var shop_app: ShopApp = ShopApp.new()
-	shop = shop_app.panel
+	shop = ShopApp.new()
 	shop.bought.connect(func() -> void: shopping.emit())
-	_add_app(shop_app)
+	_add_app(shop)
 	inventory = InventoryApp.new()
 	_add_app(inventory)
 	var models_app: ModelsApp = ModelsApp.new()
@@ -141,6 +140,8 @@ func remember(memory: Dictionary) -> void:
 ## Gives the programs the PC on the blueprint.
 func join_workshop(workshop: WorkshopScene) -> void:
 	shop.on_bench = workshop.on_bench
+	shop.draft = workshop.draft_build
+	shop.draft_name = workshop.draft_name
 	inventory.on_bench = workshop.on_bench
 	inventory.draft_name = workshop.draft_name
 
