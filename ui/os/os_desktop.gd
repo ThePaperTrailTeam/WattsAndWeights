@@ -1,0 +1,627 @@
+class_name OsDesktop
+extends Control
+## The screen of Shutters 99: the wallpaper, the icons, the windows, and the task bar. It
+## knows the programs only as `OsApp`, and it knows nothing about the game.
+##
+## The desktop keeps the place that the player gave to a window. A small screen shows the
+## window at the nearest place that fits, so a larger screen later shows the old place again.
+
+## The open windows, their order, or their places changed.
+signal changed
+## A program came to the front from its icon, the Begin menu, or a path.
+signal app_opened(app_id: String)
+
+const TASK_BAR: float = 30.0
+const ICON: Vector2 = Vector2(84.0, 68.0)
+## The part of a title bar that stays on the screen, at least.
+const REACH: float = 90.0
+const TASK_WIDTH: float = 182.0
+const BEGIN: Rect2 = Rect2(4.0, 3.0, 76.0, 24.0)
+const CLOCK_WIDTH: float = 50.0
+const TRAY_ITEM: float = 22.0
+## The program with the settings of the display. It is in the Begin menu, and has no icon.
+const SETTINGS: String = "display"
+
+## The windows that can be on the screen at the same time. One more window puts the one that
+## the player did not use for the longest time on the task bar.
+var max_open: int = 2:
+	set(value):
+		max_open = maxi(value, 1)
+		_keep_limit()
+		_show()
+var scheme: OsScheme = OsScheme.standard()
+## The text of the clock on the task bar.
+var clock: String = "":
+	set(value):
+		if value != clock:
+			clock = value
+			_clock.queue_redraw()
+
+var wallpaper: OsWallpaper
+var apps: Dictionary[String, OsApp] = {}
+var windows: Dictionary[String, OsWindow] = {}
+## The icons on the desktop and the buttons on the task bar, by the id of the program.
+var icons: Dictionary[String, OsButton] = {}
+var tasks: Dictionary[String, OsButton] = {}
+var begin_button: OsButton
+## The small pictures beside the clock.
+var tray: Array[OsButton] = []
+
+var _layer: Control
+var _bar: Control
+var _clock: Control
+## The open programs from the back to the front, and in the order of the task bar.
+var _order: Array[String] = []
+var _task_order: Array[String] = []
+## The open programs that are only on the task bar, and the ones that fill the screen.
+var _small: Dictionary[String, bool] = {}
+var _full: Dictionary[String, bool] = {}
+## The places that the player gave to the windows, also of closed ones.
+var _wanted: Dictionary[String, Rect2] = {}
+var _drag_id: String = ""
+var _drag_kind: String = ""
+var _drag_from: Vector2 = Vector2.ZERO
+var _drag_rect: Rect2 = Rect2()
+
+
+## A part of the desktop that draws itself and has no action.
+class Picture:
+	extends Control
+	var paint: Callable
+
+	func _draw() -> void:
+		paint.call(Ink.new(self))
+
+
+func _init() -> void:
+	clip_contents = true
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wallpaper = OsWallpaper.new()
+	add_child(wallpaper)
+	_layer = Control.new()
+	_layer.clip_contents = true
+	_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_layer)
+	_bar = _picture(_draw_bar)
+	_bar.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_bar)
+	begin_button = OsButton.new(_draw_begin)
+	begin_button.tooltip_text = "All programs"
+	_bar.add_child(begin_button)
+	_clock = _picture(_draw_clock)
+	_bar.add_child(_clock)
+	resized.connect(arrange)
+	arrange()
+
+
+# ---------------------------------------------------------------- the programs
+
+## Adds a program with its icon and its window. The window is closed.
+func add_app(app: OsApp) -> void:
+	var id: String = app.app_id
+	apps[id] = app
+	app.changed.connect(_on_app_changed.bind(id))
+	var window: OsWindow = OsWindow.new()
+	window.scheme = scheme
+	window.visible = false
+	window.hold(app)
+	window.close_pressed.connect(close_app.bind(id))
+	window.small_pressed.connect(minimize_app.bind(id))
+	window.full_pressed.connect(toggle_full.bind(id))
+	window.grabbed.connect(func(kind: String, at: Vector2) -> void: _start_drag(id, kind, at))
+	window.pulled.connect(_pull)
+	window.let_go.connect(end_drag)
+	windows[id] = window
+	_layer.add_child(window)
+	if id != SETTINGS:
+		var item: OsButton = OsButton.new(_draw_icon.bind(id))
+		item.pressed.connect(start.bind(id))
+		icons[id] = item
+		add_child(item)
+		move_child(item, _layer.get_index())
+	var task: OsButton = OsButton.new(_draw_task.bind(id))
+	task.pressed.connect(_on_task.bind(id))
+	task.visible = false
+	tasks[id] = task
+	_bar.add_child(task)
+	_on_app_changed(id)
+	arrange()
+
+
+## Adds a small picture of the game icons beside the clock. Connect its `pressed`.
+func add_tray(picture: String, tip: String) -> OsButton:
+	var item: OsButton = OsButton.new(func(ink: Ink, me: OsButton) -> void:
+		if me.is_hovered() or me.has_focus(true):
+			Shutters.paint(ink, Shutters.Shape.RAISED, Rect2(Vector2.ZERO, me.size), scheme,
+					scheme.face_high)
+		ink.icon(picture, Vector2(3.0, 2.0), 14.0, scheme.text))
+	item.tooltip_text = tip
+	tray.append(item)
+	_bar.add_child(item)
+	arrange()
+	return item
+
+
+## Opens a program, or brings it to the front, and shows the topic in it. With no topic, the
+## program shows its first page.
+func open_app(app_id: String, topic: String = "") -> void:
+	if not apps.has(app_id):
+		return
+	bring_to_front(app_id)
+	apps[app_id].open(topic)
+	apps[app_id].refresh()
+	app_opened.emit(app_id)
+	changed.emit()
+
+
+## Opens a program from an icon or a menu. An open program stays at the page that it shows.
+func start(app_id: String) -> void:
+	if _order.has(app_id):
+		bring_to_front(app_id)
+		app_opened.emit(app_id)
+	else:
+		open_app(app_id)
+
+
+## Puts the window of a program in front of the others. A closed one opens.
+func bring_to_front(app_id: String) -> void:
+	if not apps.has(app_id) or front() == app_id:
+		return
+	var was_shown: bool = is_shown(app_id)
+	if not _order.has(app_id):
+		_task_order.append(app_id)
+		if not _wanted.has(app_id):
+			_wanted[app_id] = _first_place(app_id)
+	_order.erase(app_id)
+	_order.append(app_id)
+	_small.erase(app_id)
+	_keep_limit()
+	_show()
+	if not was_shown:
+		apps[app_id].refresh()
+
+
+func close_app(app_id: String) -> void:
+	if not _order.has(app_id):
+		return
+	_forget_drag(app_id)
+	_order.erase(app_id)
+	_task_order.erase(app_id)
+	_small.erase(app_id)
+	_show()
+
+
+## Takes the window from the screen. Its button stays on the task bar.
+func minimize_app(app_id: String) -> void:
+	if not is_shown(app_id):
+		return
+	_forget_drag(app_id)
+	_small[app_id] = true
+	_show()
+
+
+## Makes a window as large as the screen, or gives its old place back.
+func toggle_full(app_id: String) -> void:
+	if not is_shown(app_id):
+		return
+	_forget_drag(app_id)
+	if _full.has(app_id):
+		_full.erase(app_id)
+	else:
+		_full[app_id] = true
+	bring_to_front(app_id)
+	_show()
+
+
+## The id of the front window, or an empty text.
+func front() -> String:
+	for index: int in range(_order.size() - 1, -1, -1):
+		if not _small.has(_order[index]):
+			return _order[index]
+	return ""
+
+
+## The open programs from the back to the front, also the ones that are only on the task bar.
+func open_ids() -> Array[String]:
+	return _order.duplicate()
+
+
+## True if the window is open and not only on the task bar.
+func is_shown(app_id: String) -> bool:
+	return _order.has(app_id) and not _small.has(app_id)
+
+
+func is_full(app_id: String) -> bool:
+	return _full.has(app_id)
+
+
+## Shows the state again in each window on the screen, and the numbers on the icons.
+func refresh() -> void:
+	for id: String in _order:
+		if not _small.has(id):
+			apps[id].refresh()
+
+
+## Closes the thing on top, for Esc: the message box, the Begin menu, a page of the front
+## program, and then its window. False if there is nothing to close.
+func go_back() -> bool:
+	var id: String = front()
+	if id.is_empty():
+		return false
+	if not apps[id].go_back():
+		close_app(id)
+	return true
+
+
+## True while the player drags a window, or while the front program or a question is busy.
+func is_busy() -> bool:
+	return is_dragging() or (not front().is_empty() and apps[front()].is_busy())
+
+
+# ---------------------------------------------------------------- the places
+
+## The part of the desktop above the task bar.
+func area() -> Rect2:
+	return Rect2(0.0, 0.0, maxf(size.x, 0.0), maxf(size.y - TASK_BAR, 0.0))
+
+
+## The place of a window on the screen now.
+func window_rect(app_id: String) -> Rect2:
+	return Rect2(windows[app_id].position, windows[app_id].size)
+
+
+## The low frame with the tray and the clock, from the corner of the task bar.
+func tray_rect() -> Rect2:
+	var wide: float = CLOCK_WIDTH + float(tray.size()) * TRAY_ITEM + (4.0 if tray.size() > 0 else 0.0)
+	return Rect2(size.x - wide - 4.0, 3.0, wide, 24.0)
+
+
+## Moves a window as near to this place as possible. The title bar stays on the screen.
+func move_window(app_id: String, to: Vector2) -> void:
+	_give_place(app_id, Rect2(to, _wanted.get(app_id, _first_place(app_id)).size))
+
+
+func resize_window(app_id: String, new_size: Vector2) -> void:
+	_give_place(app_id, Rect2(window_rect(app_id).position, new_size))
+
+
+func is_dragging() -> bool:
+	return not _drag_id.is_empty()
+
+
+## Lets a window go. It stays where it is.
+func end_drag() -> void:
+	if is_dragging():
+		_drag_id = ""
+		changed.emit()
+
+
+## The nearest place at which the player can use the window.
+func fit(rect: Rect2, smallest: Vector2) -> Rect2:
+	var room: Rect2 = area()
+	var low: Vector2 = smallest.min(room.size)
+	var new_size: Vector2 = rect.size.clamp(low, room.size)
+	# The three buttons are at the right side of the title bar, and its text at the left side.
+	var at: Vector2 = rect.position.clamp(
+			Vector2(REACH - new_size.x, 0.0),
+			Vector2(maxf(room.size.x - REACH, REACH - new_size.x),
+					maxf(room.size.y - OsWindow.EDGE - OsWindow.BAR, 0.0)))
+	return Rect2(at.round(), new_size.round())
+
+
+func _give_place(app_id: String, rect: Rect2) -> void:
+	if not apps.has(app_id):
+		return
+	_full.erase(app_id)
+	_wanted[app_id] = fit(rect, apps[app_id].smallest)
+	_place_window(app_id)
+
+
+## Each new window stands a little lower and more to the right than the last one.
+func _first_place(app_id: String) -> Rect2:
+	var step: float = 26.0 * float(maxi(_task_order.size() - 1, 0) % 5)
+	return Rect2(Vector2(ICON.x + 18.0 + step, 8.0 + step), apps[app_id].first_size)
+
+
+func _place_window(app_id: String) -> void:
+	var window: OsWindow = windows[app_id]
+	var rect: Rect2 = area()
+	if not _full.has(app_id):
+		rect = fit(_wanted.get(app_id, Rect2()), apps[app_id].smallest)
+	window.is_full = _full.has(app_id)
+	window.position = rect.position
+	window.size = rect.size
+
+
+func _start_drag(app_id: String, kind: String, at: Vector2) -> void:
+	bring_to_front(app_id)
+	if _full.has(app_id):
+		return
+	_drag_id = app_id
+	_drag_kind = kind
+	_drag_from = at
+	_drag_rect = window_rect(app_id)
+
+
+func _pull(at: Vector2) -> void:
+	if not is_dragging():
+		return
+	var way: Vector2 = at - _drag_from
+	if _drag_kind == "move":
+		_give_place(_drag_id, Rect2(_drag_rect.position + way, _drag_rect.size))
+	else:
+		# The corner follows the pointer, but not out of the screen.
+		var room: Vector2 = area().size - _drag_rect.position
+		_give_place(_drag_id, Rect2(_drag_rect.position, (_drag_rect.size + way).min(room)))
+
+
+func _forget_drag(app_id: String) -> void:
+	if _drag_id == app_id:
+		end_drag()
+
+
+# ---------------------------------------------------------------- the save
+
+## The open windows, their order, and all places, in values that JSON has.
+func to_dict() -> Dictionary:
+	var places: Dictionary = {}
+	for id: String in _wanted:
+		var rect: Rect2 = _wanted[id]
+		places[id] = [rect.position.x, rect.position.y, rect.size.x, rect.size.y]
+	return {
+		"open": _order.duplicate(), "tasks": _task_order.duplicate(), "small": _small.keys(),
+		"full": _full.keys(), "places": places,
+	}
+
+
+## Opens the windows of `to_dict` again. It ignores a program that does not exist and a value
+## of a wrong type.
+func restore(d: Dictionary) -> void:
+	end_drag()
+	_order = _known(d.get("open"))
+	_task_order = _known(d.get("tasks"))
+	for id: String in _order:
+		if not _task_order.has(id):
+			_task_order.append(id)
+	_task_order = _task_order.filter(func(id: String) -> bool: return _order.has(id))
+	_small.clear()
+	for id: String in _known(d.get("small")):
+		if _order.has(id):
+			_small[id] = true
+	_full.clear()
+	for id: String in _known(d.get("full")):
+		_full[id] = true
+	_wanted.clear()
+	var places: Variant = d.get("places")
+	if places is Dictionary:
+		for id: String in apps:
+			var rect: Rect2 = _rect_from((places as Dictionary).get(id))
+			if rect.has_area():
+				_wanted[id] = rect
+	for id: String in _order:
+		if not _wanted.has(id):
+			_wanted[id] = _first_place(id)
+	_keep_limit()
+	_show()
+	refresh()
+
+
+func _known(value: Variant) -> Array[String]:
+	var ids: Array[String] = []
+	if value is Array:
+		for id: Variant in value:
+			if id is String and apps.has(id) and not ids.has(id):
+				ids.append(id)
+	return ids
+
+
+func _rect_from(value: Variant) -> Rect2:
+	if not value is Array or (value as Array).size() != 4:
+		return Rect2()
+	for number: Variant in value:
+		if not (number is float or number is int) or not is_finite(number):
+			return Rect2()
+	return Rect2(value[0], value[1], value[2], value[3])
+
+
+# ---------------------------------------------------------------- the look
+
+func set_scheme(new_scheme: OsScheme) -> void:
+	scheme = new_scheme
+	wallpaper.scheme = scheme
+	for window: OsWindow in windows.values():
+		window.scheme = scheme
+	draw_again()
+
+
+## Draws each control again, after a change of the scheme or of the size of a pixel.
+func draw_again() -> void:
+	propagate_call("queue_redraw")
+
+
+func _enter_tree() -> void:
+	Shutters.measure(get_viewport())
+	get_viewport().size_changed.connect(_on_view_changed)
+	get_viewport().gui_focus_changed.connect(_on_focus_changed)
+
+
+func _exit_tree() -> void:
+	get_viewport().size_changed.disconnect(_on_view_changed)
+	get_viewport().gui_focus_changed.disconnect(_on_focus_changed)
+
+
+func _on_view_changed() -> void:
+	Shutters.measure(get_viewport())
+	draw_again()
+
+
+## A window with the keyboard is the front window.
+func _on_focus_changed(control: Control) -> void:
+	for id: String in _order:
+		if windows[id].is_ancestor_of(control):
+			bring_to_front(id)
+			return
+
+
+## A push on any part of a window brings it to the front. The control below the pointer also
+## gets the push.
+func _input(event: InputEvent) -> void:
+	var button: InputEventMouseButton = event as InputEventMouseButton
+	if button == null or not button.pressed or not is_visible_in_tree():
+		return
+	var below: Control = get_viewport().gui_get_hovered_control()
+	if below == null:
+		return
+	for id: String in _order:
+		if windows[id] == below or windows[id].is_ancestor_of(below):
+			bring_to_front(id)
+			return
+
+
+## The window that has the fewest uses goes to the task bar.
+func _keep_limit() -> void:
+	var shown: Array[String] = _order.filter(
+			func(id: String) -> bool: return not _small.has(id))
+	while shown.size() > max_open:
+		_forget_drag(shown[0])
+		_small[shown.pop_front()] = true
+
+
+func _show() -> void:
+	var on_top: String = front()
+	for id: String in windows:
+		var window: OsWindow = windows[id]
+		window.visible = is_shown(id)
+		window.is_front = id == on_top
+		if window.visible:
+			_place_window(id)
+	for id: String in _order:
+		_layer.move_child(windows[id], -1)
+	_arrange_tasks()
+	changed.emit()
+
+
+func _on_app_changed(app_id: String) -> void:
+	var app: OsApp = apps[app_id]
+	windows[app_id].title = app.title
+	tasks[app_id].tooltip_text = app.title
+	tasks[app_id].queue_redraw()
+	if icons.has(app_id):
+		icons[app_id].tooltip_text = "Open: %s" % app.title
+		icons[app_id].queue_redraw()
+
+
+## A push on the button of the front window puts the window on the task bar.
+func _on_task(app_id: String) -> void:
+	if front() == app_id:
+		minimize_app(app_id)
+	else:
+		bring_to_front(app_id)
+		app_opened.emit(app_id)
+
+
+## Puts all things at their places. Call it after a change of the size. The engine sends no
+## signal for a change that comes before the desktop is in the tree.
+func arrange() -> void:
+	var room: Rect2 = area()
+	_put(wallpaper, room)
+	_put(_layer, room)
+	_put(_bar, Rect2(0.0, room.end.y, size.x, TASK_BAR))
+	_put(begin_button, BEGIN)
+	_put(_clock, tray_rect())
+	for index: int in tray.size():
+		_put(tray[index], Rect2(tray_rect().position + Vector2(4.0 + float(index) * TRAY_ITEM, 3.0),
+				Vector2(20.0, 18.0)))
+	var each: int = maxi(floori((room.size.y - 8.0) / (ICON.y + 4.0)), 1)
+	var index: int = 0
+	for id: String in icons:
+		_put(icons[id], Rect2(Vector2(10.0 + float(index / each) * (ICON.x + 4.0),
+				8.0 + float(index % each) * (ICON.y + 4.0)), ICON))
+		index += 1
+	for id: String in _order:
+		_place_window(id)
+	_arrange_tasks()
+
+
+func _arrange_tasks() -> void:
+	var left: float = BEGIN.end.x + 8.0
+	var room: float = tray_rect().position.x - 4.0 - left
+	var wide: float = minf(TASK_WIDTH, floorf(room / maxf(float(_task_order.size()), 1.0)) - 4.0)
+	for id: String in tasks:
+		var place: int = _task_order.find(id)
+		tasks[id].visible = place >= 0
+		_put(tasks[id], Rect2(left + float(maxi(place, 0)) * (wide + 4.0), 3.0, maxf(wide, 0.0), 24.0))
+		tasks[id].queue_redraw()
+
+
+func _put(item: Control, rect: Rect2) -> void:
+	item.position = rect.position
+	item.size = rect.size
+
+
+func _picture(paint: Callable) -> Picture:
+	var made: Picture = Picture.new()
+	made.paint = paint
+	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	made.resized.connect(made.queue_redraw)
+	return made
+
+
+static func _icon_of(app: OsApp) -> String:
+	return app.app_id if app.icon.is_empty() else app.icon
+
+
+func _draw_bar(ink: Ink) -> void:
+	Shutters.raised(ink, Rect2(Vector2.ZERO, _bar.size), scheme)
+
+
+func _draw_clock(ink: Ink) -> void:
+	Shutters.paint(ink, Shutters.Shape.GROOVE, Rect2(Vector2.ZERO, _clock.size), scheme, scheme.face)
+	ink.text_center(ArtFonts.sans_medium(), Vector2(_clock.size.x - CLOCK_WIDTH / 2.0, 17.0), clock,
+			13, scheme.text)
+
+
+func _draw_begin(ink: Ink, me: OsButton) -> void:
+	var is_down: bool = me.is_down()
+	Shutters.button(ink, Rect2(Vector2.ZERO, me.size), is_down, me.is_hovered(), scheme)
+	var move: Vector2 = Vector2.ONE if is_down else Vector2.ZERO
+	Shutters.mark(ink, Vector2(8.0, 4.0) + move, 15.0)
+	ink.text(ArtFonts.sans_bold(), Vector2(27.0, 17.0) + move, "Begin", 14, scheme.text)
+	if me.has_focus(true):
+		Shutters.dots(ink, Rect2(Vector2.ZERO, me.size).grow(-4.0), scheme.text)
+
+
+func _draw_task(ink: Ink, me: OsButton, id: String) -> void:
+	var is_down: bool = front() == id or me.is_down()
+	Shutters.button(ink, Rect2(Vector2.ZERO, me.size), is_down, me.is_hovered(), scheme)
+	var move: Vector2 = Vector2.ONE if is_down else Vector2.ZERO
+	var app: OsApp = apps[id]
+	OsIcons.draw(ink, _icon_of(app), Rect2(Vector2(6.0, 4.0) + move, Vector2(16.0, 16.0)))
+	var font: Font = ArtFonts.sans_bold() if front() == id else ArtFonts.sans_medium()
+	ink.text(font, Vector2(27.0, 17.0) + move, OsWindow.short(font, app.title, 13, me.size.x - 34.0),
+			13, scheme.text)
+	if me.has_focus(true):
+		Shutters.dots(ink, Rect2(Vector2.ZERO, me.size).grow(-4.0), scheme.text)
+
+
+func _draw_icon(ink: Ink, me: OsButton, id: String) -> void:
+	var app: OsApp = apps[id]
+	var middle: float = me.size.x / 2.0
+	OsIcons.draw(ink, _icon_of(app), Rect2(middle - 16.0, 6.0, 32.0, 32.0))
+	var name: String = app.title if app.short_name.is_empty() else app.short_name
+	var font: Font = ArtFonts.sans_medium()
+	var shown: String = OsWindow.short(font, name, 13, me.size.x - 4.0)
+	var wide: float = Ink.width_of(font, shown, 13) + 8.0
+	var color: Color = scheme.wall_text
+	if me.is_hovered() or me.has_focus(true):
+		ink.box(Rect2(middle - wide / 2.0, 43.0, wide, 18.0), scheme.select)
+		color = scheme.select_text
+		if me.has_focus(true):
+			Shutters.dots(ink, Rect2(middle - wide / 2.0, 43.0, wide, 18.0), scheme.select_text)
+	ink.text_center(font, Vector2(middle, 56.0), shown, 13, color)
+	var count: int = app.badge()
+	if count > 0:
+		ink.disc(Vector2(middle + 17.0, 9.0), 9.0, Tone.NIGHT_0)
+		ink.disc(Vector2(middle + 17.0, 9.0), 7.5, Tone.SPOT)
+		ink.text_center(ArtFonts.sans_bold(), Vector2(middle + 17.0, 13.0), str(mini(count, 99)), 11,
+				Tone.NIGHT_0)
