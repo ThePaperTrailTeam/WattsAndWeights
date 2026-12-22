@@ -198,6 +198,21 @@ func test_the_profit_of_each_machine() -> void:
 	app.free()
 
 
+func test_a_pc_that_rents_out_its_card_earns_money() -> void:
+	var state: GameState = _state()
+	var first: Machine = _machine(state, "First", 300.0, 200.0)
+	_machine(state, "Second", 300.0, 100.0)
+	equal(state.rent_out(first.id), "", "it rents")
+	state.step_hour()
+	var lines: Array[MoneyReport.Line] = MoneyReport.machine_lines(state)
+	equal(lines.size(), 1, "one PC earns")
+	near(lines[0].income, state.rent_per_hour() * 24.0, 0.001, "the rental of one day")
+	near(lines[0].cost, Market.electricity(first.watts()) * 24.0, 0.001, "the electricity")
+	check(state.rent_per_hour() > state.cost_per_hour, "the rental pays the electricity")
+	equal(MoneyReport.days_left(state), INF, "the cash grows")
+	check(MoneyReport.days_left_text(state).contains("grows"), "in words")
+
+
 ## The middle time of nine tries in milliseconds.
 func _time(what: String, action: Callable) -> void:
 	var times: Array[float] = []

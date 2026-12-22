@@ -5,7 +5,7 @@ extends RefCounted
 const DAY: int = 24
 
 
-## One machine that serves, with its money in one day.
+## One machine that serves or rents out its card, with its money in one day.
 class Line:
 	var machine: Machine
 	var income: float
@@ -51,8 +51,8 @@ static func cash_by_day(state: GameState) -> PackedFloat64Array:
 	return bars
 
 
-## The machines that serve now. The users share the machines, so each one earns the part of
-## the income that is its part of the speed.
+## The machines that earn money now. The users share the machines, so each one that serves
+## earns the part of the income that is its part of the speed.
 static func machine_lines(state: GameState) -> Array[Line]:
 	var lines: Array[Line] = []
 	var speeds: Array[float] = []
@@ -72,12 +72,21 @@ static func machine_lines(state: GameState) -> Array[Line]:
 	for index: int in lines.size():
 		if all > 0.0:
 			lines[index].income = state.income_per_hour * float(DAY) * speeds[index] / all
+	for machine: Machine in state.machines:
+		if machine.job != Machine.Job.RENT or not machine.is_on:
+			continue
+		var line: Line = Line.new()
+		line.machine = machine
+		line.income = Market.rent(machine.speed_tflops) \
+				* RoomPower.speed_factor(machine.temperature(room_c)) * float(DAY)
+		line.cost = Market.electricity(machine.watts()) * float(DAY)
+		lines.append(line)
 	return lines
 
 
 ## The days until the cash is zero at the present loss of each hour, or `INF` with no loss.
 static func days_left(state: GameState) -> float:
-	var loss: float = state.cost_per_hour - state.income_per_hour
+	var loss: float = -_net_per_hour(state)
 	if loss <= 0.0:
 		return INF
 	return maxf(state.cash, 0.0) / (loss * float(DAY))
@@ -85,7 +94,7 @@ static func days_left(state: GameState) -> float:
 
 ## The same in words.
 static func days_left_text(state: GameState) -> String:
-	var net: float = state.income_per_hour - state.cost_per_hour
+	var net: float = _net_per_hour(state)
 	if state.cash <= 0.0 and net <= 0.0:
 		return "You have no cash left."
 	if net > 0.0:
@@ -96,6 +105,10 @@ static func days_left_text(state: GameState) -> String:
 	if days < 2.0:
 		return "At the loss of now, your cash lasts less than 2 days."
 	return "At the loss of now, your cash lasts %s days." % UiKit.count(floori(days))
+
+
+static func _net_per_hour(state: GameState) -> float:
+	return state.income_per_hour + state.rent_per_hour() - state.cost_per_hour
 
 
 ## Money with a minus sign for a cost.

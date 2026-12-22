@@ -1,7 +1,7 @@
 class_name FinancesApp
 extends OsApp
 ## The money of the company: the sums of the ledger, the cash of each day, and the profit of
-## each machine that serves.
+## each machine that earns money.
 
 const NAMES: Dictionary[String, String] = {
 	"income": "Income from users", "rent": "Rental of cards", "repairs": "Pay for repairs",
@@ -45,11 +45,11 @@ func _init() -> void:
 	chart.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(chart)
 	machines = _list([
-		OsList.Column.make("PC that serves", 190.0, 1.0),
+		OsList.Column.make("PC that earns", 190.0, 1.0),
 		OsList.Column.make("Income a day", 110.0, 0.3, true),
 		OsList.Column.make("Electricity", 100.0, 0.3, true),
 		OsList.Column.make("Profit a day", 110.0, 0.3, true)] as Array[OsList.Column], 4)
-	machines.empty_text = "No PC serves a model now, so no PC earns money."
+	machines.empty_text = "No PC serves a model or rents out its card, so no PC earns money."
 	machines.activated.connect(func(id: String) -> void: go_wanted.emit("rack/" + id))
 	machines.tooltip_text = "Two clicks show the PC in the rack."
 	body.add_child(machines)
