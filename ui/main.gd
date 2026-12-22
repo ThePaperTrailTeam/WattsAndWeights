@@ -15,6 +15,7 @@ const SYSTEM_FILE: String = "res://data/text/os.json"
 const ITEM_FILE: String = "res://data/text/items.json"
 const REPAIR_FILE: String = "res://data/text/repairs.json"
 const GOAL_FILE: String = "res://data/text/goals.json"
+const CREDITS_FILE: String = "res://data/text/credits.json"
 const PLACES: Array[String] = ["computer", "workshop", "rack", "garage"]
 ## The game starts here.
 const FIRST_SCENE: String = "computer"
@@ -94,6 +95,8 @@ func _ready() -> void:
 	get_tree().root.theme = ThemeBuilder.build()
 	if state == null:
 		start()
+	if settings.full_screen:
+		_use_window()
 
 
 ## Loads the data, makes the scenes, and starts a game.
@@ -355,9 +358,7 @@ func _is_busy() -> bool:
 ## and in the garage it opens the menu.
 func press_escape() -> void:
 	if menu.visible:
-		if menu.ask.is_asking():
-			menu.ask.close()
-		else:
+		if not menu.go_back():
 			menu.close()
 	elif scenes[scene_name].go_back():
 		return
@@ -370,6 +371,10 @@ func press_escape() -> void:
 func open_menu() -> void:
 	menu.move_switch.set_pressed_no_signal(settings.scene_move)
 	menu.light_switch.set_pressed_no_signal(settings.light_quality == "high")
+	if is_inside_tree() and DisplayServer.get_name() != "headless":
+		# The system can also change the window, for example with its own key.
+		settings.full_screen = get_window().mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
+	menu.full_switch.set_pressed_no_signal(settings.full_screen)
 	menu.open(save_now())
 
 
@@ -482,10 +487,21 @@ func _make_screens() -> void:
 		settings.light_quality = quality
 		settings.save()
 		scenes["garage"].refresh())
+	menu.full_screen_chosen.connect(func(is_on: bool) -> void:
+		settings.full_screen = is_on
+		settings.save()
+		_use_window())
+	if FileAccess.file_exists(CREDITS_FILE):
+		menu.set_credits(_read_texts(CREDITS_FILE))
 	add_child(menu)
 	loading = LoadingScreen.new()
 	add_child(loading)
 	resized.connect(func() -> void: speed_sign.stand_at(scene_name))
+
+
+func _use_window() -> void:
+	if is_inside_tree():
+		get_window().mode = Window.MODE_FULLSCREEN if settings.full_screen else Window.MODE_WINDOWED
 
 
 ## The texts of a file. With a damaged file, the game works with no text.

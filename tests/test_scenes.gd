@@ -404,6 +404,37 @@ func test_setting_for_the_light_quality() -> void:
 	_close(main)
 
 
+func test_setting_for_the_full_screen() -> void:
+	var main: Main = _open()
+	main.open_menu()
+	check(not main.menu.full_switch.button_pressed, "a window at the start")
+	main.menu.full_switch.button_pressed = true
+	main.free()
+	main = _open()
+	check(main.settings.full_screen, "the next start keeps it")
+	main.settings.full_screen = false
+	main.settings.save()
+	_close(main)
+
+
+func test_the_credits_are_a_sheet_of_the_menu() -> void:
+	var menu: GameMenu = GameMenu.new()
+	menu.open("")
+	menu.set_credits({})
+	check(not menu.credits_button.visible, "no content, no button")
+	menu.set_credits({"sections": [
+		{"title": "Made with", "lines": [{"name": "An engine", "note": "A license"}, {"note": "One line."}]},
+		{"title": "People", "lines": [{"name": "A person"}, 3]}, "damaged"]})
+	equal(menu.credits.texts_shown(), PackedStringArray(["Made with", "An engine", "A license",
+			"One line.", "People", "A person"]), "all texts in their order")
+	menu.credits_button.pressed.emit()
+	check(menu.credits.visible and not menu.sheet.visible, "the credits take the place of the menu")
+	check(menu.go_back(), "one step back")
+	check(menu.sheet.visible and not menu.credits.visible, "the menu again")
+	check(not menu.go_back(), "nothing is above the menu")
+	menu.free()
+
+
 func test_an_answer_goes_away_after_some_seconds() -> void:
 	var main: Main = _open()
 	main.show_scene("rack")

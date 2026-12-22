@@ -41,3 +41,30 @@ func test_a_player_with_only_a_mouse_can_go_back() -> void:
 		equal(main.scene_name, "garage", "a click on the letter at the %s" % place)
 	check(main.key_hints.letters.has("a"), "the letters stay")
 	await close(main)
+
+
+## The menu works with the keyboard alone, from the first line to the credits and back.
+func test_the_menu_works_with_the_keyboard_alone() -> void:
+	var main: Main = await start()
+	main.menu.set_credits({"sections": [{"title": "All", "lines": range(60).map(
+			func(number: int) -> Dictionary: return {"name": "Name %d" % number, "note": "A note"})}]})
+	await press(KEY_S)
+	await press(KEY_ESCAPE)
+	var menu: GameMenu = main.menu
+	check(menu.continue_button.has_focus(), "the focus is on the first line")
+	for each: Control in [menu.new_button, menu.move_switch, menu.light_switch, menu.full_switch,
+			menu.credits_button]:
+		await press(KEY_DOWN)
+		check(each.has_focus(), "the next line")
+	await press(KEY_ENTER)
+	check(menu.credits.visible, "the credits")
+	for each: int in 60:
+		await press(KEY_PAGEDOWN)
+	var bar: VScrollBar = menu.credits.scroll.get_v_scroll_bar()
+	check(bar.max_value > bar.page, "the content is longer than the sheet")
+	near(bar.value, bar.max_value - bar.page, 1.0, "the keys reach the last line")
+	await press(KEY_ESCAPE)
+	check(menu.credits_button.has_focus(), "back at the line of the credits")
+	await press(KEY_ESCAPE)
+	check(not main.menu.visible, "the menu closes")
+	await close(main)
