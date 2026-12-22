@@ -869,6 +869,18 @@ func test_the_garage_uses_the_settings_for_motion_and_light() -> void:
 	GameSettings.active = null
 
 
+func test_at_night_the_small_lamps_carry_the_picture() -> void:
+	var world: GarageWorld = GarageWorld.new()
+	world.build()
+	check(world.lamp_energy("rack") > 0.0 and world.lamp_energy("desk") > 0.0, "the lamps have a name")
+	check(world.lamp_energy("rack") < world.lamp_energy("desk") * 0.5, "the lamp above the rack is much weaker than the lamp of the desk")
+	check(world.lamp_energy("rack") < world.lamp_energy("bench"), "and weaker than the lamp of the bench")
+	check(world.lamp_energy("strip_low") > world.lamp_energy("strip_top") * 1.5, "the strip of the low shelf is stronger, so that the low PCs show")
+	check(GarageWorld.WARM.g / GarageWorld.WARM.r >= 0.75 and GarageWorld.WARM.b / GarageWorld.WARM.r >= 0.5, "the warm lamps are not deep yellow")
+	check(float(GarageWorld.SKY_LIGHT["day"][3]) > float(GarageWorld.SKY_LIGHT["night"][3]) * 5.0, "the day has much more light from all sides than the night")
+	world.free()
+
+
 # ------------------------------------------------------------------- the stage
 
 func _stage(state: GameState, window: Vector2 = Vector2(1280.0, 720.0)) -> WorldStage:

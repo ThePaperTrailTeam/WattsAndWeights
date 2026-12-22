@@ -7,13 +7,13 @@ extends Node3D
 ## still view keeps the pictures and mixes them.
 
 const LAYERS: Array[String] = ["day", "dusk", "night", "power"]
-const WARM: Color = Color(1.0, 0.72, 0.44)
+const WARM: Color = Color(1.0, 0.8, 0.6)
 ## The places that have their own still pictures. Each other place uses the picture of the garage.
 const STILLS: Array[String] = ["garage", "computer"]
 ## The light of the sky in each layer: the sky, its energy, and the color and the energy
 ## of the light from all sides.
 const SKY_LIGHT: Dictionary[String, Array] = {
-	"day": ["day", 3.0, Color(0.62, 0.72, 0.88), 0.22],
+	"day": ["day", 3.0, Color(0.62, 0.72, 0.88), 0.3],
 	"dusk": ["day", 0.6, Color(0.7, 0.5, 0.5), 0.07],
 	"night": ["night", 0.25, Color(0.25, 0.35, 0.7), 0.035],
 }
@@ -29,6 +29,8 @@ var _env: Environment
 var _skies: Dictionary[String, Sky] = {}
 var _lights: Dictionary[String, Array] = {}
 var _lamps: Array[StandardMaterial3D] = []
+## Some lamps by their name, for `lamp_energy`.
+var _named: Dictionary[String, Light3D] = {}
 var _pc_holder: Node3D
 var _gear_holder: Node3D
 var _builds: Array[PcBuild] = []
@@ -218,6 +220,12 @@ func show_live(weights: Dictionary[String, Color]) -> void:
 	_env.ambient_light_energy = bright
 
 
+## The full energy of one lamp: `rack` (above the rack), `desk`, `bench`, `strip_top`, or
+## `strip_low` (one lamp of the strip below a shelf). A test reads it.
+func lamp_energy(name: String) -> float:
+	return float(_named[name].get_meta("energy")) if _named.has(name) else 0.0
+
+
 ## The energy of the lights of one layer now, as a part of their full energy. A test reads it.
 func light_part(layer: String) -> float:
 	if not _lights.has(layer) or _lights[layer].is_empty():
@@ -312,7 +320,8 @@ func _lamp(color: Color, energy: float) -> StandardMaterial3D:
 
 func _room() -> void:
 	var room: AABB = GarageLayout.ROOM
-	var brick: ORMMaterial3D = WorldMats.scan("painted_worn_brick", "2k", 1.8)
+	# The paint of the wall is a cold white, so that a warm lamp does not make the room yellow.
+	var brick: ORMMaterial3D = WorldMats.scan("painted_worn_brick", "2k", 1.8, Color(0.84, 0.88, 0.95))
 	var concrete: ORMMaterial3D = WorldMats.scan("concrete_wall_004", "1k", 2.0)
 	var batch: WorldBatch = WorldBatch.new()
 	var mid: Vector3 = room.get_center()
@@ -414,7 +423,7 @@ func _desk() -> void:
 	var lamp: Node3D = _model("desk_lamp_arm_01", Vector3(-1.98, top, GarageLayout.DESK.end.z - 0.012), Vector3(0.0, -12.0, 0.0))
 	_use_bulb(lamp)
 	var head: Vector3 = lamp.transform * Vector3(0.0, 0.72, -0.22)
-	_spot("power", head, head + Vector3(0.14, -1.0, -0.12), WARM, 7.0, 56.0, 3.2)
+	_named["desk"] = _spot("power", head, head + Vector3(0.14, -1.0, -0.12), WARM, 7.0, 56.0, 3.2)
 	_omni("power", lamp.transform * Vector3(0.0, 0.66, -0.24), WARM, 0.45, 3.4, true, 0.08)
 	_omni("power", Vector3(desk.x + 0.4, 1.25, desk.z), Color(1.0, 0.78, 0.55), 0.22, 2.4, false).light_specular = 0.0
 	# The glass of the monitor gives a little cold light.
@@ -460,16 +469,18 @@ func _rack_and_bench() -> void:
 	lamp.scale = Vector3(0.85, 0.85, 0.85)
 	_use_bulb(lamp)
 	var head: Vector3 = lamp.transform * Vector3(0.0, 0.72, -0.22)
-	_spot("power", head, head + Vector3(-0.12, -1.0, -0.12), WARM, 4.0, 60.0, 2.6)
+	_named["bench"] = _spot("power", head, head + Vector3(-0.12, -1.0, -0.12), WARM, 4.0, 60.0, 2.6)
 	# The things on the top of the rack.
 	var top: float = GarageLayout.TOP_SHELF
 	_model("cardboard_box_01", Vector3(rack.position.x + 0.4, top, rack.get_center().z), Vector3(0.0, 96.0, 0.0)).scale = Vector3(0.8, 0.7, 0.8)
 	_model("cardboard_box_01", Vector3(rack.end.x - 0.8, top, rack.get_center().z), Vector3(0.0, 84.0, 0.0)).scale = Vector3(0.7, 0.6, 0.7)
 	_model("plastic_bottle_gallon", Vector3(rack.end.x - 0.4, top, rack.get_center().z + 0.05), Vector3(0.0, 30.0, 0.0))
 	_model("small_oil_can_01", Vector3(rack.end.x - 0.18, top, rack.get_center().z), Vector3(0.0, 200.0, 0.0))
-	# The lamp above the rack is the strongest light of the room.
+	# The lamp above the rack is weak. At night the small lamps, the monitor, and the PCs
+	# carry the picture, and by day the light of the window is stronger than this lamp.
 	var middle: Vector3 = rack.get_center()
-	var strong: SpotLight3D = _spot("power", Vector3(middle.x, 2.24, 1.75), Vector3(middle.x, 0.85, 0.3), Color(1.0, 0.93, 0.8), 11.0, 52.0, 6.5, 0.3)
+	var strong: SpotLight3D = _spot("power", Vector3(middle.x, 2.24, 1.75), Vector3(middle.x, 0.85, 0.3), Color(0.96, 0.95, 0.92), 2.2, 52.0, 6.5, 0.3)
+	_named["rack"] = strong
 	strong.spot_angle_attenuation = 1.1
 	strong.light_specular = 0.5
 	# A strip of small lamps below each shelf lights the PCs from the front.
@@ -477,11 +488,15 @@ func _rack_and_bench() -> void:
 	var bars: WorldBatch = WorldBatch.new()
 	for level: float in [GarageLayout.TOP_SHELF, GarageLayout.SHELVES[0]]:
 		bars.box(Vector3(rack.size.x - 0.2, 0.008, 0.014), strip, Vector3(middle.x, level - 0.07, rack.end.z - 0.03), 0.002)
-		for side: float in [-0.7, 0.0, 0.7]:
-			_omni("power", Vector3(middle.x + side, level - 0.14, rack.end.z + 0.1), Color(0.85, 0.92, 1.0), 0.6, 1.4, false).light_specular = 0.5
+		# The strip of the low shelf is stronger, because no other lamp reaches the low PCs.
+		var is_low_row: bool = level < GarageLayout.TOP_SHELF
+		for side: float in [-0.75, -0.25, 0.25, 0.75]:
+			var small: OmniLight3D = _omni("power", Vector3(middle.x + side, level - 0.14, rack.end.z + 0.12), Color(0.85, 0.92, 1.0), 1.0 if is_low_row else 0.4, 1.5, false)
+			small.light_specular = 0.5
+			_named["strip_low" if is_low_row else "strip_top"] = small
 	bars.node(self, false)
 	# The floor gives light back into the low PCs.
-	_omni("power", Vector3(middle.x, 0.25, 1.5), Color(1.0, 0.9, 0.78), 0.35, 3.0, false).light_specular = 0.0
+	_omni("power", Vector3(middle.x, 0.3, 1.3), Color(0.95, 0.92, 0.88), 0.7, 2.6, false).light_specular = 0.0
 
 
 ## The things at the two sides, nearer to the camera. A wide window shows them.
