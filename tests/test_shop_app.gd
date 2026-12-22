@@ -1,5 +1,5 @@
 extends TestCase
-## Tests of Parts Barn and the inventory.
+## Tests of Parts Barn, its basket, and the inventory.
 
 const PAST: String = "2019-01-31"
 const COUNT: int = 230
@@ -225,6 +225,127 @@ func test_return_asks_only_for_a_large_purchase() -> void:
 	shop.free()
 
 
+# ---------------------------------------------------------------- the basket
+
+func _basket(state: GameState) -> PartBasket:
+	var basket: PartBasket = PartBasket.new(state, _draft,
+			func(id: String) -> int: return _on_bench.get(id, 0))
+	basket.plan()
+	return basket
+
+
+func _line(basket: PartBasket, type: String) -> PartBasket.Line:
+	for line: PartBasket.Line in basket.lines:
+		if line.type == type:
+			return line
+	return null
+
+
+func test_the_basket_finds_the_cheapest_parts_that_fit_together() -> void:
+	# The cheapest board fits no processor, and the cheapest supply is too weak.
+	var state: GameState = _state([
+		_part("motherboard", "trap", {"price": 5, "socket": "SP3"}),
+		_part("motherboard", "blue_board", {"price": 60, "socket": "LGA"}),
+		_part("cpu", "blue_cpu", {"price": 200, "socket": "LGA"}),
+		_part("cooler", "tall", {"price": 1, "height_mm": 400}),
+		_part("cooler", "flat", {"price": 30, "sockets": ["AM4", "LGA"]}),
+		_part("psu", "weak", {"price": 2, "capacity_w": 100}),
+		_part("gpu", "late", {"price": 1, "launch": "2025-01-01"}),
+	])
+	_draft = PcBuild.new()
+	_draft.place(state.catalog.find("case"))
+	var basket: PartBasket = _basket(state)
+	equal(basket.lines.size(), 7, "each type that is not there")
+	equal(_line(basket, "motherboard").part.id, "motherboard", "the board of the cheap pair")
+	equal(_line(basket, "cooler").part.id, "flat", "the cheap cooler that fits")
+	equal(_line(basket, "psu").part.id, "psu", "a supply with sufficient power")
+	equal(_line(basket, "gpu").part.id, "gpu", "a card that is on sale now")
+	equal(basket.sum(), 630.0, "the sum")
+	equal(basket.warning(), "", "the PC works")
+	check(basket.full_build().can_start(), "the PC can start")
+	equal(state.buy_all(basket.ids_to_buy()), "", "one purchase")
+	equal(state.orders.size(), 7, "seven parts")
+
+
+func test_the_basket_uses_the_parts_of_the_player_first() -> void:
+	var state: GameState = _state([_part("gpu", "cheap", {"price": 10})])
+	_draft = PcBuild.new()
+	_on_bench.clear()
+	_draft.place(state.catalog.find("case"))
+	state.inventory.append_array(["case", "gpu", "cpu"])
+	_on_bench["case"] = 1
+	state.buy("memory")
+	var basket: PartBasket = _basket(state)
+	equal(_line(basket, "gpu").source, PartBasket.Source.FREE, "the free card, not the cheap one")
+	equal(_line(basket, "gpu").part.id, "gpu", "its id")
+	equal(_line(basket, "memory").source, PartBasket.Source.ON_THE_WAY, "the memory comes")
+	equal(basket.ids_to_buy().size(), 4, "board, cooler, drive, and supply")
+	state.inventory.erase("gpu")
+	basket.refresh()
+	equal(_line(basket, "gpu").source, PartBasket.Source.BUY, "a part that is gone costs money")
+
+
+func test_the_basket_says_when_nothing_fits() -> void:
+	var state: GameState = _state()
+	_draft = PcBuild.new()
+	_draft.place(_part("case", "tiny", {"gpu_max_mm": 10}))
+	var basket: PartBasket = _basket(state)
+	equal(_line(basket, "gpu").source, PartBasket.Source.NONE, "no card fits")
+	check(basket.warning().contains("graphics card"), basket.warning())
+	equal(basket.ids_to_buy().size(), 6, "the other parts are there")
+
+
+func test_the_player_changes_the_basket() -> void:
+	var state: GameState = _state([
+		_part("gpu", "large", {"price": 300, "watts": 900}),
+		_part("cpu", "blue", {"price": 1, "socket": "LGA"})])
+	var shop: ShopApp = _shop(state)
+	shop.basket_button.pressed.emit()
+	equal(shop.page, ShopApp.Page.BASKET, "the page is open")
+	var page: BasketPage = shop.basket_page
+	equal(page.basket.lines.size(), 8, "an empty blueprint needs all parts")
+	check(page.sum_label.text.contains("$800") and page.sum_label.text.contains("$200.00"),
+			page.sum_label.text)
+	equal(page.choices["cpu"].item_count, 1, "a processor for a different board is no choice")
+	page.choices["gpu"].item_selected.emit(1)
+	equal(page.basket.sum(), 1000.0, "the large card")
+	check(page.warning_label.visible and page.warning_label.text.contains("needs"),
+			"the supply is too weak: " + page.warning_label.text)
+	page.boxes["gpu"].button_pressed = false
+	equal(page.basket.sum(), 700.0, "with no card")
+	page.order_button.pressed.emit()
+	equal(state.orders.size(), 7, "one purchase")
+	equal(shop.page, ShopApp.Page.LIST, "the list is back")
+	check(shop.message_label.text.contains("7 parts"), shop.message_label.text)
+	shop.free()
+
+
+func test_a_small_cash_orders_nothing() -> void:
+	var state: GameState = _state()
+	state.cash = 750.0
+	var shop: ShopApp = _shop(state)
+	shop.open_basket()
+	var page: BasketPage = shop.basket_page
+	check(page.order_button.disabled, "the order is off")
+	check(page.short_label.visible and page.short_label.text.contains("$50.00"), page.short_label.text)
+	page.order_wanted.emit()
+	equal(state.orders.size(), 0, "nothing was ordered")
+	equal(state.cash, 750.0, "nothing was paid")
+	check(shop.go_back(), "Esc closes the page")
+	equal(shop.page, ShopApp.Page.LIST, "the list")
+	shop.free()
+
+
+func test_a_full_pc_needs_no_basket() -> void:
+	var state: GameState = _state()
+	var shop: ShopApp = _shop(state)
+	for type: String in PcBuild.SLOTS:
+		_draft.place(state.catalog.find(type))
+	shop.refresh()
+	check(shop.basket_button.disabled, "nothing is missing")
+	shop.free()
+
+
 # ---------------------------------------------------------------- many parts
 
 func _many() -> GameState:
@@ -282,6 +403,7 @@ func test_230_parts_are_fast() -> void:
 	_time("a frame with new cash", func() -> void:
 		state.cash += 0.37
 		shop.refresh())
+	_time("basket", shop.open_basket)
 	shop.free()
 
 

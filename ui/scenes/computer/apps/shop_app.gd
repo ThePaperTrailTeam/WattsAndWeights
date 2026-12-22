@@ -1,9 +1,11 @@
 class_name ShopApp
 extends OsApp
 ## Parts Barn: the shop for parts. It has a list of all parts with tabs, a search, and two
-## filters. A topic is a type of part.
+## filters, and a page with the basket for a full PC. A topic is a type of part.
 
 signal bought
+
+enum Page { LIST, BASKET }
 
 const SIDE: float = 226.0
 
@@ -16,10 +18,12 @@ var draft_name: Callable = func() -> String: return "Rig 1"
 
 ## The type that the list shows, or an empty text for all parts.
 var type: String = ""
+var page: Page = Page.LIST
 var tabs: TabBar
 var search: LineEdit
 var fits_box: CheckBox
 var pay_box: CheckBox
+var basket_button: Button
 var list: OsList
 ## The side with the selected part.
 var name_label: Label
@@ -30,6 +34,7 @@ var owned_label: Label
 var buy_button: Button
 var count_label: Label
 var message_label: Label
+var basket_page: BasketPage
 
 var _state: GameState
 var _parts: Array[Part] = []
@@ -73,6 +78,12 @@ func _init() -> void:
 	_list_page.add_child(middle)
 	_make_list(middle)
 	_make_side(middle)
+	basket_page = BasketPage.new()
+	basket_page.visible = false
+	basket_page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	basket_page.closed.connect(close_basket)
+	basket_page.order_wanted.connect(_order_basket)
+	body.add_child(basket_page)
 	_make_status(body)
 
 
@@ -89,6 +100,7 @@ func bind(state: GameState) -> void:
 	pay_box.set_pressed_no_signal(false)
 	_draft_key = "?"
 	_say_when()
+	close_basket()
 	_sort_parts(-1)
 	show_type("")
 
@@ -100,6 +112,9 @@ func refresh() -> void:
 	if _message_end >= 0 and _state.hour >= _message_end:
 		_say_when()
 	_look_at_draft()
+	if page == Page.BASKET:
+		basket_page.refresh()
+		return
 	if _find_list_key() != _list_key:
 		_show_list()
 	_show_side()
@@ -107,16 +122,20 @@ func refresh() -> void:
 
 func open(topic: String) -> void:
 	search.text = ""
+	close_basket()
 	show_type(topic if PartPicks.TABS.has(topic) else "")
 	if is_inside_tree() and list.is_visible_in_tree():
 		list.grab_focus()
 
 
 func is_at(topic: String) -> bool:
-	return topic == type
+	return page == Page.LIST and topic == type
 
 
 func go_back() -> bool:
+	if page == Page.BASKET:
+		close_basket()
+		return true
 	if not search.text.is_empty():
 		search.text = ""
 		_show_list()
@@ -127,6 +146,7 @@ func go_back() -> bool:
 func use_key(event: InputEventKey) -> bool:
 	if event.keycode != KEY_F or not (event.ctrl_pressed or event.meta_pressed):
 		return false
+	close_basket()
 	if search.is_inside_tree():
 		search.grab_focus()
 		search.edit()
@@ -243,6 +263,14 @@ func _look_at_draft() -> void:
 			else "Only parts that fit the PC on the blueprint."
 	if is_empty:
 		fits_box.set_pressed_no_signal(false)
+	var is_full: bool = PcBuild.SLOTS.all(
+			func(slot: String) -> bool: return not build.parts_in(slot).is_empty())
+	basket_button.text = "Order what %s still needs..." % short
+	basket_button.disabled = is_full
+	basket_button.tooltip_text = "%s has a part of each type." % name if is_full \
+			else "Find the cheapest parts that fit together."
+	if page == Page.BASKET:
+		open_basket()
 
 
 # ---------------------------------------------------------------- the selected part
@@ -336,6 +364,42 @@ func _on_activated(id: String) -> void:
 		buy()
 
 
+# ---------------------------------------------------------------- the basket
+
+func open_basket() -> void:
+	var build: PcBuild = draft.call()
+	page = Page.BASKET
+	_list_page.visible = false
+	basket_page.visible = true
+	basket_page.show_basket(_state, PartBasket.new(_state, build, on_bench), draft_name.call())
+
+
+func close_basket() -> void:
+	var was_open: bool = page == Page.BASKET
+	page = Page.LIST
+	basket_page.visible = false
+	_list_page.visible = true
+	if was_open and list.is_inside_tree() and list.is_visible_in_tree():
+		list.grab_focus()
+	if _state != null:
+		refresh()
+
+
+func _order_basket() -> void:
+	var ids: Array[String] = basket_page.basket.ids_to_buy()
+	var when: String = PartPicks.arrival(_state.hour)
+	var problem: String = _state.buy_all(ids)
+	message_label.text = problem if not problem.is_empty() else \
+			"You ordered %s. They arrive %s." % [
+				"1 part" if ids.size() == 1 else "%d parts" % ids.size(), when]
+	if problem.is_empty():
+		_message_end = _state.next_delivery_hour()
+		bought.emit()
+		close_basket()
+	else:
+		basket_page.refresh()
+
+
 ## The usual text of the line at the bottom.
 func _say_when() -> void:
 	_message_end = -1
@@ -377,6 +441,10 @@ func _make_filters() -> void:
 			_show_list()
 			_show_side())
 		row.add_child(box)
+	row.add_child(UiKit.spring())
+	basket_button = Button.new()
+	basket_button.pressed.connect(open_basket)
+	row.add_child(basket_button)
 
 
 func _make_list(parent: Container) -> void:

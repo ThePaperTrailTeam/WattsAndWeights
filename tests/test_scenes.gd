@@ -623,6 +623,8 @@ func test_text_on_the_gray_windows_is_easy_to_read() -> void:
 	_check_contrast(main, "shop", "no money")
 	computer.shop.select("gpu")
 	_check_contrast(main, "shop", "one part")
+	computer.shop.open_basket()
+	_check_contrast(main, "shop", "the basket")
 	main.go("computer/inventory")
 	_check_contrast(main, "inventory", "one part")
 	main.go("computer/models")
