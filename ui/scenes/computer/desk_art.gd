@@ -55,6 +55,12 @@ static func screen_rect(room: Vector2) -> Rect2:
 			room.y - StatusSkin.SCREEN_Y - BELOW)
 
 
+## The sticker on the frame of the monitor. It and the buttons leave the two ends of the frame
+## free for the desk items.
+static func sticker_rect(room: Vector2) -> Rect2:
+	return Rect2(262.0, room.y - 120.0, 144.0, 22.0)
+
+
 ## The place of one thing on the desk in a window of this size: `mug`, `keyboard`, `mouse`,
 ## or the id of a desk item. A thing that is not on the desk has an empty place.
 static func place(thing: String, room: Vector2) -> Rect2:
@@ -130,9 +136,8 @@ func _monitor(ink: Ink) -> void:
 	ink.box(box, _c(CASE))
 	ink.box(Rect2(box.position.x, box.end.y - 8.0, box.size.x, 8.0), _c(CASE_LOW))
 	ink.frame(box, K0, 2.5)
-	var y: float = size.y - 120.0
-	# The sticker and the buttons leave the two ends of the frame free for the desk items.
-	var sticker: Rect2 = Rect2(262.0, y, 144.0, 22.0)
+	var sticker: Rect2 = sticker_rect(size)
+	var y: float = sticker.position.y
 	ink.box(sticker, _c(Metal.PLATE))
 	ink.frame(sticker, K0, 1.0)
 	if not is_dark:

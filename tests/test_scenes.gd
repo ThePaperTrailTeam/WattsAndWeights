@@ -395,6 +395,25 @@ func test_one_line_at_a_time_tells_the_next_step() -> void:
 	_close(main)
 
 
+func test_the_guide_line_does_not_cover_the_sticker() -> void:
+	var main: Main = _open()
+	var area: Rect2 = Rect2(0.0, 0.0, 1280.0, 720.0)
+	var computer: ComputerScene = _computer(main)
+	computer.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	computer.size = area.size
+	# The text for a player with one part is the longest one.
+	main.state.inventory.append("case")
+	main.advance(0.0)
+	main.state.changed.emit()
+	main.advance(0.0)
+	var line: Rect2 = Rect2(main.guide.position, main.guide.get_combined_minimum_size())
+	check(main.guide.text().length() > 100, main.guide.text())
+	check(area.encloses(line), "the line is on the screen: %s" % line)
+	var sticker: Rect2 = DeskArt.sticker_rect(area.size)
+	check(not line.intersects(sticker), "the line %s, the sticker %s" % [line, sticker])
+	_close(main)
+
+
 func test_a_look_at_a_different_scene_keeps_the_training_form() -> void:
 	var main: Main = _open()
 	_add_machine(main)

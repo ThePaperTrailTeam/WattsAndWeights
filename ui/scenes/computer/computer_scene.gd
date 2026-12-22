@@ -144,8 +144,9 @@ func go_back() -> bool:
 
 
 func guide_place() -> Rect2:
-	# The line is a note on the frame of the monitor, so it covers no window.
-	return Rect2(0.0, TOP, size.x, size.y - TOP - 60.0)
+	# The line is a strip of tape between the monitor and the keyboard. It covers no window
+	# and not the sticker on the frame.
+	return Rect2(0.0, TOP, size.x, size.y - TOP - 34.0)
 
 
 func card_place() -> Rect2:
