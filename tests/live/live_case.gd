@@ -3,6 +3,7 @@ extends TestCase
 ## The base of a test that plays the game with keys and pushes of the mouse.
 
 const SCENE: String = "res://ui/main.tscn"
+const PAST: String = "2019-01-31"
 const TEXTS: String = '{"breaker_tripped":{"fact":"It tripped.","dry":["Dark."],"absurd":["Mice."]}}'
 ## A test never waits longer than this many frames for one thing.
 const MOST_FRAMES: int = 3000
@@ -26,6 +27,63 @@ func open(parts: Array[Part]) -> Main:
 	tree.root.add_child(main)
 	await frames(3)
 	return main
+
+
+## A game with a model on sale, and with two PCs that are too much for the breaker at work.
+func start() -> Main:
+	var parts: Array[Part] = []
+	for type: String in PcBuild.SLOTS:
+		var values: Dictionary = {"launch": PAST}
+		if type == "gpu":
+			values["watts"] = 2500
+		elif type == "psu":
+			values["capacity_w"] = 9000
+		parts.append(TestParts.make(type, values))
+	var main: Main = await open(parts)
+	main.set_speed(0)
+	for number: int in 2:
+		var build: PcBuild = PcBuild.new()
+		for type: String in PcBuild.SLOTS:
+			main.state.inventory.append(type)
+			build.place(main.catalog.find(type))
+		equal(main.state.assemble(build, "Rig %d" % number), "", "a PC")
+	var model: AiModel = AiModel.new()
+	model.id = main.state._take_id()
+	model.name = "Kevin 0.1"
+	model.params_b = 0.1
+	model.tokens_b = 2.0
+	model.quality = 40.0
+	main.state.models.append(model)
+	equal(main.state.release(model.id), "", "the model is on sale")
+	equal(main.state.serve(main.state.machines[0].id), "", "one PC serves it")
+	return main
+
+
+func computer(main: Main) -> ComputerScene:
+	return main.scenes["computer"] as ComputerScene
+
+
+## The second PC starts its job, the time runs, and the breaker trips.
+func trip(main: Main) -> void:
+	equal(main.state.serve(main.state.machines[1].id), "", "the second PC works too")
+	main.set_speed(2)
+	await wait_until(func() -> bool: return not main.state.breaker_on, "the trip")
+	await frames(3)
+	check(computer(main).is_dark(), "the screen is black")
+
+
+## The player goes to the garage with the mouse, resets the breaker, and comes back with Q.
+func restart(main: Main) -> void:
+	await click(computer(main).garage_button)
+	equal(main.scene_name, "garage", "the note leads to the garage")
+	main.state.stop(main.state.machines[1].id)
+	(main.scenes["garage"] as GarageScene).room.breaker_selected.emit()
+	await frames(3)
+	check(main.state.breaker_on, "the power is back")
+	await press(KEY_Q, "q")
+	await frames(30)
+	equal(main.scene_name, "computer", "the player is back")
+	check(not computer(main).is_dark(), "the screen has light")
 
 
 func close(main: Main) -> void:
@@ -52,7 +110,12 @@ func wait_until(test: Callable, what: String) -> void:
 
 
 func click(control: Control) -> void:
-	var at: Vector2 = tree.root.get_final_transform() * control.get_global_rect().get_center()
+	await click_at(control.get_global_rect().get_center())
+
+
+## Clicks on a point of the game.
+func click_at(point: Vector2) -> void:
+	var at: Vector2 = tree.root.get_final_transform() * point
 	var move: InputEventMouseMotion = InputEventMouseMotion.new()
 	move.position = at
 	move.global_position = at
@@ -84,3 +147,12 @@ func write(text: String) -> void:
 	for letter: String in text:
 		await press(OS.find_keycode_from_string("Space" if letter == " " else letter.to_upper()),
 				letter)
+
+
+## Clicks on a row of a list. The row must show.
+func click_row(list: OsList, id: String) -> void:
+	list.select(list.selected)
+	var place: int = list.index_of(id) - list.first_index()
+	check(place >= 0 and place < list.visible_count(), "the row %s shows" % id)
+	await click_at(list.global_position + Vector2(40.0,
+			OsList.EDGE + OsList.HEAD + (float(place) + 0.5) * OsList.LINE))
