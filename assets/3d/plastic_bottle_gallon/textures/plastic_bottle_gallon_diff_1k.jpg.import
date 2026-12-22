@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b7beap64affno"
 path.s3tc="res://.godot/imported/plastic_bottle_gallon_diff_1k.jpg-3fbc5b6094c1e9e497d08985ac412944.s3tc.ctex"
+path.etc2="res://.godot/imported/plastic_bottle_gallon_diff_1k.jpg-3fbc5b6094c1e9e497d08985ac412944.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/3d/plastic_bottle_gallon/textures/plastic_bottle_gallon_diff_1k.jpg"
-dest_files=["res://.godot/imported/plastic_bottle_gallon_diff_1k.jpg-3fbc5b6094c1e9e497d08985ac412944.s3tc.ctex"]
+dest_files=["res://.godot/imported/plastic_bottle_gallon_diff_1k.jpg-3fbc5b6094c1e9e497d08985ac412944.s3tc.ctex", "res://.godot/imported/plastic_bottle_gallon_diff_1k.jpg-3fbc5b6094c1e9e497d08985ac412944.etc2.ctex"]
 
 [params]
 

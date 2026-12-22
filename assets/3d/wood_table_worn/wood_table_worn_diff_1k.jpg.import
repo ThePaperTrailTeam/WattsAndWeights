@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bm3ftuy1ffn5r"
 path.s3tc="res://.godot/imported/wood_table_worn_diff_1k.jpg-d6b40d5dcff72f026cb55acee454a8ed.s3tc.ctex"
+path.etc2="res://.godot/imported/wood_table_worn_diff_1k.jpg-d6b40d5dcff72f026cb55acee454a8ed.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/3d/wood_table_worn/wood_table_worn_diff_1k.jpg"
-dest_files=["res://.godot/imported/wood_table_worn_diff_1k.jpg-d6b40d5dcff72f026cb55acee454a8ed.s3tc.ctex"]
+dest_files=["res://.godot/imported/wood_table_worn_diff_1k.jpg-d6b40d5dcff72f026cb55acee454a8ed.s3tc.ctex", "res://.godot/imported/wood_table_worn_diff_1k.jpg-d6b40d5dcff72f026cb55acee454a8ed.etc2.ctex"]
 
 [params]
 

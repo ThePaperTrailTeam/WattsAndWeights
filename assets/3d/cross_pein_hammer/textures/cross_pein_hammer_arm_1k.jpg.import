@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cxf5u16mfjjh4"
 path.s3tc="res://.godot/imported/cross_pein_hammer_arm_1k.jpg-ce9764db54ca8903f36b2beeb51c48fd.s3tc.ctex"
+path.etc2="res://.godot/imported/cross_pein_hammer_arm_1k.jpg-ce9764db54ca8903f36b2beeb51c48fd.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/3d/cross_pein_hammer/textures/cross_pein_hammer_arm_1k.jpg"
-dest_files=["res://.godot/imported/cross_pein_hammer_arm_1k.jpg-ce9764db54ca8903f36b2beeb51c48fd.s3tc.ctex"]
+dest_files=["res://.godot/imported/cross_pein_hammer_arm_1k.jpg-ce9764db54ca8903f36b2beeb51c48fd.s3tc.ctex", "res://.godot/imported/cross_pein_hammer_arm_1k.jpg-ce9764db54ca8903f36b2beeb51c48fd.etc2.ctex"]
 
 [params]
 

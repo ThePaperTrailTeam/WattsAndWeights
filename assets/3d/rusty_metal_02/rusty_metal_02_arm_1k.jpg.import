@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b8jaed6b3hjyy"
 path.s3tc="res://.godot/imported/rusty_metal_02_arm_1k.jpg-a96379e5f09b15e3c47a427fe16fab1f.s3tc.ctex"
+path.etc2="res://.godot/imported/rusty_metal_02_arm_1k.jpg-a96379e5f09b15e3c47a427fe16fab1f.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/3d/rusty_metal_02/rusty_metal_02_arm_1k.jpg"
-dest_files=["res://.godot/imported/rusty_metal_02_arm_1k.jpg-a96379e5f09b15e3c47a427fe16fab1f.s3tc.ctex"]
+dest_files=["res://.godot/imported/rusty_metal_02_arm_1k.jpg-a96379e5f09b15e3c47a427fe16fab1f.s3tc.ctex", "res://.godot/imported/rusty_metal_02_arm_1k.jpg-a96379e5f09b15e3c47a427fe16fab1f.etc2.ctex"]
 
 [params]
 

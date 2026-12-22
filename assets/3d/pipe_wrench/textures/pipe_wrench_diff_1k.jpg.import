@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://e7j2wkoobhlc"
 path.s3tc="res://.godot/imported/pipe_wrench_diff_1k.jpg-0a3288fa97ccccc61f38803eff1a5973.s3tc.ctex"
+path.etc2="res://.godot/imported/pipe_wrench_diff_1k.jpg-0a3288fa97ccccc61f38803eff1a5973.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/3d/pipe_wrench/textures/pipe_wrench_diff_1k.jpg"
-dest_files=["res://.godot/imported/pipe_wrench_diff_1k.jpg-0a3288fa97ccccc61f38803eff1a5973.s3tc.ctex"]
+dest_files=["res://.godot/imported/pipe_wrench_diff_1k.jpg-0a3288fa97ccccc61f38803eff1a5973.s3tc.ctex", "res://.godot/imported/pipe_wrench_diff_1k.jpg-0a3288fa97ccccc61f38803eff1a5973.etc2.ctex"]
 
 [params]
 

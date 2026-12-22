@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bvqjvnypm7xkh"
 path.s3tc="res://.godot/imported/flathead_screwdriver_diff_1k.jpg-6f4018f11ff3b69a683d6006affdf5ea.s3tc.ctex"
+path.etc2="res://.godot/imported/flathead_screwdriver_diff_1k.jpg-6f4018f11ff3b69a683d6006affdf5ea.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/3d/flathead_screwdriver/textures/flathead_screwdriver_diff_1k.jpg"
-dest_files=["res://.godot/imported/flathead_screwdriver_diff_1k.jpg-6f4018f11ff3b69a683d6006affdf5ea.s3tc.ctex"]
+dest_files=["res://.godot/imported/flathead_screwdriver_diff_1k.jpg-6f4018f11ff3b69a683d6006affdf5ea.s3tc.ctex", "res://.godot/imported/flathead_screwdriver_diff_1k.jpg-6f4018f11ff3b69a683d6006affdf5ea.etc2.ctex"]
 
 [params]
 

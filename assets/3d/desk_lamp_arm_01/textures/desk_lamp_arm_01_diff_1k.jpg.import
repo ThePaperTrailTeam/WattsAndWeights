@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://xvl4vmbop60x"
 path.s3tc="res://.godot/imported/desk_lamp_arm_01_diff_1k.jpg-d3d733538a9b47a1333376672e2593c4.s3tc.ctex"
+path.etc2="res://.godot/imported/desk_lamp_arm_01_diff_1k.jpg-d3d733538a9b47a1333376672e2593c4.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/3d/desk_lamp_arm_01/textures/desk_lamp_arm_01_diff_1k.jpg"
-dest_files=["res://.godot/imported/desk_lamp_arm_01_diff_1k.jpg-d3d733538a9b47a1333376672e2593c4.s3tc.ctex"]
+dest_files=["res://.godot/imported/desk_lamp_arm_01_diff_1k.jpg-d3d733538a9b47a1333376672e2593c4.s3tc.ctex", "res://.godot/imported/desk_lamp_arm_01_diff_1k.jpg-d3d733538a9b47a1333376672e2593c4.etc2.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c2i2nn5n84bfm"
 path.s3tc="res://.godot/imported/handsaw_wood_nor_gl_1k.jpg-10619c29deb24987d38b50e67e17e851.s3tc.ctex"
+path.etc2="res://.godot/imported/handsaw_wood_nor_gl_1k.jpg-10619c29deb24987d38b50e67e17e851.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/3d/handsaw_wood/textures/handsaw_wood_nor_gl_1k.jpg"
-dest_files=["res://.godot/imported/handsaw_wood_nor_gl_1k.jpg-10619c29deb24987d38b50e67e17e851.s3tc.ctex"]
+dest_files=["res://.godot/imported/handsaw_wood_nor_gl_1k.jpg-10619c29deb24987d38b50e67e17e851.s3tc.ctex", "res://.godot/imported/handsaw_wood_nor_gl_1k.jpg-10619c29deb24987d38b50e67e17e851.etc2.ctex"]
 
 [params]
 

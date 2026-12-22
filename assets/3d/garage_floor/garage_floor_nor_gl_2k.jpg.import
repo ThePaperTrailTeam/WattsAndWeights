@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bxx740k2vrkuq"
 path.s3tc="res://.godot/imported/garage_floor_nor_gl_2k.jpg-57502ba9d4712b1c4cef1e221304ae37.s3tc.ctex"
+path.etc2="res://.godot/imported/garage_floor_nor_gl_2k.jpg-57502ba9d4712b1c4cef1e221304ae37.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/3d/garage_floor/garage_floor_nor_gl_2k.jpg"
-dest_files=["res://.godot/imported/garage_floor_nor_gl_2k.jpg-57502ba9d4712b1c4cef1e221304ae37.s3tc.ctex"]
+dest_files=["res://.godot/imported/garage_floor_nor_gl_2k.jpg-57502ba9d4712b1c4cef1e221304ae37.s3tc.ctex", "res://.godot/imported/garage_floor_nor_gl_2k.jpg-57502ba9d4712b1c4cef1e221304ae37.etc2.ctex"]
 
 [params]
 

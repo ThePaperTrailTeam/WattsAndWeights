@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c46julj1t7qd8"
 path.s3tc="res://.godot/imported/bench_vice_01_nor_gl_1k.jpg-2726b790475ae50315cea997b592995c.s3tc.ctex"
+path.etc2="res://.godot/imported/bench_vice_01_nor_gl_1k.jpg-2726b790475ae50315cea997b592995c.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/3d/bench_vice_01/textures/bench_vice_01_nor_gl_1k.jpg"
-dest_files=["res://.godot/imported/bench_vice_01_nor_gl_1k.jpg-2726b790475ae50315cea997b592995c.s3tc.ctex"]
+dest_files=["res://.godot/imported/bench_vice_01_nor_gl_1k.jpg-2726b790475ae50315cea997b592995c.s3tc.ctex", "res://.godot/imported/bench_vice_01_nor_gl_1k.jpg-2726b790475ae50315cea997b592995c.etc2.ctex"]
 
 [params]
 

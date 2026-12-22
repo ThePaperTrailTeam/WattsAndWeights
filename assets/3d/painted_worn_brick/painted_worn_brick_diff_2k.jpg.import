@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://hl0h84dr08ml"
 path.s3tc="res://.godot/imported/painted_worn_brick_diff_2k.jpg-0e3565c81f2d57017d359d39fb255308.s3tc.ctex"
+path.etc2="res://.godot/imported/painted_worn_brick_diff_2k.jpg-0e3565c81f2d57017d359d39fb255308.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/3d/painted_worn_brick/painted_worn_brick_diff_2k.jpg"
-dest_files=["res://.godot/imported/painted_worn_brick_diff_2k.jpg-0e3565c81f2d57017d359d39fb255308.s3tc.ctex"]
+dest_files=["res://.godot/imported/painted_worn_brick_diff_2k.jpg-0e3565c81f2d57017d359d39fb255308.s3tc.ctex", "res://.godot/imported/painted_worn_brick_diff_2k.jpg-0e3565c81f2d57017d359d39fb255308.etc2.ctex"]
 
 [params]
 

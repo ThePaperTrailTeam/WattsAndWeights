@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dv3nvj53wl2xi"
 path.s3tc="res://.godot/imported/painted_worn_brick_nor_gl_2k.jpg-eae1cd82476c78c1b64f7a2d77fc74a5.s3tc.ctex"
+path.etc2="res://.godot/imported/painted_worn_brick_nor_gl_2k.jpg-eae1cd82476c78c1b64f7a2d77fc74a5.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/3d/painted_worn_brick/painted_worn_brick_nor_gl_2k.jpg"
-dest_files=["res://.godot/imported/painted_worn_brick_nor_gl_2k.jpg-eae1cd82476c78c1b64f7a2d77fc74a5.s3tc.ctex"]
+dest_files=["res://.godot/imported/painted_worn_brick_nor_gl_2k.jpg-eae1cd82476c78c1b64f7a2d77fc74a5.s3tc.ctex", "res://.godot/imported/painted_worn_brick_nor_gl_2k.jpg-eae1cd82476c78c1b64f7a2d77fc74a5.etc2.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://baga52dgkj0eo"
 path.s3tc="res://.godot/imported/combination_wrench_diff_1k.jpg-fd6ba8d8fb8400eb294329ebca51a929.s3tc.ctex"
+path.etc2="res://.godot/imported/combination_wrench_diff_1k.jpg-fd6ba8d8fb8400eb294329ebca51a929.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/3d/combination_wrench/textures/combination_wrench_diff_1k.jpg"
-dest_files=["res://.godot/imported/combination_wrench_diff_1k.jpg-fd6ba8d8fb8400eb294329ebca51a929.s3tc.ctex"]
+dest_files=["res://.godot/imported/combination_wrench_diff_1k.jpg-fd6ba8d8fb8400eb294329ebca51a929.s3tc.ctex", "res://.godot/imported/combination_wrench_diff_1k.jpg-fd6ba8d8fb8400eb294329ebca51a929.etc2.ctex"]
 
 [params]
 
