@@ -546,6 +546,30 @@ change. This part replaces the 2D art of the garage, the rack, and the workshop.
 - The code still builds each PC part from its real specifications, now in 3D.
 - The garage comes first. If it cannot run at 60 frames each second, the change stops there.
 
+### The garage is the menu
+
+The human decided this structure. It replaces the bar at the top, the line at the bottom,
+and the keys Q, W, E, and R. Where an older part of this document says that the bar shows
+in each scene, this part is correct.
+
+- **Moving:** the player stands in the garage. A goes to the PC on the left, W to the rack
+  straight ahead, and D to the workshop on the right. S or Escape goes back to the garage.
+  A click on the object does the same. A, W, and D also work from each other place.
+- **A short camera move joins the places.** It never delays a command, and the setting for
+  less motion turns it off.
+- **Typing is safe:** a key does not move the player while a text field has the focus.
+- **The PC:** the monitor fills most of the view, and Shutters 99 runs on its screen. The
+  edge of the monitor and a part of the desk stay visible.
+- **The numbers of the business show only on the PC:** cash, $/s, power, and date.
+- **Time works in each place:** Space pauses, and the number keys set the speed. A small
+  sign shows the new speed for a moment. It stays while the game is paused.
+- **The room gives the warnings:** a red light on the breaker box near the limit, red lights
+  on hot PCs, a clock on the wall, and a light on the monitor for new mail or a model that
+  is ready. A warning never uses only a color.
+- **A place shows the numbers that a decision there needs.** The rack shows what each PC
+  earns, and the workshop shows the watts and the test. The player buys only on the PC.
+- **The guide and the goal are sticky notes** on the monitor, the rack, or the workbench.
+
 Order of work: the new parts, the shared bar and the way between scenes, the garage, the
 rack, the workshop, and then the work computer. The game stays playable after each one.
 
