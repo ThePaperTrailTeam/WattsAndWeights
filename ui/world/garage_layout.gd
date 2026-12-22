@@ -153,8 +153,9 @@ static func note_point(place: String) -> Vector3:
 			return Vector3(RACK.position.x + 0.22, TOP_SHELF + 0.17, RACK.end.z)
 		"workshop":
 			return Vector3(BENCH.get_center().x, BENCH.end.y, BENCH.end.z - 0.2)
-	# In the garage, the note is on the left wall above the monitor.
-	return Vector3(ROOM.position.x, 1.62, 0.95)
+	# In the garage, the note is on the back wall between the pegboard and the bench. A
+	# note there hides no lamp, no PC, and no thing that the player clicks.
+	return Vector3(BENCH.get_center().x + 0.1, 1.14, 0.0)
 
 
 ## The free surface for a sticky note in the view of one place. At the computer it is on

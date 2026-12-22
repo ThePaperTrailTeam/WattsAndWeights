@@ -1161,4 +1161,12 @@ func test_each_place_has_a_free_surface_for_a_note_in_the_view() -> void:
 			check(Rect2(Vector2.ZERO, window).encloses(note), "the note of the %s is in the view at %s: %s" % [place, window, note])
 			check(note.size.x >= 48.0 * window.y / 720.0 and note.size.y >= 48.0 * window.y / 720.0, "the note of the %s has room for text at %s" % [place, window])
 		check(not stage.note_rect("computer").intersects(stage.glass_rect()), "the note at the computer is not on the glass at %s" % window)
+		# A note in the garage is 150 pixels wide or more. It hides no thing that the player needs.
+		var wide: float = 150.0 * window.y / 720.0
+		var note: Rect2 = Rect2(stage.note_rect("garage").get_center() - Vector2(wide, wide * 0.7) / 2.0, Vector2(wide, wide * 0.7))
+		check(not note.intersects(GarageLayout.box_rect(GarageLayout.RACK, window)), "the note of the garage is not on the rack at %s" % window)
+		check(not note.intersects(GarageLayout.box_rect(GarageLayout.DESK.grow(0.05), window)) and not note.intersects(GarageLayout.box_rect(GarageLayout.BREAKER, window)),
+				"and not on the desk or on the breaker box")
+		check(not note.has_point(GarageLayout.project(GarageLayout.CLOCK_AT, window)), "and not on the clock")
+		check(note.get_center().y < GarageLayout.project(GarageLayout.BENCH.position + GarageLayout.BENCH.size * Vector3(0.5, 1.0, 0.0), window).y, "and above the top of the bench")
 		stage.free()
