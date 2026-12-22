@@ -422,9 +422,15 @@ func equipment_preview(id: String) -> Dictionary:
 
 ## Why these parts do not make a machine, or an empty text.
 func assemble_problem(build: PcBuild) -> String:
-	if machines.size() >= MAX_MACHINES:
-		return "The garage is full. It has places for %d machines." % MAX_MACHINES
-	return _parts_problem(build, inventory)
+	var problem: String = full_garage_problem()
+	return problem if not problem.is_empty() else _parts_problem(build, inventory)
+
+
+## Why there is no place for one more machine, or an empty text.
+func full_garage_problem() -> String:
+	if machines.size() < MAX_MACHINES:
+		return ""
+	return "The garage is full. It has places for %d machines." % MAX_MACHINES
 
 
 ## Why a PC cannot be made from these ids, or an empty text.

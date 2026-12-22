@@ -367,6 +367,10 @@ func test_a_rebuild_turns_on_a_pc_with_a_weak_supply() -> void:
 	check(not s.machines[0].is_on, "not with the breaker off")
 
 
+func test_a_garage_with_a_free_place_is_not_full() -> void:
+	equal(GameState.create(Catalog.new(), 1).full_garage_problem(), "", "no machine")
+
+
 func test_the_garage_holds_eight_machines() -> void:
 	var s: GameState = _state()
 	s.cash = 100000.0
@@ -378,6 +382,7 @@ func test_the_garage_holds_eight_machines() -> void:
 	check(reason.contains("8"), "names the limit: " + reason)
 	equal(s.assemble_problem(_build(s)), reason, "the screen gets the same reason")
 	equal(s.machines.size(), 8, "eight machines")
+	check(s.full_garage_problem().contains("8 machines"), s.full_garage_problem())
 	equal(s.inventory.size(), 8, "the parts stay")
 	s.take_apart(s.machines[0].id)
 	equal(s.assemble(_build(s), "Rig 9"), "", "a free place")
