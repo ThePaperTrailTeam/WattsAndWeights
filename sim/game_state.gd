@@ -63,6 +63,9 @@ var cost_per_hour: float = 0.0
 ## All income from users since the start.
 var earned: float = 0.0
 
+## The money of the last 90 days. Each change of the cash has an entry.
+var ledger: Ledger = Ledger.new()
+
 ## False after `cash_negative`, until the cash is above zero.
 var _can_warn: bool = true
 ## The data of a `TextDeck`. The simulation does not read it. Use only values that JSON has,
@@ -89,6 +92,7 @@ func to_dict() -> Dictionary:
 		"income_per_hour": income_per_hour, "cost_per_hour": cost_per_hour,
 		"can_warn": _can_warn, "breaker_on": breaker_on, "live_model_id": live_model_id,
 		"inventory": inventory.duplicate(), "orders": orders.duplicate(true),
+		"ledger": ledger.to_list(),
 		"machines": machines.map(_machine_to_dict),
 		"models": models.map(_model_to_dict),
 		"runs": runs.map(_run_to_dict),
@@ -120,6 +124,7 @@ static func from_dict(d: Dictionary, parts: Catalog) -> GameState:
 			"part_id": read.text(entry, "part_id"),
 			"hour": read.integer(entry, "hour", 0, MAX_COUNT),
 		})
+	state.ledger = _ledger_from_list(read.dictionaries(d, "ledger"), state.hour / 24, read)
 	for entry: Dictionary in read.dictionaries(d, "machines"):
 		state.machines.append(_machine_from_dict(entry, parts, read))
 	for entry: Dictionary in read.dictionaries(d, "models"):
@@ -182,7 +187,7 @@ func buy(part_id: String) -> String:
 	var problem: String = buy_problem(part_id)
 	if not problem.is_empty():
 		return problem
-	_add_cash(-catalog.find(part_id).price)
+	_pay("parts", -catalog.find(part_id).price)
 	orders.append({"part_id": part_id, "hour": _next_morning()})
 	return _done()
 
@@ -210,7 +215,7 @@ func sell_part(part_id: String) -> String:
 			return _way_text(part)
 		return "You do not own a free %s." % part.name
 	inventory.erase(part_id)
-	_add_cash(part.price * SELL_SHARE)
+	_pay("sales", part.price * SELL_SHARE)
 	return _done()
 
 
@@ -263,7 +268,7 @@ func sell_machine(machine_id: int) -> String:
 	if machine.job != Machine.Job.IDLE:
 		return "%s is busy. You must stop it before you sell it." % machine.name
 	machines.erase(machine)
-	_add_cash(machine.build.price() * SELL_SHARE)
+	_pay("sales", machine.build.price() * SELL_SHARE)
 	return _done()
 
 
@@ -509,12 +514,20 @@ func _step_money(watts: float, limit: float) -> void:
 	earned += income_per_hour
 	if earned >= 1.0 and not had_dollar:
 		_events.append({"type": "first_dollar", "name": live_model().name})
+	ledger.add(hour / 24, "income", income_per_hour)
+	ledger.add(hour / 24, "electricity", -cost_per_hour)
 	_add_cash(income_per_hour - cost_per_hour)
 
 
 func _set_rates(watts: float, limit: float) -> void:
 	income_per_hour = Market.income(minf(users, limit), price)
 	cost_per_hour = Market.electricity(watts)
+
+
+## A change of the cash by a command. `kind` is one of `Ledger.KINDS`.
+func _pay(kind: String, amount: float) -> void:
+	ledger.add(hour / 24, kind, amount)
+	_add_cash(amount)
 
 
 func _add_cash(amount: float) -> void:
@@ -682,6 +695,22 @@ static func _machine_from_dict(d: Dictionary, parts: Catalog, read: Reader) -> M
 		build = PcBuild.new()
 	machine.build = build
 	return machine
+
+
+static func _ledger_from_list(list: Array[Dictionary], today: int, read: Reader) -> Ledger:
+	var loaded: Ledger = Ledger.new()
+	var last: int = -1
+	for entry: Dictionary in list:
+		var day: int = read.integer(entry, "day", last + 1, today)
+		for key: String in entry:
+			if Ledger.KINDS.has(key):
+				loaded.add(day, key, read.number(entry, key, -MAX_MONEY, MAX_MONEY))
+			elif key != "day":
+				read.ok = false
+		# A day with no money has no key, but it is also a day.
+		loaded.add(day, "income", 0.0)
+		last = day
+	return loaded
 
 
 static func _model_from_dict(d: Dictionary, read: Reader) -> AiModel:
