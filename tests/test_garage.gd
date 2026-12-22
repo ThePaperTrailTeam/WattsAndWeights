@@ -511,10 +511,10 @@ func test_each_equipment_changes_the_world_only_if_the_player_owns_it() -> void:
 	var none: String = world.key()
 	var keys: Array[String] = [none]
 	for id: String in EQUIPMENT:
-		world.set_items([id, "desk_plant", "prog_power"] as Array[String])
+		world.set_items([id, "wall_hill", "prog_power"] as Array[String])
 		check(not keys.has(world.key()), "%s changes the room" % id)
 		keys.append(world.key())
-	world.set_items(["desk_plant", "wall_hill"] as Array[String])
+	world.set_items(["prog_power", "wall_hill"] as Array[String])
 	equal(world.key(), none, "a different item changes nothing in the room")
 	check(not world.is_built() and not world.has_work(), "a world that no screen shows builds no shape")
 	var build: PcBuild = PcBuild.new()
@@ -529,6 +529,48 @@ func test_each_equipment_changes_the_world_only_if_the_player_owns_it() -> void:
 	for id: String in EQUIPMENT:
 		for fan: Transform3D in GarageLayout.equipment_fans(id):
 			check(GarageLayout.ROOM.has_point(fan.origin), "a fan of %s is in the room" % id)
+
+
+func test_the_desk_items_of_the_player_show_in_the_room() -> void:
+	var world: GarageWorld = GarageWorld.new()
+	var none: String = world.key()
+	var keys: Array[String] = [none]
+	for id: String in GarageLayout.DESK_ITEMS:
+		world.set_items([id] as Array[String])
+		check(not keys.has(world.key()), "%s changes the room" % id)
+		keys.append(world.key())
+	equal(GarageLayout.DESK_ITEMS.size(), 5, "the shop has five things for the desk")
+	world.set_items([] as Array[String])
+	world.build()
+	while world.has_work():
+		world.do_work()
+	equal(world.shown_things(), ["stool", "keyboard"] as Array[String], "with no desk item, the room has the stool and the old keyboard")
+	world.set_items(GarageLayout.DESK_ITEMS)
+	while world.has_work():
+		world.do_work()
+	var shown: Array[String] = world.shown_things()
+	for id: String in GarageLayout.DESK_ITEMS:
+		check(shown.has(id), "the room shows %s" % id)
+	check(not shown.has("stool"), "the good chair replaces the stool")
+	check(not shown.has("keyboard"), "the loud keyboard replaces the old keyboard")
+	world.set_items(["desk_plant"] as Array[String])
+	while world.has_work():
+		world.do_work()
+	equal(world.shown_things(), ["stool", "keyboard", "desk_plant"] as Array[String], "a thing that the player does not own any more goes away")
+	world.free()
+	# Each thing of the desk stands on the desk, and the seat is in front of the monitor.
+	var top: AABB = AABB(GarageLayout.DESK.position, GarageLayout.DESK.size).grow(0.02)
+	for place: Transform3D in [GarageLayout.desk_place(0.0, 0.29), GarageLayout.desk_spot(0.36, -0.17), GarageLayout.desk_spot(0.58, 0.05), GarageLayout.desk_spot(-0.44, -0.03)]:
+		check(top.has_point(place.origin - Vector3(0.0, 0.01, 0.0)), "the thing stands on the desk: %s" % place.origin)
+	var seat: Vector3 = GarageLayout.seat_place().origin
+	check(not GarageLayout.DESK.grow(0.1).has_point(seat) and seat.distance_to(GarageLayout.view("computer").origin * Vector3(1.0, 0.0, 1.0)) < 0.2,
+			"the seat is on the floor below the eyes of the person at the computer")
+	# The room gives the desk items of the state to the world.
+	var state: GameState = _state(1)
+	state.items.append("desk_coffee")
+	var scene: GarageScene = _scene(state)
+	equal(scene.room.desk_items(), ["desk_coffee"] as Array[String], "the room knows the desk item of the player")
+	scene.free()
 
 
 func test_the_settings_keep_the_light_quality() -> void:

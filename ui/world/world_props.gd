@@ -57,9 +57,14 @@ static func monitor(batch: WorldBatch, base: Transform3D, lamp: Material) -> voi
 
 
 ## A keyboard with two colors of keys. Some keys sit a little crooked.
-static func keyboard(batch: WorldBatch, base: Transform3D) -> void:
-	batch.box(Vector3(0.45, 0.022, 0.165), beige(), Vector3(0.0, 0.013, 0.0), 0.005, Vector3(5.0, 0.0, 0.0), base)
-	batch.box(Vector3(0.45, 0.014, 0.03), beige(), Vector3(0.0, 0.016, -0.07), 0.004, Vector3.ZERO, base)
+## `is_loud` gives the loud keyboard of the shop: a dark and high one, with keys in three colors.
+static func keyboard(batch: WorldBatch, base: Transform3D, is_loud: bool = false) -> void:
+	var body: StandardMaterial3D = WorldMats.paint(Color(0.07, 0.07, 0.08), 0.5, 0.2, 6.0, 0.1, 6.0, 0.4) if is_loud else beige()
+	var key_a: StandardMaterial3D = WorldMats.paint(Color(0.8, 0.78, 0.7), 0.6, 0.0, 6.0, 0.1, 6.0) if is_loud else beige()
+	var key_b: StandardMaterial3D = WorldMats.paint(Color(0.75, 0.22, 0.15), 0.6, 0.0, 6.0, 0.1, 6.0) if is_loud else beige_dark()
+	var high: float = 0.012 if is_loud else 0.0
+	batch.box(Vector3(0.45, 0.022 + high, 0.165), body, Vector3(0.0, 0.013 + high / 2.0, 0.0), 0.005, Vector3(5.0, 0.0, 0.0), base)
+	batch.box(Vector3(0.45, 0.014 + high, 0.03), body, Vector3(0.0, 0.016 + high / 2.0, -0.07), 0.004, Vector3.ZERO, base)
 	for row: int in 5:
 		for column: int in 21:
 			if column == 15 or (column == 19 and row == 0):
@@ -67,17 +72,70 @@ static func keyboard(batch: WorldBatch, base: Transform3D) -> void:
 			if row == 4 and column > 3 and column < 10 and column != 6:
 				continue
 			var is_dark: bool = column >= 16 or column == 0 or (row == 4 and column != 6) or (row == 0 and column % 5 == 0)
-			var size: Vector3 = Vector3(0.0162, 0.009, 0.0162)
+			var size: Vector3 = Vector3(0.0162, 0.009 + high * 0.5, 0.0162)
 			if row == 4 and column == 6:
 				size.x = 0.11
 			var lean: float = (GaragePlan.chance(row * 31 + column, 5) - 0.5) * 5.0
-			batch.box(size, beige_dark() if is_dark else beige(),
+			batch.box(size, key_b if is_dark else key_a,
 					Vector3(-0.2 + float(column) * 0.0198 + (0.02 if row == 4 and column == 6 else 0.0),
-					0.029 + float(4 - row) * 0.0022 + GaragePlan.chance(column, row) * 0.0008, -0.045 + float(row) * 0.0198),
+					0.029 + high + float(4 - row) * 0.0022 + GaragePlan.chance(column, row) * 0.0008, -0.045 + float(row) * 0.0198),
 					0.0025, Vector3(5.0 + lean, lean * 0.6, lean * 0.4), base)
 	batch.add(WorldKit.tube(PackedVector3Array([
 		Vector3(-0.1, 0.02, -0.08), Vector3(-0.2, 0.004, -0.13), Vector3(-0.26, 0.004, -0.2), Vector3(-0.2, 0.004, -0.34),
 	]), 0.0025, 5, 0.02), beige_dark(), base)
+
+
+## A plant in a pot of clay: long leaves that stand up and lean out.
+static func plant(batch: WorldBatch, base: Transform3D) -> void:
+	var clay: StandardMaterial3D = WorldMats.paint(Color(0.6, 0.32, 0.2), 0.85, 0.0, 8.0, 0.4, 8.0, 0.5)
+	batch.add(WorldKit.lathe(PackedVector2Array([
+		Vector2(0.0, 0.0), Vector2(0.055, 0.0), Vector2(0.075, 0.1), Vector2(0.082, 0.1), Vector2(0.082, 0.118), Vector2(0.066, 0.118),
+		Vector2(0.062, 0.1), Vector2(0.0, 0.1),
+	]), 20), clay, base)
+	batch.rod(0.064, 0.006, WorldMats.paint(Color(0.1, 0.07, 0.05), 0.95, 0.0, 20.0, 0.8, 30.0), Vector3(0.0, 0.103, 0.0), Vector3.ZERO, 16, base)
+	var green: StandardMaterial3D = WorldMats.paint(Color(0.14, 0.33, 0.13), 0.55, 0.0, 9.0, 0.3, 14.0, 0.3)
+	var pale: StandardMaterial3D = WorldMats.paint(Color(0.3, 0.45, 0.16), 0.55, 0.0, 9.0, 0.3, 14.0, 0.3)
+	for leaf: int in 9:
+		var long: float = 0.2 + GaragePlan.chance(leaf, 3) * 0.16
+		var mesh: ArrayMesh = WorldKit.loft([
+			Vector3(0.022, 0.004, 0.0), Vector3(0.04, 0.004, long * 0.4), Vector3(0.03, 0.003, long * 0.8), Vector3(0.004, 0.002, long),
+		] as Array[Vector3], PackedFloat32Array([0.002, 0.002, 0.0015, 0.001]))
+		var lean: float = 8.0 + GaragePlan.chance(leaf, 7) * 22.0
+		var around: float = float(leaf) * 137.5
+		batch.add(mesh, pale if leaf % 3 == 0 else green,
+				base * WorldBatch.place(Vector3(0.0, 0.1, 0.0), Vector3(0.0, around, 0.0)) * WorldBatch.place(Vector3(0.0, 0.0, 0.02 + float(leaf % 3) * 0.012), Vector3(-90.0 + lean, 0.0, 0.0)))
+
+
+## A coffee machine: a dark body, a plate with a pot of glass, and a small light.
+static func coffee_machine(batch: WorldBatch, base: Transform3D, lamp: Material) -> void:
+	var body: StandardMaterial3D = WorldMats.paint(Color(0.09, 0.09, 0.1), 0.45, 0.1, 6.0, 0.15, 5.0, 0.5)
+	batch.box(Vector3(0.2, 0.03, 0.27), body, Vector3(0.0, 0.015, 0.0), 0.008, Vector3.ZERO, base)
+	batch.box(Vector3(0.2, 0.3, 0.1), body, Vector3(0.0, 0.18, -0.085), 0.012, Vector3.ZERO, base)
+	batch.box(Vector3(0.2, 0.075, 0.25), body, Vector3(0.0, 0.3, -0.01), 0.014, Vector3.ZERO, base)
+	batch.rod(0.068, 0.006, frame_steel(), Vector3(0.0, 0.033, 0.05), Vector3.ZERO, 20, base)
+	# The pot has coffee in it.
+	batch.add(WorldKit.lathe(PackedVector2Array([
+		Vector2(0.0, 0.0), Vector2(0.05, 0.0), Vector2(0.064, 0.05), Vector2(0.058, 0.11), Vector2(0.045, 0.13), Vector2(0.0, 0.13),
+	]), 20), WorldMats.paint(Color(0.1, 0.05, 0.025), 0.12, 0.0, 6.0, 0.05, 6.0), base * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.036, 0.05)))
+	batch.box(Vector3(0.016, 0.08, 0.03), body, Vector3(0.07, 0.11, 0.07), 0.004, Vector3.ZERO, base)
+	batch.box(Vector3(0.014, 0.008, 0.004), lamp, Vector3(0.06, 0.3, 0.117), 0.001, Vector3.ZERO, base)
+
+
+## A chair for an office: a seat and a back with cloth, a column, and five legs with wheels.
+static func chair(batch: WorldBatch, base: Transform3D) -> void:
+	var cloth: StandardMaterial3D = WorldMats.paint(Color(0.1, 0.13, 0.2), 0.95, 0.0, 30.0, 0.6, 20.0, 0.4)
+	batch.box(Vector3(0.46, 0.075, 0.44), cloth, Vector3(0.0, 0.47, 0.0), 0.03, Vector3.ZERO, base)
+	batch.box(Vector3(0.42, 0.5, 0.065), cloth, Vector3(0.0, 0.8, -0.215), 0.03, Vector3(-9.0, 0.0, 0.0), base)
+	batch.box(Vector3(0.05, 0.26, 0.02), dark(), Vector3(0.0, 0.58, -0.235), 0.004, Vector3(-9.0, 0.0, 0.0), base)
+	batch.rod(0.027, 0.32, frame_steel(), Vector3(0.0, 0.27, 0.0), Vector3.ZERO, 14, base)
+	batch.rod(0.045, 0.05, dark(), Vector3(0.0, 0.1, 0.0), Vector3.ZERO, 14, base)
+	for leg: int in 5:
+		var around: Transform3D = base * WorldBatch.place(Vector3.ZERO, Vector3(0.0, float(leg) * 72.0 + 20.0, 0.0))
+		batch.box(Vector3(0.036, 0.028, 0.3), dark(), Vector3(0.0, 0.085, 0.15), 0.008, Vector3(6.0, 0.0, 0.0), around)
+		batch.rod(0.026, 0.03, dark(), Vector3(0.0, 0.028, 0.29), Vector3(0.0, 0.0, 90.0), 12, around)
+	for arm: float in [-0.25, 0.25]:
+		batch.box(Vector3(0.03, 0.18, 0.03), dark(), Vector3(arm, 0.58, -0.02), 0.006, Vector3.ZERO, base)
+		batch.box(Vector3(0.05, 0.025, 0.26), dark(), Vector3(arm, 0.68, 0.0), 0.01, Vector3.ZERO, base)
 
 
 static func mouse(batch: WorldBatch, base: Transform3D) -> void:

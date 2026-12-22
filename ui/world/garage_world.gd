@@ -35,6 +35,10 @@ var _pc_holder: Node3D
 var _gear_holder: Node3D
 var _builds: Array[PcBuild] = []
 var _items: Array[String] = []
+## The desk items of the player, and the things that the room shows now.
+var _desk_items: Array[String] = []
+var _shown: Array[String] = []
+var _led: StandardMaterial3D
 var _pc_key: String = ""
 var _hand: Font
 var _gear_waits: bool = false
@@ -47,7 +51,7 @@ func is_built() -> bool:
 
 ## The text of all that changes the shapes of the room. A new text needs new pictures.
 func key() -> String:
-	return "%s | %s | %s" % [_pc_key, ",".join(_items), is_low]
+	return "%s | %s | %s | %s" % [_pc_key, ",".join(_items), ",".join(_desk_items), is_low]
 
 
 ## Gives the PCs of the rack, in the order of their places.
@@ -66,16 +70,28 @@ func set_machines(builds: Array[PcBuild]) -> void:
 		_make_pcs()
 
 
-## Gives the items of the player. Only the garage equipment shows here.
+## Gives the items of the player. The garage equipment and the desk items show here.
 func set_items(items: Array[String]) -> void:
 	var owned: Array[String] = []
 	for id: String in GarageLayout.EQUIPMENT:
 		if items.has(id):
 			owned.append(id)
-	if owned == _items:
+	var desk: Array[String] = []
+	for id: String in GarageLayout.DESK_ITEMS:
+		if items.has(id):
+			desk.append(id)
+	if owned == _items and desk == _desk_items:
 		return
 	_items = owned
+	_desk_items = desk
 	_gear_waits = true
+
+
+## The things that the room shows because of the items: each piece of equipment, each desk
+## item, and `stool` and `keyboard` if no better thing replaces them. It is complete when
+## `has_work` is false.
+func shown_things() -> Array[String]:
+	return _shown.duplicate()
 
 
 ## True while a PC or the equipment still needs its shapes. `do_work` makes the shapes of
@@ -389,13 +405,13 @@ func _desk() -> void:
 	_model("WoodenTable_03", Vector3(desk.x, 0.0, desk.z), Vector3(0.0, 91.0, 0.0), "2k")
 	# The monitor is a mesh of its own, so that its own light does not fall on it.
 	var screen: WorldBatch = WorldBatch.new()
-	WorldProps.monitor(screen, GarageLayout.monitor_place(), _lamp(Color(0.3, 1.0, 0.4), 4.0))
+	_led = _lamp(Color(0.3, 1.0, 0.4), 4.0)
+	WorldProps.monitor(screen, GarageLayout.monitor_place(), _led)
 	screen.node(self).layers = 2
 	var batch: WorldBatch = WorldBatch.new()
 	# The keyboard, the mouse, and the mug are where a person in front of the monitor has them.
 	var seat: Transform3D = GarageLayout.monitor_place()
 	seat.origin.y = top
-	WorldProps.keyboard(batch, seat * WorldBatch.place(Vector3(0.0, 0.0, 0.29), Vector3(0.0, 3.0, 0.0)))
 	WorldProps.mouse(batch, seat * WorldBatch.place(Vector3(0.27, 0.0, 0.2), Vector3(0.0, -12.0, 0.0)))
 	WorldProps.mug(batch, seat * WorldBatch.place(Vector3(-0.3, 0.0, 0.12), Vector3(0.0, 200.0, 0.0)))
 	# The cord of the PCs goes along the wall to the breaker box.
@@ -407,9 +423,6 @@ func _desk() -> void:
 		Vector3(box.x + 0.03, 1.0, 0.03), Vector3(box.x + 0.03, GarageLayout.BREAKER.position.y + 0.02, 0.035),
 	]), 0.0045, 6, 0.03), cord)
 	batch.node(self)
-	# The stool stands where the person sits: in front of the monitor.
-	var stool: Vector3 = GarageLayout.view("computer").origin
-	_model("wooden_stool_01", Vector3(stool.x + 0.06, 0.0, stool.z + 0.1), Vector3(0.0, 24.0, 0.0))
 	_model("power_box_01", Vector3(box.x + 0.035, box.y, 0.05))
 	var tape: StandardMaterial3D = WorldMats.paint(Color(0.74, 0.7, 0.52), 0.55, 0.0, 6.0, 0.5, 60.0)
 	var strip: MeshInstance3D = MeshInstance3D.new()
@@ -603,13 +616,39 @@ func _clear_gear() -> void:
 	for child: Node in _gear_holder.get_children():
 		_gear_holder.remove_child(child)
 		child.free()
+	_shown.clear()
 	_gear_todo = _items.duplicate()
+	# A good chair replaces the stool, and a loud keyboard replaces the old one.
+	_gear_todo.append("desk_chair" if _desk_items.has("desk_chair") else "stool")
+	_gear_todo.append("desk_keyboard" if _desk_items.has("desk_keyboard") else "keyboard")
+	for id: String in ["desk_plant", "desk_coffee", "desk_monitor"]:
+		if _desk_items.has(id):
+			_gear_todo.append(id)
 
 
-## Builds one piece of equipment.
+## Builds one piece of equipment or one thing of the desk.
 func _make_gear(id: String) -> void:
 	var batch: WorldBatch = WorldBatch.new()
+	_shown.append(id)
 	match id:
+		"stool":
+			var seat: Vector3 = GarageLayout.seat_place().origin
+			_model("wooden_stool_01", seat, Vector3(0.0, 24.0, 0.0), "1k", _gear_holder)
+		"desk_chair":
+			WorldProps.chair(batch, GarageLayout.seat_place() * WorldBatch.place(Vector3.ZERO, Vector3(0.0, -28.0, 0.0)))
+		"keyboard":
+			WorldProps.keyboard(batch, GarageLayout.desk_place(0.0, 0.29, 3.0))
+		"desk_keyboard":
+			WorldProps.keyboard(batch, GarageLayout.desk_place(0.0, 0.29, 3.0), true)
+		"desk_plant":
+			WorldProps.plant(batch, GarageLayout.desk_spot(0.36, -0.17))
+		"desk_coffee":
+			WorldProps.coffee_machine(batch, GarageLayout.desk_spot(0.58, 0.05, 72.0), _led)
+		"desk_monitor":
+			# The second monitor is a mesh of its own, as the first one.
+			var screen: WorldBatch = WorldBatch.new()
+			WorldProps.monitor(screen, GarageLayout.desk_spot(-0.44, -0.03, 38.0) * Transform3D(Basis.IDENTITY.scaled(Vector3(0.84, 0.84, 0.84)), Vector3.ZERO), _led)
+			screen.node(_gear_holder).layers = 2
 		"garage_fan":
 			var box: AABB = GarageLayout.BOX_FAN
 			WorldProps.box_fan(batch, WorldBatch.place(box.position + Vector3(box.size.x / 2.0, 0.0, box.size.z / 2.0),

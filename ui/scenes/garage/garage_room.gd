@@ -44,8 +44,7 @@ const PART_GLOWS: Array[Color] = [
 ]
 const TAPE_PAPER: Color = Color(0.86, 0.8, 0.62)
 const TAPE_INK: Color = Color(0.1, 0.1, 0.16)
-## The things of the desk that the player can buy.
-const DESK_ITEMS: Array[String] = ["desk_plant", "desk_keyboard", "desk_coffee", "desk_chair", "desk_monitor"]
+const DESK_ITEMS: Array[String] = GarageLayout.DESK_ITEMS
 ## The turns in one second of the fans of the equipment, and of a PC at full load.
 const GEAR_TURNS: Dictionary[String, float] = {"garage_fan": 1.1, "garage_vent": 0.7, "garage_rackfans": 1.7}
 const PC_TURNS: float = 1.6
@@ -274,7 +273,7 @@ func refresh() -> void:
 	_is_near_limit = _has_power and _state.power_watts() > _state.power_limit() * NEAR_LIMIT
 	_show_things()
 	_world.set_machines(builds)
-	_world.set_items(_equipment)
+	_world.set_items(_equipment + _desk_items)
 	_still.refresh()
 	_show_light()
 	_show_tags()

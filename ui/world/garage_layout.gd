@@ -51,6 +51,8 @@ const TAPE: Vector2 = Vector2(0.3, 0.06)
 ## The things that the player clicks.
 const SPOTS: Array[String] = ["computer", "rack", "workshop", "breaker"]
 const EQUIPMENT: Array[String] = ["garage_fan", "garage_vent", "garage_rackfans", "garage_ac", "garage_circuit"]
+## The things of the desk that the player can buy.
+const DESK_ITEMS: Array[String] = ["desk_plant", "desk_keyboard", "desk_coffee", "desk_chair", "desk_monitor"]
 ## The places where the camera can stand: the full garage, and near each of the three things.
 const VIEWS: Array[String] = ["garage", "computer", "rack", "workshop"]
 
@@ -292,6 +294,26 @@ static func spot_rect(name: String, size: Vector2) -> Rect2:
 ## The place and the turn of the monitor.
 static func monitor_place() -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, deg_to_rad(MONITOR_TURN)), MONITOR_AT)
+
+
+## The place of a thing on the desk, for a person in front of the monitor: to the right,
+## up from the top of the desk, and to the person.
+static func desk_place(right: float, to_person: float, turn: float = 0.0) -> Transform3D:
+	var seat: Transform3D = monitor_place()
+	seat.origin.y = DESK.end.y
+	return seat * Transform3D(Basis(Vector3.UP, deg_to_rad(turn)), Vector3(right, 0.0, to_person))
+
+
+## The place of a thing on the desk, along the desk from the monitor (to the camera is
+## more) and out from the middle of the desk into the room.
+static func desk_spot(along: float, out: float, turn: float = 90.0) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, deg_to_rad(turn)), Vector3(DESK.get_center().x + out, DESK.end.y, MONITOR_AT.z + along))
+
+
+## The place of the seat on the floor: where the person of the computer sits.
+static func seat_place() -> Transform3D:
+	var eye: Vector3 = view("computer").origin
+	return Transform3D(Basis(Vector3.UP, deg_to_rad(MONITOR_TURN + 180.0)), Vector3(eye.x + 0.06, 0.0, eye.z + 0.1))
 
 
 ## The four corners of the glass of the monitor: top left, top right, bottom right, bottom left.
