@@ -7,13 +7,15 @@ extends RefCounted
 ## - Label: HeadLabel, DimLabel, SmallLabel, NumberLabel, CapsLabel, BadLabel
 ## - Button: PrimaryButton (the default answer), DangerButton, FlatButton, MenuItem
 ## - PanelContainer: Well (a low field), Raised, Plain (no surface), Status (the line
-##   at the bottom of a window), Picture (a dark ground)
+##   at the bottom of a window), Picture (the ground of a part)
 ## - ScrollContainer: PlainScroll (no field)
 ##
 ## A list with column heads is a `Tree` with `column_titles_visible`.
 
 const SIZE: int = 14
 const SMALL: int = 13
+## Black, dark gray, and light steel are all clear on it.
+const PICTURE_GROUND: Color = Tone.TINT
 
 static var _made: Dictionary[String, Theme] = {}
 
@@ -212,7 +214,7 @@ static func _panels(theme: Theme, s: OsScheme) -> void:
 	theme.set_stylebox("panel", "Well", OsBevel.make(Shutters.Shape.SUNKEN, s, s.field, 8.0, 6.0))
 	theme.set_stylebox("panel", "Raised", OsBevel.make(Shutters.Shape.RAISED, s, s.face, 4.0, 4.0))
 	theme.set_stylebox("panel", "Picture",
-			OsBevel.make(Shutters.Shape.SUNKEN, s, Tone.INSIDE, 4.0, 4.0))
+			OsBevel.make(Shutters.Shape.SUNKEN, s, PICTURE_GROUND, 4.0, 4.0))
 	theme.set_stylebox("panel", "Status", OsBevel.make(Shutters.Shape.GROOVE, s, s.face, 6.0, 2.0))
 	theme.set_stylebox("panel", "Plain", StyleBoxEmpty.new())
 	theme.set_stylebox("separator", "HSeparator",

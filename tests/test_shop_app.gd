@@ -191,6 +191,15 @@ func test_the_selected_part_has_its_values() -> void:
 	shop.free()
 
 
+## The inks of the dark parts. Black is the outline of each part.
+func test_a_dark_part_is_clear_on_the_ground_of_the_picture() -> void:
+	for scheme: OsScheme in OsScheme.all():
+		var ground: Color = (OsTheme.build(scheme).get_stylebox("panel", "Picture") as OsBevel).face
+		for ink: Color in [Tone.NIGHT_0, Tone.INSIDE, Tone.BAY, Tone.GRAPHITE, Tone.SHELL,
+				Tone.BOARD_DARK, Tone.SLOT]:
+			check(Tone.contrast(ink, ground) >= 3.0, "%s: %.1f" % [ink, Tone.contrast(ink, ground)])
+
+
 # ---------------------------------------------------------------- the keyboard
 
 func test_the_keys_move_in_the_list() -> void:
