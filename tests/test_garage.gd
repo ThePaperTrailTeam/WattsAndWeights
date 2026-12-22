@@ -3,6 +3,8 @@ extends TestCase
 ## the tags of the events. Each test builds its own state.
 
 const EQUIPMENT: Array[String] = ["garage_fan", "garage_vent", "garage_rackfans", "garage_ac", "garage_circuit"]
+## The sizes of the room in the units of the game, for windows of 1280 x 720, 1280 x 800, 2560 x 1080, and 2560 x 1440.
+const WINDOWS: Array[Vector2] = [Vector2(1280.0, 720.0), Vector2(1280.0, 800.0), Vector2(1706.67, 720.0), Vector2(2560.0, 1440.0)]
 const TYPES: Array[String] = ["case", "motherboard", "cpu", "cooler", "memory", "storage", "psu", "gpu"]
 
 
@@ -177,31 +179,29 @@ func test_a_machine_in_the_garage_shows_its_real_state() -> void:
 	state.runs.append(run)
 	var scene: GarageScene = _scene(state)
 	for machine: Machine in state.machines:
-		var art: MachineArt = scene.room.machine_art(machine.id)
+		var art: GarageRoom.Unit = scene.room.unit(machine.id)
 		check(art != null and art.build == machine.build, "%s shows its own parts" % machine.name)
 		equal(art.powered, machine.is_on, "%s has power: %s" % [machine.name, machine.is_on])
 		equal(scene.room.tag_text(machine.id)[0], machine.name, "the tag of %s has its name" % machine.name)
-	check(scene.room.machine_art(busy.id).load > scene.room.machine_art(idle.id).load, "a machine that trains works harder")
+	check(scene.room.unit(busy.id).load > scene.room.unit(idle.id).load, "a machine that trains works harder")
 	equal(scene.room.tag_text(busy.id)[1], "Training 43 %", "the tag of a run shows the progress")
 	equal(scene.room.tag_text(idle.id)[1], "No job", "the tag of a machine with no job")
 	equal(scene.room.tag_text(off.id)[1], "Off", "the tag of a machine that is off")
 	check(hot.temperature(state.temperature()) >= RoomPower.HOT_C, "the test machine is hot")
 	check(scene.room.tag_is_red(hot.id), "the tag of a hot machine is red")
-	check(not scene.room.machine_art(hot.id).hot, "a hot machine has no red frame in the garage")
+	check(not scene.room.unit(hot.id).hot, "a hot machine has no red frame in the garage")
 	var marks: Array[Rect2] = scene.room.heat_marks()
 	equal(marks.size(), 1, "one small heat mark for the one hot machine")
 	if marks.size() == 1:
-		var art: MachineArt = scene.room.machine_art(hot.id)
-		var body: Rect2 = Rect2(art.position, art.size)
+		var body: Rect2 = scene.room.machine_rect(hot.id)
 		check(marks[0].end.y <= body.position.y + 0.01, "the heat mark is above the case")
 		check(marks[0].position.x >= body.position.x and marks[0].end.x <= body.end.x, "the heat mark is not wider than the case")
 		check(marks[0].size.x <= body.size.x / 3.0 and marks[0].size.y <= 12.0, "the heat mark is small")
-		var cell: Rect2 = GaragePlan.place(2)
-		cell.position += GaragePlan.origin(scene.room.size)
-		check(cell.grow(0.01).encloses(marks[0]), "the heat mark stays in the place of its machine")
+		var rack: Rect2 = Rect2(scene.room.spot("rack").position, scene.room.spot("rack").size)
+		check(rack.grow(0.01).encloses(marks[0]), "the heat mark stays in the rack")
 	check(scene.room.tag_text(hot.id)[1].contains("°C"), "the tag of a hot machine shows its temperature")
-	check(not scene.room.tag_is_red(busy.id) and not scene.room.machine_art(busy.id).hot, "a machine that is not hot is not red")
-	check(scene.room.lit_machines() == 2, "two machines at work add light to the wall")
+	check(not scene.room.tag_is_red(busy.id) and not scene.room.unit(busy.id).hot, "a machine that is not hot is not red")
+	check(scene.room.lit_machines() == 2, "two machines work")
 	scene.free()
 
 
@@ -227,15 +227,15 @@ func test_the_room_draws_its_light_again_only_after_a_change() -> void:
 func test_a_new_machine_plays_its_start_and_an_old_machine_does_not() -> void:
 	var state: GameState = _state(1)
 	var scene: GarageScene = _scene(state)
-	check(not scene.room.machine_art(state.machines[0].id).is_starting(), "a machine of a loaded game is on at once")
+	check(not scene.room.unit(state.machines[0].id).is_starting(), "a machine of a loaded game is on at once")
 	var new_machine: Machine = _add(state)
 	scene.refresh()
-	check(scene.room.machine_art(new_machine.id).is_starting(), "a machine that comes later plays its start")
+	check(scene.room.unit(new_machine.id).is_starting(), "a machine that comes later plays its start")
 	scene.enter()
-	check(not scene.room.machine_art(new_machine.id).is_starting(), "a player who comes back sees no old start")
+	check(not scene.room.unit(new_machine.id).is_starting(), "a player who comes back sees no old start")
 	state.machines.erase(new_machine)
 	scene.refresh()
-	check(scene.room.machine_art(new_machine.id) == null, "a machine that is gone has no picture")
+	check(scene.room.unit(new_machine.id) == null, "a machine that is gone has no picture")
 	scene.free()
 
 
@@ -249,7 +249,7 @@ func test_a_trip_makes_the_room_dark_and_a_reset_starts_the_machines_in_order() 
 		machine.is_on = false
 	scene.refresh()
 	check(scene.room.is_dark() and not scene.room.screen_on(), "after a trip, the lamp and the screen are dark at once")
-	var first: MachineArt = scene.room.machine_art(state.machines[0].id)
+	var first: GarageRoom.Unit = scene.room.unit(state.machines[0].id)
 	check(not first.powered, "the machines have no power")
 	check(not first.dark, "the fans still turn down, so the machine still shows")
 	scene.room.advance(GarageRoom.TRIP_SECONDS + 0.1)
@@ -263,9 +263,9 @@ func test_a_trip_makes_the_room_dark_and_a_reset_starts_the_machines_in_order() 
 	check(not first.powered, "the first machine waits a moment")
 	scene.room.advance(GarageRoom.RESET_FIRST + 0.05)
 	check(first.powered and not first.dark, "the first machine comes on")
-	check(not scene.room.machine_art(state.machines[1].id).powered, "the second machine waits for its turn")
+	check(not scene.room.unit(state.machines[1].id).powered, "the second machine waits for its turn")
 	scene.room.advance(GarageRoom.RESET_STEP * 2.0)
-	check(scene.room.machine_art(state.machines[2].id).powered, "the last machine comes on")
+	check(scene.room.unit(state.machines[2].id).powered, "the last machine comes on")
 	state.breaker_on = false
 	scene.refresh()
 	scene.enter()
@@ -549,4 +549,215 @@ func test_the_settings_keep_the_light_quality() -> void:
 	check(GameSettings.active == again, "the scenes read the settings that the game opened last")
 	DirAccess.remove_absolute(folder.path_join(GameSettings.FILE))
 	DirAccess.remove_absolute(folder)
+	GameSettings.active = null
+
+
+func _window_scene(state: GameState, window: Vector2) -> GarageScene:
+	var scene: GarageScene = GarageScene.new()
+	scene.size = window
+	scene.bind(state)
+	scene.enter()
+	scene.refresh()
+	return scene
+
+
+func test_each_click_area_is_on_its_object_in_each_window_and_with_the_sway() -> void:
+	var turns: Array[Vector2] = [Vector2.ZERO, GarageLayout.SWAY, -GarageLayout.SWAY, GarageLayout.SWAY * Vector2(1.0, -1.0)]
+	for window: Vector2 in WINDOWS:
+		var state: GameState = _state(8)
+		var scene: GarageScene = _window_scene(state, window)
+		var room: GarageRoom = scene.room
+		var whole: Rect2 = Rect2(Vector2.ZERO, room.size)
+		for name: String in GarageRoom.SPOT_NAMES:
+			var area: Rect2 = Rect2(room.spot(name).position, room.spot(name).size)
+			check(area.size.x >= 44.0 and area.size.y >= 44.0, "the %s is large enough to click at %s" % [name, window])
+			check(whole.grow(0.5).encloses(area), "the %s is in the picture at %s" % [name, window])
+			for turn: Vector2 in turns:
+				var middle: Vector2 = GarageLayout.project(GarageLayout.spot(name).get_center(), room.size, turn)
+				check(area.has_point(middle), "the %s is below its click area at %s with the sway %s" % [name, window, turn])
+		for index: int in state.machines.size():
+			var machine: Machine = state.machines[index]
+			var area: Rect2 = Rect2(room.machine_spot(machine.id).position, room.machine_spot(machine.id).size)
+			check(whole.encloses(area), "%s is in the picture at %s" % [machine.name, window])
+			var body: Vector3 = room.unit(machine.id).body
+			for turn: Vector2 in turns:
+				var middle: Vector2 = GarageLayout.project(GarageLayout.pc_place(index) * Vector3(0.0, body.y / 2.0, 0.0), room.size, turn)
+				check(area.has_point(middle), "%s is below its click area at %s with the sway %s" % [machine.name, window, turn])
+			for other: int in index:
+				var far: Rect2 = Rect2(room.machine_spot(state.machines[other].id).position, room.machine_spot(state.machines[other].id).size)
+				check(not area.intersects(far), "the click areas of two machines do not overlap at %s" % window)
+		for name: String in GarageRoom.SPOT_NAMES:
+			for other: String in GarageRoom.SPOT_NAMES:
+				if other < name:
+					check(not Rect2(room.spot(name).position, room.spot(name).size).intersects(
+							Rect2(room.spot(other).position, room.spot(other).size)), "the %s and the %s do not overlap at %s" % [name, other, window])
+		scene.free()
+
+
+func test_the_labels_and_the_tags_cover_no_machine() -> void:
+	for window: Vector2 in WINDOWS:
+		for has_power: bool in [true, false]:
+			var state: GameState = _state(8)
+			state.breaker_on = has_power
+			var scene: GarageScene = _window_scene(state, window)
+			var room: GarageRoom = scene.room
+			var labels: Dictionary[String, Rect2] = room.label_areas()
+			equal(labels.size(), 4, "each thing to click has a label")
+			for machine: Machine in state.machines:
+				var body: Rect2 = room.machine_rect(machine.id)
+				for name: String in labels:
+					check(not labels[name].intersects(body), "the label of the %s does not cover %s at %s" % [name, machine.name, window])
+				for other: int in state.machines.size():
+					check(not room.tag_rect(other).intersects(body.grow(-4.0)), "the tag %d does not cover %s at %s" % [other, machine.name, window])
+			for name: String in labels:
+				check(Rect2(Vector2.ZERO, room.size).encloses(labels[name]), "the label of the %s is in the picture at %s" % [name, window])
+			for index: int in 8:
+				for other: int in index:
+					check(not room.tag_rect(index).intersects(room.tag_rect(other)), "the tags %d and %d do not overlap at %s" % [index, other, window])
+			scene.free()
+
+
+func test_a_trip_turns_off_the_lamps_at_once_and_the_breaker_stays_visible() -> void:
+	var state: GameState = _state(2)
+	state.hour = 23
+	var scene: GarageScene = _scene(state)
+	var view: StillView = scene.room.still()
+	equal(view.weight("power"), Color.WHITE, "the lamps are on")
+	state.breaker_on = false
+	scene.refresh()
+	equal(view.weight("power"), Color.BLACK, "all lamps of the circuit are dark in the same frame")
+	check(view.weight("night").r > 0.9, "the light of the night stays")
+	var label: Rect2 = scene.room.label_areas()["breaker"]
+	var box: Rect2 = Rect2(scene.room.spot("breaker").position, scene.room.spot("breaker").size)
+	check(Rect2(Vector2.ZERO, scene.room.size).encloses(label) and label.size.x > 100.0, "the way to the breaker shows")
+	check(absf(label.get_center().x - box.get_center().x) < 80.0 and label.position.y - box.end.y < 40.0, "the label is at the breaker box")
+	state.breaker_on = true
+	scene.refresh()
+	equal(view.weight("power"), Color.WHITE, "a reset turns the lamps on at once")
+	scene.free()
+
+
+func test_the_room_makes_new_pictures_only_for_a_change_of_its_shapes() -> void:
+	var state: GameState = _state(3)
+	var scene: GarageScene = _scene(state)
+	var view: StillView = scene.room.still()
+	var count: int = view.requests
+	var lights: int = scene.room.light_changes()
+	# At 100x, the state changes 240 times in one second.
+	for step: int in 240:
+		state.cash += 1.0
+		scene.refresh()
+	equal(view.requests, count, "a state with the same shapes makes no new picture")
+	equal(scene.room.light_changes(), lights, "and no new light")
+	state.hour = (state.hour + 6) % 24
+	state.machines[0].job = Machine.Job.TRAIN
+	state.breaker_on = false
+	scene.refresh()
+	equal(view.requests, count, "the hour, a job, and a trip only mix the pictures that the room has")
+	_add(state)
+	scene.refresh()
+	equal(view.requests, count + 1, "a new machine needs new pictures")
+	state.items.append("garage_fan")
+	state.items.append("desk_plant")
+	scene.refresh()
+	scene.refresh()
+	equal(view.requests, count + 2, "a new piece of equipment needs new pictures, one time")
+	scene.room.set_low_quality(true)
+	equal(view.requests, count + 3, "a different light quality needs new pictures")
+	scene.free()
+
+
+func test_thirty_days_at_100x_with_no_change_of_the_shapes_make_no_new_picture() -> void:
+	var state: GameState = _state(8)
+	state.items.assign(EQUIPMENT)
+	var scene: GarageScene = _scene(state)
+	scene.set_clock_speed(100.0)
+	var view: StillView = scene.room.still()
+	var count: int = view.requests
+	var drawn: int = view.layers_drawn
+	var lights: int = scene.room.light_changes()
+	var hours: float = 0.0
+	var frame: int = 0
+	while hours < 30.0 * 24.0:
+		hours += SimClock.HOURS_PER_SECOND * 100.0 / 60.0
+		frame += 1
+		# The clock, the load, the heat, the jobs, and the breaker change all the time.
+		state.hour = int(hours) % 24
+		state.cash += 0.37
+		for index: int in state.machines.size():
+			var machine: Machine = state.machines[index]
+			machine.load_watts = 200.0 + float((frame + index * 37) % 700)
+			machine.job = [Machine.Job.IDLE, Machine.Job.TRAIN, Machine.Job.SERVE][(frame / 24 + index) % 3]
+		if frame % 40 == 0:
+			state.breaker_on = not state.breaker_on
+			for machine: Machine in state.machines:
+				machine.is_on = state.breaker_on
+		for step: int in 4:
+			scene.refresh()
+		scene.room.advance(1.0 / 60.0)
+		view.advance(1.0 / 60.0)
+	check(frame >= 150, "30 days at 100x are some seconds of frames: %d" % frame)
+	equal(view.requests, count, "30 days with the same shapes ask for no new picture")
+	equal(view.layers_drawn, drawn, "and no layer draws again")
+	check(scene.room.light_changes() > lights + 4, "but the light of the room changed: %d times" % (scene.room.light_changes() - lights))
+	scene.free()
+
+
+func test_the_room_shows_the_equipment_of_the_player() -> void:
+	var state: GameState = _state(1)
+	var scene: GarageScene = _scene(state)
+	equal(scene.room.equipment(), [] as Array[String], "a new game has no equipment")
+	state.items.assign(["garage_vent", "desk_plant", "garage_rackfans"])
+	var before: int = scene.room.equipment_changes()
+	scene.refresh()
+	scene.refresh()
+	equal(scene.room.equipment(), ["garage_vent", "garage_rackfans"] as Array[String], "the room shows the equipment of the player")
+	equal(scene.room.desk_items(), ["desk_plant"] as Array[String], "the plant is a thing of the desk, as before")
+	equal(scene.room.equipment_changes(), before + 1, "one change for the two purchases")
+	scene.free()
+
+
+func test_the_blades_turn_only_with_power_and_with_the_setting_for_motion() -> void:
+	var state: GameState = _state(1)
+	state.items.assign(EQUIPMENT)
+	var scene: GarageScene = _scene(state)
+	var room: GarageRoom = scene.room
+	var art: GarageRoom.Unit = room.unit(state.machines[0].id)
+	check(room.gear_level() > 0.99, "the fans of the equipment turn with power")
+	var angle: float = art.angle
+	room.advance(0.2)
+	check(art.angle != angle and art.turns > 0.99, "the fan of a PC that is on turns")
+	state.breaker_on = false
+	state.machines[0].is_on = false
+	scene.refresh()
+	room.advance(0.2)
+	check(art.turns > 0.0 and art.turns < 1.0 and room.gear_level() < 1.0, "the fans run down after a trip")
+	room.advance(GarageRoom.TRIP_SECONDS)
+	equal(art.turns, 0.0, "then the fan of the PC is still")
+	equal(room.gear_level(), 0.0, "and the fans of the equipment are still")
+	state.breaker_on = true
+	state.machines[0].is_on = true
+	scene.refresh()
+	room.advance(GarageRoom.RESET_FIRST + GarageRoom.START_SECONDS + 0.1)
+	check(art.turns > 0.99 and room.gear_level() > 0.99, "after the reset they turn again")
+	room.motion = false
+	room.advance(0.1)
+	equal(room.gear_level(), 0.0, "the setting for less motion stops the fans of the equipment at once")
+	check(not room.still().motion, "and the sway of the camera")
+	scene.free()
+
+
+func test_the_garage_uses_the_settings_for_motion_and_light() -> void:
+	var settings: GameSettings = GameSettings.new()
+	settings.light_quality = "low"
+	settings.scene_move = false
+	GameSettings.active = settings
+	var state: GameState = _state(1)
+	var scene: GarageScene = _scene(state)
+	check(scene.room.still().is_low and not scene.room.motion, "the garage uses the two settings")
+	settings.light_quality = "high"
+	settings.scene_move = true
+	scene.refresh()
+	check(not scene.room.still().is_low and scene.room.motion, "a change shows at the next refresh")
+	scene.free()
 	GameSettings.active = null
