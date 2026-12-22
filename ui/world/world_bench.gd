@@ -48,6 +48,7 @@ var pictures: int = 0
 var _build: PcBuild
 var _model: PcModel
 var _free: Array[Part] = []
+var _absent: int = -1
 var _marks: Dictionary[String, String] = {}
 var _held: Part
 var _hand: Vector2 = Vector2.ZERO
@@ -143,8 +144,10 @@ func shown_build() -> PcBuild:
 
 ## Shows the free parts on the bench. The part with the number `index` lies at the place
 ## `index`. The bench has `FREE_PLACES` places, and it shows no part after them.
-func show_free(parts: Array[Part]) -> void:
+## The part with the number `absent` is in the hand: its place stays empty, and no other part moves.
+func show_free(parts: Array[Part], absent: int = -1) -> void:
 	_free = parts.duplicate()
+	_absent = absent
 	_lay_out()
 	_is_dirty = true
 
@@ -582,7 +585,7 @@ func _sync() -> void:
 		_shadow(_free_holder, BenchLayout.case_middle(body) + Vector3(0.0, 0.005, 0.0), Vector2(body.y + 0.14, body.x + 0.14))
 	for index: int in mini(_free.size(), FREE_PLACES):
 		var span: Vector3i = _span(index)
-		if span.y <= 0:
+		if span.y <= 0 or index == _absent:
 			continue
 		var model: Node3D = _free_model(_free[index])
 		model.position = BenchLayout.span_place(span.x, span.y, span.z)
@@ -650,10 +653,10 @@ func paint_marks(item: CanvasItem) -> void:
 	var px: int = maxi(roundi(13.0 * size.y / 720.0), 8)
 	for index: int in mini(_free.size(), FREE_PLACES):
 		var text: String = PartModel.label_text(_free[index]).replace("\n", "  ")
-		if text.is_empty() or _span(index).y <= 0:
+		if text.is_empty() or _span(index).y <= 0 or index == _absent:
 			continue
 		var tag: Rect2 = tag_rect(index)
-		var wide: float = minf(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x + float(px), tag.size.x)
+		var wide: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x + float(px)
 		var paper: Rect2 = Rect2(roundf(tag.get_center().x - wide / 2.0), tag.position.y, roundf(wide), tag.size.y)
 		item.draw_rect(Rect2(paper.position + Vector2(1.0, 2.0), paper.size), Color(0.0, 0.0, 0.0, 0.3))
 		item.draw_rect(paper, Color(0.93, 0.91, 0.82))
