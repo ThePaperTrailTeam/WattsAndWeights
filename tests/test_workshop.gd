@@ -528,6 +528,13 @@ func test_a_pc_that_works_can_still_be_too_weak_for_the_customer() -> void:
 	scene.bench.advance(2.1)
 	equal(scene.bench.stamp, "PASSED", "the PC works")
 	check(scene.hint_label.text.contains("needs 500 GB"), scene.hint_label.text)
+	check(not scene.buy_button.visible, "the slot of the card is closed")
+	main.state.repair.open.append("gpu")
+	main.state.inventory.erase("gpu")
+	main.advance(0.0)
+	check(scene.buy_button.visible, "the player can buy a card")
+	scene.buy_button.pressed.emit()
+	check(main.is_at("computer/shop/gpu"), "the cards of the shop")
 	_close(main)
 
 

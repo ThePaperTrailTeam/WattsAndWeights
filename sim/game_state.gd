@@ -766,6 +766,21 @@ func repair_finish_problem(build: PcBuild) -> String:
 	return _wish_problem(build)
 
 
+## The type of the part that a customer needs a better one of, for a PC that has all parts, or an
+## empty text. The slot must be open.
+func repair_wanted_type(build: PcBuild) -> String:
+	if repair == null or build.parts_in("motherboard").is_empty():
+		return ""
+	var machine: Machine = Machine.new()
+	machine.build = build
+	var type: String = ""
+	if not _wish_problem(build).is_empty():
+		type = "gpu"
+	elif build.load_watts() > machine.supply_watts:
+		type = "psu"
+	return type if repair.open.has(type) else ""
+
+
 ## The new parts go to the customer, who also keeps each old part.
 func finish_repair(build: PcBuild) -> String:
 	var problem: String = repair_finish_problem(build)

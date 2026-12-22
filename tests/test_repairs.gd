@@ -209,6 +209,24 @@ func test_a_weak_supply_is_not_a_fix_but_heat_is_no_problem() -> void:
 	equal(s.repair_finish_problem(pc), "", "the customer has an open window")
 
 
+func test_the_type_that_a_customer_needs_a_better_one_of() -> void:
+	var s: GameState = _state()
+	var d: Dictionary = _data("a")
+	d["dead"] = []
+	d["open"] = ["psu", "gpu"]
+	var pc: PcBuild = _take(s, d).build(s.catalog)
+	equal(s.repair_wanted_type(pc), "", "all is good")
+	s.repair.min_vram_gb = 500.0
+	equal(s.repair_wanted_type(pc), "gpu", "more memory of the card")
+	s.repair.min_vram_gb = 0.0
+	d["parts"][-1] = "tiny"
+	s.repair = RepairJob.from_dict(d)
+	pc = s.repair.build(s.catalog)
+	equal(s.repair_wanted_type(pc), "psu", "more watts")
+	s.repair.open.assign(["memory"])
+	equal(s.repair_wanted_type(pc), "", "the slot is closed")
+
+
 func test_a_part_on_its_way_is_not_here() -> void:
 	var s: GameState = _state()
 	var job: RepairJob = _take(s, _data("a"))

@@ -738,6 +738,11 @@ func _show_line() -> void:
 
 
 func _hint(problem: String, is_from_rack: bool) -> String:
+	if desk.is_repair and desk.hand == null and desk.next_type().is_empty() and not problem.is_empty():
+		var wanted: String = _state.repair_wanted_type(desk.build)
+		var has_one: bool = desk.free_ids().any(func(id: String) -> bool: return desk.find(id).type == wanted)
+		if not has_one:
+			_hint_type = wanted
 	if bench.step != PowerTest.Step.WAIT:
 		var end: String = ""
 		if bench.stamp in ["HOT", "TOO WEAK"] and not desk.is_repair:
