@@ -17,6 +17,9 @@ signal scheme_changed(scheme: OsScheme)
 
 ## The key of the windows in the memory of the save.
 const MEMORY: String = "desktop"
+## The windows on the screen at the same time, and the number with the second monitor.
+const WINDOWS: int = 2
+const MORE_WINDOWS: int = 3
 
 var desktop: OsDesktop
 var shop: ShopApp
@@ -80,6 +83,7 @@ func bind(state: GameState) -> void:
 	chat.book.restore(
 			(memory as Dictionary).duplicate(true) if memory is Dictionary else {})
 	_show_looks()
+	_count_windows()
 	var places: Variant = state.text_memory.get(MEMORY)
 	desktop.restore(places as Dictionary if places is Dictionary else {})
 	if not places is Dictionary:
@@ -103,6 +107,7 @@ func leave() -> bool:
 func refresh() -> void:
 	_art.items = _state.items
 	_show_looks()
+	_count_windows()
 	if _art.is_dark == _state.breaker_on:
 		_set_dark(not _state.breaker_on)
 	if is_dark():
@@ -188,6 +193,12 @@ func _show_looks() -> void:
 	if not cursor_id.is_empty() and cursor_id != active["cursor"]:
 		cursor_id = active["cursor"]
 		OsCursor.use(cursor_id)
+
+
+func _count_windows() -> void:
+	var count: int = MORE_WINDOWS if _state.items.has("desk_monitor") else WINDOWS
+	if desktop.max_open != count:
+		desktop.max_open = count
 
 
 func _enter_tree() -> void:

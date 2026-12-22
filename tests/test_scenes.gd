@@ -249,6 +249,28 @@ func test_the_save_has_the_windows() -> void:
 	_close(main)
 
 
+func test_the_second_monitor_holds_one_more_window() -> void:
+	var main: Main = _open()
+	var desktop: OsDesktop = _computer(main).desktop
+	main.state.cash = 1000.0
+	var ids: Array[String] = ["shop", "inventory", "finances"]
+	for id: String in ids:
+		main.go("computer/" + id)
+	check(not desktop.is_shown("shop"), "two windows are on the screen")
+	equal(main.state.buy_item("desk_monitor"), "", "the purchase")
+	main.advance(0.0)
+	main.go("computer/shop")
+	for id: String in ids:
+		check(desktop.is_shown(id), "%s is on the screen" % id)
+	equal(main.save_now(), "", "the save")
+	main.play(main.store.load_latest(main.catalog))
+	for id: String in ids:
+		check(desktop.is_shown(id), "%s is on the screen after a load" % id)
+	main.play(GameState.create(main.catalog, 2))
+	equal(desktop.max_open, 2, "a new game has one monitor")
+	_close(main)
+
+
 func test_a_save_with_no_windows_loads() -> void:
 	var main: Main = _open()
 	main.state.text_memory.erase("desktop")
