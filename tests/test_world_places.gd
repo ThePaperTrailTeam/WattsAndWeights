@@ -236,6 +236,30 @@ func test_the_sheet_on_the_wall_above_the_bench_has_an_area_for_text() -> void:
 		bench.free()
 
 
+func test_the_bench_draws_for_a_new_light_only_some_times_in_a_second() -> void:
+	var noon: PackedFloat32Array = PackedFloat32Array([1.0, 1.0, 0.0, 0.0])
+	check(WorldBench.light_changes(PackedFloat32Array(), noon, 0.0), "the first light gives a picture")
+	check(not WorldBench.light_changes(noon, noon, 60.0), "the same light gives no picture")
+	var later: PackedFloat32Array = PackedFloat32Array([1.0, 0.96, 0.04, 0.0])
+	check(not WorldBench.light_changes(noon, later, 0.1), "a small change of the day waits")
+	check(WorldBench.light_changes(noon, later, WorldBench.LIGHT_SECONDS), "and it gives a picture after the wait")
+	var trip: PackedFloat32Array = PackedFloat32Array([0.6, 1.0, 0.0, 0.0])
+	check(WorldBench.light_changes(noon, trip, 0.0), "a trip of the breaker gives a picture at once")
+	# At 100x, the light changes in each frame. In 900 frames of 8.33 ms the bench draws 24 times or less.
+	var shown: PackedFloat32Array = noon
+	var waited: float = 0.0
+	var pictures: int = 0
+	for frame: int in 900:
+		var day: float = 0.5 + 0.5 * cos(float(frame) * 0.02)
+		var now: PackedFloat32Array = PackedFloat32Array([1.0, day, 1.0 - day, 0.0])
+		waited += 1.0 / 120.0
+		if WorldBench.light_changes(shown, now, waited):
+			shown = now
+			waited = 0.0
+			pictures += 1
+	check(pictures >= 8 and pictures <= 24, "a day that changes fast gives few pictures of the bench: %d in 900 frames" % pictures)
+
+
 func test_the_lamps_of_the_switch_show_the_test() -> void:
 	var bench: WorldBench = _bench()
 	equal(bench.test_shown(), "", "at the start no lamp is on")
