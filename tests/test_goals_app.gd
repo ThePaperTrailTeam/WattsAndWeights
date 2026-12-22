@@ -1,5 +1,5 @@
 extends TestCase
-## Tests of the program Goals.
+## Tests of the program Goals. The line with the present goal has its test in `test_ui_flow.gd`.
 
 
 func _state() -> GameState:
@@ -49,9 +49,9 @@ func test_the_progress_in_words() -> void:
 	var state: GameState = _state()
 	state.hour = 8 * 24
 	state.ledger.add(5, "income", 28.7)
-	equal(GoalWords.progress("day_20", state), "$4.10 of $20.00", "money")
+	equal(GoalWords.progress("day_20", state), "$4.10 of $20", "money")
 	state.ledger.add(5, "electricity", -70.0)
-	equal(GoalWords.progress("day_20", state), "-$5.90 of $20.00", "a loss")
+	equal(GoalWords.progress("day_20", state), "-$5.90 of $20", "a loss")
 	equal(GoalWords.share("day_20", state), 0.0, "a loss is no progress")
 	equal(GoalWords.progress("circuit", state), "0 of 1", "a thing")
 

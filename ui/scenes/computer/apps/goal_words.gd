@@ -6,11 +6,11 @@ extends RefCounted
 const REPAIRS: String = "repairs_3"
 
 
-## How much is done, such as `1 of 2` or `$4.10 of $20.00`.
+## How much is done, such as `1 of 2` or `$4.10 of $20`.
 static func progress(id: String, state: GameState) -> String:
 	var now: Vector2 = Goals.progress(id, state)
 	if id.begins_with("day_"):
-		return "%s of %s" % [UiKit.money(now.x), UiKit.money(now.y)]
+		return "%s of %s" % [UiKit.money(now.x), UiKit.money(now.y).trim_suffix(".00")]
 	return "%s of %s" % [UiKit.count(floori(now.x)), UiKit.count(roundi(now.y))]
 
 
