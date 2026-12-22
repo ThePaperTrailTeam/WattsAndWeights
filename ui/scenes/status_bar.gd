@@ -61,6 +61,8 @@ var _scene: String = ""
 var _alert_count: int = 0
 var _is_alert_red: bool = false
 var _shown_cash: float = 0.0
+## The speed that the buttons show, or -1.
+var _shown_speed: int = -1
 var _values: Dictionary[String, Value] = {}
 var _numbers: Dictionary[String, String] = {}
 var _heads: Dictionary[String, String] = {}
@@ -178,8 +180,11 @@ func refresh() -> void:
 	_show("time", "%02d:00" % (_state.hour % 24))
 	for name: String in VALUES:
 		_values[name].tooltip_text = value_tip(name)
-	for item: Button in speed_buttons:
-		item.queue_redraw()
+	var speed: int = clock.index if clock != null else -1
+	if speed != _shown_speed:
+		_shown_speed = speed
+		for item: Button in speed_buttons:
+			item.queue_redraw()
 
 
 ## Moves the cash on the bar toward the cash of the state.
