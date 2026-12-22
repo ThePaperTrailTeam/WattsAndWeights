@@ -3,8 +3,9 @@ extends TestCase
 const TYPES: Array[String] = [
 	"case", "motherboard", "cpu", "cooler", "memory", "storage", "gpu", "psu",
 ]
-## A save that version 0.1 wrote. Do not make it again with a newer version.
-const VERSION_1: String = "res://tests/data/save_v1.json"
+## A save that an older version of the game wrote, for each old version of the file. Do not
+## make them again with a newer version.
+const OLD_SAVE: String = "res://tests/data/save_v%d.json"
 const BIG_SEED: int = 9007199254740993
 
 var _folder: String
@@ -297,7 +298,7 @@ func test_a_save_with_too_many_machines_is_not_valid() -> void:
 
 
 func test_a_save_of_version_1_loses_nothing() -> void:
-	var s: GameState = _load_version_1()
+	var s: GameState = _load_old(1)
 	if s == null:
 		return
 	equal(_store.notice, "", "no notice")
@@ -317,7 +318,7 @@ func test_a_save_of_version_1_loses_nothing() -> void:
 	equal(s.orders.size(), 0, "no order")
 	equal(s.ledger.days().size(), 0, "an empty ledger")
 	# All other values are the values of the file, bit for bit.
-	var old: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(VERSION_1))
+	var old: Dictionary = JSON.parse_string(_old(1))
 	var want: Dictionary = _store._decode(old["state"])
 	want["orders"] = []
 	want["ledger"] = []
@@ -332,7 +333,7 @@ func test_a_save_of_version_1_loses_nothing() -> void:
 
 
 func test_a_game_of_version_1_continues() -> void:
-	var s: GameState = _load_version_1()
+	var s: GameState = _load_old(1)
 	if s == null:
 		return
 	for i: int in 48:
@@ -345,48 +346,79 @@ func test_a_game_of_version_1_continues() -> void:
 	equal(again.to_dict() if again else {}, s.to_dict(), "the new save")
 
 
-func test_the_first_save_keeps_the_save_of_version_1() -> void:
-	var s: GameState = _load_version_1()
+func test_the_first_save_keeps_the_old_save() -> void:
+	for version: int in [1, 2]:
+		var s: GameState = _load_old(version)
+		if s == null:
+			return
+		var copy: String = "save.v%d.bak" % version
+		for i: int in 3:
+			s.step_hour()
+			equal(_store.save(s), "", "save")
+			equal(_read(copy), _old(version), "%s after save %d" % [copy, i + 1])
+		for file: String in ["save.json", "save.bak"]:
+			var saved: Dictionary = JSON.parse_string(_read(file))
+			equal(saved["version"], 3, file)
+
+
+## The newest save is damaged, so the only good save of the old version is the backup.
+func test_an_old_backup_is_also_kept() -> void:
+	for version: int in [1, 2]:
+		_write("save.bak", _old(version))
+		_write("save.json", "{")
+		var s: GameState = _store.load_latest(_old_catalog())
+		check(s != null, "the backup of version %d" % version)
+		if s == null:
+			return
+		for i: int in 3:
+			equal(_store.save(s), "", "save")
+		equal(_read("save.v%d.bak" % version), _old(version), "the old save stays")
+
+
+func test_a_damaged_copy_of_an_old_save_is_written_again() -> void:
+	for version: int in [1, 2]:
+		var s: GameState = _load_old(version)
+		_write("save.v%d.bak" % version, "{")
+		equal(_store.save(s), "", "save")
+		equal(_read("save.v%d.bak" % version), _old(version), "a good copy")
+
+
+func test_a_save_of_version_2_loses_nothing() -> void:
+	var s: GameState = _load_old(2)
 	if s == null:
 		return
-	var old: String = FileAccess.get_file_as_string(VERSION_1)
-	for i: int in 3:
+	equal(_store.notice, "", "no notice")
+	equal(s.hour, 1261, "hour")
+	equal(s.machines.map(func(m: Machine) -> String: return m.name),
+			["Kevin", "The Heater", "Spare"], "machines")
+	equal(s.ordered_count("psu"), 1, "a part on the way")
+	near(s.ledger.day_total(52, "sales"), 19.98, 1e-9, "the ledger")
+	equal(s.items, [] as Array[String], "no item")
+	equal(s.mailbox.mails().map(func(m: Dictionary) -> String: return m["key"]), ["story_04"],
+			"the newest mail that is due")
+	var old: Dictionary = JSON.parse_string(_old(2))
+	var want: Dictionary = _store._decode(old["state"])
+	want["items"] = []
+	want["active"] = ItemCatalog.STANDARD_LOOKS
+	want["story"] = 4
+	want["mailbox"] = s.mailbox.to_dict()
+	equal(s.to_dict(), want, "all values")
+	while s.hour < 69 * 24:
 		s.step_hour()
-		equal(_store.save(s), "", "save")
-		equal(_read("save.v1.bak"), old, "the old save stays after save %d" % (i + 1))
-	var saved: Dictionary = JSON.parse_string(_read("save.json"))
-	equal(saved["version"], 3, "the new version")
-	saved = JSON.parse_string(_read("save.bak"))
-	equal(saved["version"], 3, "the backup is also new")
+	equal(s.mailbox.mails().map(func(m: Dictionary) -> String: return m["key"]),
+			["story_04", "power_bill", "story_05"], "the mails after this")
+	equal(s.mailbox.mails()[-1]["hour"], 69 * 24, "the story is on time")
 
 
-## The newest save is damaged, so the only good save of version 1 is the backup.
-func test_a_backup_of_version_1_is_also_kept() -> void:
-	var old: String = FileAccess.get_file_as_string(VERSION_1)
-	_write("save.bak", old)
-	_write("save.json", "{")
-	var s: GameState = _store.load_latest(_old_catalog())
-	equal(s.hour if s else -1, 1205, "the backup")
-	for i: int in 3:
-		equal(_store.save(s), "", "save")
-	equal(_read("save.v1.bak"), old, "the old save stays")
-
-
-func test_a_damaged_copy_of_version_1_is_written_again() -> void:
-	var s: GameState = _load_version_1()
-	_write("save.v1.bak", "{")
-	equal(_store.save(s), "", "save")
-	equal(_read("save.v1.bak"), FileAccess.get_file_as_string(VERSION_1), "a good copy")
-
-
-func test_a_new_game_has_no_save_of_version_1() -> void:
+func test_a_new_game_has_no_copy_of_an_old_save() -> void:
 	_two_saves()
-	check(not FileAccess.file_exists(_folder.path_join("save.v1.bak")), "no file")
+	for file: String in DirAccess.get_files_at(_folder):
+		check(not file.begins_with("save.v"), file)
 
 
 ## An edited file of version 1 must not load.
 func test_a_damaged_save_of_version_1_does_not_load() -> void:
-	var old: String = FileAccess.get_file_as_string(VERSION_1)
+	var old: String = _old(1)
 	_write("save.json", old.replace("\"hour\":1205", "\"hour\":1206"))
 	equal(_store.load_latest(_old_catalog()), null, "no state")
 	check(_store.notice.contains("damaged"), "says why: " + _store.notice)
@@ -407,15 +439,19 @@ func test_the_notice_names_an_item_that_does_not_exist_any_more() -> void:
 			"both facts: " + _store.notice)
 
 
-## The game of the file from version 0.1. The test fails if it does not load.
-func _load_version_1() -> GameState:
-	_write("save.json", FileAccess.get_file_as_string(VERSION_1))
+func _old(version: int) -> String:
+	return FileAccess.get_file_as_string(OLD_SAVE % version)
+
+
+## The game of an old save. The test fails if it does not load.
+func _load_old(version: int) -> GameState:
+	_write("save.json", _old(version))
 	var s: GameState = _store.load_latest(_old_catalog())
-	check(s != null, "the save of version 1 loads")
+	check(s != null, "the save of version %d loads" % version)
 	return s
 
 
-## The parts of the save from version 0.1.
+## The parts of the old saves.
 func _old_catalog() -> Catalog:
 	var c: Catalog = Catalog.new()
 	for type: String in TYPES:

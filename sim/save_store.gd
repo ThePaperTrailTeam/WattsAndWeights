@@ -2,7 +2,7 @@ class_name SaveStore
 extends RefCounted
 ## Safe save files in one folder. `save.json` is the newest save, and `save.bak` is the
 ## save before it. A file that the game cannot read is kept as `save.bad`. The last save of
-## version 0.1 of the game stays as `save.v1.bak`.
+## each older version of the file stays, such as `save.v1.bak` from version 0.1 of the game.
 ##
 ## Godot reads about one of three decimal numbers back from JSON with a small error, and it
 ## reads each integer as a float. Thus the file holds each float as its 8 bytes in hex, next
@@ -15,7 +15,7 @@ const FILE: String = "save.json"
 const BACKUP: String = "save.bak"
 const TEMPORARY: String = "save.tmp"
 const BAD: String = "save.bad"
-const BACKUP_1: String = "save.v1.bak"
+const OLD_BACKUP: String = "save.v%d.bak"
 ## JSON numbers hold each integer up to this one.
 const MAX_INTEGER: int = 9007199254740992
 
@@ -44,7 +44,7 @@ func save(state: GameState) -> String:
 		_rename(TEMPORARY, FILE)
 	var is_good: bool = _exists(FILE) and _read_state(FILE, state.catalog, state.item_catalog) != null
 	if is_good or (_exists(BACKUP) and _read_state(BACKUP, state.catalog, state.item_catalog) != null):
-		error = _keep_version_1(FILE if is_good else BACKUP, state)
+		error = _keep_old_version(FILE if is_good else BACKUP, state)
 		if error != OK:
 			return "The game cannot copy the old save: %s." % error_string(error)
 	var problem: String = _write(TEMPORARY, _to_text(state))
@@ -92,12 +92,15 @@ func _load(parts: Catalog, shop: ItemCatalog) -> GameState:
 	return null
 
 
-## Copies a good save of version 1, one time only. `_read_state` read this file last.
-func _keep_version_1(file: String, state: GameState) -> Error:
-	if _version != 1 or (_exists(BACKUP_1)
-			and _read_state(BACKUP_1, state.catalog, state.item_catalog) != null):
+## Copies a good save of an older version, one time for each version. `_read_state` read this
+## file last.
+func _keep_old_version(file: String, state: GameState) -> Error:
+	if _version == VERSION:
 		return OK
-	return DirAccess.copy_absolute(_folder.path_join(file), _folder.path_join(BACKUP_1))
+	var copy: String = OLD_BACKUP % _version
+	if _exists(copy) and _read_state(copy, state.catalog, state.item_catalog) != null:
+		return OK
+	return DirAccess.copy_absolute(_folder.path_join(file), _folder.path_join(copy))
 
 
 func _exists(file: String) -> bool:
