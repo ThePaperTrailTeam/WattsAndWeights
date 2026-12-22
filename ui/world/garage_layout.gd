@@ -94,6 +94,40 @@ static func view_fov(name: String) -> float:
 	return FOV
 
 
+## The part of the picture of the garage that fills the view at one place, from 0 to 1.
+## The garage is the full picture. A push to the rack or to the workshop goes to a smaller
+## part around the thing. The part has the shape of the view.
+static func push_window(place: String, size: Vector2) -> Rect2:
+	var zoom: float = 1.0
+	match place:
+		"rack":
+			zoom = 1.45
+		"workshop":
+			zoom = 1.8
+		_:
+			return Rect2(0.0, 0.0, 1.0, 1.0)
+	var middle: Vector2 = project(view_target(place), size) / size
+	var part: Vector2 = Vector2(1.0, 1.0) / zoom
+	return Rect2(Vector2(clampf(middle.x - part.x / 2.0, 0.0, 1.0 - part.x), clampf(middle.y - part.y / 2.0, 0.0, 1.0 - part.y)), part)
+
+
+## The camera that sees a part of the picture of the garage: it stands where the camera
+## of the garage stands, and it looks at the middle of the part. `turn` is the sway.
+static func window_eye(window: Rect2, size: Vector2, turn: Vector2 = Vector2.ZERO) -> Transform3D:
+	var eye: Transform3D = camera()
+	if turn != Vector2.ZERO:
+		eye.basis = eye.basis * Basis.from_euler(Vector3(deg_to_rad(turn.y), deg_to_rad(turn.x), 0.0))
+	var half: float = tan(deg_to_rad(FOV) / 2.0)
+	var middle: Vector2 = window.get_center() - Vector2(0.5, 0.5)
+	var way: Vector3 = eye.basis * Vector3(middle.x * 2.0 * half * size.x / maxf(size.y, 1.0), -middle.y * 2.0 * half, -1.0)
+	return Transform3D.IDENTITY.translated(eye.origin).looking_at(eye.origin + way, Vector3.UP)
+
+
+## The angle of the camera that sees a part of the picture of the garage.
+static func window_fov(window: Rect2) -> float:
+	return rad_to_deg(2.0 * atan(tan(deg_to_rad(FOV) / 2.0) * window.size.y))
+
+
 ## The glass of the monitor in the view of the place `computer`, in whole pixels. It has
 ## the shape 4:3, and its sides are level.
 static func glass_rect(size: Vector2) -> Rect2:

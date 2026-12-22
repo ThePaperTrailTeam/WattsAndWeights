@@ -7,6 +7,10 @@ extends Control
 ##
 ## While the layers draw again, the view shows a copy of the last full picture. The new
 ## room comes with a short fade, and never in parts.
+##
+## The view has still pictures for each place of `GarageWorld.STILLS`. A push shows a part
+## of the picture of the garage. For a real turn of the camera, the world draws in each
+## frame at half the size, and the owner gives the camera its place in each frame.
 
 const SHADER: Shader = preload("res://ui/world/still_mix.gdshader")
 ## The weights go to their new values at this speed, in parts of the way in one second.
@@ -32,11 +36,34 @@ var live: Control
 var requests: int = 0
 var layers_drawn: int = 0
 
+## The part of the picture of the garage that fills the view, from 0 to 1.
+var window: Rect2 = Rect2(0.0, 0.0, 1.0, 1.0)
+## The sway has this part of its full size. It is 0 at a place with no sway.
+var sway_part: float = 1.0
+## The number of frames that the world drew for a camera that moves. A test reads it.
+var live_frames: int = 0
+
 var _view: SubViewport
+## The stores of the layers, by `place/layer`.
 var _stores: Dictionary[String, SubViewport] = {}
+## The picture of each place, and its mix.
+var _pictures: Dictionary[String, ColorRect] = {}
 var _picture: ColorRect
 var _mix: ShaderMaterial
 var _queue: Array[String] = []
+## The place whose still picture shows, and how much of the picture of the computer shows.
+var _shown: String = "garage"
+## The camera that moves: its viewport, its picture, and its place now.
+var _live_view: SubViewport
+var _live_camera: Camera3D
+var _live_picture: ColorRect
+var _is_live: bool = false
+var _live_alpha: float = 0.0
+var _eye: Transform3D = GarageLayout.camera()
+var _fov: float = GarageLayout.FOV
+## True if the lights of the world are those of the camera that moves, and its first frame is made.
+var _is_warm: bool = false
+var _warm_left: int = 0
 var _shown_key: String = ""
 var _goal: Dictionary[String, Color] = {}
 var _now: Dictionary[String, Color] = {}
@@ -57,10 +84,14 @@ var _size_wait: float = 0.0
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip_contents = true
-	_picture = ColorRect.new()
-	_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_picture.color = Color.BLACK
-	add_child(_picture)
+	for place: String in GarageWorld.STILLS:
+		var picture: ColorRect = ColorRect.new()
+		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		picture.color = Color.BLACK
+		picture.visible = place == "garage"
+		add_child(picture)
+		_pictures[place] = picture
+	_picture = _pictures["garage"]
 	_black = ImageTexture.create_from_image(Image.create_empty(2, 2, false, Image.FORMAT_RGB8))
 	_cover = TextureRect.new()
 	_cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -69,6 +100,11 @@ func _init() -> void:
 	_cover.texture = _black
 	_cover.visible = false
 	add_child(_cover)
+	_live_picture = ColorRect.new()
+	_live_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_live_picture.color = Color.BLACK
+	_live_picture.visible = false
+	add_child(_live_picture)
 	live = Control.new()
 	live.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(live)
@@ -123,7 +159,93 @@ func refresh() -> void:
 
 func _request() -> void:
 	requests += 1
-	_queue.assign(world.LAYERS)
+	_queue.clear()
+	# The pictures of the place that shows come first.
+	var places: Array[String] = [_shown]
+	for place: String in GarageWorld.STILLS:
+		if not places.has(place):
+			places.append(place)
+	for place: String in places:
+		for layer: String in world.LAYERS:
+			_queue.append("%s/%s" % [place, layer])
+	_is_warm = false
+
+
+# ------------------------------------------------------------------- the places and the moves
+
+## Shows the still picture of one place of `GarageWorld.STILLS`.
+func show_place(place: String) -> void:
+	if not _pictures.has(place):
+		return
+	_shown = place
+	for name: String in _pictures:
+		_pictures[name].visible = name == place
+	_place()
+
+
+## The place whose still picture shows.
+func shown_place() -> String:
+	return _shown
+
+
+## Starts or stops the camera that moves. While it is on, the world draws in each frame.
+func set_live(is_on: bool) -> void:
+	if _is_live == is_on:
+		return
+	_is_live = is_on
+	if not is_on:
+		set_live_alpha(0.0)
+	if _live_view != null:
+		_live_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if is_on and can_draw() else SubViewport.UPDATE_DISABLED
+		if is_on:
+			world.show_live(_goal)
+			_is_warm = true
+
+
+func is_live() -> bool:
+	return _is_live
+
+
+## How much of the picture of the camera that moves shows above the still picture.
+func set_live_alpha(alpha: float) -> void:
+	_live_alpha = clampf(alpha, 0.0, 1.0)
+	_live_picture.visible = _live_alpha > 0.0 and _live_view != null
+	if _live_picture.material != null:
+		(_live_picture.material as ShaderMaterial).set_shader_parameter("alpha", _live_alpha)
+
+
+func live_alpha() -> float:
+	return _live_alpha
+
+
+## Gives the camera that moves its place and its angle.
+func set_eye(eye: Transform3D, fov: float) -> void:
+	_eye = eye
+	_fov = fov
+	if _live_camera != null:
+		_live_camera.transform = eye
+		_live_camera.fov = fov
+
+
+## The camera of the picture that shows now: the camera that moves, or the camera of the
+## still picture with the sway. The things that draw in 2D use it.
+func eye() -> Transform3D:
+	if _live_alpha > 0.0:
+		return _eye
+	var out: Transform3D = GarageLayout.view(_shown)
+	if _shown == "garage" and turn != Vector2.ZERO:
+		out.basis = out.basis * Basis.from_euler(Vector3(deg_to_rad(turn.y), deg_to_rad(turn.x), 0.0))
+	return out
+
+
+func fov() -> float:
+	return _fov if _live_alpha > 0.0 else GarageLayout.view_fov(_shown)
+
+
+## True if the 2D things must follow the part of the picture and the sway themselves:
+## the still picture of the garage shows, and they are children of `live`.
+func is_flat() -> bool:
+	return _live_alpha <= 0.0 and _shown == "garage"
 
 
 ## True if the layers are complete and the cover is gone.
@@ -141,7 +263,9 @@ func advance(delta: float) -> void:
 	_clock += delta
 	turn = Vector2.ZERO
 	if motion:
-		turn = Vector2(sin(_clock * 0.5) * GarageLayout.SWAY.x, sin(_clock * 0.37 + 1.0) * GarageLayout.SWAY.y)
+		turn = Vector2(sin(_clock * 0.5) * GarageLayout.SWAY.x, sin(_clock * 0.37 + 1.0) * GarageLayout.SWAY.y) * sway_part
+	if _is_live and _live_view != null and _live_view.render_target_update_mode == SubViewport.UPDATE_ALWAYS:
+		live_frames += 1
 	var step: float = clampf(delta * FADE, 0.0, 1.0)
 	var is_moving: bool = false
 	for layer: String in _goal:
@@ -184,14 +308,35 @@ func picture_size() -> Vector2i:
 	return Vector2i(maxi(roundi(full.x), 8), maxi(roundi(full.y), 8))
 
 
+## The place of a point of the view of the garage on the screen, with the part that shows.
+func window_scale() -> float:
+	return 1.0 / maxf(window.size.y, 0.01)
+
+
 func _place() -> void:
 	var more: Vector2 = size * GarageLayout.MARGIN
 	var move: Vector2 = shift()
-	_picture.position = -more + move
+	# A push shows a part of the picture: the picture grows, and its part comes to the view.
+	var grow: float = window_scale()
+	var corner: Vector2 = -window.position * size * grow
+	_picture.scale = Vector2(grow, grow)
+	_picture.position = corner + (-more + move) * grow
 	_picture.size = size + more * 2.0
-	_cover.position = _picture.position
-	_cover.size = _picture.size
-	live.position = move
+	for place: String in _pictures:
+		if place != "garage":
+			_pictures[place].position = Vector2.ZERO
+			_pictures[place].size = size
+	_cover.scale = _picture.scale if _shown == "garage" else Vector2.ONE
+	_cover.position = _picture.position if _shown == "garage" else Vector2.ZERO
+	_cover.size = _picture.size if _shown == "garage" else size
+	_live_picture.position = Vector2.ZERO
+	_live_picture.size = size
+	if is_flat():
+		live.scale = Vector2(grow, grow)
+		live.position = corner + move * grow
+	else:
+		live.scale = Vector2.ONE
+		live.position = Vector2.ZERO
 	live.size = size
 
 
@@ -199,10 +344,15 @@ func _show_mix() -> void:
 	if _mix == null:
 		return
 	var names: Array[String] = ["a", "b", "c", "d"]
-	for index: int in world.LAYERS.size():
-		var color: Color = _now.get(world.LAYERS[index], Color.BLACK)
-		_mix.set_shader_parameter("weight_" + names[index], Vector3(color.r, color.g, color.b))
-	_mix.set_shader_parameter("exposure", _exposure)
+	for picture: ColorRect in _pictures.values():
+		var mix: ShaderMaterial = picture.material
+		for index: int in world.LAYERS.size():
+			var color: Color = _now.get(world.LAYERS[index], Color.BLACK)
+			mix.set_shader_parameter("weight_" + names[index], Vector3(color.r, color.g, color.b))
+		mix.set_shader_parameter("exposure", _exposure)
+	(_live_picture.material as ShaderMaterial).set_shader_parameter("exposure", _exposure)
+	if _is_live:
+		world.show_live(_now)
 
 
 ## Makes the viewports, or gives them a new size.
@@ -216,23 +366,48 @@ func _set_up() -> void:
 		add_child(_view)
 		world.build()
 		_view.add_child(world)
-		_mix = ShaderMaterial.new()
-		_mix.shader = SHADER
 		var names: Array[String] = ["a", "b", "c", "d"]
-		for index: int in world.LAYERS.size():
-			var store: SubViewport = SubViewport.new()
-			store.disable_3d = true
-			store.use_hdr_2d = true
-			store.render_target_update_mode = SubViewport.UPDATE_DISABLED
-			var copy: TextureRect = TextureRect.new()
-			copy.texture = _view.get_texture()
-			copy.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			copy.stretch_mode = TextureRect.STRETCH_SCALE
-			store.add_child(copy)
-			add_child(store)
-			_stores[world.LAYERS[index]] = store
-			_mix.set_shader_parameter("layer_" + names[index], store.get_texture())
-		_picture.material = _mix
+		for place: String in GarageWorld.STILLS:
+			var mix: ShaderMaterial = ShaderMaterial.new()
+			mix.shader = SHADER
+			for index: int in world.LAYERS.size():
+				var store: SubViewport = SubViewport.new()
+				store.disable_3d = true
+				store.use_hdr_2d = true
+				store.render_target_update_mode = SubViewport.UPDATE_DISABLED
+				var copy: TextureRect = TextureRect.new()
+				copy.texture = _view.get_texture()
+				copy.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				copy.stretch_mode = TextureRect.STRETCH_SCALE
+				store.add_child(copy)
+				add_child(store)
+				_stores["%s/%s" % [place, world.LAYERS[index]]] = store
+				mix.set_shader_parameter("layer_" + names[index], store.get_texture())
+			_pictures[place].material = mix
+		_mix = _pictures["garage"].material
+		# The camera that moves has its own small viewport in the same world, so that its
+		# buffers and its shadows are ready before a move starts.
+		_live_view = SubViewport.new()
+		_live_view.world_3d = _view.find_world_3d()
+		_live_view.use_hdr_2d = true
+		_live_view.msaa_3d = Viewport.MSAA_DISABLED
+		_live_view.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+		_live_view.positional_shadow_atlas_size = 2048
+		_live_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		add_child(_live_view)
+		_live_camera = Camera3D.new()
+		_live_camera.near = 0.1
+		_live_camera.far = 30.0
+		_live_view.add_child(_live_camera)
+		_live_camera.current = true
+		set_eye(_eye, _fov)
+		var live_mix: ShaderMaterial = ShaderMaterial.new()
+		live_mix.shader = SHADER
+		for name: String in names:
+			live_mix.set_shader_parameter("layer_" + name, _live_view.get_texture())
+		live_mix.set_shader_parameter("weight_a", Vector3.ONE)
+		live_mix.set_shader_parameter("alpha", _live_alpha)
+		_live_picture.material = live_mix
 		_show_mix()
 	world.is_low = is_low
 	world.apply_quality()
@@ -242,6 +417,9 @@ func _set_up() -> void:
 	_view.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
 	_view.positional_shadow_atlas_size = 2048
 	_view.size = pixels
+	# The camera that moves draws at half the size of the view.
+	var scale_now: float = get_viewport().get_stretch_transform().get_scale().y
+	_live_view.size = Vector2i(maxi(roundi(size.x * scale_now * 0.5), 8), maxi(roundi(size.y * scale_now * 0.5), 8))
 	for store: SubViewport in _stores.values():
 		if store.size != pixels:
 			store.size = pixels
@@ -251,12 +429,26 @@ func _set_up() -> void:
 ## Draws one layer in this frame, if a layer waits. Before the first layer, the cover
 ## takes a copy of the last full picture.
 func _draw_next() -> void:
+	if _is_live:
+		# The camera moves now. The still pictures wait.
+		return
 	if _queue.is_empty() or world == null:
 		# The 3D viewport needs much video memory only while it draws. One frame after the
 		# last layer, it gives the memory back.
 		if _view != null and _view.size != IDLE_SIZE and _stage != 1:
 			_view.size = IDLE_SIZE
 			_view.positional_shadow_atlas_size = 0
+		elif _view != null and not _is_warm and _has_pictures:
+			# The first frame of the camera that moves is slow, because it makes each shadow.
+			# So the view makes it now, and nobody sees it.
+			_is_warm = true
+			_warm_left = 2
+			world.show_live(_now)
+			_live_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+		elif _warm_left > 0:
+			_warm_left -= 1
+			if _warm_left > 0:
+				_live_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 		return
 	if _stage != 1:
 		_cover_up()
@@ -271,10 +463,11 @@ func _draw_next() -> void:
 	if world.has_work():
 		world.do_work()
 		return
-	var layer: String = _queue.pop_front()
-	world.show_layer(layer)
+	var entry: String = _queue.pop_front()
+	world.use_view(entry.get_slice("/", 0))
+	world.show_layer(entry.get_slice("/", 1))
 	_view.render_target_update_mode = SubViewport.UPDATE_ONCE
-	_stores[layer].render_target_update_mode = SubViewport.UPDATE_ONCE
+	_stores[entry].render_target_update_mode = SubViewport.UPDATE_ONCE
 	layers_drawn += 1
 	if _queue.is_empty():
 		_has_pictures = true
@@ -295,10 +488,11 @@ func _cover_up() -> void:
 		_hold.disable_3d = true
 		_hold.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		var copy: ColorRect = ColorRect.new()
-		copy.material = _mix
 		_hold.add_child(copy)
 		add_child(_hold)
-	var pixels: Vector2i = (_stores[world.LAYERS[0]] as SubViewport).size
+	# The cover is a copy of the picture of the place that shows now.
+	(_hold.get_child(0) as ColorRect).material = _pictures[_shown].material
+	var pixels: Vector2i = (_stores["garage/" + world.LAYERS[0]] as SubViewport).size
 	_hold.size = pixels
 	(_hold.get_child(0) as Control).size = Vector2(pixels)
 	_hold.render_target_update_mode = SubViewport.UPDATE_ONCE

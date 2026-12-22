@@ -293,10 +293,29 @@ func advance(delta: float) -> void:
 	var goal: float = 1.0 if _has_power and motion and not _equipment.is_empty() else 0.0
 	_gear_level = move_toward(_gear_level, goal, delta / (START_SECONDS if goal > _gear_level else TRIP_SECONDS)) if motion else 0.0
 	_gear_angle = fposmod(_gear_angle + _gear_level * TAU * delta, TAU * 1000.0)
-	if (is_moving or _gear_level > 0.0) and motion:
+	if ((is_moving or _gear_level > 0.0) and motion) or _still.is_live():
 		_live.queue_redraw()
 	if _clock.advance(delta, _state.hour, _speed):
 		_show_light()
+
+
+## Turns the click areas and the labels on or off. They are on only in the full garage.
+func set_active(is_on: bool) -> void:
+	_over.visible = is_on
+	for area: GarageSpot in _spots.values():
+		area.visible = is_on
+	for area: GarageSpot in _machine_spots.values():
+		area.visible = is_on
+
+
+func is_active() -> bool:
+	return _over.visible
+
+
+## Draws the 2D things of the room again, after the view changed.
+func repaint() -> void:
+	_live.queue_redraw()
+	_over.queue_redraw()
 
 
 ## What the room knows about one machine, or null.
@@ -461,6 +480,7 @@ func _add(machine: Machine) -> void:
 	area.tooltip_text = "Open %s in the rack" % machine.name
 	area.pressed.connect(func() -> void: machine_selected.emit(machine.id))
 	area.pointed.connect(func(_is_on_now: bool) -> void: _over.queue_redraw())
+	area.visible = _over.visible
 	add_child(area)
 	_machine_spots[machine.id] = area
 	# A machine that the room did not show before plays its start.
@@ -582,11 +602,25 @@ func _light_level() -> float:
 	return clampf(_still.weight("power").r * 0.85 + _still.weight("day").r * 0.6 + _still.weight("dusk").r * 0.25 + 0.06, 0.0, 1.0)
 
 
+## The place of a point of the room in the picture that shows now. With the still picture
+## of the garage, the still view moves the 2D things itself for the sway and for a push.
+func _see(point: Vector3) -> Vector2:
+	if _still.is_flat():
+		return GarageLayout.project(point, size)
+	return GarageLayout.project_from(_still.eye(), _still.fov(), point, size)
+
+
+## False for a point behind the camera or very near to it. Such a thing does not draw.
+func _shows(point: Vector3) -> bool:
+	if _still.is_flat():
+		return true
+	return -(_still.eye().affine_inverse() * point).z > 0.35
+
+
 ## The place of a round fan in the picture: a 2D matrix for a circle of the radius 1.
 func _disc(disc: Transform3D) -> Transform2D:
-	var middle: Vector2 = GarageLayout.project(disc.origin, size)
-	return Transform2D(GarageLayout.project(disc.origin + disc.basis.x, size) - middle,
-			GarageLayout.project(disc.origin + disc.basis.y, size) - middle, middle)
+	var middle: Vector2 = _see(disc.origin)
+	return Transform2D(_see(disc.origin + disc.basis.x) - middle, _see(disc.origin + disc.basis.y) - middle, middle)
 
 
 func paint_live(item: CanvasItem) -> void:
@@ -595,25 +629,32 @@ func paint_live(item: CanvasItem) -> void:
 	blade.a = 0.9
 	for unit_now: Unit in _units.values():
 		var place: Transform3D = GarageLayout.pc_place(unit_now.index)
+		if not _shows(place.origin):
+			continue
 		for fan: Transform3D in unit_now.fans:
 			item.draw_mesh(_blades, null, _disc(place * fan) * Transform2D(unit_now.angle, Vector2.ZERO), blade)
 		if unit_now.powered:
-			var at: Vector2 = GarageLayout.project(place * unit_now.lamp, size)
+			var at: Vector2 = _see(place * unit_now.lamp)
 			var color: Color = Tone.SPOT if unit_now.load >= 0.4 else Color(0.3, 1.0, 0.45)
 			item.draw_circle(at, 3.2, Color(color.r, color.g, color.b, 0.25))
 			item.draw_circle(at, 1.3, color)
 	for id: String in _equipment:
 		var fans: Array[Transform3D] = GarageLayout.equipment_fans(id)
 		for index: int in fans.size():
+			if not _shows(fans[index].origin):
+				continue
 			var angle: float = _gear_angle * GEAR_TURNS.get(id, 1.0) + float(index) * 0.9
 			item.draw_mesh(_blades, null, _disc(fans[index]) * Transform2D(angle, Vector2.ZERO), blade)
 	if _has_power:
-		_paint_screen(item)
+		# At the computer, the glass is empty: the system itself shows there.
+		if _still.shown_place() != "computer" or _still.live_alpha() > 0.0:
+			_paint_screen(item)
 	else:
 		# After a trip, one small red light shows the way to the breaker.
-		var box: Rect2 = GarageLayout.box_rect(GarageLayout.BREAKER, size)
-		item.draw_circle(box.position + box.size * Vector2(0.8, 0.14), 5.0, Color(Tone.RED.r, Tone.RED.g, Tone.RED.b, 0.3))
-		item.draw_circle(box.position + box.size * Vector2(0.8, 0.14), 2.4, Tone.RED)
+		var box: AABB = GarageLayout.BREAKER
+		var lamp: Vector2 = _see(box.position + box.size * Vector3(0.8, 0.86, 1.0))
+		item.draw_circle(lamp, 5.0, Color(Tone.RED.r, Tone.RED.g, Tone.RED.b, 0.3))
+		item.draw_circle(lamp, 2.4, Tone.RED)
 
 
 ## The desktop of Shutters 99 on the glass of the monitor, in the colors that the player uses.
@@ -624,7 +665,7 @@ func _paint_screen(item: CanvasItem) -> void:
 	var glass: PackedVector3Array = GarageLayout.glass_corners()
 	var corners: PackedVector2Array = PackedVector2Array()
 	for corner: Vector3 in glass:
-		corners.append(GarageLayout.project(corner, size))
+		corners.append(_see(corner))
 	_on_glass(item, corners, Rect2(0.0, 0.0, 1.0, 1.0), scheme.wall)
 	_on_glass(item, corners, Rect2(0.0, 0.9, 1.0, 0.1), scheme.face)
 	_on_glass(item, corners, Rect2(0.02, 0.92, 0.14, 0.06), scheme.light)

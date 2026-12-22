@@ -783,11 +783,140 @@ func test_the_stage_goes_to_each_place_and_tells_when_it_is_there() -> void:
 		stage.go_to(place, true)
 		equal(stage.place, place, "the stage is at the place %s" % place)
 		check(not stage.is_moving(), "a move at once is complete")
+		equal(stage.room.is_active(), place == "garage", "the click areas of the room are on only in the garage: %s" % place)
 	equal(came, ["computer", "rack", "workshop", "garage"] as Array[String], "the stage tells each place one time")
 	stage.go_to("cellar", true)
 	equal(stage.place, "garage", "a name that is not a place does nothing")
 	equal(came.size(), 4, "and it tells nothing")
 	stage.free()
+
+
+func test_a_push_goes_into_the_picture_of_the_garage() -> void:
+	var stage: WorldStage = _stage(_state(1))
+	var still: StillView = stage.room.still()
+	var came: Array[String] = []
+	stage.arrived.connect(func(place: String) -> void: came.append(place))
+	equal(still.window, Rect2(0.0, 0.0, 1.0, 1.0), "the garage is the full picture")
+	for place: String in ["rack", "workshop"]:
+		stage.go_to("garage", true)
+		came.clear()
+		stage.go_to(place)
+		check(stage.is_moving() and stage.place == place, "the push to the %s starts at once" % place)
+		check(not still.is_live(), "a push draws no new picture of the room")
+		stage.advance(0.2)
+		var part: Rect2 = still.window
+		check(stage.is_moving() and part.size.x < 1.0 and part.size.x > GarageLayout.push_window(place, stage.size).size.x, "the picture grows during the push")
+		check(came.is_empty(), "the stage tells nothing before the end")
+		stage.advance(0.4)
+		check(not stage.is_moving(), "the push to the %s takes 0.6 seconds or less" % place)
+		equal(came, [place] as Array[String], "the stage tells the place at the end")
+		var goal: Rect2 = GarageLayout.push_window(place, stage.size)
+		check(still.window.is_equal_approx(goal), "the view shows the part of the %s" % place)
+		check(Rect2(0.0, 0.0, 1.0, 1.0).encloses(goal) and goal.size.x < 0.75, "the part is in the picture, and it is nearer")
+		near(goal.size.x, goal.size.y, 0.0001, "the part has the shape of the view")
+		var middle: Vector2 = GarageLayout.project(GarageLayout.view_target(place), stage.size) / stage.size
+		check(goal.grow(-0.05).has_point(middle), "the thing is in the part: %s" % place)
+		equal(still.shown_place(), "garage", "the %s uses the picture of the garage" % place)
+	stage.free()
+
+
+func test_the_camera_turns_to_the_computer_and_back() -> void:
+	var stage: WorldStage = _stage(_state(1))
+	var still: StillView = stage.room.still()
+	var came: Array[String] = []
+	stage.arrived.connect(func(place: String) -> void: came.append(place))
+	stage.go_to("computer")
+	check(stage.is_moving() and still.is_live(), "the world draws in each frame during the turn")
+	check(still.eye().origin.distance_to(GarageLayout.camera().origin) < 0.01 or still.live_alpha() == 0.0, "the turn starts at the camera of the garage")
+	var way: float = 0.0
+	var before: Vector3 = GarageLayout.camera().origin
+	for step: int in 30:
+		stage.advance(0.01)
+		way += still.eye().origin.distance_to(before) if still.live_alpha() > 0.0 else 0.0
+		before = still.eye().origin if still.live_alpha() > 0.0 else before
+	check(stage.is_moving() and still.live_alpha() == 1.0, "the picture of the moving camera shows during the turn")
+	check(way > 0.5, "the camera really moves through the room: %.2f m" % way)
+	for step: int in 30:
+		stage.advance(0.01)
+	stage.advance(0.001)
+	check(not stage.is_moving(), "the turn takes 0.6 seconds or less")
+	equal(came, ["computer"] as Array[String], "the stage tells the computer at the end")
+	equal(still.shown_place(), "computer", "the still picture of the computer shows")
+	check(not still.is_live() and still.live_alpha() == 0.0, "the world does not draw in each frame any more")
+	equal(still.sway_part, 0.0, "the view does not sway at the computer")
+	check(still.eye().origin.distance_to(GarageLayout.view("computer").origin) < 0.0001, "the 2D things use the camera of the computer")
+	check(not stage.room.is_active(), "the click areas of the room are off at the computer")
+	stage.go_to("rack")
+	check(still.is_live(), "the way from the computer to the rack is a turn too")
+	stage.advance(0.3)
+	stage.advance(0.3)
+	stage.advance(0.01)
+	check(not stage.is_moving() and still.shown_place() == "garage", "then the part of the garage shows")
+	check(still.window.is_equal_approx(GarageLayout.push_window("rack", stage.size)), "and it is the part of the rack")
+	equal(still.sway_part, 1.0, "the sway is back")
+	stage.free()
+
+
+func test_a_second_command_during_a_move_changes_the_goal_at_once() -> void:
+	var stage: WorldStage = _stage(_state(1))
+	var still: StillView = stage.room.still()
+	var came: Array[String] = []
+	stage.arrived.connect(func(place: String) -> void: came.append(place))
+	stage.go_to("computer")
+	stage.advance(0.25)
+	var at: Vector3 = still.eye().origin
+	stage.go_to("workshop")
+	equal(stage.place, "workshop", "the goal changes at once")
+	check(still.eye().origin.distance_to(at) < 0.0001, "the camera goes on from where it is")
+	var spent: float = 0.0
+	while stage.is_moving() and spent < 2.0:
+		stage.advance(0.02)
+		spent += 0.02
+	check(spent <= 0.62, "the new move takes 0.6 seconds or less: %.2f" % spent)
+	equal(came, ["workshop"] as Array[String], "the stage tells only the last goal")
+	stage.go_to("rack")
+	stage.advance(0.1)
+	var part: Rect2 = still.window
+	stage.go_to("garage")
+	check(still.window.is_equal_approx(part), "a push goes on from the part that shows")
+	stage.advance(0.5)
+	check(not stage.is_moving() and still.window == Rect2(0.0, 0.0, 1.0, 1.0), "and the garage shows again")
+	equal(came, ["workshop", "garage"] as Array[String], "the rack never came")
+	stage.free()
+
+
+func test_the_setting_for_less_motion_makes_each_move_a_cut() -> void:
+	var stage: WorldStage = _stage(_state(1))
+	stage.room.motion = false
+	var came: Array[String] = []
+	stage.arrived.connect(func(place: String) -> void: came.append(place))
+	for place: String in ["rack", "computer", "workshop", "garage"]:
+		stage.go_to(place)
+		check(not stage.is_moving() and not stage.room.still().is_live(), "the view is at the %s at once" % place)
+	equal(came, ["rack", "computer", "workshop", "garage"] as Array[String], "the stage tells each place")
+	stage.free()
+
+
+func test_the_world_shows_all_lights_with_their_weights_for_the_moving_camera() -> void:
+	var world: GarageWorld = GarageWorld.new()
+	world.build()
+	world.show_layer("night")
+	near(world.light_part("night"), 1.0, 0.0001, "a still layer has its light at full energy")
+	equal(world.light_part("power"), 0.0, "and no other light")
+	world.show_live(GarageLight.mix(23.0, true))
+	near(world.light_part("night"), 1.0, 0.0001, "at night with power, the moving camera has the light of the night")
+	near(world.light_part("power"), 1.0, 0.0001, "and the light of the lamps")
+	near(world.light_part("day"), 0.0, 0.0001, "and no light of the day")
+	world.show_live(GarageLight.mix(23.0, false))
+	near(world.light_part("power"), 0.0, 0.0001, "after a trip, the lamps are off for the moving camera too")
+	world.show_layer("power")
+	near(world.light_part("power"), 1.0, 0.0001, "a still layer has the full energy again")
+	world.use_view("computer")
+	check(world.camera.transform.origin.distance_to(GarageLayout.view("computer").origin) < 0.0001, "the still picture of the computer has its camera")
+	near(world.camera.fov, GarageLayout.view_fov("computer"), 0.0001, "and its angle")
+	world.use_view("garage")
+	check(world.camera.fov > GarageLayout.FOV, "the picture of the garage is larger than the view, for the sway")
+	world.free()
 
 
 func test_the_stage_tells_each_thing_that_the_player_clicks() -> void:

@@ -11,6 +11,8 @@ uniform vec3 weight_b = vec3(0.0);
 uniform vec3 weight_c = vec3(0.0);
 uniform vec3 weight_d = vec3(0.0);
 uniform float exposure = 1.0;
+// A picture above another one fades with this value.
+uniform float alpha = 1.0;
 
 vec3 tone(vec3 x) {
 	// A filmic curve: dark values keep their contrast, and bright values do not clip hard.
@@ -24,5 +26,5 @@ void fragment() {
 	vec3 color = pow(tone(light * exposure), vec3(1.0 / 2.2));
 	// A little noise hides the steps of the dark tones.
 	color += (fract(sin(dot(FRAGCOORD.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
-	COLOR = vec4(color, 1.0);
+	COLOR = vec4(color, alpha);
 }

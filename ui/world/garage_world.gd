@@ -8,6 +8,15 @@ extends Node3D
 
 const LAYERS: Array[String] = ["day", "dusk", "night", "power"]
 const WARM: Color = Color(1.0, 0.72, 0.44)
+## The places that have their own still pictures. Each other place uses the picture of the garage.
+const STILLS: Array[String] = ["garage", "computer"]
+## The light of the sky in each layer: the sky, its energy, and the color and the energy
+## of the light from all sides.
+const SKY_LIGHT: Dictionary[String, Array] = {
+	"day": ["day", 3.0, Color(0.62, 0.72, 0.88), 0.22],
+	"dusk": ["day", 0.6, Color(0.7, 0.5, 0.5), 0.07],
+	"night": ["night", 0.25, Color(0.25, 0.35, 0.7), 0.035],
+}
 
 ## True for the low light quality: no fog, no soft contact shadow, simple shadows.
 var is_low: bool = false
@@ -121,12 +130,11 @@ func build() -> void:
 	_make_pcs()
 	_gear_waits = true
 	camera = Camera3D.new()
-	camera.transform = GarageLayout.camera()
-	camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(GarageLayout.FOV) / 2.0) * (1.0 + 2.0 * GarageLayout.MARGIN)))
 	camera.near = 0.1
 	camera.far = 30.0
 	add_child(camera)
 	camera.current = true
+	use_view("garage")
 	apply_quality()
 	show_layer("power")
 
@@ -146,6 +154,16 @@ func apply_quality() -> void:
 				light.light_size = soft
 
 
+## Puts the camera at the place of one still picture. The picture of the garage is
+## larger than the view, for the sway.
+func use_view(view: String) -> void:
+	if not _is_built:
+		return
+	camera.transform = GarageLayout.view(view)
+	var more: float = 1.0 + 2.0 * GarageLayout.MARGIN if view == "garage" else 1.0
+	camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(GarageLayout.view_fov(view)) / 2.0) * more))
+
+
 ## Shows the room in one light only.
 func show_layer(layer: String) -> void:
 	if not _is_built:
@@ -153,28 +171,59 @@ func show_layer(layer: String) -> void:
 	for name: String in _lights:
 		for light: Light3D in _lights[name]:
 			light.visible = name == layer
+			light.light_energy = float(light.get_meta("energy"))
+			light.light_color = light.get_meta("color")
 	for lamp: StandardMaterial3D in _lamps:
 		lamp.emission_energy_multiplier = float(lamp.get_meta("energy")) if layer == "power" else 0.0
 	_env.background_mode = Environment.BG_COLOR if layer == "power" else Environment.BG_SKY
 	_env.background_color = Color.BLACK
-	match layer:
-		"day":
-			_env.sky = _skies["day"]
-			_env.background_energy_multiplier = 3.0
-			_env.ambient_light_color = Color(0.62, 0.72, 0.88)
-			_env.ambient_light_energy = 0.22
-		"dusk":
-			_env.sky = _skies["day"]
-			_env.background_energy_multiplier = 0.6
-			_env.ambient_light_color = Color(0.7, 0.5, 0.5)
-			_env.ambient_light_energy = 0.07
-		"night":
-			_env.sky = _skies["night"]
-			_env.background_energy_multiplier = 0.25
-			_env.ambient_light_color = Color(0.25, 0.35, 0.7)
-			_env.ambient_light_energy = 0.035
-		_:
-			_env.ambient_light_energy = 0.0
+	if SKY_LIGHT.has(layer):
+		_env.sky = _skies[SKY_LIGHT[layer][0]]
+		_env.background_energy_multiplier = SKY_LIGHT[layer][1]
+		_env.ambient_light_color = SKY_LIGHT[layer][2]
+		_env.ambient_light_energy = SKY_LIGHT[layer][3]
+	else:
+		_env.ambient_light_energy = 0.0
+
+
+## Shows the room in all lights at one time, each with its weight. A camera that moves
+## uses this light. The picture is near the mix of the still layers, and not equal to it.
+func show_live(weights: Dictionary[String, Color]) -> void:
+	if not _is_built:
+		return
+	for name: String in _lights:
+		var weight: Color = weights.get(name, Color.BLACK)
+		var level: float = maxf(weight.r, maxf(weight.g, weight.b))
+		for light: Light3D in _lights[name]:
+			light.visible = true
+			light.light_energy = float(light.get_meta("energy")) * level
+			var color: Color = light.get_meta("color")
+			light.light_color = color * (weight / level) if level > 0.0 else color
+	var power: float = (weights.get("power", Color.BLACK) as Color).r
+	for lamp: StandardMaterial3D in _lamps:
+		lamp.emission_energy_multiplier = float(lamp.get_meta("energy")) * power
+	var day: float = (weights.get("day", Color.BLACK) as Color).r
+	var dusk: float = (weights.get("dusk", Color.BLACK) as Color).r
+	var night: float = (weights.get("night", Color.BLACK) as Color).r
+	_env.background_mode = Environment.BG_SKY
+	_env.sky = _skies["day"] if day + dusk > 0.05 else _skies["night"]
+	_env.background_energy_multiplier = 3.0 * day + 0.6 * dusk if day + dusk > 0.05 else 0.25 * night
+	var sum: Color = Color.BLACK
+	for name: String in SKY_LIGHT:
+		var part: Color = weights.get(name, Color.BLACK)
+		var from: Color = SKY_LIGHT[name][2]
+		sum += Color(from.r * part.r, from.g * part.g, from.b * part.b) * float(SKY_LIGHT[name][3])
+	var bright: float = maxf(sum.r, maxf(sum.g, maxf(sum.b, 0.0001)))
+	_env.ambient_light_color = Color(sum.r / bright, sum.g / bright, sum.b / bright)
+	_env.ambient_light_energy = bright
+
+
+## The energy of the lights of one layer now, as a part of their full energy. A test reads it.
+func light_part(layer: String) -> float:
+	if not _lights.has(layer) or _lights[layer].is_empty():
+		return 0.0
+	var light: Light3D = _lights[layer][0]
+	return light.light_energy / maxf(float(light.get_meta("energy")), 0.0001) if light.visible else 0.0
 
 
 # ------------------------------------------------------------------- the helpers
@@ -208,6 +257,8 @@ func _text(parent: Node3D, value: String, at: Vector3, turn: Vector3, pixel: flo
 func _light(layer: String, light: Light3D, at: Vector3, color: Color, energy: float, has_shadow: bool, parent: Node3D = null) -> Light3D:
 	light.light_color = color
 	light.light_energy = energy
+	light.set_meta("energy", energy)
+	light.set_meta("color", color)
 	light.shadow_enabled = has_shadow
 	light.position = at
 	light.visible = false
