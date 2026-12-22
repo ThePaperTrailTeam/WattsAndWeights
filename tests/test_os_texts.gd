@@ -25,6 +25,7 @@ const ITEM_IDS: Array[String] = [
 	"desk_plant", "desk_keyboard", "desk_coffee", "desk_chair", "desk_monitor",
 	"prog_sell", "prog_power", "prog_news",
 	"joke_memory", "joke_registry", "joke_toolbar",
+	"garage_fan", "garage_vent", "garage_rackfans", "garage_ac", "garage_circuit",
 ]
 ## Each goal sends one mail. The ids are those of the plan "Garage Pacing".
 const GOAL_IDS: Array[String] = [

@@ -64,5 +64,20 @@
 	},
 	"joke_toolbar": {
 		"line": "It costs one dollar, because nobody took it for free."
+	},
+	"garage_fan": {
+		"line": "It moves the hot air to a different part of the garage. That is a start."
+	},
+	"garage_vent": {
+		"line": "A fan in the window. The hot air becomes a problem of the street."
+	},
+	"garage_rackfans": {
+		"line": "Fans on the shelf that push air through the PCs. Loud, and correct."
+	},
+	"garage_ac": {
+		"line": "Cold air, for a lot of power on the same circuit. The hose goes out of the window."
+	},
+	"garage_circuit": {
+		"line": "An electrician adds a second line and a second breaker. He asks no questions."
 	}
 }
