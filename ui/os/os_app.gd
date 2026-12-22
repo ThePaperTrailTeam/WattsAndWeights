@@ -43,6 +43,12 @@ func refresh() -> void:
 	pass
 
 
+## The window left the screen: it is closed or on the task bar, the player went to a
+## different scene, or the power went off. The program stops what only a player can watch.
+func leave_screen() -> void:
+	pass
+
+
 ## Shows one thing in the program. The topic is empty when the program starts, or when a
 ## path has no topic. Then the program shows its first page.
 func open(_topic: String) -> void:

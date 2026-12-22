@@ -94,8 +94,7 @@ func enter() -> void:
 func leave() -> bool:
 	if not is_dark() and desktop.is_asking():
 		return false
-	desktop.end_drag()
-	desktop.close_begin()
+	desktop.leave_screen()
 	cursor_id = ""
 	OsCursor.release()
 	return true
@@ -222,8 +221,7 @@ func _on_app_opened(app_id: String) -> void:
 func _set_dark(is_off: bool) -> void:
 	_art.is_dark = is_off
 	if is_off:
-		desktop.end_drag()
-		desktop.close_begin()
+		desktop.leave_screen()
 	desktop.visible = not is_off
 	dark_note.visible = is_off
 	view_changed.emit()

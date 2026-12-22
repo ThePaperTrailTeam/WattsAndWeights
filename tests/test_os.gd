@@ -12,6 +12,7 @@ class TestApp:
 	var pages: int = 0
 	var count: int = 0
 	var keys: int = 0
+	var leaves: int = 0
 
 	func open(new_topic: String) -> void:
 		topic = new_topic
@@ -25,6 +26,9 @@ class TestApp:
 
 	func badge() -> int:
 		return count
+
+	func leave_screen() -> void:
+		leaves += 1
 
 	func use_key(_event: InputEventKey) -> bool:
 		keys += 1
@@ -128,6 +132,25 @@ func test_minimize_and_close() -> void:
 	equal(desktop.open_ids(), ["b"] as Array[String], "a is closed")
 	check(not desktop.tasks["a"].visible, "and has no button")
 	equal(desktop.front(), "", "nothing is on the screen")
+	desktop.free()
+
+
+func test_a_program_knows_when_it_leaves_the_screen() -> void:
+	var desktop: OsDesktop = _desktop()
+	desktop.open_app("a")
+	desktop.open_app("b")
+	var app: TestApp = _test_app(desktop, "a")
+	equal(app.leaves, 0, "a window behind a different one is on the screen")
+	desktop.open_app("c")
+	equal(app.leaves, 1, "the limit puts it on the task bar")
+	desktop.close_app("a")
+	equal(app.leaves, 1, "it left before")
+	desktop.close_app("b")
+	equal(_test_app(desktop, "b").leaves, 1, "a closed window")
+	desktop.leave_screen()
+	equal(_test_app(desktop, "c").leaves, 1, "the player goes away")
+	equal(app.leaves, 1, "a closed program does not leave again")
+	check(desktop.is_shown("c"), "the window stays")
 	desktop.free()
 
 

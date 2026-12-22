@@ -281,6 +281,15 @@ func refresh() -> void:
 			apps[id].refresh()
 
 
+## The player does not see the screen now: a different scene, or no power. The windows stay.
+func leave_screen() -> void:
+	end_drag()
+	close_begin()
+	for id: String in _order:
+		if not _small.has(id):
+			apps[id].leave_screen()
+
+
 # ---------------------------------------------------------------- the questions and the menu
 
 ## Shows a message box. `on_answer` gets the index of the button, or -1 if the player closed
@@ -634,7 +643,10 @@ func _show() -> void:
 	var on_top: String = front()
 	for id: String in windows:
 		var window: OsWindow = windows[id]
+		var was_visible: bool = window.visible
 		window.visible = is_shown(id)
+		if was_visible and not window.visible:
+			apps[id].leave_screen()
 		window.is_front = id == on_top
 		if window.visible:
 			_place_window(id)
