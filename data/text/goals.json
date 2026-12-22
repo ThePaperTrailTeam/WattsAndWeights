@@ -16,7 +16,7 @@
 	},
 	"day_20": {
 		"name": "$20 each day",
-		"text": "Get a profit of 20 dollars each day, as the mean of the last 7 days. Profit is the income from users, rental, and repairs, minus the electricity.",
+		"text": "Get a profit of 20 dollars each day, as the mean of the last 7 days. Profit is the income from users and rental, minus the electricity.",
 		"done": "20 dollars each day. That is a job, with worse hours."
 	},
 	"cool_4": {

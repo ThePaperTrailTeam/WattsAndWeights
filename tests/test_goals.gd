@@ -57,7 +57,7 @@ func test_the_profit_of_each_day() -> void:
 		_expect("day_%d" % roundi(amount), _with_profit(amount - 0.1), _with_profit(amount + 0.1))
 
 
-## The mean of the last seven full days: users, rental, and repairs, minus electricity.
+## The mean of the last seven full days: users and rental, minus electricity.
 func test_the_daily_profit() -> void:
 	var s: GameState = _state(0)
 	s.hour = 10 * 24 + 5
@@ -70,7 +70,7 @@ func test_the_daily_profit() -> void:
 	s.ledger.add(8, "items", -40.0)
 	s.ledger.add(9, "electricity", -14.0)
 	s.ledger.add(10, "income", 9000.0)
-	near(s.daily_profit(), 23.0, 1e-9, "the profit")
+	near(s.daily_profit(), 13.0, 1e-9, "the profit")
 	near(_state(0).daily_profit(), 0.0, 1e-9, "the first day")
 
 

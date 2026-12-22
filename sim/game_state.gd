@@ -35,9 +35,10 @@ const STORY_DAYS: Array[int] = [1, 10, 25, 45, 70, 100, 130, 165, 200, 240, 290,
 ## parts comes again.
 const BILL_PARTS: int = 9
 const LAST_BILL_PARTS: int = 3
-## `daily_profit` uses this many days and these kinds of `Ledger.KINDS`.
+## `daily_profit` uses this many days and these kinds of `Ledger.KINDS`. The pay of a repair is not
+## one of them, because most of it is the price of the parts.
 const PROFIT_DAYS: int = 7
-const PROFIT_KINDS: Array[String] = ["income", "rent", "repairs", "electricity"]
+const PROFIT_KINDS: Array[String] = ["income", "rent", "electricity"]
 const PRICE_MIN: float = 1.0
 const PRICE_MAX: float = 1000.0
 ## 1 January 2020, 00:00 UTC.
@@ -891,7 +892,7 @@ func net_per_second() -> float:
 	return (income_per_hour + rent_per_hour() - cost_per_hour) * SimClock.HOURS_PER_SECOND
 
 
-## The mean profit of the last seven full days: users, rental, and repairs, minus electricity.
+## The mean profit of the last seven full days: users and rental, minus electricity.
 func daily_profit() -> float:
 	var today: int = hour / 24
 	var sum: float = 0.0
