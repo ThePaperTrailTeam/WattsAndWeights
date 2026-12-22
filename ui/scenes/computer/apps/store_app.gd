@@ -13,7 +13,7 @@ const TABS: Dictionary[String, Array] = {
 	"All": [], "Looks": ["scheme", "wallpaper", "cursor", "saver"], "Desk": ["desk"],
 	"Garage": ["garage"], "Programs": ["program", "joke"],
 }
-const SIDE: float = 250.0
+const SIDE: float = 280.0
 
 ## One dry line for each item. `Main` reads them.
 var lines: Dictionary = {}
@@ -48,8 +48,8 @@ func _init() -> void:
 	app_id = "store"
 	title = "Shutters Store"
 	short_name = "Store"
-	first_size = Vector2(700.0, 510.0)
-	smallest = Vector2(560.0, 400.0)
+	first_size = Vector2(730.0, 510.0)
+	smallest = Vector2(640.0, 400.0)
 	var margin: MarginContainer = MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side: String in ["left", "right", "top", "bottom"]:
@@ -290,7 +290,7 @@ func _make_side() -> Control:
 	side.add_child(well)
 	_picture = OsDesktop.Picture.new()
 	_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_picture.custom_minimum_size.y = 80.0
+	_picture.custom_minimum_size.y = 66.0
 	_picture.paint = func(ink: Ink) -> void:
 		if item() != null:
 			OsIcons.draw(ink, item().id, Rect2((_picture.size - Vector2(64.0, 64.0)) / 2.0,
