@@ -16,6 +16,7 @@ const CHAT_RANGES: Array[String] = ["0", "20", "40", "60", "80"]
 const REPAIRS_FILE: String = "res://data/text/repairs.json"
 const GOALS_FILE: String = "res://data/text/goals.json"
 const RACK_FILE: String = "res://data/text/rack.json"
+const SYSTEM_FILE: String = "res://data/text/os.json"
 ## The ids of the plan "Garage Pacing". The rules use the same ids.
 const REPAIR_IDS: Array[String] = [
 	"dead_memory", "dead_drive", "dead_cooler", "dead_supply", "dead_card",
@@ -112,6 +113,14 @@ func test_a_pc_that_rents_has_notes() -> void:
 		check(_is_text(note), "a rent note is not a text")
 		if note is String:
 			check(note.length() <= RENT_NOTE_MAX, "%d characters in the note: %s" % [note.length(), note])
+
+
+func test_the_new_programs_have_an_empty_text() -> void:
+	var empty: Variant = _object(SYSTEM_FILE).get("empty")
+	check(empty is Dictionary, "empty is not an object")
+	if empty is Dictionary:
+		for key: String in ["jobs", "goals"]:
+			check(_is_text(empty.get(key)), "no empty text for %s" % key)
 
 
 ## Each id has each text, no text is too long or has a field, and no other id is there.

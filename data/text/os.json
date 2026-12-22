@@ -187,6 +187,8 @@
 	"empty": {
 		"mail": "No mail. A new mail shows a number on the Mail icon. For now, nobody wants a thing from you. Enjoy it.",
 		"news": "No news yet. A new item comes each 3 days. The industry is still thinking of a number.",
-		"inventory": "The inventory is empty. The parts that you buy in the Parts Barn show here."
+		"inventory": "The inventory is empty. The parts that you buy in the Parts Barn show here.",
+		"jobs": "No job now. A neighbour brings a broken PC each 5 days. At this moment, nothing on the street is broken. Wait a little.",
+		"goals": "All ten goals are done. The garage has nothing more to ask of you."
 	}
 }
