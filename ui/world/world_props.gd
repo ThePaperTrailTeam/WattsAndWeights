@@ -276,7 +276,7 @@ static func bench(batch: WorldBatch) -> void:
 	# A pale mat against static, where the case and the free parts lie. Dark parts show well on it.
 	var mat_from: float = BenchLayout.free_place(0).z - BenchLayout.FREE_CELL.x / 2.0 - 0.02
 	var mat_to: float = BenchLayout.case_z() + BenchLayout.USUAL_CASE.x / 2.0 + 0.035
-	batch.box(Vector3(box.size.x - 0.02, 0.003, mat_to - mat_from), WorldMats.paint(Color(0.74, 0.72, 0.62), 0.8, 0.0, 30.0, 0.15, 20.0, 0.5),
+	batch.box(Vector3(box.size.x - 0.02, 0.003, mat_to - mat_from), WorldMats.bench_mat(),
 			Vector3(box.get_center().x, box.size.y + 0.0015, (mat_from + mat_to) / 2.0), 0.001)
 	batch.box(Vector3(box.size.x - 0.05, 0.0005, 0.004), WorldMats.paint(Color(0.5, 0.48, 0.4), 0.8), Vector3(box.get_center().x, box.size.y + 0.0033, mat_to - 0.45), 0.0)
 	# The paper for the list of the parts, on a board with a clip.

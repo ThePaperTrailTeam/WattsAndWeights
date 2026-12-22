@@ -446,6 +446,59 @@ static func masking_tape() -> StandardMaterial3D:
 	return made
 
 
+## The pale mat of the bench: rubber with large soft patches, scuffs, thin cuts, and the
+## rings of two cups. One picture covers the mat, so no pattern repeats on it.
+static func bench_mat() -> StandardMaterial3D:
+	if _made.has("bench mat"):
+		return _made["bench mat"]
+	var side: int = 512
+	var patches: FastNoiseLite = FastNoiseLite.new()
+	patches.seed = 61
+	patches.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	patches.frequency = 1.0 / 150.0
+	patches.fractal_octaves = 4
+	var image: Image = patches.get_seamless_image(side, side)
+	image.convert(Image.FORMAT_RGBA8)
+	var white: Image = Image.create(side, side, false, Image.FORMAT_RGBA8)
+	white.fill(Color(1.0, 1.0, 1.0, 0.8))
+	image.blend_rect(white, Rect2i(0, 0, side, side), Vector2i.ZERO)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 905
+	# Scuffs are short and dark. Cuts of a knife are long, thin, and pale.
+	for mark: int in 90:
+		var at: Vector2 = Vector2(rng.randf_range(0.0, float(side)), rng.randf_range(0.0, float(side)))
+		var way: Vector2 = Vector2.from_angle(rng.randf_range(0.0, TAU))
+		var is_cut: bool = mark % 4 == 0
+		var tone: float = rng.randf_range(1.04, 1.1) if is_cut else rng.randf_range(0.86, 0.95)
+		for step: int in (rng.randi_range(40, 130) if is_cut else rng.randi_range(6, 22)):
+			_tint(image, at, tone)
+			if not is_cut:
+				_tint(image, at + way.orthogonal(), lerpf(tone, 1.0, 0.5))
+				way = way.rotated(rng.randf_range(-0.2, 0.2))
+			at += way
+	for cup: Vector2 in [Vector2(0.71, 0.18), Vector2(0.2, 0.8)]:
+		for step: int in 700:
+			var angle: float = TAU * float(step) / 700.0
+			if sin(angle * 3.0 + cup.x * 9.0) < -0.35:
+				continue
+			for ring: int in 3:
+				_tint(image, cup * float(side) + Vector2.from_angle(angle) * (19.0 - float(ring)), [0.92, 0.94, 0.97][ring], Color(1.0, 0.98, 0.94))
+	image.generate_mipmaps()
+	var made: StandardMaterial3D = StandardMaterial3D.new()
+	made.albedo_color = Color(0.76, 0.74, 0.64)
+	made.albedo_texture = ImageTexture.create_from_image(image)
+	made.roughness = 0.82
+	made.roughness_texture = noise("rough", 40.0, 5)
+	made.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	made.normal_enabled = true
+	made.normal_texture = noise("normal", 3.0, 9)
+	made.normal_scale = 0.12
+	made.uv1_triplanar = true
+	made.uv1_scale = Vector3(0.83, 0.83, 0.83)
+	_made["bench mat"] = made
+	return made
+
+
 ## Dust in a corner: thick in the corner at the top left of the sheet, and none at the
 ## other edges. Turn the sheet for the other corners.
 static func corner_dust() -> StandardMaterial3D:

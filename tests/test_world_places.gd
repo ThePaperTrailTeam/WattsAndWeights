@@ -112,6 +112,23 @@ func test_the_free_parts_have_places_at_the_left_of_the_case() -> void:
 	bench.free()
 
 
+func test_the_mat_of_the_bench_has_no_pattern_that_repeats() -> void:
+	var mat: StandardMaterial3D = WorldMats.bench_mat()
+	# One picture is larger than the area of the mat that the view shows.
+	var covers: float = 1.0 / mat.uv1_scale.x
+	var shown: float = BenchLayout.case_place().origin.z + BenchLayout.USUAL_CASE.x / 2.0 - (BenchLayout.free_place(0).z - BenchLayout.FREE_CELL.x / 2.0)
+	check(mat.uv1_triplanar and covers >= shown and covers >= GarageLayout.BENCH.size.x, "one picture covers the mat: %.2f m for %.2f m" % [covers, shown])
+	var picture: Image = mat.albedo_texture.get_image()
+	# The picture is not a grid: two halves of it are different.
+	var different: int = 0
+	for step: int in 64:
+		var x: int = 4 + step * 3
+		if absf(picture.get_pixel(x, 100).r - picture.get_pixel(x + picture.get_width() / 2, 100).r) > 0.004:
+			different += 1
+	check(different >= 16, "the left half and the right half of the picture are different: %d of 64 points" % different)
+	equal(WorldMats.bench_mat(), mat, "the material is made one time")
+
+
 func test_a_large_free_part_takes_two_places_and_covers_no_other_part() -> void:
 	for window: Vector2 in WINDOWS:
 		var bench: WorldBench = _bench(window)
