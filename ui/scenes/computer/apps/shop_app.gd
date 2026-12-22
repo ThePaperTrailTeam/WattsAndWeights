@@ -24,6 +24,8 @@ var search: LineEdit
 var fits_box: CheckBox
 var pay_box: CheckBox
 var basket_button: Button
+## Why there is no place for one more PC. It stands where the basket is.
+var full_label: Label
 var list: OsList
 ## The side with the selected part.
 var name_label: Label
@@ -248,7 +250,8 @@ func _today() -> String:
 func _look_at_draft() -> void:
 	var build: PcBuild = draft.call()
 	var name: String = draft_name.call()
-	var key: String = name
+	var full: String = _state.full_garage_problem()
+	var key: String = name + full
 	for each: Part in build.all_parts():
 		key += " " + each.id
 	if key == _draft_key:
@@ -261,7 +264,12 @@ func _look_at_draft() -> void:
 	fits_box.disabled = is_empty
 	fits_box.tooltip_text = "The blueprint in the workshop is empty, so each part fits." if is_empty \
 			else "Only parts that fit the PC on the blueprint."
-	if is_empty:
+	# With no place for one more PC, there is no PC to buy parts for.
+	full_label.text = full
+	full_label.visible = not full.is_empty()
+	fits_box.visible = full.is_empty()
+	basket_button.visible = full.is_empty()
+	if is_empty or not full.is_empty():
 		fits_box.set_pressed_no_signal(false)
 	var is_full: bool = PcBuild.SLOTS.all(
 			func(slot: String) -> bool: return not build.parts_in(slot).is_empty())
@@ -270,7 +278,10 @@ func _look_at_draft() -> void:
 	basket_button.tooltip_text = "%s has a part of each type." % name if is_full \
 			else "Find the cheapest parts that fit together."
 	if page == Page.BASKET:
-		open_basket()
+		if full.is_empty():
+			open_basket()
+		else:
+			close_basket()
 
 
 # ---------------------------------------------------------------- the selected part
@@ -445,6 +456,8 @@ func _make_filters() -> void:
 	basket_button = Button.new()
 	basket_button.pressed.connect(open_basket)
 	row.add_child(basket_button)
+	full_label = UiKit.label("", "DimLabel")
+	row.add_child(full_label)
 
 
 func _make_list(parent: Container) -> void:

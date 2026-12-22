@@ -61,6 +61,29 @@ func _key(code: Key, is_ctrl: bool = false) -> InputEventKey:
 
 # ---------------------------------------------------------------- the list
 
+func test_a_full_garage_has_no_offer_for_one_more_pc() -> void:
+	var state: GameState = _state()
+	var shop: ShopApp = _shop(state)
+	check(shop.basket_button.visible and shop.fits_box.visible, "there is a place")
+	check(not shop.full_label.visible, "and no reason")
+	for number: int in GameState.MAX_MACHINES - 1:
+		state.machines.append(Machine.new())
+	shop.refresh()
+	check(shop.basket_button.visible, "one place is free")
+	shop.open_basket()
+	state.machines.append(Machine.new())
+	shop.refresh()
+	equal(shop.page, ShopApp.Page.LIST, "the basket closes")
+	check(not shop.basket_button.visible and not shop.fits_box.visible, "no offer")
+	check(shop.full_label.visible, "the reason shows")
+	equal(shop.full_label.text, state.full_garage_problem(), "the reason")
+	# The player takes one PC apart.
+	state.machines.pop_back()
+	shop.refresh()
+	check(shop.basket_button.visible and not shop.full_label.visible, "the PC can come back")
+	shop.free()
+
+
 func test_tabs_show_one_type() -> void:
 	var shop: ShopApp = _shop(_state([_part("gpu", "cheap", {"price": 50})]))
 	equal(shop.shown_ids().size(), 9, "all parts")
