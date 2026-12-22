@@ -94,7 +94,7 @@ static func value(ink: Ink, look: Look, size: Vector2, head: String, number: Str
 		ink.frame(scale, color, 1.0)
 		ink.box(Rect2(scale.end.x - 13.0, scale.position.y, 13.0, scale.size.y), Tone.RED_PRINT)
 		ink.box(Rect2(scale.position, Vector2(scale.size.x * clampf(share, 0.0, 1.0),
-				scale.size.y)), color)
+				scale.size.y)), bad if is_bad else color)
 	ink.text(ArtFonts.typed_bold(), Vector2(NUMBER_X, NUMBER_Y), number,
 			fit(ArtFonts.typed_bold(), number, NUMBER_SIZE, size.x - NUMBER_X - 3.0),
 			bad if is_bad else color)
