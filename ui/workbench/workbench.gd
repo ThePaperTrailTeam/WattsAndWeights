@@ -56,6 +56,16 @@ var message_label: Label
 var name_field: LineEdit
 var finish_button: Button
 var summary: BuildSummary
+## The parts that the player paid and that are not here yet.
+var orders_box: PanelContainer
+var orders_label: Label
+
+## The speed of the clock, as an index in `SimClock.SPEEDS`. It decides when a delivery comes.
+var speed_index: int = 2:
+	set(value):
+		speed_index = value
+		if _state != null:
+			_show_finish()
 
 ## The pixels on the right side that the shop covers.
 var cover_right: float = 0.0:
@@ -74,6 +84,7 @@ var _kit_places: Array[Array] = []
 var _is_named: bool = false
 ## The inventory that the screen shows.
 var _seen: Array[String] = []
+var _seen_orders: Array[Dictionary] = []
 
 var _parts: PartsList
 var _hint_box: PanelContainer
@@ -112,6 +123,7 @@ func _init() -> void:
 	_parts.picked.connect(_on_picked)
 	_parts.shop_wanted.connect(func() -> void: shop_wanted.emit(""))
 	add_child(_parts)
+	_make_orders()
 	_make_summary()
 	_overlay = Control.new()
 	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -136,7 +148,7 @@ func refresh() -> void:
 		var name: String = _free_name()
 		if name_field.text != name:
 			name_field.text = name
-	if _seen != _state.inventory:
+	if _seen != _state.inventory or _seen_orders != _state.orders:
 		_remove_lost_parts()
 		_show_all()
 	else:
@@ -415,6 +427,8 @@ func _on_slot_pressed(view: SlotView) -> void:
 			_start_move()
 	elif _owned_types().has(view.slot):
 		show_message("You have a part for this place. Drag it here from your parts.", view)
+	elif _ordered_types().has(view.slot):
+		show_message("A part for this place is on the way.", view)
 	else:
 		shop_wanted.emit(view.slot)
 
@@ -584,6 +598,8 @@ func _fly_home(part_id: String, delay: float = 0.0) -> void:
 
 func _show_all() -> void:
 	_seen = _state.inventory.duplicate()
+	_seen_orders = _state.orders.duplicate()
+	_show_orders()
 	_make_slots()
 	_arrange()
 	_show_parts()
@@ -592,7 +608,7 @@ func _show_all() -> void:
 	var owned: Array[String] = _owned_types()
 	if hand != null:
 		owned.append(hand.type)
-	summary.show_build(shown, owned)
+	summary.show_build(shown, owned, _ordered_types())
 	_show_finish()
 	build_changed.emit()
 
@@ -617,6 +633,29 @@ func _owned_types() -> Array[String]:
 		if not types.has(type) and free_count(id) > 0:
 			types.append(type)
 	return types
+
+
+func _ordered_types() -> Array[String]:
+	var types: Array[String] = []
+	for order: Dictionary in _state.orders:
+		types.append(_state.catalog.find(order["part_id"]).type)
+	return types
+
+
+## One line for each part that is on the way.
+func _show_orders() -> void:
+	var lines: PackedStringArray = PackedStringArray()
+	var ids: Array[String] = []
+	for order: Dictionary in _state.orders:
+		var id: String = order["part_id"]
+		if ids.has(id):
+			continue
+		ids.append(id)
+		var count: int = _state.ordered_count(id)
+		var name: String = _state.catalog.find(id).name
+		lines.append(name if count == 1 else "%d x %s" % [count, name])
+	orders_label.text = "\n".join(lines)
+	orders_box.visible = not lines.is_empty()
 
 
 ## The hint at the top, and the controls below the values.
@@ -649,7 +688,11 @@ func _show_hint(problem: String) -> void:
 			if build.parts_in(slot).is_empty():
 				icon = "info"
 				text = STEPS[slot]
-				_hint_type = "" if _owned_types().has(slot) else slot
+				if not _owned_types().has(slot):
+					if _ordered_types().has(slot):
+						text = GuideLine.delivery_text(_state, speed_index)
+					else:
+						_hint_type = slot
 				break
 		if icon == "check" and not problem.is_empty():
 			icon = "warning"
@@ -800,7 +843,12 @@ func _new_slot(slot: String, index: int, place: Rect2, part: Part) -> SlotView:
 func _arrange() -> void:
 	var gap: float = Palette.S12
 	var high: float = size.y - gap * 2.0
-	_put(_parts, Rect2(gap, gap, SIDE_LEFT_WIDTH, high))
+	var low: float = 0.0
+	if orders_box.visible:
+		low = minf(orders_box.get_combined_minimum_size().y, high / 2.0)
+		_put(orders_box, Rect2(gap, size.y - gap - low, SIDE_LEFT_WIDTH, low))
+		low += gap
+	_put(_parts, Rect2(gap, gap, SIDE_LEFT_WIDTH, high - low))
 	_put(summary, Rect2(size.x - gap - SIDE_RIGHT_WIDTH, gap, SIDE_RIGHT_WIDTH, high))
 	var left: float = gap * 2.0 + SIDE_LEFT_WIDTH
 	var right: float = size.x - gap - maxf(cover_right, SIDE_RIGHT_WIDTH + gap)
@@ -891,6 +939,23 @@ func _make_hint() -> void:
 	_clear_button.tooltip_text = "Move all parts of this PC back to your parts"
 	_clear_button.pressed.connect(clear_build)
 	line.add_child(_clear_button)
+
+
+func _make_orders() -> void:
+	orders_box = UiKit.panel()
+	var body: VBoxContainer = UiKit.column(Palette.S8)
+	orders_box.add_child(body)
+	var head: HBoxContainer = UiKit.row()
+	body.add_child(head)
+	head.add_child(UiKit.icon("date", 18, Palette.TEXT_DIM))
+	head.add_child(UiKit.label("On the way", "HeadLabel"))
+	orders_label = UiKit.label("", "DimLabel")
+	orders_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	orders_label.tooltip_text = "You paid for these parts. They arrive at %02d:00." % \
+			GameState.DELIVERY_HOUR
+	orders_label.mouse_filter = Control.MOUSE_FILTER_STOP
+	body.add_child(orders_label)
+	add_child(orders_box)
 
 
 func _make_summary() -> void:

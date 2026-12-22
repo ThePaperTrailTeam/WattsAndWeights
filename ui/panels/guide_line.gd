@@ -27,12 +27,34 @@ func _init() -> void:
 	line.add_child(button)
 
 
+## The text of the line.
+func text() -> String:
+	return _label.text
+
+
+## When the parts on the way arrive. There must be an order.
+static func delivery_text(state: GameState, speed_index: int) -> String:
+	var count: int = state.orders.size()
+	var start: String = "%s at %02d:00" % [
+		"1 part arrives" if count == 1 else "%d parts arrive" % count, GameState.DELIVERY_HOUR]
+	if speed_index == 0:
+		return start + ", but the time is paused. Press Space."
+	var hours: float = float(state.next_delivery_hour() - state.hour)
+	var seconds: int = ceili(
+			hours / SimClock.HOURS_PER_SECOND / SimClock.SPEEDS[speed_index])
+	return "%s, in %d %s." % [start, seconds, "second" if seconds == 1 else "seconds"]
+
+
 ## Finds the next step. `memory` keeps `price` after the player set a price, and `done`
 ## after the last step. `is_back` is true after a reset of the breaker, until time runs.
 func refresh(state: GameState, speed_index: int, memory: Dictionary,
 		is_back: bool) -> void:
 	step = ""
 	if _show_power(state, speed_index, is_back):
+		return
+	if not state.orders.is_empty():
+		_show("delivery", delivery_text(state, speed_index),
+				"Continue" if speed_index == 0 else "")
 		return
 	if memory.get("done") == true:
 		return

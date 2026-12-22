@@ -465,6 +465,10 @@ func _show_guide() -> void:
 	if _guide_memory.has("done") != was_done:
 		_remember_texts()
 	guide.visible = view == "room" and state.breaker_on and not guide.step.is_empty()
+	# A purchase shows no part before the morning, so the line is next to the shop too. The
+	# workbench has its own line.
+	if guide.step == "delivery" and view != "workbench":
+		guide.visible = view == "room" or side == "shop"
 	if guide.step == "train" and side == "machine":
 		guide.button.visible = false
 
@@ -489,6 +493,7 @@ func _refresh() -> void:
 func _sync_clock() -> void:
 	top_bar.refresh()
 	_show_guide()
+	workbench.speed_index = clock.index
 	if room != null:
 		room.call("set_clock_speed", clock.speed())
 
@@ -533,7 +538,7 @@ func _on_guide_pressed(step: String) -> void:
 			open_machine(state.machines[0].id)
 		"wait":
 			set_speed(GuideLine.FAST)
-		"paused":
+		"paused", "delivery":
 			clock.toggle_pause()
 			_sync_clock()
 		_:

@@ -46,17 +46,19 @@ func _init() -> void:
 	body.add_child(footer)
 
 
-## `owned` has the types of which the player has a free part.
-func show_build(build: PcBuild, owned: Array[String]) -> void:
+## `owned` has the types of which the player has a free part, and `ordered` has the types that
+## are on the way.
+func show_build(build: PcBuild, owned: Array[String], ordered: Array[String]) -> void:
 	UiKit.clear(_rows)
 	for slot: String in PcBuild.SLOTS:
-		_rows.add_child(_part_row(slot, build.parts_in(slot), owned.has(slot)))
+		_rows.add_child(_part_row(slot, build.parts_in(slot), owned.has(slot), ordered.has(slot)))
 	_show_price(build)
 	_show_power(build)
 	_show_skills(build)
 
 
-func _part_row(slot: String, parts: Array[Part], is_owned: bool) -> Control:
+func _part_row(slot: String, parts: Array[Part], is_owned: bool,
+		is_ordered: bool) -> Control:
 	var line: HBoxContainer = UiKit.row()
 	line.custom_minimum_size.y = 20.0
 	var is_done: bool = not parts.is_empty()
@@ -77,8 +79,8 @@ func _part_row(slot: String, parts: Array[Part], is_owned: bool) -> Control:
 		line.add_child(name_label)
 		return line
 	line.add_child(UiKit.spring())
-	if is_owned:
-		line.add_child(UiKit.label("In your parts", "SmallLabel"))
+	if is_owned or is_ordered:
+		line.add_child(UiKit.label("In your parts" if is_owned else "On the way", "SmallLabel"))
 		return line
 	var link: LinkButton = LinkButton.new()
 	link.text = "Buy" if slot != "gpu" else "Buy, to train models"

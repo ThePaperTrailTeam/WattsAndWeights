@@ -925,6 +925,55 @@ func test_guide_shows_one_step_at_a_time() -> void:
 	_close(main)
 
 
+func test_guide_says_when_the_parts_arrive() -> void:
+	var main: Main = _open()
+	main.open_shop()
+	main.shop.card("gpu").buy_button.pressed.emit()
+	main.advance(0.0)
+	equal(main.guide.step, "delivery", "the line comes at once")
+	check(main.guide.visible, "it shows next to the shop")
+	check(main.guide.text().contains("08:00") and main.guide.text().contains("4 seconds"),
+			"8 hours at 1x: " + main.guide.text())
+	check(not main.guide.button.visible, "nothing to do")
+	main.set_speed(0)
+	check(main.guide.text().contains("paused"), "a pause: " + main.guide.text())
+	main.guide.button.pressed.emit()
+	equal(main.clock.speed(), 1.0, "the button continues the game")
+	main.close_side()
+	main.show_view("models")
+	check(not main.guide.visible, "the models need their space")
+	main.open_shop()
+	check(main.guide.visible, "the shop needs the line on each screen")
+	main.show_view("room")
+	_deliver(main)
+	equal(main.guide.step, "build", "the next step")
+	_close(main)
+
+
+func test_workbench_shows_the_parts_on_the_way() -> void:
+	var main: Main = _open()
+	main.show_view("workbench")
+	check(not main.workbench.orders_box.visible, "no order")
+	main.set_speed(0)
+	for id: String in ["case", "gpu", "gpu"]:
+		main.state.buy(id)
+	main.advance(0.0)
+	check(main.workbench.orders_box.visible, "the orders show")
+	equal(main.workbench.orders_label.text, "Test case\n2 x Test gpu", "each part")
+	check(main.workbench.hint_label.text.contains("paused"), main.workbench.hint_label.text)
+	check(not main.workbench.take("case"), "a part on the way does not go into the hand")
+	main.workbench.find_slot("case").pressed.emit(main.workbench.find_slot("case"))
+	equal(main.side, "", "the shop stays closed")
+	check(main.workbench.message_label.text.contains("way"), main.workbench.message_label.text)
+	main.set_speed(2)
+	check(main.workbench.hint_label.text.contains("4 seconds"), main.workbench.hint_label.text)
+	_deliver(main)
+	check(not main.workbench.orders_box.visible, "nothing is on the way")
+	check(main.workbench.take("case"), "the part is here")
+	main.workbench.put_back()
+	_close(main)
+
+
 func test_serve_card_says_when_more_machines_do_not_help() -> void:
 	var main: Main = _open_machine()
 	main.state.release(_add_model(main, "Kevin", 10.0).id)
