@@ -4,7 +4,7 @@ extends PaperSheet
 ## content is data, see `data/text/credits.json`:
 ## `[{"title": "", "lines": [""]}]`.
 
-const WIDE: float = 560.0
+const WIDE: float = 680.0
 const HIGH: float = 520.0
 ## The way of one push of an arrow key.
 const STEP: int = 48
