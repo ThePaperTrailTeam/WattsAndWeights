@@ -73,9 +73,18 @@ func test_each_item_of_the_game_has_an_effect_in_words() -> void:
 		if item.amount != 0.0:
 			check(text.contains(" %s percent " % number), "%s: %s" % [item.id, text])
 		equal(text.ends_with("It has no effect on the game."),
-				item.amount == 0.0 and item.id != "desk_monitor", "%s: %s" % [item.id, text])
+				item.amount == 0.0 and item.id != "desk_monitor" and item.kind != "garage",
+				"%s: %s" % [item.id, text])
 	for kind: String in ItemCatalog.KINDS:
 		check(ItemWords.KINDS.has(kind), "a word for %s" % kind)
+
+
+func test_a_garage_item_says_what_it_does() -> void:
+	var data: Dictionary = {"id": "ac", "kind": "garage", "name": "Cooler", "price": 5,
+		"room_cut": 0.5, "machine_cut": 0.35, "watts": 1900, "limit_w": 3680}
+	equal(ItemWords.effect(StoreItem.from_dict(data)),
+			"Your PCs heat the garage 50 percent less. Each PC heats itself 35 percent less. "
+			+ "The breaker holds 3,680 W more. It draws 1,900 W.", "all values")
 
 
 func test_a_second_purchase_has_a_reason() -> void:

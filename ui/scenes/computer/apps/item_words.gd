@@ -39,10 +39,27 @@ static func effect(item: StoreItem) -> String:
 		return "%s Only for the look. %s" % [LOOKS[item.kind], NO_EFFECT]
 	if item.id == "desk_monitor":
 		return "Three windows can be on the screen at the same time, and not only two."
+	if item.kind == "garage":
+		return _garage_effect(item)
 	if EFFECTS.has(item.value):
 		return EFFECTS[item.value][0 if item.amount > 0.0 else 1] % \
 				UiKit.number(absf(item.amount) * 100.0, 1)
 	return "Only for fun. " + NO_EFFECT
+
+
+static func _garage_effect(item: StoreItem) -> String:
+	var texts: PackedStringArray = PackedStringArray()
+	if item.room_cut > 0.0:
+		texts.append("Your PCs heat the garage %s percent less." % \
+				UiKit.number(item.room_cut * 100.0, 1))
+	if item.machine_cut > 0.0:
+		texts.append("Each PC heats itself %s percent less." % \
+				UiKit.number(item.machine_cut * 100.0, 1))
+	if item.limit_w > 0.0:
+		texts.append("The breaker holds %s W more." % UiKit.count(roundi(item.limit_w)))
+	if item.watts > 0.0:
+		texts.append("It draws %s W." % UiKit.count(roundi(item.watts)))
+	return " ".join(texts)
 
 
 static func is_look(item: StoreItem) -> bool:
