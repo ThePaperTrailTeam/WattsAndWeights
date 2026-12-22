@@ -1,0 +1,278 @@
+class_name WorldProps
+extends RefCounted
+## The things of the garage that the game builds itself: the monitor, the keyboard, the
+## mouse, the mug, the rack, the workbench, the lights, and the equipment. All functions
+## are static. Each thing goes into a batch at a place, and it stands on Y = 0 there.
+
+static func beige() -> StandardMaterial3D:
+	return WorldMats.paint(Color(0.5, 0.48, 0.41), 0.5, 0.0, 6.0, 0.08, 3.0, 0.5)
+
+
+static func beige_dark() -> StandardMaterial3D:
+	return WorldMats.paint(Color(0.34, 0.33, 0.29), 0.5, 0.0, 6.0, 0.08, 3.0, 0.5)
+
+
+static func frame_steel() -> StandardMaterial3D:
+	return WorldMats.paint(Color(0.16, 0.19, 0.22), 0.5, 0.7, 6.0, 0.15, 5.0, 0.8)
+
+
+static func white_enamel() -> StandardMaterial3D:
+	return WorldMats.paint(Color(0.7, 0.69, 0.63), 0.32, 0.0, 6.0, 0.06, 3.0, 0.6)
+
+
+static func dark() -> StandardMaterial3D:
+	return WorldMats.paint(Color(0.03, 0.03, 0.034), 0.5, 0.0, 20.0, 0.2, 30.0)
+
+
+## A tube monitor from about the year 2000. Its foot is at the origin, and its glass looks
+## to +Z. `GarageLayout.GLASS_AT` is the middle of the glass.
+static func monitor(batch: WorldBatch, base: Transform3D, lamp: Material) -> void:
+	var up: Transform3D = base * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.262, 0.0))
+	batch.add(WorldKit.loft([
+		Vector3(0.2, 0.19, -0.21), Vector3(0.31, 0.29, -0.13), Vector3(0.395, 0.365, 0.0), Vector3(0.41, 0.385, 0.14),
+		Vector3(0.41, 0.385, 0.188), Vector3(0.398, 0.373, 0.2),
+	] as Array[Vector3], PackedFloat32Array([0.05, 0.06, 0.035, 0.02, 0.018, 0.014]),
+			PackedVector2Array([Vector2(0.0, 0.012), Vector2(0.0, 0.006)])), beige(), up)
+	# The inner frame, the glass, and the row of small buttons.
+	batch.box(Vector3(0.349, 0.269, 0.006), beige_dark(), Vector3(0.0, 0.01, 0.1985), 0.002, Vector3.ZERO, up)
+	# The glass is flat, so that the picture of the system sits on it with no error.
+	batch.add(WorldKit.round_sheet(GarageLayout.GLASS, 0.0), WorldMats.glass(Color(0.01, 0.012, 0.012), 1.0, 0.1),
+			base * Transform3D(Basis.IDENTITY, GarageLayout.GLASS_AT))
+	for button: int in 4:
+		batch.rod(0.005, 0.004, beige_dark(), Vector3(-0.02 + float(button) * 0.02, -0.158, 0.2), Vector3(90.0, 0.0, 0.0), 10, up)
+	batch.rod(0.009, 0.004, beige_dark(), Vector3(0.15, -0.158, 0.2), Vector3(90.0, 0.0, 0.0), 14, up)
+	batch.box(Vector3(0.006, 0.003, 0.002), lamp, Vector3(0.128, -0.158, 0.2), 0.0005, Vector3.ZERO, up)
+	# The slits for the air, on the top and on the sides.
+	var slits: StandardMaterial3D = WorldMats.holes(Color(0.3, 0.28, 0.22), 0.007, 0.6, 0.0)
+	batch.box(Vector3(0.24, 0.002, 0.1), slits, Vector3(0.0, 0.181, 0.03), 0.0005, Vector3(-5.0, 0.0, 0.0), up)
+	# The foot turns and tilts. The monitor leans back a little.
+	batch.add(WorldKit.lathe(PackedVector2Array([
+		Vector2(0.0, 0.0), Vector2(0.13, 0.0), Vector2(0.135, 0.008), Vector2(0.12, 0.02), Vector2(0.075, 0.03),
+		Vector2(0.065, 0.075), Vector2(0.0, 0.075),
+	]), 28), beige(), base)
+	batch.add(WorldKit.tube(PackedVector3Array([
+		Vector3(0.05, 0.2, -0.2), Vector3(0.07, 0.1, -0.26), Vector3(0.1, 0.012, -0.24), Vector3(0.3, 0.008, -0.2),
+	]), 0.004, 6, 0.02), dark(), base)
+
+
+## A keyboard with two colors of keys. Some keys sit a little crooked.
+static func keyboard(batch: WorldBatch, base: Transform3D) -> void:
+	batch.box(Vector3(0.45, 0.022, 0.165), beige(), Vector3(0.0, 0.013, 0.0), 0.005, Vector3(5.0, 0.0, 0.0), base)
+	batch.box(Vector3(0.45, 0.014, 0.03), beige(), Vector3(0.0, 0.016, -0.07), 0.004, Vector3.ZERO, base)
+	for row: int in 5:
+		for column: int in 21:
+			if column == 15 or (column == 19 and row == 0):
+				continue
+			if row == 4 and column > 3 and column < 10 and column != 6:
+				continue
+			var is_dark: bool = column >= 16 or column == 0 or (row == 4 and column != 6) or (row == 0 and column % 5 == 0)
+			var size: Vector3 = Vector3(0.0162, 0.009, 0.0162)
+			if row == 4 and column == 6:
+				size.x = 0.11
+			var lean: float = (GaragePlan.chance(row * 31 + column, 5) - 0.5) * 5.0
+			batch.box(size, beige_dark() if is_dark else beige(),
+					Vector3(-0.2 + float(column) * 0.0198 + (0.02 if row == 4 and column == 6 else 0.0),
+					0.029 + float(4 - row) * 0.0022 + GaragePlan.chance(column, row) * 0.0008, -0.045 + float(row) * 0.0198),
+					0.0025, Vector3(5.0 + lean, lean * 0.6, lean * 0.4), base)
+	batch.add(WorldKit.tube(PackedVector3Array([
+		Vector3(-0.1, 0.02, -0.08), Vector3(-0.2, 0.004, -0.13), Vector3(-0.26, 0.004, -0.2), Vector3(-0.2, 0.004, -0.34),
+	]), 0.0025, 5, 0.02), beige_dark(), base)
+
+
+static func mouse(batch: WorldBatch, base: Transform3D) -> void:
+	var sections: Array[Vector3] = [
+		Vector3(0.04, 0.012, -0.055), Vector3(0.058, 0.03, -0.032), Vector3(0.062, 0.037, 0.008),
+		Vector3(0.056, 0.03, 0.04), Vector3(0.04, 0.014, 0.056),
+	]
+	var lifts: PackedVector2Array = PackedVector2Array()
+	for section: Vector3 in sections:
+		lifts.append(Vector2(0.0, section.y / 2.0))
+	batch.add(WorldKit.loft(sections, PackedFloat32Array([0.006, 0.014, 0.018, 0.014, 0.007]), lifts), beige(), base)
+	batch.box(Vector3(0.0012, 0.003, 0.04), beige_dark(), Vector3(0.0, 0.0335, -0.03), 0.0003, Vector3(-14.0, 0.0, 0.0), base)
+	batch.box(Vector3(0.05, 0.003, 0.0012), beige_dark(), Vector3(0.0, 0.0372, -0.008), 0.0003, Vector3.ZERO, base)
+	batch.add(WorldKit.tube(PackedVector3Array([
+		Vector3(0.0, 0.01, -0.054), Vector3(0.02, 0.003, -0.12), Vector3(-0.04, 0.003, -0.2), Vector3(-0.03, 0.003, -0.32),
+	]), 0.002, 5, 0.02), beige_dark(), base)
+
+
+## An enamel mug with a dark rim. The enamel has two chips.
+static func mug(batch: WorldBatch, base: Transform3D) -> void:
+	batch.add(WorldKit.lathe(PackedVector2Array([
+		Vector2(0.0, 0.0), Vector2(0.036, 0.0), Vector2(0.04, 0.004), Vector2(0.042, 0.086), Vector2(0.0405, 0.088),
+		Vector2(0.0385, 0.012), Vector2(0.0, 0.009),
+	]), 28), white_enamel(), base)
+	var rim: StandardMaterial3D = WorldMats.paint(Color(0.04, 0.07, 0.16), 0.3, 0.0, 40.0, 0.1, 12.0)
+	batch.add(WorldKit.lathe(PackedVector2Array([
+		Vector2(0.0423, 0.083), Vector2(0.0432, 0.089), Vector2(0.041, 0.0905), Vector2(0.0398, 0.087),
+	]), 28), rim, base)
+	batch.rod(0.0385, 0.001, WorldMats.paint(Color(0.05, 0.03, 0.02), 0.15), Vector3(0.0, 0.07, 0.0), Vector3.ZERO, 24, base)
+	var points: PackedVector3Array = PackedVector3Array()
+	for step: int in 9:
+		var a: float = -PI / 2.0 + PI * float(step) / 8.0
+		points.append(Vector3(-0.04 - cos(a) * 0.022, 0.046 + sin(a) * 0.026, 0.0))
+	batch.add(WorldKit.tube(points, 0.0055, 7, 0.006), white_enamel(), base)
+	for chip: Vector3 in [Vector3(0.03, 0.03, 0.0295), Vector3(-0.012, 0.064, 0.0405)]:
+		batch.box(Vector3(0.006, 0.004, 0.001), dark(), chip, 0.0004, Vector3(0.0, rad_to_deg(atan2(chip.x, chip.z)), 20.0), base)
+
+
+## The rack: a frame of steel with decks of wood. The top of each deck is a height of
+## `GarageLayout`.
+static func rack(batch: WorldBatch) -> void:
+	var box: AABB = GarageLayout.RACK
+	var deck: ORMMaterial3D = WorldMats.scan("plywood", "1k", 0.5, Color(0.75, 0.7, 0.62))
+	for x: float in [box.position.x + 0.02, box.end.x - 0.02]:
+		for z: float in [box.position.z + 0.02, box.end.z - 0.02]:
+			batch.box(Vector3(0.04, box.size.y, 0.04), frame_steel(), Vector3(x, box.size.y / 2.0, z), 0.004)
+			batch.box(Vector3(0.07, 0.006, 0.07), frame_steel(), Vector3(x, 0.003, z), 0.001)
+	var levels: Array[float] = [GarageLayout.SHELVES[1], GarageLayout.SHELVES[0], GarageLayout.TOP_SHELF]
+	for level: float in levels:
+		batch.box(Vector3(box.size.x - 0.07, 0.014, box.size.z - 0.02), deck,
+				Vector3(box.get_center().x, level - 0.007, box.get_center().z), 0.002)
+		for z: float in [box.position.z + 0.02, box.end.z - 0.02]:
+			batch.box(Vector3(box.size.x - 0.04, 0.05, 0.025), frame_steel(), Vector3(box.get_center().x, level - 0.039, z), 0.003)
+		for x: float in [box.position.x + 0.02, box.end.x - 0.02]:
+			batch.box(Vector3(0.025, 0.05, box.size.z - 0.04), frame_steel(), Vector3(x, level - 0.039, box.get_center().z), 0.003)
+	# Two flat bars cross on the back, and one of them is bent.
+	var long: float = Vector2(box.size.x, 1.3).length()
+	var lean: float = rad_to_deg(atan2(1.3, box.size.x))
+	batch.box(Vector3(long, 0.025, 0.003), frame_steel(), Vector3(box.get_center().x, 1.1, box.position.z + 0.004), 0.001, Vector3(0.0, 0.0, lean))
+	batch.box(Vector3(long, 0.025, 0.003), frame_steel(), Vector3(box.get_center().x, 1.1, box.position.z + 0.008), 0.001, Vector3(0.0, 0.0, -lean - 1.5))
+
+
+## The workbench: thick boards on a frame of square wood, and a lower board for boxes.
+static func bench(batch: WorldBatch) -> void:
+	var box: AABB = GarageLayout.BENCH
+	var wood: ORMMaterial3D = WorldMats.scan("wood_table_worn", "1k", 0.55)
+	var leg: ORMMaterial3D = WorldMats.scan("wood_table_worn", "1k", 0.55, Color(0.7, 0.66, 0.6))
+	for plank: int in 4:
+		var wide: float = box.size.x / 4.0
+		batch.box(Vector3(wide - 0.004, 0.045, box.size.z + (0.012 if plank == 1 else 0.0)), wood,
+				Vector3(box.position.x + wide * (float(plank) + 0.5), box.size.y - 0.0225, box.get_center().z), 0.004,
+				Vector3(0.0, 0.5 if plank == 2 else 0.0, 0.0))
+	for x: float in [box.position.x + 0.06, box.end.x - 0.06]:
+		for z: float in [box.position.z + 0.06, box.end.z - 0.06]:
+			batch.box(Vector3(0.07, box.size.y - 0.045, 0.07), leg, Vector3(x, (box.size.y - 0.045) / 2.0, z), 0.004)
+	for x: float in [box.position.x + 0.06, box.end.x - 0.06]:
+		batch.box(Vector3(0.035, 0.09, box.size.z - 0.12), leg, Vector3(x, box.size.y - 0.09, box.get_center().z), 0.003)
+		batch.box(Vector3(0.035, 0.07, box.size.z - 0.12), leg, Vector3(x, 0.22, box.get_center().z), 0.003)
+	batch.box(Vector3(box.size.x - 0.08, 0.018, box.size.z - 0.1), WorldMats.scan("plywood", "1k", 0.5),
+			Vector3(box.get_center().x, 0.264, box.get_center().z), 0.002)
+	# A cutting mat, where the PC parts lie.
+	batch.box(Vector3(0.42, 0.003, 0.6), WorldMats.paint(Color(0.05, 0.16, 0.3), 0.7, 0.0, 30.0, 0.2, 20.0, 0.8),
+			Vector3(box.get_center().x + 0.02, box.size.y + 0.0015, box.get_center().z + 0.12), 0.001, Vector3(0.0, 2.0, 0.0))
+
+
+## A board of pressed wood with holes for hooks.
+static func pegboard(batch: WorldBatch, middle: Vector3, size: Vector2) -> void:
+	batch.box(Vector3(size.x, size.y, 0.012), WorldMats.holes(Color(0.5, 0.37, 0.23), 0.0254, 0.62, 0.0), middle, 0.002)
+	for x: float in [-size.x / 2.0 + 0.03, size.x / 2.0 - 0.03]:
+		for y: float in [-size.y / 2.0 + 0.03, size.y / 2.0 - 0.03]:
+			batch.rod(0.006, 0.004, frame_steel(), middle + Vector3(x, y, 0.007), Vector3(90.0, 0.0, 0.0), 8)
+
+
+## A long lamp that hangs on two chains above the rack. `tube_light` is the surface that gives light.
+static func shop_light(batch: WorldBatch, at: Vector3, tube_light: Material) -> void:
+	var base: Transform3D = WorldBatch.place(at, Vector3(18.0, 0.0, 1.2))
+	batch.box(Vector3(1.24, 0.045, 0.14), white_enamel(), Vector3.ZERO, 0.008, Vector3.ZERO, base)
+	batch.box(Vector3(1.18, 0.02, 0.1), tube_light, Vector3(0.0, -0.03, 0.0), 0.008, Vector3.ZERO, base)
+	for x: float in [-0.5, 0.5]:
+		var top: float = GarageLayout.ROOM.size.y - at.y
+		batch.rod(0.003, top, frame_steel(), at + Vector3(x, top / 2.0, 0.0), Vector3.ZERO, 5)
+	batch.add(WorldKit.tube(PackedVector3Array([
+		at + Vector3(0.6, 0.02, 0.0), at + Vector3(0.75, 0.2, -0.1), at + Vector3(0.7, GarageLayout.ROOM.size.y - at.y, -0.3),
+	]), 0.004, 5, 0.05), dark())
+
+
+## The box fan. It stands on the floor at the origin and blows to +Z. Its blades are not here.
+static func box_fan(batch: WorldBatch, base: Transform3D) -> void:
+	var up: Transform3D = base * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.3, 0.0))
+	var shell: StandardMaterial3D = WorldMats.paint(Color(0.55, 0.56, 0.52), 0.5, 0.0, 6.0, 0.08, 3.0, 0.6)
+	batch.add(WorldKit.fan_frame(0.5, 0.15, 0.225), shell, up)
+	var wire: StandardMaterial3D = WorldMats.paint(Color(0.5, 0.5, 0.5), 0.4, 0.9)
+	for side: float in [-0.07, 0.07]:
+		for ring: float in [0.07, 0.13, 0.19, 0.225]:
+			var points: PackedVector3Array = PackedVector3Array()
+			for step: int in 25:
+				points.append(Vector3(cos(TAU * float(step) / 24.0) * ring, sin(TAU * float(step) / 24.0) * ring, side))
+			batch.add(WorldKit.tube(points, 0.0018, 4, 0.03), wire, up)
+		for spoke: int in 12:
+			var way: Vector3 = Vector3(cos(TAU * float(spoke) / 12.0), sin(TAU * float(spoke) / 12.0), 0.0)
+			batch.rod(0.0015, 0.19, wire, way * 0.13 + Vector3(0.0, 0.0, side), Vector3(0.0, 0.0, rad_to_deg(atan2(way.y, way.x)) - 90.0), 4, up)
+	batch.rod(0.05, 0.06, dark(), Vector3(0.0, 0.0, -0.02), Vector3(90.0, 0.0, 0.0), 16, up)
+	batch.rod(0.018, 0.02, dark(), Vector3(0.19, 0.26, 0.0), Vector3.ZERO, 12, up)
+	for x: float in [-0.19, 0.19]:
+		batch.box(Vector3(0.05, 0.05, 0.24), shell, Vector3(x, 0.025, 0.0), 0.008, Vector3.ZERO, base)
+	# One corner has tape on it.
+	batch.box(Vector3(0.09, 0.05, 0.152), WorldMats.paint(Color(0.55, 0.52, 0.4), 0.6, 0.0, 6.0, 0.5, 60.0), Vector3(-0.215, 0.21, 0.0), 0.002, Vector3(0.0, 0.0, 8.0), up)
+
+
+## The window vent: a board in one pane of the window, with a fan in it.
+static func vent(batch: WorldBatch) -> void:
+	var window: Rect2 = GarageLayout.WINDOW
+	var pane: Vector2 = window.size / 2.0
+	var middle: Vector3 = Vector3(window.end.x - pane.x / 2.0, window.end.y - pane.y / 2.0, 0.0)
+	batch.box(Vector3(pane.x - 0.03, pane.y - 0.03, 0.014), WorldMats.scan("plywood", "1k", 0.5), middle + Vector3(0.0, 0.0, -0.02), 0.002)
+	batch.add(WorldKit.fan_frame(0.3, 0.06, 0.135), WorldMats.paint(Color(0.16, 0.17, 0.18), 0.5, 0.3, 6.0, 0.1, 4.0, 0.6),
+			Transform3D(Basis.IDENTITY, middle + Vector3(0.0, 0.0, 0.02)))
+	for bar: float in [-0.07, 0.0, 0.07]:
+		batch.box(Vector3(sqrt(0.135 * 0.135 - bar * bar) * 2.0, 0.006, 0.004), frame_steel(), middle + Vector3(0.0, bar, 0.052), 0.001)
+	batch.rod(0.03, 0.03, dark(), middle + Vector3(0.0, 0.0, 0.03), Vector3(90.0, 0.0, 0.0), 12)
+	batch.add(WorldKit.tube(PackedVector3Array([
+		middle + Vector3(0.12, -0.15, 0.03), middle + Vector3(0.16, -0.3, 0.02), middle + Vector3(0.2, -0.7, 0.03),
+		middle + Vector3(0.24, -1.0, 0.03),
+	]), 0.004, 5, 0.04), dark())
+
+
+## Three small fans on a bar at the top of the rack. They blow down into the PCs.
+static func rack_fans(batch: WorldBatch) -> void:
+	var at: Vector3 = GarageLayout.RACK_FANS_AT
+	var tilt: Transform3D = WorldBatch.place(at, Vector3(35.0, 0.0, 0.0))
+	batch.box(Vector3(0.46, 0.14, 0.012), frame_steel(), Vector3(0.0, 0.0, -0.019), 0.003, Vector3.ZERO, tilt)
+	for fan: int in 3:
+		PartModel.add_fan(batch, tilt * Transform3D(Basis.IDENTITY, Vector3(float(fan - 1) * 0.14, 0.0, 0.0)), 0.12)
+	for x: float in [-0.2, 0.2]:
+		batch.box(Vector3(0.02, 0.2, 0.004), frame_steel(), at + Vector3(x, -0.09, -0.06), 0.001, Vector3(-25.0, 0.0, 0.0))
+	batch.add(WorldKit.tube(PackedVector3Array([
+		at + Vector3(0.23, 0.0, -0.02), at + Vector3(0.5, -0.1, -0.1), at + Vector3(0.9, -0.12, -0.3), at + Vector3(1.0, -0.4, -0.44),
+	]), 0.003, 5, 0.04), dark())
+
+
+## The portable air conditioner, with its hose to a board in the window.
+static func air_conditioner(batch: WorldBatch) -> void:
+	var box: AABB = GarageLayout.AC
+	var shell: StandardMaterial3D = WorldMats.paint(Color(0.62, 0.62, 0.58), 0.45, 0.0, 6.0, 0.08, 3.0, 0.6)
+	var middle: Vector3 = box.get_center()
+	batch.box(Vector3(box.size.x, box.size.y - 0.04, box.size.z), shell, middle + Vector3(0.0, 0.02, 0.0), 0.03)
+	for louver: int in 6:
+		batch.box(Vector3(box.size.x - 0.07, 0.012, 0.01), dark(), Vector3(middle.x, box.size.y - 0.12 - float(louver) * 0.03, box.end.z - 0.002), 0.002, Vector3(-30.0, 0.0, 0.0))
+	batch.box(Vector3(0.16, 0.004, 0.07), dark(), Vector3(middle.x, box.size.y + 0.001, middle.z + 0.06), 0.001)
+	batch.box(Vector3(box.size.x - 0.06, 0.2, 0.004), WorldMats.holes(Color(0.4, 0.4, 0.38), 0.006, 0.6, 0.0), Vector3(middle.x, 0.2, box.end.z - 0.001), 0.001)
+	for x: float in [box.position.x + 0.05, box.end.x - 0.05]:
+		for z: float in [box.position.z + 0.05, box.end.z - 0.05]:
+			batch.rod(0.02, 0.03, dark(), Vector3(x, 0.02, z), Vector3(0.0, 0.0, 90.0), 10)
+	# The hose goes up to the low left pane of the window, which is above the unit.
+	var window: Rect2 = GarageLayout.WINDOW
+	var pane: Vector2 = window.size / 2.0
+	var hole: Vector3 = Vector3(window.position.x + pane.x / 2.0, window.position.y + pane.y / 2.0, 0.0)
+	var hose: StandardMaterial3D = WorldMats.paint(Color(0.6, 0.6, 0.57), 0.6, 0.0, 6.0, 0.08, 3.0, 0.6)
+	batch.add(WorldKit.tube(PackedVector3Array([
+		Vector3(middle.x, box.size.y - 0.08, box.position.z + 0.05), Vector3(middle.x + 0.04, box.size.y + 0.25, box.position.z + 0.09),
+		Vector3(middle.x - 0.02, 1.2, 0.2), Vector3(hole.x + 0.03, hole.y - 0.16, 0.17), Vector3(hole.x, hole.y - 0.02, 0.1),
+		hole + Vector3(0.0, 0.0, 0.02),
+	]), 0.065, 12, 0.012, 0.09), hose)
+	batch.box(Vector3(pane.x - 0.03, pane.y - 0.03, 0.014), WorldMats.scan("plywood", "1k", 0.5), hole + Vector3(0.0, 0.0, -0.02), 0.002)
+	batch.rod(0.085, 0.02, shell, hole + Vector3(0.0, 0.0, 0.0), Vector3(90.0, 0.0, 0.0), 20)
+	# Tape holds the board in the window.
+	var tape: StandardMaterial3D = WorldMats.paint(Color(0.55, 0.52, 0.4), 0.6, 0.0, 6.0, 0.5, 60.0)
+	batch.box(Vector3(pane.x, 0.04, 0.002), tape, hole + Vector3(0.0, pane.y / 2.0 - 0.02, -0.012), 0.0005, Vector3(0.0, 0.0, 1.5))
+
+
+## The large door of the garage, in the right wall. A wide window shows it.
+static func door(batch: WorldBatch) -> void:
+	var metal: ORMMaterial3D = WorldMats.scan("painted_metal_shutter", "1k", 2.0)
+	var x: float = GarageLayout.ROOM.end.x - 0.03
+	for panel: int in 5:
+		batch.box(Vector3(0.04, 0.43, 2.5), metal, Vector3(x, 0.22 + float(panel) * 0.44, 3.0), 0.006)
+	for z: float in [1.7, 4.3]:
+		batch.box(Vector3(0.05, 2.3, 0.05), frame_steel(), Vector3(x - 0.03, 1.15, z), 0.004)
+	batch.box(Vector3(0.05, 0.05, 2.65), frame_steel(), Vector3(x - 0.03, 2.3, 3.0), 0.004)

@@ -1,0 +1,28 @@
+shader_type canvas_item;
+// Mixes the still light layers of a 3D scene. Each layer is a picture of the room in one
+// light, with linear values. The sum gets one tone curve, as a camera gives it.
+
+uniform sampler2D layer_a : filter_linear;
+uniform sampler2D layer_b : filter_linear;
+uniform sampler2D layer_c : filter_linear;
+uniform sampler2D layer_d : filter_linear;
+uniform vec3 weight_a = vec3(0.0);
+uniform vec3 weight_b = vec3(0.0);
+uniform vec3 weight_c = vec3(0.0);
+uniform vec3 weight_d = vec3(0.0);
+uniform float exposure = 1.0;
+
+vec3 tone(vec3 x) {
+	// A filmic curve: dark values keep their contrast, and bright values do not clip hard.
+	x *= 0.6;
+	return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
+
+void fragment() {
+	vec3 light = texture(layer_a, UV).rgb * weight_a + texture(layer_b, UV).rgb * weight_b
+			+ texture(layer_c, UV).rgb * weight_c + texture(layer_d, UV).rgb * weight_d;
+	vec3 color = pow(tone(light * exposure), vec3(1.0 / 2.2));
+	// A little noise hides the steps of the dark tones.
+	color += (fract(sin(dot(FRAGCOORD.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
+	COLOR = vec4(color, 1.0);
+}

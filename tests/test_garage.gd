@@ -2,6 +2,7 @@ extends TestCase
 ## The garage in the new style: its places, its light, its machines, the breaker trip, and
 ## the tags of the events. Each test builds its own state.
 
+const EQUIPMENT: Array[String] = ["garage_fan", "garage_vent", "garage_rackfans", "garage_ac", "garage_circuit"]
 const TYPES: Array[String] = ["case", "motherboard", "cpu", "cooler", "memory", "storage", "psu", "gpu"]
 
 
@@ -485,3 +486,50 @@ func test_day_evening_and_night_have_their_own_light() -> void:
 	for minute: int in 24 * 60:
 		steps = maxf(steps, absf(GarageLight.day_part(float(minute + 1) / 60.0) - GarageLight.day_part(float(minute) / 60.0)))
 	check(steps < 0.02, "the light of the day changes in small steps")
+
+
+func test_the_setting_for_less_motion_stops_the_sway_of_a_still_view() -> void:
+	var view: StillView = StillView.new()
+	view.size = Vector2(1280.0, 664.0)
+	view.advance(1.0)
+	check(view.turn != Vector2.ZERO, "the camera sways")
+	check(view.shift().length() <= view.size.x * GarageLayout.MARGIN, "the picture stays behind the window")
+	view.motion = false
+	view.advance(1.0)
+	equal(view.turn, Vector2.ZERO, "the setting for less motion stops the sway")
+	equal(view.shift(), Vector2.ZERO, "and the picture is still")
+	view.set_mix({"day": Color.WHITE, "power": Color.WHITE}, 1.0, true)
+	view.set_mix({"day": Color.BLACK, "power": Color.BLACK}, 1.0)
+	check(view.weight("day").r > 0.9, "a new light comes in a soft way")
+	view.advance(2.0)
+	check(view.weight("day").r < 0.01, "and it is there after a short time")
+	view.set_mix({"day": Color.WHITE, "power": Color.WHITE}, 1.0, true)
+	equal(view.weight("power"), Color.WHITE, "a switch shows at once")
+	check(not view.is_covered() and not view.is_ready(), "a view with no screen makes no picture and shows no cover")
+	equal(view.layers_drawn, 0, "it draws no layer")
+	view.free()
+
+
+func test_each_equipment_changes_the_world_only_if_the_player_owns_it() -> void:
+	var world: GarageWorld = GarageWorld.new()
+	var none: String = world.key()
+	var keys: Array[String] = [none]
+	for id: String in EQUIPMENT:
+		world.set_items([id, "desk_plant", "prog_power"] as Array[String])
+		check(not keys.has(world.key()), "%s changes the room" % id)
+		keys.append(world.key())
+	world.set_items(["desk_plant", "wall_hill"] as Array[String])
+	equal(world.key(), none, "a different item changes nothing in the room")
+	check(not world.is_built() and not world.has_work(), "a world that no screen shows builds no shape")
+	var build: PcBuild = PcBuild.new()
+	for type: String in TYPES:
+		build.place(TestParts.make(type))
+	world.set_machines([build] as Array[PcBuild])
+	check(world.key() != none, "a PC changes the room")
+	world.free()
+	equal(GarageLayout.equipment_fans("garage_fan").size() + GarageLayout.equipment_fans("garage_vent").size()
+			+ GarageLayout.equipment_fans("garage_rackfans").size(), 5, "the box fan and the vent have one fan each, and the rack fans are three")
+	equal(GarageLayout.equipment_fans("garage_ac").size(), 0, "the air conditioner shows no fan")
+	for id: String in EQUIPMENT:
+		for fan: Transform3D in GarageLayout.equipment_fans(id):
+			check(GarageLayout.ROOM.has_point(fan.origin), "a fan of %s is in the room" % id)

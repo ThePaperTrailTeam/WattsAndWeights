@@ -1,0 +1,499 @@
+class_name GarageWorld
+extends Node3D
+## The 3D garage: the room, the desk with the monitor, the rack with the PCs, the
+## workbench, the breaker box, the window, the door, and the equipment. `GarageLayout` has
+## the places. The world draws one light at a time: each layer of `LAYERS` is a picture of
+## the room in the light of the day, of the evening, of the night, or of the lamps. A
+## still view keeps the pictures and mixes them.
+
+const LAYERS: Array[String] = ["day", "dusk", "night", "power"]
+const WARM: Color = Color(1.0, 0.72, 0.44)
+
+## True for the low light quality: no fog, no soft contact shadow, simple shadows.
+var is_low: bool = false
+var camera: Camera3D
+## The PCs by their place in the rack.
+var pcs: Array[PcModel] = []
+
+var _is_built: bool = false
+var _env: Environment
+var _skies: Dictionary[String, Sky] = {}
+var _lights: Dictionary[String, Array] = {}
+var _lamps: Array[StandardMaterial3D] = []
+var _pc_holder: Node3D
+var _gear_holder: Node3D
+var _builds: Array[PcBuild] = []
+var _items: Array[String] = []
+var _pc_key: String = ""
+var _hand: Font
+var _gear_waits: bool = false
+var _gear_todo: Array[String] = []
+
+
+func is_built() -> bool:
+	return _is_built
+
+
+## The text of all that changes the shapes of the room. A new text needs new pictures.
+func key() -> String:
+	return "%s | %s | %s" % [_pc_key, ",".join(_items), is_low]
+
+
+## Gives the PCs of the rack, in the order of their places.
+func set_machines(builds: Array[PcBuild]) -> void:
+	var text: String = ""
+	for build: PcBuild in builds:
+		var ids: PackedStringArray = PackedStringArray()
+		for part: Part in build.all_parts():
+			ids.append(part.id)
+		text += "/".join(ids) + ";"
+	if text == _pc_key:
+		return
+	_pc_key = text
+	_builds = builds.duplicate()
+	if _is_built:
+		_make_pcs()
+
+
+## Gives the items of the player. Only the garage equipment shows here.
+func set_items(items: Array[String]) -> void:
+	var owned: Array[String] = []
+	for id: String in GarageLayout.EQUIPMENT:
+		if items.has(id):
+			owned.append(id)
+	if owned == _items:
+		return
+	_items = owned
+	_gear_waits = true
+
+
+## True while a PC or the equipment still needs its shapes. `do_work` makes the shapes of
+## one thing, so that no frame is long.
+func has_work() -> bool:
+	if not _is_built:
+		return false
+	if _gear_waits or not _gear_todo.is_empty():
+		return true
+	for pc: PcModel in pcs:
+		if not pc.has_meshes():
+			return true
+	return false
+
+
+func do_work() -> void:
+	# The PCs whose shapes exist cost nothing, so all of them go first in one frame.
+	var is_done: bool = false
+	for pc: PcModel in pcs:
+		if not pc.has_meshes() and pc.is_cheap():
+			pc.make_meshes()
+			is_done = true
+	if is_done:
+		return
+	for pc: PcModel in pcs:
+		if not pc.has_meshes():
+			pc.work_step()
+			return
+	if _gear_waits:
+		_gear_waits = false
+		_clear_gear()
+	elif not _gear_todo.is_empty():
+		_make_gear(_gear_todo.pop_front())
+
+
+## Builds all shapes and lights. A scene calls this only before it draws.
+func build() -> void:
+	if _is_built:
+		return
+	_is_built = true
+	RenderingServer.directional_shadow_atlas_set_size(2048, true)
+	_hand = ArtFonts.hand()
+	_pc_holder = Node3D.new()
+	add_child(_pc_holder)
+	_gear_holder = Node3D.new()
+	add_child(_gear_holder)
+	for layer: String in LAYERS:
+		_lights[layer] = []
+	_room()
+	_desk()
+	_rack_and_bench()
+	_sides()
+	_make_lights()
+	_make_pcs()
+	_gear_waits = true
+	camera = Camera3D.new()
+	camera.transform = GarageLayout.camera()
+	camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(GarageLayout.FOV) / 2.0) * (1.0 + 2.0 * GarageLayout.MARGIN)))
+	camera.near = 0.1
+	camera.far = 30.0
+	add_child(camera)
+	camera.current = true
+	apply_quality()
+	show_layer("power")
+
+
+## Uses the light quality of `is_low`: the low one has no fog, no contact shadow, and hard shadows.
+func apply_quality() -> void:
+	if not _is_built:
+		return
+	_env.ssao_enabled = not is_low
+	_env.volumetric_fog_enabled = not is_low
+	for name: String in _lights:
+		for light: Light3D in _lights[name]:
+			var soft: float = 0.0 if is_low else float(light.get_meta("soft", 0.0))
+			if light is DirectionalLight3D:
+				light.light_angular_distance = soft
+			else:
+				light.light_size = soft
+
+
+## Shows the room in one light only.
+func show_layer(layer: String) -> void:
+	if not _is_built:
+		return
+	for name: String in _lights:
+		for light: Light3D in _lights[name]:
+			light.visible = name == layer
+	for lamp: StandardMaterial3D in _lamps:
+		lamp.emission_energy_multiplier = float(lamp.get_meta("energy")) if layer == "power" else 0.0
+	_env.background_mode = Environment.BG_COLOR if layer == "power" else Environment.BG_SKY
+	_env.background_color = Color.BLACK
+	match layer:
+		"day":
+			_env.sky = _skies["day"]
+			_env.background_energy_multiplier = 3.0
+			_env.ambient_light_color = Color(0.62, 0.72, 0.88)
+			_env.ambient_light_energy = 0.22
+		"dusk":
+			_env.sky = _skies["day"]
+			_env.background_energy_multiplier = 0.6
+			_env.ambient_light_color = Color(0.7, 0.5, 0.5)
+			_env.ambient_light_energy = 0.07
+		"night":
+			_env.sky = _skies["night"]
+			_env.background_energy_multiplier = 0.25
+			_env.ambient_light_color = Color(0.25, 0.35, 0.7)
+			_env.ambient_light_energy = 0.035
+		_:
+			_env.ambient_light_energy = 0.0
+
+
+# ------------------------------------------------------------------- the helpers
+
+func _model(id: String, at: Vector3, turn: Vector3 = Vector3.ZERO, res: String = "1k", parent: Node3D = null) -> Node3D:
+	var made: Node3D = (load("%s%s/%s_%s.gltf" % [WorldMats.ROOT, id, id, res]) as PackedScene).instantiate()
+	made.position = at
+	made.rotation_degrees = turn
+	(parent if parent != null else self as Node3D).add_child(made)
+	return made
+
+
+func _text(parent: Node3D, value: String, at: Vector3, turn: Vector3, pixel: float, color: Color = Color(0.08, 0.08, 0.12)) -> void:
+	var label: Label3D = Label3D.new()
+	label.text = value
+	label.font = _hand
+	label.font_size = 96
+	label.outline_size = 0
+	label.pixel_size = pixel
+	label.modulate = color
+	label.shaded = true
+	label.double_sided = false
+	label.alpha_cut = Label3D.ALPHA_CUT_DISCARD
+	label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	label.position = at
+	label.rotation_degrees = turn
+	label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(label)
+
+
+func _light(layer: String, light: Light3D, at: Vector3, color: Color, energy: float, has_shadow: bool, parent: Node3D = null) -> Light3D:
+	light.light_color = color
+	light.light_energy = energy
+	light.shadow_enabled = has_shadow
+	light.position = at
+	light.visible = false
+	(parent if parent != null else self as Node3D).add_child(light)
+	_lights[layer].append(light)
+	return light
+
+
+func _omni(layer: String, at: Vector3, color: Color, energy: float, reach: float, has_shadow: bool, soft: float = 0.1) -> OmniLight3D:
+	var light: OmniLight3D = OmniLight3D.new()
+	light.omni_range = reach
+	light.omni_attenuation = 1.2
+	light.set_meta("soft", soft)
+	light.shadow_blur = 2.0
+	light.light_specular = 0.3
+	return _light(layer, light, at, color, energy, has_shadow) as OmniLight3D
+
+
+func _spot(layer: String, at: Vector3, to: Vector3, color: Color, energy: float, angle: float, reach: float, soft: float = 0.05) -> SpotLight3D:
+	var light: SpotLight3D = SpotLight3D.new()
+	light.spot_range = reach
+	light.spot_angle = angle
+	light.spot_angle_attenuation = 0.7
+	light.spot_attenuation = 1.3
+	light.set_meta("soft", soft)
+	light.shadow_blur = 1.5
+	light.light_volumetric_fog_energy = 1.4
+	_light(layer, light, at, color, energy, true)
+	light.look_at_from_position(at, to, Vector3.UP if absf((to - at).normalized().y) < 0.99 else Vector3.BACK)
+	return light
+
+
+func _sun(layer: String, way: Vector3, color: Color, energy: float, soft: float) -> void:
+	var light: DirectionalLight3D = DirectionalLight3D.new()
+	light.set_meta("soft", soft)
+	light.shadow_blur = 1.5
+	light.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	light.directional_shadow_max_distance = 14.0
+	light.light_volumetric_fog_energy = 2.0
+	_light(layer, light, Vector3.ZERO, color, energy, true)
+	light.look_at_from_position(Vector3.ZERO, way, Vector3.UP)
+
+
+func _lamp(color: Color, energy: float) -> StandardMaterial3D:
+	var made: StandardMaterial3D = WorldMats.lamp(color, energy)
+	_lamps.append(made)
+	return made
+
+
+# ------------------------------------------------------------------- the room
+
+func _room() -> void:
+	var room: AABB = GarageLayout.ROOM
+	var brick: ORMMaterial3D = WorldMats.scan("painted_worn_brick", "2k", 1.8)
+	var concrete: ORMMaterial3D = WorldMats.scan("concrete_wall_004", "1k", 2.0)
+	var batch: WorldBatch = WorldBatch.new()
+	var mid: Vector3 = room.get_center()
+	batch.box(Vector3(room.size.x + 0.4, 0.2, room.size.z + 0.4), WorldMats.scan("garage_floor", "2k", 1.9), Vector3(mid.x, -0.1, mid.z), 0.0)
+	batch.box(Vector3(room.size.x + 0.4, 0.2, room.size.z + 0.4), concrete, Vector3(mid.x, room.size.y + 0.1, mid.z), 0.0)
+	batch.box(Vector3(0.2, room.size.y, room.size.z), brick, Vector3(room.position.x - 0.1, mid.y, mid.z), 0.0)
+	batch.box(Vector3(0.2, room.size.y, room.size.z), concrete, Vector3(room.end.x + 0.1, mid.y, mid.z), 0.0)
+	batch.box(Vector3(room.size.x, room.size.y, 0.2), concrete, Vector3(mid.x, mid.y, room.end.z + 0.1), 0.0)
+	# The back wall has a hole for the window.
+	var w: Rect2 = GarageLayout.WINDOW
+	batch.box(Vector3(room.size.x, w.position.y, 0.2), brick, Vector3(mid.x, w.position.y / 2.0, -0.1), 0.0)
+	batch.box(Vector3(room.size.x, room.size.y - w.end.y, 0.2), brick, Vector3(mid.x, (room.size.y + w.end.y) / 2.0, -0.1), 0.0)
+	batch.box(Vector3(w.position.x - room.position.x, w.size.y, 0.2), brick, Vector3((w.position.x + room.position.x) / 2.0, w.get_center().y, -0.1), 0.0)
+	batch.box(Vector3(room.end.x - w.end.x, w.size.y, 0.2), brick, Vector3((room.end.x + w.end.x) / 2.0, w.get_center().y, -0.1), 0.0)
+	# The frame of the window, its cross, and its sill.
+	var wood: ORMMaterial3D = WorldMats.scan("plywood", "1k", 0.5, Color(0.62, 0.64, 0.6))
+	for y: float in [w.position.y + 0.015, w.end.y - 0.015]:
+		batch.box(Vector3(w.size.x, 0.04, 0.1), wood, Vector3(w.get_center().x, y, -0.05), 0.004)
+	for x: float in [w.position.x + 0.015, w.end.x - 0.015]:
+		batch.box(Vector3(0.04, w.size.y, 0.1), wood, Vector3(x, w.get_center().y, -0.05), 0.004)
+	batch.box(Vector3(0.03, w.size.y, 0.04), wood, Vector3(w.get_center().x, w.get_center().y, -0.04), 0.003)
+	batch.box(Vector3(w.size.x, 0.03, 0.04), wood, Vector3(w.get_center().x, w.get_center().y, -0.04), 0.003)
+	batch.box(Vector3(w.size.x + 0.1, 0.03, 0.14), wood, Vector3(w.get_center().x, w.position.y - 0.015, 0.05), 0.006)
+	# A pipe for the cables goes from the breaker box to the ceiling.
+	var pipe: ORMMaterial3D = WorldMats.scan("rusty_metal_02", "1k", 0.5)
+	var box: AABB = GarageLayout.BREAKER
+	batch.rod(0.011, room.size.y - box.end.y, pipe, Vector3(box.get_center().x, (room.size.y + box.end.y) / 2.0, 0.02))
+	batch.rod(0.011, 3.6, pipe, Vector3(box.get_center().x + 1.8, room.size.y - 0.12, 0.02), Vector3(0.0, 0.0, 90.0))
+	batch.node(self)
+	var pane: MeshInstance3D = MeshInstance3D.new()
+	pane.mesh = WorldKit.bevel_box(Vector3(w.size.x, w.size.y, 0.004), 0.0)
+	pane.material_override = WorldMats.glass(Color(0.6, 0.63, 0.62), 0.4, 0.5)
+	pane.position = Vector3(w.get_center().x, w.get_center().y, -0.06)
+	pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(pane)
+	_env = Environment.new()
+	for name: String in ["day", "night"]:
+		var sky: Sky = Sky.new()
+		var picture: PanoramaSkyMaterial = PanoramaSkyMaterial.new()
+		var id: String = "urban_courtyard_02" if name == "day" else "preller_drive"
+		picture.panorama = load("%s%s/%s_1k.hdr" % [WorldMats.ROOT, id, id])
+		sky.sky_material = picture
+		_skies[name] = sky
+	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	_env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	_env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	_env.ssao_radius = 0.4
+	_env.ssao_intensity = 2.0
+	_env.ssao_light_affect = 0.4
+	_env.volumetric_fog_density = 0.016
+	_env.volumetric_fog_albedo = Color(0.85, 0.9, 1.0)
+	_env.volumetric_fog_anisotropy = 0.5
+	_env.volumetric_fog_length = 12.0
+	_env.volumetric_fog_temporal_reprojection_enabled = false
+	_env.volumetric_fog_ambient_inject = 0.0
+	var holder: WorldEnvironment = WorldEnvironment.new()
+	holder.environment = _env
+	add_child(holder)
+
+
+func _desk() -> void:
+	var top: float = GarageLayout.DESK.end.y
+	var desk: Vector3 = GarageLayout.DESK.get_center()
+	_model("WoodenTable_03", Vector3(desk.x, 0.0, desk.z), Vector3(0.0, 91.0, 0.0), "2k")
+	# The monitor is a mesh of its own, so that its own light does not fall on it.
+	var screen: WorldBatch = WorldBatch.new()
+	WorldProps.monitor(screen, GarageLayout.monitor_place(), _lamp(Color(0.3, 1.0, 0.4), 4.0))
+	screen.node(self).layers = 2
+	var batch: WorldBatch = WorldBatch.new()
+	# The keyboard, the mouse, and the mug are where a person in front of the monitor has them.
+	var seat: Transform3D = GarageLayout.monitor_place()
+	seat.origin.y = top
+	WorldProps.keyboard(batch, seat * WorldBatch.place(Vector3(0.0, 0.0, 0.29), Vector3(0.0, 3.0, 0.0)))
+	WorldProps.mouse(batch, seat * WorldBatch.place(Vector3(0.27, 0.0, 0.2), Vector3(0.0, -12.0, 0.0)))
+	WorldProps.mug(batch, seat * WorldBatch.place(Vector3(-0.3, 0.0, 0.12), Vector3(0.0, 200.0, 0.0)))
+	# The cord of the PCs goes along the wall to the breaker box.
+	var cord: StandardMaterial3D = WorldMats.paint(Color(0.75, 0.25, 0.03), 0.5, 0.0, 10.0, 0.3, 60.0, 0.8)
+	var box: Vector3 = GarageLayout.BREAKER.get_center()
+	batch.add(WorldKit.tube(PackedVector3Array([
+		Vector3(GarageLayout.RACK.position.x + 0.3, 0.01, 0.62), Vector3(GarageLayout.RACK.position.x - 0.12, 0.008, 0.5),
+		Vector3(-1.2, 0.008, 0.52), Vector3(-1.48, 0.008, 0.3), Vector3(-1.52, 0.008, 0.06), Vector3(box.x + 0.06, 0.3, 0.035),
+		Vector3(box.x + 0.03, 1.0, 0.03), Vector3(box.x + 0.03, GarageLayout.BREAKER.position.y + 0.02, 0.035),
+	]), 0.0045, 6, 0.03), cord)
+	batch.node(self)
+	# The stool stands at the near end of the desk, so that nothing is in front of the monitor.
+	_model("wooden_stool_01", Vector3(-1.72, 0.0, 1.86), Vector3(0.0, 24.0, 0.0))
+	_model("power_box_01", Vector3(box.x + 0.035, box.y, 0.05))
+	var tape: StandardMaterial3D = WorldMats.paint(Color(0.74, 0.7, 0.52), 0.55, 0.0, 6.0, 0.5, 60.0)
+	var strip: MeshInstance3D = MeshInstance3D.new()
+	strip.mesh = WorldKit.bevel_box(Vector3(0.07, 0.024, 0.0005), 0.0)
+	strip.material_override = tape
+	strip.position = Vector3(box.x, GarageLayout.BREAKER.position.y - 0.04, 0.004)
+	strip.rotation_degrees.z = -3.0
+	add_child(strip)
+	_text(self, "16 A", strip.position + Vector3(0.0, -0.002, 0.0008), Vector3(0.0, 0.0, -3.0), 0.00024)
+	# The lamp of the desk.
+	# The clamp of the lamp holds the near end of the desk.
+	var lamp: Node3D = _model("desk_lamp_arm_01", Vector3(-1.98, top, GarageLayout.DESK.end.z - 0.012), Vector3(0.0, -12.0, 0.0))
+	_use_bulb(lamp)
+	var head: Vector3 = lamp.transform * Vector3(0.0, 0.72, -0.22)
+	_spot("power", head, head + Vector3(0.14, -1.0, -0.12), WARM, 7.0, 56.0, 3.2)
+	_omni("power", lamp.transform * Vector3(0.0, 0.66, -0.24), WARM, 0.45, 3.4, true, 0.08)
+	_omni("power", Vector3(desk.x + 0.4, 1.25, desk.z), Color(1.0, 0.78, 0.55), 0.22, 2.4, false).light_specular = 0.0
+	# The glass of the monitor gives a little cold light.
+	var glow: OmniLight3D = _omni("power", GarageLayout.monitor_place() * (GarageLayout.GLASS_AT + Vector3(0.0, 0.0, 0.07)),
+			Color(0.62, 0.78, 0.88), 0.26, 2.6, true, 0.18)
+	glow.light_cull_mask = 1
+
+
+## The bulb of a lamp model gives light only with power.
+func _use_bulb(lamp: Node3D) -> void:
+	for node: Node in lamp.find_children("*", "MeshInstance3D", true, false):
+		var mesh: MeshInstance3D = node
+		for surface: int in mesh.mesh.get_surface_count():
+			if mesh.mesh.surface_get_material(surface).resource_name.ends_with("_light"):
+				mesh.set_surface_override_material(surface, _lamp(WARM, 5.0))
+
+
+func _rack_and_bench() -> void:
+	var batch: WorldBatch = WorldBatch.new()
+	WorldProps.rack(batch)
+	WorldProps.bench(batch)
+	var bench: AABB = GarageLayout.BENCH
+	var board: Vector3 = Vector3(bench.get_center().x - 0.04, 1.72, 0.007)
+	WorldProps.pegboard(batch, board, Vector2(0.64, 0.52))
+	var paper: StandardMaterial3D = WorldMats.paint(Color(0.8, 0.76, 0.62), 0.8, 0.0, 8.0, 0.4, 30.0)
+	batch.box(Vector3(0.085, 0.085, 0.0004), paper, board + Vector3(0.22, -0.12, 0.009), 0.0, Vector3(0.0, 0.0, -6.0))
+	var rack: AABB = GarageLayout.RACK
+	WorldProps.shop_light(batch, Vector3(rack.get_center().x, 2.3, 1.75), _lamp(Color(1.0, 0.94, 0.82), 7.0))
+	batch.node(self)
+	_text(self, "IOU\none screwdriver", board + Vector3(0.22, -0.125, 0.0102), Vector3(0.0, 0.0, -6.0), 0.00022)
+	_model("cross_pein_hammer", board + Vector3(-0.22, 0.0, 0.023), Vector3(0.0, 0.0, 3.0))
+	_model("pipe_wrench", board + Vector3(-0.07, 0.03, 0.025), Vector3(0.0, 0.0, -2.0))
+	_model("combination_wrench", board + Vector3(0.07, 0.0, 0.023), Vector3(90.0, 0.0, 4.0))
+	var x: float = bench.get_center().x
+	_model("bench_vice_01", Vector3(bench.position.x + 0.13, bench.size.y, bench.end.z - 0.16), Vector3(0.0, -90.0, 0.0))
+	_model("flathead_screwdriver", Vector3(x + 0.05, bench.size.y + 0.018, bench.get_center().z + 0.2), Vector3(90.0, 150.0, 0.0))
+	_model("ratchet_wrench", Vector3(x - 0.08, bench.size.y + 0.012, bench.get_center().z - 0.05), Vector3(90.0, 120.0, 0.0))
+	var box: Node3D = _model("cardboard_box_01", Vector3(x + 0.02, 0.273, bench.get_center().z - 0.1), Vector3(0.0, 184.0, 0.0))
+	_text(box, "parts?", Vector3(0.196, 0.2, 0.0), Vector3(0.0, 90.0, 4.0), 0.0005, Color(0.06, 0.06, 0.07))
+	var lamp: Node3D = _model("desk_lamp_arm_01", Vector3(bench.end.x - 0.14, bench.size.y, bench.end.z - 0.012), Vector3(0.0, 10.0, 0.0))
+	lamp.scale = Vector3(0.85, 0.85, 0.85)
+	_use_bulb(lamp)
+	var head: Vector3 = lamp.transform * Vector3(0.0, 0.72, -0.22)
+	_spot("power", head, head + Vector3(-0.12, -1.0, -0.12), WARM, 4.0, 60.0, 2.6)
+	# The things on the top of the rack.
+	var top: float = GarageLayout.TOP_SHELF
+	_model("cardboard_box_01", Vector3(rack.position.x + 0.4, top, rack.get_center().z), Vector3(0.0, 96.0, 0.0)).scale = Vector3(0.8, 0.7, 0.8)
+	_model("cardboard_box_01", Vector3(rack.end.x - 0.8, top, rack.get_center().z), Vector3(0.0, 84.0, 0.0)).scale = Vector3(0.7, 0.6, 0.7)
+	_model("plastic_bottle_gallon", Vector3(rack.end.x - 0.4, top, rack.get_center().z + 0.05), Vector3(0.0, 30.0, 0.0))
+	_model("small_oil_can_01", Vector3(rack.end.x - 0.18, top, rack.get_center().z), Vector3(0.0, 200.0, 0.0))
+	# The lamp above the rack is the strongest light of the room.
+	var middle: Vector3 = rack.get_center()
+	var strong: SpotLight3D = _spot("power", Vector3(middle.x, 2.24, 1.75), Vector3(middle.x, 0.85, 0.3), Color(1.0, 0.93, 0.8), 11.0, 52.0, 6.5, 0.3)
+	strong.spot_angle_attenuation = 1.1
+	strong.light_specular = 0.5
+	# A strip of small lamps below each shelf lights the PCs from the front.
+	var strip: StandardMaterial3D = _lamp(Color(0.85, 0.92, 1.0), 3.0)
+	var bars: WorldBatch = WorldBatch.new()
+	for level: float in [GarageLayout.TOP_SHELF, GarageLayout.SHELVES[0]]:
+		bars.box(Vector3(rack.size.x - 0.2, 0.008, 0.014), strip, Vector3(middle.x, level - 0.07, rack.end.z - 0.03), 0.002)
+		for side: float in [-0.7, 0.0, 0.7]:
+			_omni("power", Vector3(middle.x + side, level - 0.14, rack.end.z + 0.1), Color(0.85, 0.92, 1.0), 0.6, 1.4, false).light_specular = 0.5
+	bars.node(self, false)
+	# The floor gives light back into the low PCs.
+	_omni("power", Vector3(middle.x, 0.25, 1.5), Color(1.0, 0.9, 0.78), 0.35, 3.0, false).light_specular = 0.0
+
+
+## The things at the two sides, nearer to the camera. A wide window shows them.
+func _sides() -> void:
+	var batch: WorldBatch = WorldBatch.new()
+	WorldProps.door(batch)
+	batch.node(self)
+	var left: float = GarageLayout.ROOM.position.x
+	_model("ladder_sectioned_01", Vector3(left + 0.2, 0.0, 2.2), Vector3(0.0, 94.0, 0.0)).rotate_object_local(Vector3.RIGHT, deg_to_rad(-7.0))
+	_model("cardboard_box_01", Vector3(left + 0.4, 0.0, 3.0), Vector3(0.0, 7.0, 0.0))
+	_model("cardboard_box_01", Vector3(left + 0.42, 0.345, 2.98), Vector3(0.0, -14.0, 0.0)).scale = Vector3(0.82, 0.8, 0.82)
+	_model("handsaw_wood", Vector3(left + 0.42, 0.64, 2.98), Vector3(0.0, 110.0, 90.0))
+
+
+func _make_lights() -> void:
+	var w: Rect2 = GarageLayout.WINDOW
+	var inside: Vector3 = Vector3(w.get_center().x, w.get_center().y, 0.55)
+	_sun("day", Vector3(0.24, -0.62, 0.75), Color(1.0, 0.95, 0.86), 7.0, 0.8)
+	_omni("day", inside, Color(0.75, 0.85, 1.0), 1.6, 7.0, true, 0.4)
+	_omni("day", Vector3(0.6, 2.3, 3.4), Color(0.8, 0.86, 0.95), 0.9, 9.0, false).light_specular = 0.1
+	_sun("dusk", Vector3(0.6, -0.3, 0.6), Color(1.0, 0.55, 0.25), 4.5, 1.0)
+	_omni("dusk", inside, Color(1.0, 0.7, 0.55), 0.6, 6.0, true, 0.4)
+	_omni("dusk", Vector3(0.6, 2.3, 3.4), Color(0.7, 0.55, 0.6), 0.22, 9.0, false).light_specular = 0.1
+	# The light of the night is weak and soft.
+	_sun("night", Vector3(0.16, -0.55, 0.82), Color(0.4, 0.52, 1.0), 0.55, 4.0)
+	_omni("night", inside, Color(0.4, 0.5, 0.9), 0.14, 6.0, true, 0.5)
+
+
+func _make_pcs() -> void:
+	for child: Node in _pc_holder.get_children():
+		_pc_holder.remove_child(child)
+		child.free()
+	pcs.clear()
+	for index: int in mini(_builds.size(), GarageLayout.place_count()):
+		var pc: PcModel = PcModel.new()
+		pc.set_build(_builds[index])
+		pc.transform = GarageLayout.pc_place(index)
+		_pc_holder.add_child(pc)
+		pcs.append(pc)
+
+
+## Removes the equipment of the room, and lists the pieces that need shapes.
+func _clear_gear() -> void:
+	for child: Node in _gear_holder.get_children():
+		_gear_holder.remove_child(child)
+		child.free()
+	_gear_todo = _items.duplicate()
+
+
+## Builds one piece of equipment.
+func _make_gear(id: String) -> void:
+	var batch: WorldBatch = WorldBatch.new()
+	match id:
+		"garage_fan":
+			var box: AABB = GarageLayout.BOX_FAN
+			WorldProps.box_fan(batch, WorldBatch.place(box.position + Vector3(box.size.x / 2.0, 0.0, box.size.z / 2.0),
+					Vector3(0.0, GarageLayout.BOX_FAN_TURN, 0.0)))
+		"garage_vent":
+			WorldProps.vent(batch)
+		"garage_rackfans":
+			WorldProps.rack_fans(batch)
+		"garage_ac":
+			WorldProps.air_conditioner(batch)
+		"garage_circuit":
+			var box: AABB = GarageLayout.SECOND_BREAKER
+			var second: Node3D = _model("power_box_01", Vector3(box.get_center().x + 0.03, box.get_center().y, 0.045), Vector3.ZERO, "1k", _gear_holder)
+			second.scale = Vector3(0.82, 0.82, 0.82)
+	if not batch.is_empty():
+		batch.node(_gear_holder)
