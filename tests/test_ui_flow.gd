@@ -606,7 +606,9 @@ func test_sell_and_take_apart_ask_first() -> void:
 	_close(main)
 	main = _open_machine()
 	_rack(main).keys.workshop_key.pressed.emit()
-	_rack(main).keys.ask.yes_button.pressed.emit()
+	_bench(main).apart_button.pressed.emit()
+	equal(main.state.machines.size(), 1, "the machine stays until the answer")
+	_bench(main).ask.yes_button.pressed.emit()
 	equal(main.state.inventory.size(), 8, "all parts are back")
 	_close(main)
 

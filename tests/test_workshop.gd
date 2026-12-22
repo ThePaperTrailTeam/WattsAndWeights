@@ -435,6 +435,52 @@ func test_a_pc_that_fails_says_why_and_can_go_to_the_rack() -> void:
 	_close(main)
 
 
+func test_a_pc_from_the_rack_gets_a_new_card() -> void:
+	var main: Main = _open([_part("gpu", "gpu_2")])
+	_build_all(main)
+	var scene: WorkshopScene = _shop_floor(main)
+	equal(scene.finish(), "", "the first PC")
+	var machine: Machine = main.state.machines[0]
+	equal(main.scene_name, "rack", "it stands in the rack")
+	main.go("workshop/%d" % machine.id)
+	equal(scene.block.name_field.text, machine.name, "the name of the PC")
+	check(scene.is_at(str(machine.id)), "the path")
+	equal(scene.take_out("gpu"), "", "the old card")
+	scene.put_back()
+	_build_all(main, ["gpu_2"])
+	main.save_now()
+	scene.block.name_field.text = "Better"
+	scene.block.name_field.text_changed.emit("Better")
+	scene.finish_button.pressed.emit()
+	equal([main.state.machines.size(), machine.name], [1, "Better"], "the same machine")
+	equal(machine.build.parts_in("gpu")[0].id, "gpu_2", "the new card")
+	equal(main.state.inventory, ["gpu"] as Array[String], "the old card is free")
+	equal(main.scene_name, "rack", "back at the rack")
+	main.go("workshop/%d" % machine.id)
+	scene.take_out("gpu")
+	scene.clear_button.pressed.emit()
+	equal(scene.desk.machine_id, 0, "the blueprint is empty")
+	equal(machine.build.all_parts().size(), 8, "the PC is as it was")
+	_close(main)
+
+
+func test_a_pc_comes_apart_after_a_question() -> void:
+	var main: Main = _open()
+	_build_all(main)
+	var scene: WorkshopScene = _shop_floor(main)
+	scene.finish()
+	main.go("workshop/%d" % main.state.machines[0].id)
+	scene.apart_button.pressed.emit()
+	check(scene.is_busy(), "a question")
+	main.show_scene("rack")
+	equal(main.scene_name, "workshop", "the answer comes first")
+	scene.ask.yes_button.pressed.emit()
+	equal(main.state.machines.size(), 0, "no machine")
+	equal(main.state.inventory.size(), 8, "all parts are free")
+	check(not scene.is_busy(), "the question is gone")
+	_close(main)
+
+
 func test_a_trip_puts_the_part_back_and_stops_the_bench() -> void:
 	var main: Main = _open()
 	_build_all(main)

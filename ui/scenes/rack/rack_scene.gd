@@ -65,7 +65,7 @@ func _init() -> void:
 	keys.train_wanted.connect(_on_train)
 	keys.run_wanted.connect(func() -> void: _show(Open.RUN))
 	keys.models_wanted.connect(func() -> void: go_wanted.emit("computer/models"))
-	keys.workshop_wanted.connect(func() -> void: go_wanted.emit("workshop"))
+	keys.workshop_wanted.connect(func() -> void: go_wanted.emit("workshop/%d" % keys.machine_id))
 	add_child(keys)
 	form_paper = RackPaper.new()
 	form_paper.title_label.text = "Training form"

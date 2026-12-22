@@ -6,7 +6,7 @@ extends Control
 signal train_wanted
 signal run_wanted
 signal models_wanted
-## The player wants the machine in the workshop, and answered the question.
+## The player wants to change the parts of the machine on the blueprint.
 signal workshop_wanted
 
 const SIZE: Vector2 = Vector2(262.0, 214.0)
@@ -45,7 +45,7 @@ func _init() -> void:
 	serve_key = _key("Serve", func() -> void: _state.serve(machine_id))
 	stop_key = _key("Stop", _on_stop)
 	models_key = _key("Go to the models", func() -> void: models_wanted.emit())
-	workshop_key = _key("To the workshop", _on_workshop)
+	workshop_key = _key("To the workshop", func() -> void: workshop_wanted.emit())
 	sell_key = _key("Sell", _on_sell)
 	train_key.is_main = true
 	run_key.is_main = true
@@ -98,7 +98,7 @@ func refresh() -> void:
 	var reason: String = "Stop the job of %s first." % machine.name
 	workshop_key.tape = busy
 	workshop_key.tooltip_text = reason if not is_idle else \
-			"Take the PC apart. All parts go to the workshop, and you lose no money."
+			"Change the parts of this PC on the blueprint, or take it apart."
 	var price: float = machine.build.price()
 	sell_key.caption = "Sell %s" % UiKit.money(price * GameState.SELL_SHARE)
 	sell_key.tape = busy
@@ -193,15 +193,6 @@ func _on_stop() -> void:
 		return
 	ask.ask("Stop the training of %s? You lose this model and its progress." % run.model.name,
 			"Stop it", func() -> void: _state.stop(machine_id))
-
-
-## The workshop cannot take a whole PC yet, so this takes it apart. This is the only place
-## that does it.
-func _on_workshop() -> void:
-	ask.ask("Take %s apart? All parts go to the workshop. You lose no money." % \
-			_state.find_machine(machine_id).name, "Take it apart", func() -> void:
-				if _state.take_apart(machine_id).is_empty():
-					workshop_wanted.emit())
 
 
 func _on_sell() -> void:
