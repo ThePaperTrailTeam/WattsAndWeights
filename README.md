@@ -70,7 +70,7 @@ The game is free, offline, and has no account. It sends nothing to anyone.
 |:---:|:---:|
 | ![The shop of Shutters 99 on the PC, with 12 parts and a sticky note with the next goal](docs/media/pc.png) | ![The workshop seen from above: an open case with a board, and the parts on the table](docs/media/bench.png) |
 | The shop on the PC | The workshop |
-| ![The near view of a PC on the rack, with a paper to stop serving or to sell it](docs/media/rack.png) | ![The dark garage after a breaker trip, with a red light on the breaker box](docs/media/breaker-off.png) |
+| ![The near view of a PC on the rack that trains a model, with a paper to show or stop the training](docs/media/rack.png) | ![The dark garage after a breaker trip, with a red light on the breaker box](docs/media/breaker-off.png) |
 | A PC on the rack | The breaker is off |
 
 ## How to play
