@@ -377,6 +377,13 @@ func test_the_number_on_an_icon_and_the_title_change() -> void:
 	app.changed.emit()
 	equal(desktop.windows["a"].title, "New title", "the window")
 	equal(desktop.tasks["a"].tooltip_text, "New title", "the task bar")
+	equal(desktop.badges.get("a", 0), 0, "no number")
+	app.count = 3
+	app.changed.emit()
+	equal(desktop.badges["a"], 3, "the program says that the number changed")
+	app.count = 4
+	desktop.refresh()
+	equal(desktop.badges["a"], 4, "the number changes also while the window is closed")
 	desktop.free()
 
 

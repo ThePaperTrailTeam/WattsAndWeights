@@ -49,6 +49,8 @@ var windows: Dictionary[String, OsWindow] = {}
 ## The icons on the desktop and the buttons on the task bar, by the id of the program.
 var icons: Dictionary[String, OsButton] = {}
 var tasks: Dictionary[String, OsButton] = {}
+## The numbers on the icons, by the id of the program.
+var badges: Dictionary[String, int] = {}
 var begin_button: OsButton
 ## The small pictures beside the clock.
 var tray: Array[OsButton] = []
@@ -279,6 +281,16 @@ func refresh() -> void:
 	for id: String in _order:
 		if not _small.has(id):
 			apps[id].refresh()
+	for id: String in icons:
+		_show_badge(id)
+
+
+## A number can change while the window is closed, so the desktop asks each program.
+func _show_badge(app_id: String) -> void:
+	var count: int = apps[app_id].badge()
+	if badges.get(app_id, 0) != count:
+		badges[app_id] = count
+		icons[app_id].queue_redraw()
 
 
 ## The player does not see the screen now: a different scene, or no power. The windows stay.
@@ -665,6 +677,7 @@ func _on_app_changed(app_id: String) -> void:
 	if icons.has(app_id):
 		icons[app_id].tooltip_text = "Open: %s" % app.title
 		icons[app_id].queue_redraw()
+		_show_badge(app_id)
 
 
 ## A push on the button of the front window puts the window on the task bar.
@@ -807,7 +820,7 @@ func _draw_icon(ink: Ink, me: OsButton, id: String) -> void:
 		ink.text_center(ArtFonts.sans_medium(),
 				Vector2(middle, NAME_Y + 13.0 + float(index) * NAME_LINE), lines[index], 13,
 				scheme.select_text if is_marked else scheme.wall_text)
-	var count: int = app.badge()
+	var count: int = badges.get(id, 0)
 	if count > 0:
 		ink.disc(Vector2(middle + 17.0, 9.0), 9.0, Tone.NIGHT_0)
 		ink.disc(Vector2(middle + 17.0, 9.0), 7.5, Tone.SPOT)
