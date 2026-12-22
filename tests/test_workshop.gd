@@ -102,7 +102,7 @@ func test_no_card_place_is_below_the_floor_of_the_case() -> void:
 	var desk: BuildDesk = _desk([], {"motherboard": {"pcie_slots": 7}})
 	_put(desk, ["case", "motherboard"])
 	var box: Part = desk.part_at("case")
-	var floor_y: float = PartSizes.size_mm(box, PartArt.View.FREE).y - PartSizes.BASEMENT
+	var floor_y: float = PartSizes.size_mm(box, PartSizes.View.FREE).y - PartSizes.BASEMENT
 	check(desk.places("gpu") >= 2, "room for two cards")
 	for index: int in desk.places("gpu"):
 		var top: float = PartSizes.BOARD_AT.y \

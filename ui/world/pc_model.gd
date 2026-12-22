@@ -44,7 +44,7 @@ func set_build(new_build: PcBuild) -> void:
 	build = new_build
 	var box: Part = part("case")
 	if box != null:
-		var size: Vector2 = PartSizes.size_mm(box, PartArt.View.FREE)
+		var size: Vector2 = PartSizes.size_mm(box, PartSizes.View.FREE)
 		depth = size.x / 1000.0
 		height = size.y / 1000.0
 		width = clampf((box.num("cooler_max_mm") + 42.0) / 1000.0, 0.19, 0.25)
@@ -101,7 +101,7 @@ func slot_center(slot: String, index: int = 0) -> Vector3:
 	var board: Part = part("motherboard")
 	match slot:
 		"motherboard":
-			var size: Vector2 = PartSizes.size_mm(board, PartArt.View.FREE) if board != null else PartSizes.BOARDS["ATX"]
+			var size: Vector2 = PartSizes.size_mm(board, PartSizes.View.FREE) if board != null else PartSizes.BOARDS["ATX"]
 			return from_board(size.x / 2.0, size.y / 2.0)
 		"cpu", "cooler":
 			var socket: Vector2 = PartSizes.socket(board) if board != null else Vector2(97.0, 88.0)
@@ -114,7 +114,7 @@ func slot_center(slot: String, index: int = 0) -> Vector3:
 			if board != null:
 				var at: Vector2 = PartSizes.card_slot(board, index)
 				var card: Part = build.parts_in("gpu")[index] if index < build.parts_in("gpu").size() else null
-				var length: float = PartSizes.size_mm(card, PartArt.View.INSTALLED).x if card != null else 240.0
+				var length: float = PartSizes.size_mm(card, PartSizes.View.INSTALLED).x if card != null else 240.0
 				return from_board(at.x + length / 2.0, at.y + 18.0, 0.062)
 		"storage":
 			return Vector3(depth / 2.0 - 0.07, Y0 + height - 0.15 - float(index) * 0.12, tray_z() + 0.006)
@@ -145,7 +145,7 @@ func slot_box(slot: String, index: int = 0) -> AABB:
 		"case":
 			return AABB(Vector3(-depth / 2.0, 0.0, -width / 2.0), size_m())
 		"motherboard":
-			var size: Vector2 = PartSizes.size_mm(board, PartArt.View.FREE)
+			var size: Vector2 = PartSizes.size_mm(board, PartSizes.View.FREE)
 			return _box(from_board(0.0, 0.0), from_board(size.x, size.y), tray_z(), low + 0.012)
 		"cpu":
 			# The place is the socket with its frame, so that it is large enough to click.
@@ -165,7 +165,7 @@ func slot_box(slot: String, index: int = 0) -> AABB:
 		"gpu":
 			var at: Vector2 = PartSizes.card_slot(board, index)
 			var cards: Array[Part] = build.parts_in("gpu") if build != null else ([] as Array[Part])
-			var length: float = PartSizes.size_mm(cards[index], PartArt.View.INSTALLED).x if index < cards.size() else 250.0
+			var length: float = PartSizes.size_mm(cards[index], PartSizes.View.INSTALLED).x if index < cards.size() else 250.0
 			return _box(from_board(at.x, at.y), from_board(at.x + length, at.y + PartSizes.CARD_PITCH - 3.0), low, low + 0.05)
 		"storage":
 			var middle: Vector3 = slot_center("storage", index)
@@ -227,7 +227,7 @@ func rear_fan() -> Vector3:
 ## The small light of the board: it is on when the PC has power.
 func lamp_point() -> Vector3:
 	var board: Part = part("motherboard")
-	var size: Vector2 = PartSizes.size_mm(board, PartArt.View.FREE) if board != null else PartSizes.BOARDS["ATX"]
+	var size: Vector2 = PartSizes.size_mm(board, PartSizes.View.FREE) if board != null else PartSizes.BOARDS["ATX"]
 	return from_board(size.x - 19.0, size.y - 15.0, 0.001)
 
 

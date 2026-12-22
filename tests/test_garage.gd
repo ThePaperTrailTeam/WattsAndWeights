@@ -301,7 +301,7 @@ func test_a_pc_in_3d_has_the_sizes_of_its_parts() -> void:
 	var pc: PcModel = PcModel.new()
 	pc.set_build(build)
 	var box: Part = build.parts_in("case")[0]
-	var flat: Vector2 = PartSizes.size_mm(box, PartArt.View.FREE)
+	var flat: Vector2 = PartSizes.size_mm(box, PartSizes.View.FREE)
 	near(pc.depth, flat.x / 1000.0, 0.0001, "the case is as long as its side view")
 	near(pc.height, flat.y / 1000.0, 0.0001, "and as high")
 	var body: AABB = AABB(Vector3(-pc.depth / 2.0, 0.0, -pc.width / 2.0), pc.size_m())

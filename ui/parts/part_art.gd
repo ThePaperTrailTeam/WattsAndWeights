@@ -9,9 +9,6 @@ extends Control
 ## The body draws only after a change. The fans are nodes that turn, and the lights are on
 ## a layer of their own. So a machine at work draws no body again.
 
-## FREE is a part on the table, in the shop, or in the hand. INSTALLED is a part in a case.
-## Memory, graphics cards, and drives show their thin edge there. Other parts have one view.
-enum View { FREE, INSTALLED }
 
 ## The space around the picture for the marks of a state, in pixels.
 const PAD: float = 10.0
@@ -30,7 +27,7 @@ var part: Part:
 	set(value):
 		part = value
 		_rebuild()
-var view: View = View.FREE:
+var view: PartSizes.View = PartSizes.View.FREE:
 	set(value):
 		if view != value:
 			view = value
@@ -178,12 +175,12 @@ class Live:
 # ------------------------------------------------------------------- the shapes of a part
 
 ## The center and the radius of each fan of a part, in millimeters.
-static func fans_of(of: Part, how: View) -> Array[Vector3]:
+static func fans_of(of: Part, how: PartSizes.View) -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	if of == null:
 		return out
 	var size: Vector2 = PartSizes.size_mm(of, how)
-	if of.type == "gpu" and how == View.FREE:
+	if of.type == "gpu" and how == PartSizes.View.FREE:
 		# The fans keep the right end of the card free for the stripe and the label.
 		var count: int = clampi(int(of.num("fans")), 0, 4)
 		var from: float = 12.0
@@ -203,13 +200,13 @@ static func fans_of(of: Part, how: View) -> Array[Vector3]:
 
 ## The place of the memory label of a free card.
 static func card_label(card: Part) -> Rect2:
-	var length: float = PartSizes.size_mm(card, View.FREE).x
+	var length: float = PartSizes.size_mm(card, PartSizes.View.FREE).x
 	return Rect2(length - 42.0, 86.0, 38.0, 13.0)
 
 
 ## The stripe of a free card, in the color of the card. It cuts the top right corner.
 static func card_band(card: Part) -> PackedVector2Array:
-	var length: float = PartSizes.size_mm(card, View.FREE).x
+	var length: float = PartSizes.size_mm(card, PartSizes.View.FREE).x
 	return PackedVector2Array([
 		Vector2(length - 40.0, 4.0), Vector2(length - 28.0, 4.0), Vector2(length - 2.0, 30.0),
 		Vector2(length - 2.0, 42.0),
@@ -218,7 +215,7 @@ static func card_band(card: Part) -> PackedVector2Array:
 
 ## The place of the battery of a board: at the right of the card slots, below the memory.
 static func board_battery(board: Part) -> Rect2:
-	var size: Vector2 = PartSizes.size_mm(board, View.FREE)
+	var size: Vector2 = PartSizes.size_mm(board, PartSizes.View.FREE)
 	var top: float = minf(PartSizes.first_card_y(board) + 8.0, size.y - 26.0)
 	return Rect2(size.x - 34.0, top, 20.0, 20.0)
 
@@ -437,7 +434,7 @@ func _origin() -> Vector2:
 
 func _size_mm() -> Vector2:
 	var real: Vector2 = PartSizes.size_mm(part, view)
-	if part.type == "memory" and view == View.INSTALLED and not places.is_empty():
+	if part.type == "memory" and view == PartSizes.View.INSTALLED and not places.is_empty():
 		var last: int = 0
 		for place: int in places:
 			last = maxi(last, place)
@@ -461,7 +458,7 @@ func paint(ink: Ink) -> void:
 		_ink.box(Rect2(_origin() + shadow_offset(_s), _size_mm() * _s), Tone.NIGHT_0)
 	match part.type:
 		"gpu":
-			if view == View.INSTALLED:
+			if view == PartSizes.View.INSTALLED:
 				_card_edge()
 			else:
 				_card()
@@ -472,12 +469,12 @@ func paint(ink: Ink) -> void:
 		"cooler":
 			_cooler()
 		"memory":
-			if view == View.INSTALLED:
+			if view == PartSizes.View.INSTALLED:
 				_sticks_edge()
 			else:
 				_sticks()
 		"storage":
-			if view == View.INSTALLED:
+			if view == PartSizes.View.INSTALLED:
 				_drive_edge()
 			else:
 				_drive()

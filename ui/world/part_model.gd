@@ -43,7 +43,7 @@ static func free_turn(part: Part) -> Basis:
 
 ## The size of a free part as it lies on a table. It needs no shape.
 static func free_size(part: Part) -> Vector3:
-	var flat: Vector2 = PartSizes.size_mm(part, PartArt.View.FREE) / 1000.0
+	var flat: Vector2 = PartSizes.size_mm(part, PartSizes.View.FREE) / 1000.0
 	match part.type:
 		"gpu":
 			return Vector3(PartSizes.CARD_HIGH / 1000.0, PartSizes.card_thick(part) / 1000.0, flat.x)
@@ -395,7 +395,7 @@ static func add_fan(batch: WorldBatch, at: Transform3D, side: float) -> void:
 # ------------------------------------------------------------------- the board
 
 static func add_board(batch: WorldBatch, pc: PcModel, board: Part) -> void:
-	var size: Vector2 = PartSizes.size_mm(board, PartArt.View.FREE)
+	var size: Vector2 = PartSizes.size_mm(board, PartSizes.View.FREE)
 	var zb: float = pc.board_z()
 	batch.box(Vector3(size.x / 1000.0, size.y / 1000.0, 0.0016), WorldMats.board(size / 1000.0),
 			pc.from_board(size.x / 2.0, size.y / 2.0, -0.0008), 0.0003)
@@ -528,7 +528,7 @@ static func add_memory(batch: WorldBatch, pc: PcModel, board: Part, kits: Array[
 ## length and the fans. A strong card with one fan has the fan at its end.
 static func add_card(batch: WorldBatch, pc: PcModel, board: Part, card: Part, index: int) -> void:
 	_count("card")
-	var length: float = PartSizes.size_mm(card, PartArt.View.INSTALLED).x / 1000.0
+	var length: float = PartSizes.size_mm(card, PartSizes.View.INSTALLED).x / 1000.0
 	var thick: float = PartSizes.card_thick(card) / 1000.0
 	var top_left: Vector3 = Vector3(-length / 2.0, thick / 2.0, 0.0)
 	if board != null:
@@ -648,7 +648,7 @@ static func add_supply(batch: WorldBatch, supply: Part, at: Transform3D = Transf
 # ------------------------------------------------------------------- the cables
 
 static func add_cables(batch: WorldBatch, pc: PcModel, board: Part) -> void:
-	var size: Vector2 = PartSizes.size_mm(board, PartArt.View.FREE)
+	var size: Vector2 = PartSizes.size_mm(board, PartSizes.View.FREE)
 	var socket: Vector2 = PartSizes.socket(board)
 	var tray: float = pc.tray_z() - pc.board_z()
 	# The wide cable of the board goes through the rubber ring.
@@ -664,7 +664,7 @@ static func add_cables(batch: WorldBatch, pc: PcModel, board: Part) -> void:
 	# The cable of each card comes up from the cover of the power supply, with too much length.
 	var cards: Array[Part] = pc.build.parts_in("gpu")
 	for index: int in cards.size():
-		var length: float = PartSizes.size_mm(cards[index], PartArt.View.INSTALLED).x
+		var length: float = PartSizes.size_mm(cards[index], PartSizes.View.INSTALLED).x
 		var at: Vector2 = PartSizes.card_slot(board, index)
 		var plug: Vector3 = pc.from_board(at.x + length * 0.8, at.y + 6.0, 0.12)
 		batch.add(WorldKit.tube(PackedVector3Array([

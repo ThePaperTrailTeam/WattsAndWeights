@@ -135,7 +135,7 @@ func places(slot: String) -> int:
 		"gpu":
 			# A card needs the room of two slots above the floor of the case.
 			var count: int = 0
-			var floor_y: float = PartSizes.size_mm(box, PartArt.View.FREE).y - PartSizes.BASEMENT
+			var floor_y: float = PartSizes.size_mm(box, PartSizes.View.FREE).y - PartSizes.BASEMENT
 			for index: int in PartSizes.card_count(board):
 				var top: float = PartSizes.BOARD_AT.y + PartSizes.card_slot(board, index).y
 				if top + PartSizes.CARD_PITCH <= floor_y + 2.0:

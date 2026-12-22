@@ -106,7 +106,7 @@ func arts() -> Array[PartArt]:
 func scale_now() -> float:
 	if px_per_mm > 0.0 or build == null or build.parts_in("case").is_empty():
 		return maxf(px_per_mm, 0.01)
-	var real: Vector2 = PartSizes.size_mm(build.parts_in("case")[0], PartArt.View.FREE)
+	var real: Vector2 = PartSizes.size_mm(build.parts_in("case")[0], PartSizes.View.FREE)
 	return maxf(minf(size.x / real.x, size.y / real.y), 0.01)
 
 
@@ -138,19 +138,19 @@ func refresh() -> void:
 	var box: Part = build.parts_in("case")[0]
 	var scale_px: float = scale_now()
 	if px_per_mm > 0.0:
-		size = PartSizes.size_mm(box, PartArt.View.FREE) * scale_px
+		size = PartSizes.size_mm(box, PartSizes.View.FREE) * scale_px
 		custom_minimum_size = size
-	_add(box, PartArt.View.FREE, Vector2.ZERO, scale_px)
+	_add(box, PartSizes.View.FREE, Vector2.ZERO, scale_px)
 	for supply: Part in build.parts_in("psu"):
-		_add(supply, PartArt.View.FREE, PartSizes.place_in_case(box, "psu", 0).position, scale_px)
+		_add(supply, PartSizes.View.FREE, PartSizes.place_in_case(box, "psu", 0).position, scale_px)
 	var drives: Array[Part] = build.parts_in("storage")
 	for index: int in drives.size():
-		_add(drives[index], PartArt.View.INSTALLED, PartSizes.place_in_case(box, "storage", index).position, scale_px)
+		_add(drives[index], PartSizes.View.INSTALLED, PartSizes.place_in_case(box, "storage", index).position, scale_px)
 	for board: Part in build.parts_in("motherboard"):
 		var at: Vector2 = PartSizes.place_in_case(box, "motherboard", 0).position
-		_add(board, PartArt.View.FREE, at, scale_px)
+		_add(board, PartSizes.View.FREE, at, scale_px)
 		for chip: Part in build.parts_in("cpu"):
-			_add(chip, PartArt.View.FREE, at + PartSizes.cpu_place(board).position, scale_px)
+			_add(chip, PartSizes.View.FREE, at + PartSizes.cpu_place(board).position, scale_px)
 		# The sticks of all kits together fill the slots in the order of `memory_places`.
 		var kits: Array[Part] = build.parts_in("memory")
 		var sticks: int = 0
@@ -163,22 +163,22 @@ func refresh() -> void:
 			next += PartSizes.stick_count(kit)
 			if used.is_empty():
 				continue
-			var art: PartArt = _add(kit, PartArt.View.INSTALLED,
+			var art: PartArt = _add(kit, PartSizes.View.INSTALLED,
 					at + Vector2(PartSizes.memory_x(board), PartSizes.MEMORY_Y), scale_px)
 			art.places = used
 			art.size = art.get_minimum_size()
 		for cooler: Part in build.parts_in("cooler"):
-			_add(cooler, PartArt.View.FREE, at + PartSizes.cooler_place(board, cooler).position, scale_px)
+			_add(cooler, PartSizes.View.FREE, at + PartSizes.cooler_place(board, cooler).position, scale_px)
 		var cards: Array[Part] = build.parts_in("gpu")
 		for index: int in cards.size():
-			_add(cards[index], PartArt.View.INSTALLED, at + PartSizes.card_slot(board, index), scale_px)
+			_add(cards[index], PartSizes.View.INSTALLED, at + PartSizes.card_slot(board, index), scale_px)
 	_apply()
 	if _starting:
 		for art: PartArt in _arts:
 			art.lit = _seconds >= float(LIGHT_SECONDS.get(art.part.type, 2.0))
 
 
-func _add(part: Part, view: PartArt.View, at_mm: Vector2, scale_px: float) -> PartArt:
+func _add(part: Part, view: PartSizes.View, at_mm: Vector2, scale_px: float) -> PartArt:
 	var art: PartArt = PartArt.new()
 	art.part = part
 	art.view = view

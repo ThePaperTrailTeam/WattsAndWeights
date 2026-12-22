@@ -7,6 +7,10 @@ extends RefCounted
 ## case is in millimeters from the top left of the case. The case lies with its open side
 ## up, so the back of the case is at the left.
 
+## FREE is a part on the table, in the shop, or in the hand. INSTALLED is a part in a case.
+## Memory, graphics cards, and drives show their thin edge there. Other parts have one view.
+enum View { FREE, INSTALLED }
+
 const BOARDS: Dictionary[String, Vector2] = {
 	"EATX": Vector2(330.0, 305.0), "ATX": Vector2(244.0, 305.0),
 	"mATX": Vector2(244.0, 244.0), "ITX": Vector2(170.0, 170.0),
@@ -44,10 +48,10 @@ const BASEMENT: float = 116.0
 
 
 ## The size of the picture of a part in one view.
-static func size_mm(part: Part, view: PartArt.View) -> Vector2:
+static func size_mm(part: Part, view: View) -> Vector2:
 	if part == null:
 		return Vector2(60.0, 60.0)
-	var installed: bool = view == PartArt.View.INSTALLED
+	var installed: bool = view == View.INSTALLED
 	match part.type:
 		"gpu":
 			var length: float = maxf(part.num("length_mm"), 130.0)
@@ -111,7 +115,7 @@ static func card_count(board: Part) -> int:
 
 ## The left side of the first memory slot.
 static func memory_x(board: Part) -> float:
-	return size_mm(board, PartArt.View.FREE).x - 26.0 - float(memory_count(board)) * STICK_PITCH
+	return size_mm(board, View.FREE).x - 26.0 - float(memory_count(board)) * STICK_PITCH
 
 
 ## The place of one memory slot on a board. Each slot is a place of its own.
@@ -134,7 +138,7 @@ static func memory_places(board: Part, sticks: int) -> PackedInt32Array:
 
 ## The center of the socket of the processor.
 static func socket(board: Part) -> Vector2:
-	var wide: float = size_mm(board, PartArt.View.FREE).x
+	var wide: float = size_mm(board, View.FREE).x
 	return Vector2(clampf((32.0 + memory_x(board)) / 2.0, 72.0, wide - 45.0), 88.0)
 
 
@@ -144,12 +148,12 @@ static func cpu_place(board: Part) -> Rect2:
 
 ## The top of the first card slot of a board.
 static func first_card_y(board: Part) -> float:
-	return minf(168.0, size_mm(board, PartArt.View.FREE).y - 22.0)
+	return minf(168.0, size_mm(board, View.FREE).y - 22.0)
 
 
 ## The slot of one card on the board. The slots are far apart if the board has the room.
 static func card_slot_bar(board: Part, index: int) -> Rect2:
-	var high: float = size_mm(board, PartArt.View.FREE).y
+	var high: float = size_mm(board, View.FREE).y
 	var first: float = first_card_y(board)
 	var is_wide: bool = first + float(card_count(board) - 1) * CARD_PITCH <= high - 14.0
 	return Rect2(
@@ -167,7 +171,7 @@ static func card_slot(board: Part, index: int) -> Vector2:
 ## The place of a cooler. Its center is on the socket, but it does not cover a memory
 ## slot or the first card.
 static func cooler_place(board: Part, cooler: Part) -> Rect2:
-	var size: Vector2 = size_mm(cooler, PartArt.View.FREE)
+	var size: Vector2 = size_mm(cooler, View.FREE)
 	var center: Vector2 = socket(board)
 	var x: float = minf(center.x - size.x / 2.0, memory_slot(board, 0).position.x - 1.0 - size.x)
 	var y: float = minf(center.y - size.y / 2.0, first_card_y(board) - 1.0 - size.y)
@@ -176,7 +180,7 @@ static func cooler_place(board: Part, cooler: Part) -> Rect2:
 
 ## The place of the board, the power supply, or drive `index` in a case.
 static func place_in_case(box: Part, type: String, index: int) -> Rect2:
-	var size: Vector2 = size_mm(box, PartArt.View.FREE)
+	var size: Vector2 = size_mm(box, View.FREE)
 	var floor_y: float = size.y - BASEMENT
 	match type:
 		"motherboard":

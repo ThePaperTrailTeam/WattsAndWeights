@@ -16,7 +16,7 @@ func _inside(inner: Rect2, outer: Rect2) -> bool:
 func test_each_memory_slot_is_a_separate_place_on_the_board() -> void:
 	for slots: int in [2, 4, 8]:
 		var board: Part = _board(slots)
-		var area: Rect2 = Rect2(Vector2.ZERO, PartSizes.size_mm(board, PartArt.View.FREE))
+		var area: Rect2 = Rect2(Vector2.ZERO, PartSizes.size_mm(board, PartSizes.View.FREE))
 		equal(PartSizes.memory_count(board), slots, "a board with %d slots has %d places" % [slots, slots])
 		for index: int in slots:
 			var place: Rect2 = PartSizes.memory_slot(board, index)
@@ -48,7 +48,7 @@ func test_two_cards_do_not_cover_each_other_the_cooler_or_the_memory() -> void:
 		for cards: int in [2, 4, 7]:
 			var board: Part = _board(slots, cards)
 			var card: Part = TestParts.make("gpu", {"length_mm": 320, "slots": 2})
-			var size: Vector2 = PartSizes.size_mm(card, PartArt.View.INSTALLED)
+			var size: Vector2 = PartSizes.size_mm(card, PartSizes.View.INSTALLED)
 			var first: Rect2 = Rect2(PartSizes.card_slot(board, 0), size)
 			var second: Rect2 = Rect2(PartSizes.card_slot(board, 1), size)
 			check(not first.intersects(second), "two cards do not overlap, %d card slots" % cards)
@@ -69,10 +69,10 @@ func test_no_part_of_a_legal_build_leaves_the_case() -> void:
 	for form: String in ["ATX", "mATX"]:
 		var box: Part = TestParts.make("case", {"forms": [form], "gpu_max_mm": 315, "cooler_max_mm": 170})
 		var board: Part = TestParts.make("motherboard", {"form": form, "memory_slots": 4, "pcie_slots": 2})
-		var shell: Rect2 = Rect2(Vector2.ZERO, PartSizes.size_mm(box, PartArt.View.FREE))
+		var shell: Rect2 = Rect2(Vector2.ZERO, PartSizes.size_mm(box, PartSizes.View.FREE))
 		var at: Vector2 = PartSizes.place_in_case(box, "motherboard", 0).position
 		var places: Dictionary[String, Rect2] = {
-			"board": Rect2(at, PartSizes.size_mm(board, PartArt.View.FREE)),
+			"board": Rect2(at, PartSizes.size_mm(board, PartSizes.View.FREE)),
 			"supply": PartSizes.place_in_case(box, "psu", 0),
 			"first drive": PartSizes.place_in_case(box, "storage", 0),
 			"second drive": PartSizes.place_in_case(box, "storage", 1),
@@ -81,7 +81,7 @@ func test_no_part_of_a_legal_build_leaves_the_case() -> void:
 		}
 		var card: Part = TestParts.make("gpu", {"length_mm": 315, "slots": 2})
 		for index: int in 2:
-			places["card %d" % index] = Rect2(PartSizes.card_slot(board, index), PartSizes.size_mm(card, PartArt.View.INSTALLED))
+			places["card %d" % index] = Rect2(PartSizes.card_slot(board, index), PartSizes.size_mm(card, PartSizes.View.INSTALLED))
 		for index: int in 4:
 			places["stick %d" % index] = PartSizes.memory_slot(board, index)
 		for name: String in places:
@@ -95,21 +95,21 @@ func test_no_part_of_a_legal_build_leaves_the_case() -> void:
 
 func test_the_installed_view_is_the_thin_side_of_three_types() -> void:
 	var kit: Part = TestParts.make("memory", {"sticks": 4})
-	check(PartSizes.size_mm(kit, PartArt.View.FREE).x > PartSizes.size_mm(kit, PartArt.View.INSTALLED).x,
+	check(PartSizes.size_mm(kit, PartSizes.View.FREE).x > PartSizes.size_mm(kit, PartSizes.View.INSTALLED).x,
 			"installed sticks stand, so the kit is narrow")
 	var card: Part = TestParts.make("gpu", {"length_mm": 250, "slots": 2})
-	near(PartSizes.size_mm(card, PartArt.View.INSTALLED).x, 250.0, 0.01, "an installed card keeps its length")
-	check(PartSizes.size_mm(card, PartArt.View.INSTALLED).y < PartSizes.size_mm(card, PartArt.View.FREE).y,
+	near(PartSizes.size_mm(card, PartSizes.View.INSTALLED).x, 250.0, 0.01, "an installed card keeps its length")
+	check(PartSizes.size_mm(card, PartSizes.View.INSTALLED).y < PartSizes.size_mm(card, PartSizes.View.FREE).y,
 			"an installed card shows its thin side")
 	var thick: Part = TestParts.make("gpu", {"slots": 3})
-	check(PartSizes.size_mm(thick, PartArt.View.INSTALLED).y > PartSizes.size_mm(card, PartArt.View.INSTALLED).y,
+	check(PartSizes.size_mm(thick, PartSizes.View.INSTALLED).y > PartSizes.size_mm(card, PartSizes.View.INSTALLED).y,
 			"a card of 3 slots is thicker than a card of 2 slots")
 	var drive: Part = TestParts.make("storage")
-	check(PartSizes.size_mm(drive, PartArt.View.INSTALLED).y < PartSizes.size_mm(drive, PartArt.View.FREE).y,
+	check(PartSizes.size_mm(drive, PartSizes.View.INSTALLED).y < PartSizes.size_mm(drive, PartSizes.View.FREE).y,
 			"an installed drive shows its thin side")
 	for type: String in ["cpu", "motherboard", "cooler", "psu", "case"]:
 		var part: Part = TestParts.make(type)
-		equal(PartSizes.size_mm(part, PartArt.View.INSTALLED), PartSizes.size_mm(part, PartArt.View.FREE),
+		equal(PartSizes.size_mm(part, PartSizes.View.INSTALLED), PartSizes.size_mm(part, PartSizes.View.FREE),
 				"a %s has one view" % type)
 
 
@@ -168,10 +168,10 @@ func test_the_text_colors_of_the_new_style_have_enough_contrast() -> void:
 # ------------------------------------------------------------------- the pictures of the parts
 
 const TYPES: Array[String] = ["gpu", "cpu", "motherboard", "cooler", "memory", "storage", "psu", "case"]
-const VIEWS: Array[PartArt.View] = [PartArt.View.FREE, PartArt.View.INSTALLED]
+const VIEWS: Array[PartSizes.View] = [PartSizes.View.FREE, PartSizes.View.INSTALLED]
 
 
-func _art(type: String, view: PartArt.View = PartArt.View.FREE, changes: Dictionary = {}) -> PartArt:
+func _art(type: String, view: PartSizes.View = PartSizes.View.FREE, changes: Dictionary = {}) -> PartArt:
 	var art: PartArt = PartArt.new()
 	art.part = TestParts.make(type, changes)
 	art.view = view
@@ -191,7 +191,7 @@ func _calls(art: PartArt) -> int:
 
 func test_each_type_draws_in_each_view_and_state() -> void:
 	for type: String in TYPES:
-		for view: PartArt.View in VIEWS:
+		for view: PartSizes.View in VIEWS:
 			for state: String in ["", "hovered", "selected", "refused", "powered", "hot", "dark", "lifted"]:
 				var art: PartArt = _art(type, view)
 				if not state.is_empty():
@@ -234,7 +234,7 @@ func test_a_change_of_a_property_draws_again() -> void:
 		art.set(name, true)
 		equal(art.redraws, before, "the same value of %s does not draw again" % name)
 	var count: int = art.redraws
-	art.view = PartArt.View.INSTALLED
+	art.view = PartSizes.View.INSTALLED
 	check(art.redraws > count, "a change of the view draws again")
 	count = art.redraws
 	art.px_per_mm = 0.5
@@ -261,8 +261,8 @@ func test_the_fans_of_a_card_stay_away_from_its_stripe_and_its_label() -> void:
 	for count: int in [1, 2, 3, 4]:
 		for length: int in [130, 170, 229, 250, 267, 330, 360]:
 			var card: Part = TestParts.make("gpu", {"fans": count, "length_mm": length})
-			var size: Vector2 = PartSizes.size_mm(card, PartArt.View.FREE)
-			var fans: Array[Vector3] = PartArt.fans_of(card, PartArt.View.FREE)
+			var size: Vector2 = PartSizes.size_mm(card, PartSizes.View.FREE)
+			var fans: Array[Vector3] = PartArt.fans_of(card, PartSizes.View.FREE)
 			var label: Rect2 = PartArt.card_label(card)
 			var band: PackedVector2Array = PartArt.card_band(card)
 			var name: String = "%d fan(s) on %d mm" % [count, length]
@@ -295,7 +295,7 @@ func test_the_battery_of_a_board_covers_no_slot() -> void:
 				var board: Part = TestParts.make("motherboard", {"form": form, "pcie_slots": cards, "memory_slots": slots})
 				var battery: Rect2 = PartArt.board_battery(board)
 				var name: String = "%s, %d card slots, %d memory slots" % [form, cards, slots]
-				check(Rect2(Vector2.ZERO, PartSizes.size_mm(board, PartArt.View.FREE)).encloses(battery),
+				check(Rect2(Vector2.ZERO, PartSizes.size_mm(board, PartSizes.View.FREE)).encloses(battery),
 						"the battery is on the board, " + name)
 				for index: int in cards:
 					check(not battery.intersects(PartSizes.card_slot_bar(board, index).grow(1.0)),
@@ -311,15 +311,15 @@ func test_the_shadow_of_a_lifted_part_touches_the_part() -> void:
 		var move: Vector2 = PartArt.shadow_offset(scale)
 		check(move.x > 0.0 and move.y > 0.0, "the shadow is below and right of the part at %.2f" % scale)
 		check(move.x <= PartArt.PAD and move.y <= PartArt.PAD, "the shadow stays in the picture at %.2f" % scale)
-		var thin: Vector2 = PartSizes.size_mm(TestParts.make("storage"), PartArt.View.INSTALLED) * scale
+		var thin: Vector2 = PartSizes.size_mm(TestParts.make("storage"), PartSizes.View.INSTALLED) * scale
 		check(move.y < thin.y, "the shadow touches the thinnest part at %.2f" % scale)
 
 
 func test_a_scale_of_zero_fits_the_control() -> void:
-	var art: PartArt = _art("gpu", PartArt.View.FREE, {"length_mm": 250})
+	var art: PartArt = _art("gpu", PartSizes.View.FREE, {"length_mm": 250})
 	art.px_per_mm = 0.0
 	art.size = Vector2(220.0, 120.0)
-	var real: Vector2 = PartSizes.size_mm(art.part, PartArt.View.FREE)
+	var real: Vector2 = PartSizes.size_mm(art.part, PartSizes.View.FREE)
 	near(art.scale_now(), minf(200.0 / real.x, 100.0 / real.y), 0.001, "the picture fills the control")
 	art.size = Vector2(420.0, 300.0)
 	check(art.body_rect().get_center().distance_to(Vector2(210.0, 150.0)) < 0.01, "the picture has its center in the control")
@@ -353,7 +353,7 @@ func test_a_fan_takes_time_to_start_and_to_stop() -> void:
 
 func test_the_last_light_is_red_only_at_full_load() -> void:
 	for type: String in ["psu", "gpu"]:
-		var art: PartArt = _art(type, PartArt.View.FREE, {"capacity_w": 750})
+		var art: PartArt = _art(type, PartSizes.View.FREE, {"capacity_w": 750})
 		art.powered = true
 		art.load = 0.6
 		art.advance(3.0)
@@ -384,7 +384,7 @@ func test_the_lights_wait_for_their_turn() -> void:
 
 
 func test_the_light_of_a_drive_blinks_while_it_works() -> void:
-	for view: PartArt.View in VIEWS:
+	for view: PartSizes.View in VIEWS:
 		var art: PartArt = _art("storage", view)
 		art.powered = true
 		art.load = 0.5
@@ -403,7 +403,7 @@ func test_the_light_of_a_drive_blinks_while_it_works() -> void:
 
 
 func test_installed_memory_shows_one_edge_for_each_place() -> void:
-	var art: PartArt = _art("memory", PartArt.View.INSTALLED, {"sticks": 2})
+	var art: PartArt = _art("memory", PartSizes.View.INSTALLED, {"sticks": 2})
 	equal(art.edges().size(), 2, "a kit of 2 sticks shows 2 edges")
 	art.places = PackedInt32Array([1, 3])
 	var edges: Array[Rect2] = art.edges()
@@ -452,11 +452,11 @@ func test_a_machine_shows_each_part_of_its_build_in_the_case() -> void:
 	equal(build.parts_in("gpu").size(), 2, "the test build has 2 cards")
 	var machine: MachineArt = _machine(build)
 	equal(machine.arts().size(), build.all_parts().size(), "one picture for each part")
-	equal(machine.size, PartSizes.size_mm(build.parts_in("case")[0], PartArt.View.FREE) * 0.5, "the machine has the size of its case")
+	equal(machine.size, PartSizes.size_mm(build.parts_in("case")[0], PartSizes.View.FREE) * 0.5, "the machine has the size of its case")
 	var shell: Rect2 = Rect2(Vector2.ZERO, machine.size).grow(0.01)
 	for art: PartArt in machine.arts():
 		var thin: bool = art.part.type in ["memory", "gpu", "storage"]
-		equal(art.view, PartArt.View.INSTALLED if thin else PartArt.View.FREE, "the view of a %s in a machine" % art.part.type)
+		equal(art.view, PartSizes.View.INSTALLED if thin else PartSizes.View.FREE, "the view of a %s in a machine" % art.part.type)
 		var body: Rect2 = Rect2(art.position + Vector2(PartArt.PAD, PartArt.PAD), art.size - Vector2(PartArt.PAD, PartArt.PAD) * 2.0)
 		check(shell.encloses(body), "the picture of the %s is in the case" % art.part.id)
 	machine.free()
