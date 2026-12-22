@@ -371,3 +371,30 @@ func test_a_batch_joins_boxes_and_rods_in_one_mesh() -> void:
 	near(box.get_aabb().size.y, 0.2, 0.001, "a box with round edges has its full size")
 	check(WorldKit.tube(PackedVector3Array([Vector3.ZERO, Vector3(0.0, 0.1, 0.0), Vector3(0.1, 0.2, 0.0)]), 0.01).get_aabb().size.y > 0.19, "a tube goes along its points")
 	check(WorldKit.blade_shape(7, 0.3, 1.0).size() == 7 * 6, "a fan has a flat shape for each blade")
+
+
+func test_a_pc_in_3d_has_the_sizes_of_its_parts() -> void:
+	var build: PcBuild = PcBuild.new()
+	for type: String in TYPES:
+		build.place(TestParts.make(type))
+	var pc: PcModel = PcModel.new()
+	pc.set_build(build)
+	var box: Part = build.parts_in("case")[0]
+	var flat: Vector2 = PartSizes.size_mm(box, PartArt.View.FREE)
+	near(pc.depth, flat.x / 1000.0, 0.0001, "the case is as long as its side view")
+	near(pc.height, flat.y / 1000.0, 0.0001, "and as high")
+	var body: AABB = AABB(Vector3(-pc.depth / 2.0, 0.0, -pc.width / 2.0), pc.size_m())
+	for slot: String in ["motherboard", "cpu", "cooler", "memory", "gpu", "storage", "psu"]:
+		check(body.has_point(pc.slot_center(slot, 0)), "the %s is in the case: %s" % [slot, pc.slot_center(slot, 0)])
+	check(pc.slot_center("memory", 0) != pc.slot_center("memory", 1), "each memory slot has its own place")
+	for fan: Transform3D in pc.fan_discs():
+		check(body.has_point(fan.origin), "the fan of the cooler is in the case")
+		near(fan.basis.z.length(), 1.0, 0.001, "a fan has an axis")
+	check(pc.fan_discs().size() >= 1, "a PC with a cooler has a fan that turns")
+	check(body.has_point(pc.lamp_point()), "the small light is on the board")
+	var empty: PcModel = PcModel.new()
+	empty.set_build(PcBuild.new())
+	equal(empty.fan_discs().size(), 0, "a PC with no cooler has no fan that turns")
+	check(empty.size_m().x > 0.3, "a build with no case has the size of a usual case")
+	empty.free()
+	pc.free()
