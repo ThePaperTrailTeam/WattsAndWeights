@@ -470,9 +470,15 @@ func _gui_input(event: InputEvent) -> void:
 		if take(_shown_free[free]):
 			_start_move()
 		return
-	var slot: String = stage.bench.slot_at(push.position)
+	var slot: String = _part_at(push.position)
 	if not slot.is_empty():
 		_on_place(slot.get_slice("/", 0), slot.get_slice("/", 1).to_int())
+
+
+## The slot that the player sees at a point. The cooler hides the processor.
+func _part_at(point: Vector2) -> String:
+	var slot: String = stage.bench.slot_at(point)
+	return "cooler/0" if slot == "cpu/0" and desk.part_at("cooler") != null else slot
 
 
 func _on_place(slot: String, index: int) -> void:
@@ -799,7 +805,7 @@ func label_text() -> PackedStringArray:
 	if free >= 0 and free < _shown_free.size():
 		var count: int = desk.free_count(_shown_free[free])
 		return PackedStringArray([desk.find(_shown_free[free]).name, "" if count < 2 else "%d of them" % count])
-	var slot: String = stage.bench.slot_at(_pointer)
+	var slot: String = _part_at(_pointer)
 	if slot.is_empty():
 		return PackedStringArray()
 	var type: String = slot.get_slice("/", 0)

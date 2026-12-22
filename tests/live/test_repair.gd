@@ -41,3 +41,19 @@ func test_a_player_repairs_the_pc_of_a_customer() -> void:
 	equal(s.repairs_done, 1, "one repair")
 	check(not scene.desk.is_repair, "the bench is free for the player")
 	await close(main)
+
+
+## A cooler hides the processor, so a click on the middle of it takes the cooler.
+func test_a_click_on_the_cooler_takes_the_cooler() -> void:
+	var main: Main = await start()
+	main.go("workshop/%d" % main.state.machines[1].id)
+	await arrive(main)
+	var scene: WorkshopScene = main.scenes["workshop"]
+	var middle: Vector2 = main.stage.bench.slot_rect("cpu").get_center()
+	await click_at(middle)
+	check(scene.desk.hand != null and scene.desk.hand.type == "cooler", scene.message_label.text)
+	await click_at(Vector2(300.0, 300.0))
+	await click_at(middle)
+	check(scene.desk.hand != null and scene.desk.hand.type == "cpu", "then the processor")
+	await press(KEY_ESCAPE)
+	await close(main)
