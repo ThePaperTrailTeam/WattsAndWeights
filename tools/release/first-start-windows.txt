@@ -1,0 +1,19 @@
+First start on Windows
+
+The game has no code signature, because the project has no paid certificate. Thus Windows
+SmartScreen can stop the game the first time. This is normal. Do this once:
+
+1. Right-click the zip file, and choose "Extract All". Do not run the game from inside
+   the zip file.
+2. Open the new folder and double-click WattsAndWeights.exe.
+3. If the window "Windows protected your PC" shows, click "More info". Then click
+   "Run anyway".
+
+Some antivirus programs can also warn about a file that they do not know. The source code
+is in the repository, and you can build the game yourself.
+
+You can compare the file with the SHA256SUMS file from the download page before the
+first start. Use: certutil -hashfile <file> SHA256
+
+The Windows file was made on a Mac and has not run on Windows. Please tell us if it does
+not start.

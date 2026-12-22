@@ -1,0 +1,15 @@
+First start on Linux
+
+1. Extract the file:  tar -xzf WattsAndWeights-<version>-linux-x86_64.tar.gz
+2. Open the new folder and start the game:  ./WattsAndWeights.x86_64
+3. If the system says that it has no permission, set the execute permission first:
+   chmod +x WattsAndWeights.x86_64
+
+The game is for 64-bit Intel and AMD processors (x86_64). It needs a graphics driver with
+Vulkan.
+
+You can compare the file with the SHA256SUMS file from the download page before the
+first start. Use: sha256sum <file>
+
+The Linux file was made on a Mac and has not run on Linux. Please tell us if it does not
+start.
