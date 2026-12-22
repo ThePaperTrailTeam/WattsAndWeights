@@ -176,6 +176,7 @@ func test_cards_of_the_events_do_not_cover_the_keys() -> void:
 		_add_machine(main)
 	main.show_scene("rack")
 	var rack: RackScene = _rack(main)
+	rack.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	rack.size = Vector2(1280.0, 720.0)
 	for index: int in 4:
 		main.go("rack/%d" % main.state.machines[index].id)
