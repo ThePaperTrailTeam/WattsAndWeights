@@ -313,6 +313,7 @@ func press_escape() -> void:
 
 func open_menu() -> void:
 	menu.move_switch.set_pressed_no_signal(settings.scene_move)
+	menu.light_switch.set_pressed_no_signal(settings.light_quality == "high")
 	menu.open(save_now())
 
 
@@ -424,7 +425,12 @@ func _make_screens() -> void:
 	menu.quit_pressed.connect(_on_quit)
 	menu.move_chosen.connect(func(is_on: bool) -> void:
 		settings.scene_move = is_on
-		settings.save())
+		settings.save()
+		scenes[scene_name].refresh())
+	menu.light_chosen.connect(func(quality: String) -> void:
+		settings.light_quality = quality
+		settings.save()
+		scenes[scene_name].refresh())
 	add_child(menu)
 	resized.connect(_place_lines)
 

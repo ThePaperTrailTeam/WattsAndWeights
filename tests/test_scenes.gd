@@ -407,6 +407,20 @@ func test_setting_for_the_scene_move() -> void:
 	_close(main)
 
 
+func test_setting_for_the_light_quality() -> void:
+	var main: Main = _open()
+	main.open_menu()
+	check(main.menu.light_switch.button_pressed, "high at the start")
+	main.menu.light_switch.button_pressed = false
+	equal(main.settings.light_quality, "low", "the player selected the low quality")
+	main.free()
+	main = _open()
+	equal(main.settings.light_quality, "low", "the next start keeps it")
+	main.open_menu()
+	check(not main.menu.light_switch.button_pressed, "the menu shows it")
+	_close(main)
+
+
 func test_one_line_at_a_time_tells_the_next_step() -> void:
 	var main: Main = _open()
 	main.show_scene("garage")
