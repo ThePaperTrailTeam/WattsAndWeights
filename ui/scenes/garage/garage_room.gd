@@ -945,7 +945,14 @@ func _on_glass(item: CanvasItem, corners: PackedVector2Array, part: Rect2, color
 		var top: Vector2 = corners[0].lerp(corners[1], uv.x)
 		var low: Vector2 = corners[3].lerp(corners[2], uv.x)
 		points.append(top.lerp(low, uv.y))
-	item.draw_colored_polygon(points, color)
+	if can_fill(points):
+		item.draw_colored_polygon(points, color)
+
+
+## False for a shape that the engine cannot fill. During a turn, the camera can pass the glass,
+## and then two sides of its shape cross.
+static func can_fill(points: PackedVector2Array) -> bool:
+	return not Geometry2D.triangulate_polygon(points).is_empty()
 
 
 # ------------------------------------------------------------------- the label below the pointer

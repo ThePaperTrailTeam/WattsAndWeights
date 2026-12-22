@@ -1240,3 +1240,9 @@ func test_the_stage_sets_the_note_and_tells_a_click_on_it() -> void:
 	stage.go_to("garage", true)
 	check(not paper.visible, "away from the computer the paper takes no click")
 	stage.free()
+
+
+func test_a_glass_that_the_camera_passes_draws_nothing() -> void:
+	var cross: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2(9.0, 9.0), Vector2(9.0, 0.0), Vector2(0.0, 9.0)])
+	check(not GarageRoom.can_fill(cross), "two sides cross, so the engine cannot fill it")
+	check(GarageRoom.can_fill(PackedVector2Array([Vector2.ZERO, Vector2(9.0, 0.0), Vector2(9.0, 9.0), Vector2(0.0, 9.0)])), "a square is good")
