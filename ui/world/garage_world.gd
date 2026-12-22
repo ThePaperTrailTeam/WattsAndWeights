@@ -128,6 +128,7 @@ func build() -> void:
 	_desk()
 	_rack_and_bench()
 	_sides()
+	_clutter()
 	_make_lights()
 	_make_pcs()
 	_gear_waits = true
@@ -511,6 +512,59 @@ func _sides() -> void:
 	_model("handsaw_wood", Vector3(left + 0.42, 0.64, 2.98), Vector3(0.0, 110.0, 90.0))
 
 
+## The things that show that somebody works here: cables on the floor, an open package,
+## paper, and a cup too many.
+func _clutter() -> void:
+	var batch: WorldBatch = WorldBatch.new()
+	var rack: AABB = GarageLayout.RACK
+	var bench: AABB = GarageLayout.BENCH
+	var desk: float = GarageLayout.DESK.end.y
+	# A power strip in front of the rack, and the cords that go to it.
+	var strip_at: Vector3 = Vector3(rack.position.x + 0.55, 0.0, rack.end.z + 0.34)
+	WorldProps.power_strip(batch, WorldBatch.place(strip_at, Vector3(0.0, 14.0, 0.0)), _lamp(Color(1.0, 0.25, 0.1), 3.0))
+	var black: StandardMaterial3D = WorldMats.paint(Color(0.03, 0.03, 0.035), 0.5, 0.0, 10.0, 0.2, 60.0, 0.5)
+	var gray: StandardMaterial3D = WorldMats.paint(Color(0.42, 0.42, 0.4), 0.55, 0.0, 10.0, 0.2, 60.0, 0.6)
+	for cord: int in 4:
+		var from: Vector3 = strip_at + Vector3(-0.1 + float(cord) * 0.07, 0.03, -0.01)
+		var to: Vector3 = Vector3(rack.position.x + 0.3 + float(cord) * 0.5, GarageLayout.SHELVES[1] + 0.03, rack.position.z + 0.1)
+		batch.add(WorldKit.tube(PackedVector3Array([
+			from, from + Vector3(0.0, 0.02, -0.08), Vector3(lerpf(from.x, to.x, 0.5), 0.008, rack.end.z + 0.08 - float(cord % 2) * 0.1),
+			Vector3(to.x, 0.01, rack.end.z - 0.1), Vector3(to.x + 0.03, 0.2, rack.position.z + 0.08), to,
+		]), 0.004, 6, 0.03), black if cord % 2 == 0 else gray)
+	# A long cord goes from the bench across the floor.
+	batch.add(WorldKit.tube(PackedVector3Array([
+		Vector3(bench.position.x + 0.1, 0.4, bench.end.z - 0.1), Vector3(bench.position.x - 0.05, 0.008, bench.end.z + 0.1),
+		Vector3(bench.position.x - 0.5, 0.008, bench.end.z + 0.5), Vector3(rack.end.x - 0.3, 0.008, rack.end.z + 0.75),
+		Vector3(rack.end.x - 0.9, 0.008, rack.end.z + 0.55), strip_at + Vector3(0.2, 0.02, 0.02),
+	]), 0.005, 6, 0.03), WorldMats.paint(Color(0.75, 0.62, 0.1), 0.5, 0.0, 10.0, 0.3, 60.0, 0.7))
+	# An open package with its paper, in front of the bench.
+	var package: Transform3D = WorldBatch.place(Vector3(bench.position.x - 0.42, 0.0, bench.end.z + 0.28), Vector3(0.0, 24.0, 0.0))
+	WorldProps.open_box(batch, package, Vector3(0.42, 0.26, 0.32))
+	for ball: int in 5:
+		WorldProps.paper_ball(batch, package * Vector3(-0.38 + float(ball) * 0.11, 0.0, 0.3 + sin(float(ball) * 2.3) * 0.12), 0.035 + float(ball % 3) * 0.008)
+	WorldProps.paper_ball(batch, Vector3(GarageLayout.DESK.end.x + 0.22, 0.0, 1.62), 0.04)
+	WorldProps.paper_ball(batch, Vector3(GarageLayout.DESK.end.x + 0.4, 0.0, 1.9), 0.033)
+	# A flat box leans at the wall, and a small box lies on the top of the rack.
+	WorldProps.flat_box(batch, WorldBatch.place(Vector3(rack.end.x + 0.16, 0.0, 0.07), Vector3(-9.0, 4.0, 0.0)), Vector3(0.5, 0.62, 0.035))
+	# The cups: one too many on the desk, one on the bench, and one on a shelf.
+	var seat: Transform3D = GarageLayout.monitor_place()
+	seat.origin.y = desk
+	WorldProps.mug(batch, seat * WorldBatch.place(Vector3(0.36, 0.0, -0.02), Vector3(0.0, 70.0, 0.0)))
+	WorldProps.mug(batch, WorldBatch.place(Vector3(bench.get_center().x + 0.14, bench.size.y, bench.position.z + 0.2), Vector3(0.0, 130.0, 0.0)))
+	WorldProps.mug(batch, WorldBatch.place(Vector3(rack.position.x + 0.14, GarageLayout.TOP_SHELF, rack.get_center().z + 0.1), Vector3(0.0, 20.0, 0.0)))
+	# Notes: on the wall above the desk, on a post of the rack, and on the bench.
+	var paper: StandardMaterial3D = WorldMats.paint(Color(0.86, 0.84, 0.74), 0.85, 0.0, 8.0, 0.3, 30.0)
+	var yellow: StandardMaterial3D = WorldMats.paint(Color(0.9, 0.8, 0.3), 0.85, 0.0, 8.0, 0.3, 30.0)
+	var left: float = GarageLayout.ROOM.position.x
+	batch.box(Vector3(0.0006, 0.28, 0.2), paper, Vector3(left + 0.004, 1.5, 0.52), 0.0, Vector3(3.0, 0.0, 0.0))
+	batch.box(Vector3(0.0006, 0.075, 0.075), yellow, Vector3(left + 0.005, 1.33, 0.76), 0.0, Vector3(-5.0, 0.0, 0.0))
+	batch.box(Vector3(0.075, 0.075, 0.0006), yellow, Vector3(rack.position.x + 0.02, 1.5, rack.end.z + 0.001), 0.0, Vector3(0.0, 0.0, 4.0))
+	batch.box(Vector3(0.21, 0.0006, 0.297), paper, Vector3(bench.get_center().x - 0.02, bench.size.y + 0.001, bench.position.z + 0.42), 0.0, Vector3(0.0, 17.0, 0.0))
+	batch.node(self)
+	_text(self, "to do:\nless heat\nmore money", Vector3(left + 0.005, 1.56, 0.6), Vector3(3.0, 90.0, 0.0), 0.00028)
+	_text(self, "do not\nunplug", Vector3(rack.position.x - 0.012, 1.52, rack.end.z + 0.002), Vector3(0.0, 0.0, 4.0), 0.0002)
+
+
 func _make_lights() -> void:
 	var w: Rect2 = GarageLayout.WINDOW
 	var inside: Vector3 = Vector3(w.get_center().x, w.get_center().y, 0.55)
@@ -536,6 +590,12 @@ func _make_pcs() -> void:
 		pc.transform = GarageLayout.pc_place(index)
 		_pc_holder.add_child(pc)
 		pcs.append(pc)
+	# Each place of the rack has its own marks: tape, a note, dust, or a cable that hangs out.
+	var wear: WorldBatch = WorldBatch.new()
+	for index: int in pcs.size():
+		WorldProps.pc_wear(wear, GarageLayout.pc_place(index), pcs[index].size_m(), index)
+	if not wear.is_empty():
+		wear.node(_pc_holder)
 
 
 ## Removes the equipment of the room, and lists the pieces that need shapes.

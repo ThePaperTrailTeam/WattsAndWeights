@@ -37,6 +37,11 @@ const LIGHT_COLORS: Dictionary[String, Color] = {
 const JOB_LIGHTS: Array[String] = ["", "train", "serve", "rent"]
 ## The breaker box warns above this part of the limit.
 const NEAR_LIMIT: float = 0.9
+## The colors of the small lights of the parts. A part with a clear color has no light.
+const PART_GLOWS: Array[Color] = [
+	Color(0.0, 0.0, 0.0, 0.0), Color(1.0, 0.15, 0.2), Color(0.2, 0.5, 1.0), Color(0.0, 0.0, 0.0, 0.0), Color(0.7, 0.3, 1.0),
+	Color(0.2, 1.0, 0.5), Color(0.0, 0.0, 0.0, 0.0), Color(1.0, 1.0, 1.0),
+]
 const TAPE_PAPER: Color = Color(0.86, 0.8, 0.62)
 const TAPE_INK: Color = Color(0.1, 0.1, 0.16)
 ## The things of the desk that the player can buy.
@@ -99,6 +104,8 @@ class Unit:
 	var body: Vector3 = Vector3(0.41, 0.46, 0.21)
 	var fans: Array[Transform3D] = []
 	var lamp: Vector3 = Vector3.ZERO
+	## The small colored lights of the parts: a place in the space of the PC, and a color.
+	var glows: Array[Array] = []
 	var powered: bool = false
 	## True when the room is dark and the fans do not turn.
 	var dark: bool = false
@@ -119,6 +126,15 @@ class Unit:
 		body = model.size_m()
 		fans = model.fan_discs()
 		lamp = model.lamp_point()
+		# Some parts have a small light of their own. The id of the part gives its color,
+		# so the same part always has the same light.
+		glows.clear()
+		for slot: String in ["memory", "gpu"]:
+			var parts: Array[Part] = new_build.parts_in(slot)
+			for index: int in parts.size():
+				var pick: int = absi(hash(parts[index].id)) % GarageRoom.PART_GLOWS.size()
+				if GarageRoom.PART_GLOWS[pick].a > 0.0:
+					glows.append([model.slot_center(slot, index), GarageRoom.PART_GLOWS[pick]])
 		model.free()
 
 	## A machine that is new comes on with a short wait.
@@ -770,6 +786,15 @@ func _lamp(item: CanvasItem, point: Vector3, color: Color, level: float, wide: f
 func _paint_lights(item: CanvasItem, machine_id: int) -> void:
 	var on: Array[String] = lights(machine_id)
 	var unit_now: Unit = _units[machine_id]
+	if unit_now.powered:
+		# The lights of the parts are soft and steady.
+		var place: Transform3D = GarageLayout.pc_place(unit_now.index)
+		for glow: Array in unit_now.glows:
+			var point: Vector3 = place * (glow[0] as Vector3)
+			var color: Color = glow[1]
+			var radius: float = maxf(_pixels(point) * 0.03, 3.0)
+			item.draw_circle(_see(point), radius, Color(color.r, color.g, color.b, 0.13))
+			item.draw_circle(_see(point), radius * 0.45, Color(color.r, color.g, color.b, 0.3))
 	for light: String in LIGHTS:
 		var level: float = rhythm(light, _seconds + float(unit_now.index) * 0.37, not motion) if on.has(light) else 0.0
 		if light == "power":

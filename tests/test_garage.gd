@@ -881,6 +881,46 @@ func test_at_night_the_small_lamps_carry_the_picture() -> void:
 	world.free()
 
 
+func test_two_places_of_the_rack_never_have_the_same_marks() -> void:
+	var body: Vector3 = Vector3(0.41, 0.46, 0.21)
+	var seen: Dictionary[String, int] = {}
+	for place: int in GarageLayout.place_count():
+		var batch: WorldBatch = WorldBatch.new()
+		WorldProps.pc_wear(batch, Transform3D.IDENTITY, body, place)
+		check(not batch.is_empty(), "the place %d has marks" % place)
+		var mesh: ArrayMesh = batch.commit()
+		var box: AABB = mesh.get_aabb()
+		var key: String = "%d %s %s" % [mesh.get_surface_count(), box.position.snappedf(0.001), box.size.snappedf(0.001)]
+		check(not seen.has(key), "the places %d and %d do not have the same marks" % [seen.get(key, -1), place])
+		seen[key] = place
+		check(AABB(Vector3(-body.x / 2.0, -0.1, -body.z / 2.0), body + Vector3(0.0, 0.12, 0.0)).grow(0.09).encloses(box), "the marks of the place %d are on its PC: %s" % [place, box])
+		var again: WorldBatch = WorldBatch.new()
+		WorldProps.pc_wear(again, Transform3D.IDENTITY, body, place)
+		equal(again.commit().get_aabb(), box, "the marks of the place %d are the same each time" % place)
+
+
+func test_the_small_lights_of_the_parts_come_from_the_parts() -> void:
+	var dark: int = 0
+	for color: Color in GarageRoom.PART_GLOWS:
+		dark += 1 if color.a == 0.0 else 0
+	check(dark >= 2 and dark <= GarageRoom.PART_GLOWS.size() - 3, "some parts have a light and some have none")
+	var state: GameState = _state(1)
+	var build: PcBuild = state.machines[0].build
+	var first: GarageRoom.Unit = GarageRoom.Unit.new()
+	first.set_build(build)
+	var second: GarageRoom.Unit = GarageRoom.Unit.new()
+	second.set_build(build)
+	equal(first.glows, second.glows, "the same parts give the same lights")
+	check(first.glows.size() <= build.parts_in("memory").size() + build.parts_in("gpu").size(), "a part has one light or no light")
+	for glow: Array in first.glows:
+		check(AABB(Vector3(-first.body.x / 2.0, 0.0, -first.body.z / 2.0), first.body).grow(0.02).has_point(glow[0]), "the light of a part is in the case: %s" % [glow[0]])
+	# Two sticks with different ids can have different lights.
+	var colors: Dictionary[int, bool] = {}
+	for id: String in ["stick_a", "stick_b", "stick_c", "stick_d", "stick_e", "stick_f", "stick_g", "stick_h"]:
+		colors[absi(hash(id)) % GarageRoom.PART_GLOWS.size()] = true
+	check(colors.size() >= 3, "different parts give different lights")
+
+
 # ------------------------------------------------------------------- the stage
 
 func _stage(state: GameState, window: Vector2 = Vector2(1280.0, 720.0)) -> WorldStage:

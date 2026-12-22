@@ -207,6 +207,93 @@ static func box_fan(batch: WorldBatch, base: Transform3D) -> void:
 	batch.box(Vector3(0.09, 0.05, 0.152), WorldMats.paint(Color(0.55, 0.52, 0.4), 0.6, 0.0, 6.0, 0.5, 60.0), Vector3(-0.215, 0.21, 0.0), 0.002, Vector3(0.0, 0.0, 8.0), up)
 
 
+## The marks of one place of the rack, so that two PCs never look the same. `seed` is the
+## place. `base` is the place of the PC, and `body` is its depth, height, and width.
+static func pc_wear(batch: WorldBatch, base: Transform3D, body: Vector3, seed: int) -> void:
+	var tape: StandardMaterial3D = WorldMats.paint(Color(0.78, 0.72, 0.52), 0.6, 0.0, 6.0, 0.5, 60.0)
+	var front: float = body.x / 2.0 + 0.0012
+	var side: float = body.z / 2.0 + 0.0012
+	match seed % 8:
+		0:
+			# Tape holds the front.
+			batch.box(Vector3(0.0006, 0.045, body.z * 0.8), tape, Vector3(front, body.y * 0.62, 0.0), 0.0, Vector3(14.0, 0.0, 0.0), base)
+		1:
+			# A yellow note on the front, and dust on the top.
+			batch.box(Vector3(0.0006, 0.075, 0.075), WorldMats.paint(Color(0.9, 0.8, 0.3), 0.85, 0.0, 8.0, 0.3, 30.0),
+					Vector3(front, body.y * 0.74, 0.01), 0.0, Vector3(-6.0, 0.0, 0.0), base)
+			batch.box(Vector3(body.x - 0.02, 0.0008, body.z - 0.02), WorldMats.dust(), Vector3(0.0, body.y + 0.0147, 0.0), 0.0, Vector3.ZERO, base)
+		2:
+			# A cable of a drive hangs out of the open side.
+			batch.add(WorldKit.tube(PackedVector3Array([
+				Vector3(body.x * 0.2, body.y * 0.3, side - 0.05), Vector3(body.x * 0.24, body.y * 0.2, side + 0.03),
+				Vector3(body.x * 0.22, 0.03, side + 0.06), Vector3(body.x * 0.1, -0.03, side + 0.075), Vector3(body.x * 0.02, -0.08, side + 0.07),
+			]), 0.0035, 6, 0.02), WorldMats.paint(Color(0.75, 0.1, 0.08), 0.5, 0.0, 10.0, 0.2, 60.0), base)
+		3:
+			# Two strips of tape make a cross on the front.
+			for turn: float in [-38.0, 38.0]:
+				batch.box(Vector3(0.0006, 0.035, body.z * 0.7), tape, Vector3(front, body.y * 0.3, 0.0), 0.0, Vector3(turn, 0.0, 0.0), base)
+		4:
+			# A paper with a number, fixed with tape at the top bar.
+			batch.box(Vector3(0.09, 0.12, 0.0006), WorldMats.paint(Color(0.86, 0.84, 0.74), 0.85, 0.0, 8.0, 0.3, 30.0),
+					Vector3(-body.x * 0.28, body.y * 0.2, side), 0.0, Vector3(0.0, 0.0, 5.0), base)
+			batch.box(Vector3(0.05, 0.02, 0.0008), tape, Vector3(-body.x * 0.28, body.y * 0.2 + 0.06, side + 0.0004), 0.0, Vector3(0.0, 0.0, -8.0), base)
+		5:
+			# Much dust on the top, and a yellow cable over the edge.
+			batch.box(Vector3(body.x - 0.02, 0.0008, body.z - 0.02), WorldMats.dust(), Vector3(0.0, body.y + 0.0147, 0.0), 0.0, Vector3.ZERO, base)
+			batch.add(WorldKit.tube(PackedVector3Array([
+				Vector3(-body.x * 0.3, body.y * 0.55, side - 0.04), Vector3(-body.x * 0.32, body.y * 0.45, side + 0.035),
+				Vector3(-body.x * 0.3, 0.05, side + 0.06), Vector3(-body.x * 0.36, -0.04, side + 0.07),
+			]), 0.003, 6, 0.02), WorldMats.paint(Color(0.8, 0.68, 0.1), 0.5, 0.0, 10.0, 0.2, 60.0), base)
+		6:
+			# A strip of tape with nothing on it, low on the front.
+			batch.box(Vector3(0.0006, 0.03, body.z * 0.5), tape, Vector3(front, body.y * 0.16, -0.02), 0.0, Vector3(-4.0, 0.0, 0.0), base)
+		_:
+			# A blue note at the side of the front, and a screwdriver that somebody forgot is not here: only the note.
+			batch.box(Vector3(0.0006, 0.07, 0.07), WorldMats.paint(Color(0.45, 0.68, 0.85), 0.85, 0.0, 8.0, 0.3, 30.0),
+					Vector3(front, body.y * 0.5, -0.03), 0.0, Vector3(8.0, 0.0, 0.0), base)
+
+
+## A power strip on the floor: a pale bar with sockets and a switch that gives light.
+static func power_strip(batch: WorldBatch, base: Transform3D, lamp: Material) -> void:
+	batch.box(Vector3(0.34, 0.04, 0.06), beige(), Vector3(0.0, 0.02, 0.0), 0.006, Vector3.ZERO, base)
+	for socket: int in 4:
+		batch.rod(0.018, 0.004, dark(), Vector3(-0.1 + float(socket) * 0.07, 0.04, 0.0), Vector3.ZERO, 14, base)
+	batch.box(Vector3(0.022, 0.006, 0.014), lamp, Vector3(-0.145, 0.041, 0.0), 0.002, Vector3.ZERO, base)
+
+
+## An open package: four walls, a floor, four flaps that stand out, and pale foam in it.
+static func open_box(batch: WorldBatch, base: Transform3D, size: Vector3) -> void:
+	var card: StandardMaterial3D = WorldMats.paint(Color(0.6, 0.47, 0.31), 0.9, 0.0, 8.0, 0.35, 5.0, 0.5)
+	var wall: float = 0.004
+	batch.box(Vector3(size.x, wall, size.z), card, Vector3(0.0, wall / 2.0, 0.0), 0.0, Vector3.ZERO, base)
+	for side: float in [-1.0, 1.0]:
+		batch.box(Vector3(wall, size.y, size.z), card, Vector3(side * size.x / 2.0, size.y / 2.0, 0.0), 0.0, Vector3.ZERO, base)
+		batch.box(Vector3(size.x, size.y, wall), card, Vector3(0.0, size.y / 2.0, side * size.z / 2.0), 0.0, Vector3.ZERO, base)
+		# The flaps stand out, each at its own angle.
+		batch.box(Vector3(wall, size.z * 0.48, size.z - 0.01), card,
+				Vector3(side * (size.x / 2.0 + size.z * 0.17), size.y + size.z * 0.14 * (1.0 if side > 0.0 else 0.5), 0.0), 0.0, Vector3(0.0, 0.0, side * (-50.0 if side > 0.0 else -72.0)), base)
+		batch.box(Vector3(size.x - 0.01, size.x * 0.3, wall), card,
+				Vector3(0.0, size.y + size.x * 0.1, side * (size.z / 2.0 + size.x * 0.1)), 0.0, Vector3(side * 48.0, 0.0, 0.0), base)
+	batch.box(Vector3(size.x - 0.04, size.y * 0.55, size.z - 0.04), WorldMats.paint(Color(0.82, 0.83, 0.8), 0.9, 0.0, 14.0, 0.5, 9.0), Vector3(0.0, size.y * 0.3, 0.0), 0.012, Vector3.ZERO, base)
+
+
+## A flat package that leans at a wall.
+static func flat_box(batch: WorldBatch, base: Transform3D, size: Vector3) -> void:
+	var card: StandardMaterial3D = WorldMats.paint(Color(0.6, 0.47, 0.31), 0.9, 0.0, 8.0, 0.35, 5.0, 0.5)
+	batch.box(size, card, Vector3(0.0, size.y / 2.0, size.z / 2.0), 0.003, Vector3.ZERO, base)
+	batch.box(Vector3(0.05, size.y, 0.0006), WorldMats.paint(Color(0.7, 0.62, 0.42), 0.5, 0.0, 6.0, 0.4, 60.0), Vector3(0.0, size.y / 2.0, size.z + 0.0004), 0.0, Vector3.ZERO, base)
+
+
+## A ball of paper on the floor.
+static func paper_ball(batch: WorldBatch, at: Vector3, radius: float) -> void:
+	var profile: PackedVector2Array = PackedVector2Array()
+	for step: int in 6:
+		var angle: float = PI * float(step) / 5.0
+		profile.append(Vector2(sin(angle) * radius * (0.82 + 0.18 * float(step % 2)), radius - cos(angle) * radius))
+	batch.add(WorldKit.lathe(profile, 7), WorldMats.paint(Color(0.84, 0.83, 0.78), 0.9, 0.0, 30.0, 0.9, 20.0),
+			WorldBatch.place(at, Vector3(18.0, at.x * 190.0, 9.0)))
+
+
 ## The clock on the wall: a dark ring, a pale face, and twelve marks. Its hands are not here.
 static func clock(batch: WorldBatch) -> void:
 	var at: Vector3 = GarageLayout.CLOCK_AT
