@@ -1,110 +1,163 @@
-# Watts & Weights
+<div align="center">
 
-A free parody management game about the AI industry. You start with 1,000 dollars and an empty garage in January 2020. You build PCs from real parts, train small AI models, and sell access to them.
+<img src="docs/media/banner.png" alt="Watts & Weights: the title over a dark garage with a PC on a bench and a red light on the breaker box" width="760">
 
-The simulation is serious. The world around it is not. Version 0.2.0-alpha.1 is the first public alpha.
+### Try not to trip the breaker.
 
-![The garage](docs/media/hero.png)
+_A parody management game about building PCs and training AI models_
 
-| | | | |
-|---|---|---|---|
-| ![](docs/media/small-1.png) | ![](docs/media/small-2.png) | ![](docs/media/small-3.png) | ![](docs/media/small-4.png) |
+**Watts & Weights puts you in a garage with 1,000 dollars and a dream.** Buy
+real parts, build a PC that works, and train a small AI model on it. Sell
+access to the model, and pay the power bill. The simulation is serious. The
+world around it is not.
 
-## Download
+| 12 | 8 | 12 | 10 | 10 |
+|:---:|:---:|:---:|:---:|:---:|
+| real parts | PCs in the garage | repair jobs | goals | items for the desk and the garage |
 
-Get the file for your system from the [releases page](https://github.com/ThePaperTrailTeam/WattsAndWeights/releases). Each file has a version in its name.
+![Godot](https://img.shields.io/badge/godot-4.7.2-5f8a83?style=for-the-badge&logo=godotengine&logoColor=ffffff)
+![GDScript](https://img.shields.io/badge/gdscript-typed-f4b223?style=for-the-badge&logoColor=ffffff)
+![Windows](https://img.shields.io/badge/windows-64--bit-1f4f70?style=for-the-badge&logoColor=ffffff)
+![macOS](https://img.shields.io/badge/macos-universal-34495b?style=for-the-badge&logo=apple&logoColor=ffffff)
+![Linux](https://img.shields.io/badge/linux-64--bit-18222d?style=for-the-badge&logo=linux&logoColor=ffffff)
+[![GPL-3.0 licence](https://img.shields.io/badge/gpl--3.0_licence-3a3f47?style=for-the-badge)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/ThePaperTrailTeam/WattsAndWeights?style=for-the-badge&label=release&color=b3261a)](https://github.com/ThePaperTrailTeam/WattsAndWeights/releases/latest)
+[![Ko-fi](https://img.shields.io/badge/ko--fi-support_this_project-f26a1b?style=for-the-badge&logo=ko-fi&logoColor=ffffff)](https://ko-fi.com/stivengjekaj)
 
-| System | File | First start |
-|---|---|---|
-| macOS (Apple silicon and Intel) | `WattsAndWeights-<version>-macos.zip` | [macOS](#first-start-on-macos) |
-| Windows 64-bit | `WattsAndWeights-<version>-windows-x86_64.zip` | [Windows](#first-start-on-windows) |
-| Linux 64-bit | `WattsAndWeights-<version>-linux-x86_64.tar.gz` | [Linux](#first-start-on-linux) |
+<p align="center">
+  <a href="#overview"><b>Overview</b></a> |
+  <a href="#gallery"><b>Gallery</b></a> |
+  <a href="#how-to-play"><b>How to play</b></a> |
+  <a href="#download"><b>Download</b></a> |
+  <a href="#features"><b>Features</b></a> |
+  <a href="#build-from-source"><b>Build from source</b></a> |
+  <a href="CREDITS.md"><b>Credits</b></a> |
+  <a href="CONTRIBUTING.md"><b>Contributing</b></a>
+</p>
 
-Each file has the game, the license of the game, the credits, and the licenses of the parts that other people made. The `SHA256SUMS` file on the releases page lists the checksum of each download.
+</div>
 
-The game has no code signature that costs money. The project has no paid Apple account and no paid Windows certificate. Thus macOS and Windows warn you the first time. The steps below are the official way to open the game. They change only this one game.
+---
 
-### First start on macOS
+> [!NOTE]
+> **Version 0.2.0-alpha.1 is the first public alpha.** Expect faults.
+> There is **no sound** in the game yet. There is **one save**. Only the
+> **garage** stage exists. The Windows and Linux files were made on a Mac and
+> have **never run** on Windows or Linux. Only macOS was tested.
 
-1. Open the zip file. Move `Watts & Weights.app` to the Applications folder or to any other folder.
-2. Double-click the app. macOS says that it cannot check the app. Click Done.
-3. Open System Settings, then Privacy & Security. Scroll to the Security part.
-4. Find the line that says that "Watts & Weights" was blocked. Click Open Anyway.
-5. Enter your password or use Touch ID. Click Open.
+---
 
-macOS remembers your choice. Do not turn off Gatekeeper. You do not need to.
+## Overview
 
-### First start on Windows
+**You start in January 2020 with 1,000 dollars and an empty garage.** You
+stand in the garage and look at one place at a time: the PC, the rack, or
+the workbench. The PC runs Shutters 99, an old gray operating system with
+your shop, mail, money, and models.
 
-1. Right-click the zip file and choose Extract All.
-2. Open the new folder and double-click `WattsAndWeights.exe`.
-3. If the window "Windows protected your PC" shows, click More info. Then click Run anyway.
+Build a PC at the workbench. The game refuses a part that does not fit, and
+says why. Train a model at the rack, set a price at the PC, and watch the
+electricity. If the PCs draw too much power, the breaker trips and the room
+goes dark. You must go to the garage and reset it.
 
-### First start on Linux
+The game is free, offline, and has no account. It sends nothing to anyone.
 
-```bash
-tar -xzf WattsAndWeights-<version>-linux-x86_64.tar.gz
-cd WattsAndWeights-<version>-linux-x86_64
-./WattsAndWeights.x86_64
-```
+## Gallery
 
-If the system refuses, run `chmod +x WattsAndWeights.x86_64` first.
+![The garage at night, with the PC on the left, the rack ahead, and the bench on the right](docs/media/garage-night.png)
 
-The same steps are in the file `FIRST-START.txt` in each download.
-
-## What you need
-
-We know only a little. The game uses the Forward+ renderer of Godot 4.7. The documentation of Godot says that this renderer needs a graphics driver with Vulkan 1.0, Metal 3 (macOS), or Direct3D 12 (Windows). The export sets macOS 13 or later for Apple silicon and macOS 11 or later for Intel. We have not measured the memory use, the speed on weak graphics, or the minimum processor. The game has a setting for the light quality. Use it if the game is slow.
+| | |
+|:---:|:---:|
+| ![The PC with Shutters 99 on the monitor](docs/media/pc.png) | ![The workbench seen from above with the parts of a PC](docs/media/bench.png) |
+| The PC with Shutters 99 | The workbench |
+| ![The rack with PCs, labels, and lights](docs/media/rack.png) | ![The garage with the lights out after a breaker trip](docs/media/breaker-off.png) |
+| The rack | The breaker is off |
 
 ## How to play
 
-The garage is the menu. You stand in the garage and look at one place at a time.
+1. **Look at the sticky note** on the monitor. It holds the guide and your
+   next goal.
+2. **Buy parts** in the shop on the PC. It sells 12 real parts.
+3. **Build a PC** at the workbench, and test it on the bench.
+4. **Train a model** at the rack. A bigger model needs more memory and more
+   time.
+5. **Set a price** at the PC and sell access, or rent a PC out.
+6. **Watch the power.** Reset the breaker in the garage if it trips.
+
+The game saves by itself and when you quit.
 
 | Key | What it does |
 |---|---|
-| A | Go to the PC on the left. Shutters 99, the old operating system on its screen, runs the shop, the mail, and the money |
-| W | Go to the rack. Start a training run, serve a model, or rent a PC out |
-| D | Go to the workbench on the right. Build a PC, take it apart, and test it |
+| A | Go to the PC on the left |
+| W | Go to the rack, straight ahead |
+| D | Go to the workbench on the right |
 | S | Go back to the garage |
 | Escape | Go back one step. In the garage it opens the menu |
 | Space | Pause and continue |
 | 1 to 6 | Set the speed of time |
 | + and - | Make time faster or slower |
 
-You can also click each place. A key does not move you while you type in a text field.
+You can also click each place. A key does not move you while you type.
 
-The first hour:
+## Download
 
-1. Buy parts at the PC. Open the shop in Shutters 99.
-2. Build a PC at the workbench. A part that does not fit is refused, and the game says why.
-3. Start the PC and train a model at the rack. Set a price for it at the PC.
-4. Watch the electricity. If the PCs draw too much power, the breaker trips. Go to the garage and reset it.
+Get the file from the [release page][releases]. Each download holds the game,
+the license, the credits, and `FIRST-START.txt`. `SHA256SUMS` lists the
+checksum of each file.
 
-The sticky note on the monitor holds the guide and your next goal. The game saves by itself and when you quit.
+| System | File |
+|---|---|
+| macOS, Apple silicon and Intel | `WattsAndWeights-<version>-macos.zip` |
+| Windows 64-bit | `WattsAndWeights-<version>-windows-x86_64.zip` |
+| Linux 64-bit | `WattsAndWeights-<version>-linux-x86_64.tar.gz` |
 
-## What works in the alpha, and what does not
+The game has no paid signature, so macOS and Windows warn you the first
+time. The steps below are the official way, and they change only this game.
 
-Works:
+- **macOS:** open the app. macOS stops it. Open System Settings, then
+  Privacy & Security, and click **Open Anyway**. Do not turn off Gatekeeper.
+- **Windows:** extract the zip, then start `WattsAndWeights.exe`. If
+  SmartScreen stops it, click **More info**, then **Run anyway**.
+- **Linux:** extract the file and run `./WattsAndWeights.x86_64`. Run
+  `chmod +x` on it first if the system refuses.
 
-- The garage stage, in 3D, with the PC, the workbench, the rack, and the breaker.
-- Building a PC from 12 real parts with real compatibility rules, and tests for the power and the heat.
-- Repair jobs, goals, and 27 items for the desk and the garage.
-- Training, serving, and renting out. The formulas are the real ones for the size of a model, the data, and the speed of the card.
-- Shutters 99 with its programs: shop, inventory, finances, models, chat, mail, news, store, and display settings.
+The long steps are in `FIRST-START.txt`.
 
-Does not work yet:
+The game needs Vulkan 1.0, Metal 3, or Direct3D 12 (Forward+ in Godot 4.7).
+We did not measure the memory use or the speed on weak graphics. If the game
+is slow, lower the light quality in the menu.
 
-- **No sound in the game.** The files for music and effects are in `assets/audio/`, but no scene plays them yet.
-- **One save.** There is one save file, and a backup of the save before it.
-- **12 parts only.** The full catalog is much larger. It comes later.
-- **The garage stage only.** The office, the data center, rivals, and research are not in this version.
-- **Tested by scripts on macOS only.** We ran the tests and the game on macOS. The Windows and Linux files were made on a Mac. We checked their file type and their contents. We have not run them on Windows or Linux.
+## Features
 
-Expect faults. This is an alpha.
+- A 3D garage with a PC, a rack, a workbench, and a breaker box, seen as
+  a person who stands there sees it
+- 12 real parts, with real names and specifications, and the real rules:
+  socket, memory type, card length, cooler height, case form, and power
+- A test bench: a weak power supply or a hot card fails there, and costs no
+  training run
+- Training, serving, and renting out models, with the formulas for the size
+  of the model, the data, and the speed of the card
+- 12 repair jobs: take a broken PC, find the fault, and give it back
+- 10 goals on the sticky note
+- Shutters 99: shop, inventory, finances, models, chat, mail, news, store,
+  and display settings
+- 27 things in the store, 92 news items, and 27 mails. Most jokes are dry
+- 7 speeds, from paused to 100 times
+- Autosave, a backup of the save, and a menu with Continue and New game
 
-## Run from source
+## What is not there yet
 
-You need the standard Godot 4.7.2 (not the .NET version). You need no add-on and no other dependency.
+- Sound. The files for the music and the effects are in `assets/audio/`, but
+  no scene plays them
+- More than one save
+- The full catalog of parts. This alpha has 12
+- The stages after the garage: the office and the data center
+- Rivals, research, and people
+- A run on Windows and Linux. We only checked the files
+
+## Build from source
+
+You need the standard Godot 4.7.2 (not the .NET version). The game has no
+add-on and no other dependency.
 
 ```bash
 git clone https://github.com/ThePaperTrailTeam/WattsAndWeights.git
@@ -112,34 +165,44 @@ cd WattsAndWeights
 godot --path .
 ```
 
-You can also open `project.godot` in the Godot editor.
+| Command | Result |
+|---|---|
+| `tools/check.sh` | Imports the project and runs all tests with no window |
+| `tools/release.sh` | Makes the three downloads and `SHA256SUMS` in `dist/` |
 
-Run all tests with no window:
+`tools/check.sh` uses `/Applications/Godot.app/Contents/MacOS/Godot`. Set
+`GODOT` to use another program. `tools/release.sh` needs the export templates
+of Godot 4.7.2. It does not push, tag, or publish.
 
-```bash
-tools/check.sh
-```
+Found a fault? Open an issue and use the form.
 
-The script uses `/Applications/Godot.app/Contents/MacOS/Godot`. Set `GODOT` to use a different Godot program. The exit code is not 0 after a failed test.
+## Project layout
 
-Make the three downloads from a clean clone. This needs the export templates of Godot 4.7.2:
+| Folder | What it holds |
+|---|---|
+| `sim/` | The rules of the game: parts, builds, money, power, and models. No scene |
+| `ui/` | The 3D garage, the rack, the workbench, and Shutters 99 |
+| `data/` | The parts, the items, the repairs, and all texts, as JSON |
+| `tests/` | The tests, with their own parts and texts |
+| `tools/` | `check.sh`, `release.sh`, and the code that makes the sounds |
+| `assets/` | The CC0 3D files and the sound files |
+| `docs/` | The design, the plans, and the pictures |
 
-```bash
-tools/release.sh
-```
+## Support
 
-The files go to `dist/`. The script does not push, tag, or publish.
+If you like Watts & Weights, you can support its development here.
 
-## Report a fault
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/stivengjekaj)
 
-Open an issue on the [issue page](https://github.com/ThePaperTrailTeam/WattsAndWeights/issues). Choose the form for a fault. Tell us the version, your system, what you did, what you saw, and what you expected. A screenshot helps. The game sends nothing, so we know only what you tell us.
+## Licence
 
-## License
+The game is under the GPL-3.0 licence. Each copy and fork must keep this
+licence and publish its source. See [LICENSE](LICENSE). The credits and the
+licenses of the 3D files, the fonts, and the engine are in
+[CREDITS.md](CREDITS.md).
 
-The game is free software under the GPL-3.0 license. See [LICENSE](LICENSE). The code, the sounds, and the shapes of the parts are our own work. The credits and the licenses of the 3D files, the fonts, and the engine are in [CREDITS.md](CREDITS.md).
+Names of parts are the names of real products. No maker of a part sponsors
+or approves this game. The game uses no logo and no picture of a product.
+The companies, people, and news in the game are invented.
 
-## Notice
-
-Names of parts are the names of real products. No maker of a part sponsors or approves this game. The game uses no logo and no picture of a product. The companies, people, and news in the game are invented.
-
-A game by Paper Trail Development.
+[releases]: https://github.com/ThePaperTrailTeam/WattsAndWeights/releases/latest
