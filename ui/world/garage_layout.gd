@@ -39,7 +39,8 @@ const PC_TURN: float = -28.0
 ## The workbench stands along the right wall.
 const BENCH: AABB = AABB(Vector3(1.56, 0.0, 0.1), Vector3(0.58, 0.9, 1.1))
 const AC: AABB = AABB(Vector3(-1.34, 0.0, 0.1), Vector3(0.38, 0.74, 0.34))
-const BOX_FAN: AABB = AABB(Vector3(-1.3, 0.0, 0.98), Vector3(0.5, 0.56, 0.16))
+## The box fan stands behind the seat of the desk, and it blows at the rack.
+const BOX_FAN: AABB = AABB(Vector3(-1.26, 0.0, 0.62), Vector3(0.5, 0.56, 0.16))
 const BOX_FAN_TURN: float = 152.0
 const RACK_FANS_AT: Vector3 = Vector3(0.32, 2.1, 0.5)
 ## The things that the player clicks.

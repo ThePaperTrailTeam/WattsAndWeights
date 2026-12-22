@@ -397,8 +397,9 @@ func _desk() -> void:
 		Vector3(box.x + 0.03, 1.0, 0.03), Vector3(box.x + 0.03, GarageLayout.BREAKER.position.y + 0.02, 0.035),
 	]), 0.0045, 6, 0.03), cord)
 	batch.node(self)
-	# The stool stands at the near end of the desk, so that nothing is in front of the monitor.
-	_model("wooden_stool_01", Vector3(-1.72, 0.0, 1.86), Vector3(0.0, 24.0, 0.0))
+	# The stool stands where the person sits: in front of the monitor.
+	var stool: Vector3 = GarageLayout.view("computer").origin
+	_model("wooden_stool_01", Vector3(stool.x + 0.06, 0.0, stool.z + 0.1), Vector3(0.0, 24.0, 0.0))
 	_model("power_box_01", Vector3(box.x + 0.035, box.y, 0.05))
 	var tape: StandardMaterial3D = WorldMats.paint(Color(0.74, 0.7, 0.52), 0.55, 0.0, 6.0, 0.5, 60.0)
 	var strip: MeshInstance3D = MeshInstance3D.new()
