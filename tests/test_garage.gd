@@ -398,3 +398,90 @@ func test_a_pc_in_3d_has_the_sizes_of_its_parts() -> void:
 	check(empty.size_m().x > 0.3, "a build with no case has the size of a usual case")
 	empty.free()
 	pc.free()
+
+
+func test_each_pc_has_its_own_place_on_the_two_shelves() -> void:
+	equal(GarageLayout.place_count(), GameState.MAX_MACHINES, "the rack has a place for each machine")
+	var rack: AABB = GarageLayout.RACK.grow(0.02)
+	for index: int in GarageLayout.place_count():
+		var place: Transform3D = GarageLayout.pc_place(index)
+		check(rack.has_point(place.origin), "place %d is in the rack" % index)
+		check(absf(place.origin.y - GarageLayout.SHELVES[0]) < 0.001 or absf(place.origin.y - GarageLayout.SHELVES[1]) < 0.001, "place %d stands on a shelf" % index)
+		for other: int in index:
+			check(place.origin.distance_to(GarageLayout.pc_place(other).origin) > 0.45, "places %d and %d are apart" % [other, index])
+	check(GarageLayout.pc_place(0).origin.y > GarageLayout.pc_place(4).origin.y, "the first four places are on the upper shelf")
+	for box: AABB in [GarageLayout.DESK, GarageLayout.BENCH, GarageLayout.AC, GarageLayout.BOX_FAN, GarageLayout.BREAKER, GarageLayout.SECOND_BREAKER]:
+		check(GarageLayout.ROOM.grow(0.001).encloses(box), "a thing is in the room: %s" % box)
+		check(not box.intersects(GarageLayout.RACK), "a thing does not stand in the rack: %s" % box)
+
+
+func test_each_place_has_a_camera_that_looks_at_its_thing() -> void:
+	equal(GarageLayout.VIEWS, ["garage", "computer", "rack", "workshop"] as Array[String], "the garage and the three places")
+	near(GarageLayout.view("garage").origin.distance_to(GarageLayout.camera().origin), 0.0, 0.001, "the first place is the full garage")
+	var things: Dictionary[String, AABB] = {"computer": GarageLayout.DESK, "rack": GarageLayout.RACK, "workshop": GarageLayout.BENCH}
+	for size: Vector2 in [Vector2(1280.0, 720.0), Vector2(1280.0, 800.0), Vector2(1706.67, 720.0)]:
+		var whole: Rect2 = Rect2(Vector2.ZERO, size)
+		for name: String in GarageLayout.VIEWS:
+			var eye: Transform3D = GarageLayout.view(name)
+			var middle: Vector2 = GarageLayout.project_from(eye, GarageLayout.view_fov(name), GarageLayout.view_target(name), size)
+			check(middle.distance_to(size / 2.0) < 1.0, "the camera of the %s looks at its thing" % name)
+			check(GarageLayout.ROOM.grow(-0.1).has_point(eye.origin), "the camera of the %s is in the room" % name)
+			for box: AABB in [GarageLayout.DESK, GarageLayout.RACK, GarageLayout.BENCH, GarageLayout.AC, GarageLayout.BOX_FAN]:
+				check(not box.grow(0.15).has_point(eye.origin), "the camera of the %s is not in a thing" % name)
+		# From the garage, the monitor is on the left, the rack is in the middle, and the bench on the right.
+		var left: float = GarageLayout.project(GarageLayout.view_target("computer"), size).x
+		var ahead: float = GarageLayout.project(GarageLayout.view_target("rack"), size).x
+		var right: float = GarageLayout.project(GarageLayout.view_target("workshop"), size).x
+		check(left < size.x * 0.25 and absf(ahead - size.x / 2.0) < size.x * 0.12 and right > size.x * 0.75,
+				"the computer is on the left, the rack straight ahead, and the workshop on the right at %s" % size)
+		# Near the computer, the full glass shows, and it fills a large part of the view.
+		var glass: Rect2 = Rect2()
+		var corners: PackedVector3Array = GarageLayout.glass_corners()
+		for index: int in corners.size():
+			var at: Vector2 = GarageLayout.project_from(GarageLayout.view("computer"), GarageLayout.view_fov("computer"), corners[index], size)
+			glass = Rect2(at, Vector2.ZERO) if index == 0 else glass.expand(at)
+		check(whole.grow(-8.0).encloses(glass), "near the computer the full glass shows at %s: %s" % [size, glass])
+		check(glass.size.y > size.y * 0.45, "and it fills a large part of the view: %s" % glass)
+		# From the garage, the full glass, each PC, and the top of the bench show with free room around them.
+		var rack: Rect2 = GarageLayout.box_rect(GarageLayout.RACK, size)
+		check(whole.grow(-12.0).encloses(rack), "the full rack shows from the garage at %s: %s" % [size, rack])
+		for corner: Vector3 in corners:
+			check(whole.grow(-24.0).has_point(GarageLayout.project(corner, size)), "the glass of the monitor shows from the garage at %s" % size)
+		check(whole.grow(-24.0).has_point(GarageLayout.project(GarageLayout.view_target("workshop"), size)), "the top of the bench shows from the garage at %s" % size)
+	# The glass is a flat rectangle with its four corners in one plane.
+	var plane: Plane = Plane(GarageLayout.glass_corners()[0], GarageLayout.glass_corners()[1], GarageLayout.glass_corners()[2])
+	near(plane.distance_to(GarageLayout.glass_corners()[3]), 0.0, 0.0001, "the glass of the monitor is flat")
+	near(GarageLayout.glass_corners()[0].distance_to(GarageLayout.glass_corners()[1]), GarageLayout.GLASS.x, 0.0001, "the glass has its width")
+	near(GarageLayout.glass_corners()[1].distance_to(GarageLayout.glass_corners()[2]), GarageLayout.GLASS.y, 0.0001, "and its height")
+
+
+func test_the_sway_moves_the_picture_as_the_camera_turns() -> void:
+	var size: Vector2 = Vector2(1280.0, 664.0)
+	check(GarageLayout.SWAY.x <= 0.25 and GarageLayout.SWAY.y <= 0.15, "the sway is small")
+	for turn: Vector2 in [GarageLayout.SWAY, -GarageLayout.SWAY]:
+		var shift: Vector2 = GarageLayout.sway_shift(size, turn)
+		check(shift.length() <= size.x * GarageLayout.MARGIN, "the picture has room for the sway")
+		for point: Vector3 in [GarageLayout.RACK.get_center(), GarageLayout.DESK.get_center(), GarageLayout.BENCH.get_center()]:
+			var real: Vector2 = GarageLayout.project(point, size, turn) - GarageLayout.project(point, size)
+			check(real.distance_to(shift) < 2.0, "a still picture that moves is the same as a camera that turns: %s and %s" % [real, shift])
+
+
+func test_day_evening_and_night_have_their_own_light() -> void:
+	var noon: Dictionary[String, Color] = GarageLight.mix(12.0, true)
+	var evening: Dictionary[String, Color] = GarageLight.mix(18.5, true)
+	var night: Dictionary[String, Color] = GarageLight.mix(1.0, true)
+	check(noon["day"].r > 0.9 and noon["night"].r < 0.05, "at noon the light of the day shows")
+	check(evening["dusk"].r > 0.8 and evening["dusk"].r > evening["day"].r, "in the evening the low sun is the strongest")
+	check(night["night"].r > 0.9 and night["day"].r < 0.01 and night["dusk"].r < 0.01, "at night only the night shows")
+	check(GarageLight.mix(6.5, true)["dusk"].b > GarageLight.mix(18.2, true)["dusk"].b * 0.9, "the morning is colder than the evening")
+	for hour: int in 24:
+		var mix: Dictionary[String, Color] = GarageLight.mix(float(hour), true)
+		equal(mix.size(), 4, "each of the four layers has a weight at %d h" % hour)
+		check(mix["power"] == Color.WHITE, "the lamps are on with power at %d h" % hour)
+		check(GarageLight.mix(float(hour), false)["power"] == Color.BLACK, "the lamps are off after a trip at %d h" % hour)
+		check(mix["day"].r + mix["dusk"].r + mix["night"].r > 0.4, "the window gives light at %d h" % hour)
+	check(GarageLight.exposure(12.0) < GarageLight.exposure(0.0), "the lamps look weaker by day")
+	var steps: float = 0.0
+	for minute: int in 24 * 60:
+		steps = maxf(steps, absf(GarageLight.day_part(float(minute + 1) / 60.0) - GarageLight.day_part(float(minute) / 60.0)))
+	check(steps < 0.02, "the light of the day changes in small steps")

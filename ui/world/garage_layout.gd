@@ -1,0 +1,220 @@
+class_name GarageLayout
+extends RefCounted
+## The places of all things in the 3D garage, in meters, and the camera. All functions are
+## static and need no mesh, so a test and the click areas use the same numbers as the
+## picture. The back wall is Z = 0, the floor is Y = 0, and the camera looks to -Z.
+
+const ROOM: AABB = AABB(Vector3(-2.15, 0.0, 0.0), Vector3(4.3, 2.75, 5.4))
+const CAMERA_AT: Vector3 = Vector3(0.55, 1.5, 4.6)
+const CAMERA_TO: Vector3 = Vector3(0.0, 1.17, 0.3)
+## The angle of the camera from the top to the bottom of the picture.
+const FOV: float = 38.0
+## The picture is larger than the window by this part on each side, for the sway.
+const MARGIN: float = 0.02
+## The largest turn of the camera in the sway, in degrees: to the side, and up.
+const SWAY: Vector2 = Vector2(0.18, 0.09)
+
+## The desk stands along the left wall, and the monitor looks into the room.
+const DESK: AABB = AABB(Vector3(-2.13, 0.0, 0.16), Vector3(0.58, 0.832, 1.33))
+const MONITOR_AT: Vector3 = Vector3(-1.93, 0.832, 0.78)
+const MONITOR_TURN: float = 66.0
+## The glass of the monitor is a flat rectangle: its middle from the foot of the monitor,
+## and its size. The picture of the system sits on it.
+const GLASS_AT: Vector3 = Vector3(0.0, 0.272, 0.2012)
+const GLASS: Vector2 = Vector2(0.325, 0.245)
+## The window in the back wall: its left side, its low side, and its size.
+const WINDOW: Rect2 = Rect2(-1.5, 1.38, 0.74, 0.74)
+const BREAKER: AABB = AABB(Vector3(-2.05, 1.42, 0.0), Vector3(0.36, 0.5, 0.1))
+const SECOND_BREAKER: AABB = AABB(Vector3(-2.02, 1.97, 0.0), Vector3(0.3, 0.4, 0.09))
+const RACK: AABB = AABB(Vector3(-0.72, 0.0, 0.04), Vector3(2.08, 2.06, 0.54))
+## The top side of the two shelves with PCs, and of the shelf above them.
+const SHELVES: Array[float] = [1.2, 0.42]
+const TOP_SHELF: float = 1.9
+const COLUMNS: int = 4
+const PC_TURN: float = -28.0
+## The workbench stands along the right wall.
+const BENCH: AABB = AABB(Vector3(1.56, 0.0, 0.1), Vector3(0.58, 0.9, 1.1))
+const AC: AABB = AABB(Vector3(-1.34, 0.0, 0.1), Vector3(0.38, 0.74, 0.34))
+const BOX_FAN: AABB = AABB(Vector3(-1.3, 0.0, 0.98), Vector3(0.5, 0.56, 0.16))
+const BOX_FAN_TURN: float = 152.0
+const RACK_FANS_AT: Vector3 = Vector3(0.32, 2.1, 0.5)
+## The things that the player clicks.
+const SPOTS: Array[String] = ["computer", "rack", "workshop", "breaker"]
+const EQUIPMENT: Array[String] = ["garage_fan", "garage_vent", "garage_rackfans", "garage_ac", "garage_circuit"]
+## The places where the camera can stand: the full garage, and near each of the three things.
+const VIEWS: Array[String] = ["garage", "computer", "rack", "workshop"]
+
+
+static func camera() -> Transform3D:
+	return Transform3D.IDENTITY.translated(CAMERA_AT).looking_at(CAMERA_TO, Vector3.UP)
+
+
+## The point that the camera of one place looks at.
+static func view_target(name: String) -> Vector3:
+	match name:
+		"computer":
+			return monitor_place() * GLASS_AT
+		"rack":
+			return Vector3(RACK.get_center().x, 1.02, RACK.end.z)
+		"workshop":
+			return Vector3(BENCH.get_center().x, BENCH.end.y + 0.02, BENCH.get_center().z)
+	return CAMERA_TO
+
+
+## The camera of one place of `VIEWS`. Near the computer, the monitor fills most of the
+## view. Near the rack, the camera is in front of it. Near the workshop, it looks down at
+## the top of the bench.
+static func view(name: String) -> Transform3D:
+	var to: Vector3 = view_target(name)
+	var at: Vector3 = CAMERA_AT
+	match name:
+		"computer":
+			at = to + monitor_place().basis.z * 0.92
+		"rack":
+			at = Vector3(to.x, 1.12, 3.1)
+		"workshop":
+			at = Vector3(BENCH.position.x - 0.8, 1.78, to.z + 0.55)
+	return Transform3D.IDENTITY.translated(at).looking_at(to, Vector3.UP)
+
+
+## The angle of the camera of one place, from the top to the bottom of the picture.
+static func view_fov(name: String) -> float:
+	match name:
+		"computer":
+			return 30.0
+		"rack":
+			return 44.0
+		"workshop":
+			return 46.0
+	return FOV
+
+
+## The place of a point of the room in the picture of one camera, in pixels.
+static func project_from(eye: Transform3D, fov: float, point: Vector3, size: Vector2) -> Vector2:
+	var local: Vector3 = eye.affine_inverse() * point
+	var focal: float = size.y / 2.0 / tan(deg_to_rad(fov) / 2.0)
+	var deep: float = maxf(-local.z, 0.01)
+	return Vector2(size.x / 2.0 + local.x / deep * focal, size.y / 2.0 - local.y / deep * focal)
+
+
+## The place of a point of the room in a picture of this size, in pixels. `turn` is the
+## sway of the camera in degrees: to the side, and up.
+static func project(point: Vector3, size: Vector2, turn: Vector2 = Vector2.ZERO) -> Vector2:
+	var eye: Transform3D = camera()
+	if turn != Vector2.ZERO:
+		eye.basis = eye.basis * Basis.from_euler(Vector3(deg_to_rad(turn.y), deg_to_rad(turn.x), 0.0))
+	return project_from(eye, FOV, point, size)
+
+
+## The move of the still picture for a turn of the camera, in pixels.
+static func sway_shift(size: Vector2, turn: Vector2) -> Vector2:
+	var focal: float = size.y / 2.0 / tan(deg_to_rad(FOV) / 2.0)
+	return Vector2(tan(deg_to_rad(turn.x)) * focal, tan(deg_to_rad(turn.y)) * focal)
+
+
+## The rectangle around a box of the room in the picture.
+static func box_rect(box: AABB, size: Vector2, base: Transform3D = Transform3D.IDENTITY) -> Rect2:
+	var out: Rect2 = Rect2()
+	for index: int in 8:
+		var at: Vector2 = project(base * box.get_endpoint(index), size)
+		out = Rect2(at, Vector2.ZERO) if index == 0 else out.expand(at)
+	return out
+
+
+static func place_count() -> int:
+	return COLUMNS * SHELVES.size()
+
+
+## The place of the PC with this index: it stands on its shelf, turned a little to the
+## camera. Index 0 is the top left place.
+static func pc_place(index: int) -> Transform3D:
+	var safe: int = clampi(index, 0, place_count() - 1)
+	var cell: float = (RACK.size.x - 0.08) / float(COLUMNS)
+	var x: float = RACK.position.x + 0.04 + cell * (float(safe % COLUMNS) + 0.5)
+	@warning_ignore("integer_division")
+	var y: float = SHELVES[safe / COLUMNS]
+	return Transform3D(Basis(Vector3.UP, deg_to_rad(PC_TURN)), Vector3(x, y, RACK.position.z + 0.27))
+
+
+## The box of the PC at one place, for a PC of this size (depth, height, width).
+static func pc_rect(index: int, body: Vector3, size: Vector2) -> Rect2:
+	return box_rect(AABB(Vector3(-body.x / 2.0, 0.0, -body.z / 2.0), body), size, pc_place(index))
+
+
+## The click area of one place of the rack: the PC and the tag below its shelf. The areas
+## of two places never overlap.
+static func cell_rect(index: int, size: Vector2) -> Rect2:
+	var safe: int = clampi(index, 0, place_count() - 1)
+	var cell: float = (RACK.size.x - 0.08) / float(COLUMNS)
+	var x: float = RACK.position.x + 0.04 + cell * float(safe % COLUMNS)
+	@warning_ignore("integer_division")
+	var is_top: bool = safe / COLUMNS == 0
+	var low: float = (SHELVES[0] - 0.32) if is_top else (SHELVES[1] - 0.26)
+	var high: float = (SHELVES[0] + 0.5) if is_top else (SHELVES[0] - 0.32)
+	# All sides come from one height and all ends from one line, so that the areas make a
+	# grid and two of them only touch.
+	var middle: float = RACK.get_center().x
+	var left: float = project(Vector3(x, SHELVES[1], RACK.end.z), size).x
+	var right: float = project(Vector3(x + cell, SHELVES[1], RACK.end.z), size).x
+	var top: float = project(Vector3(middle, high, RACK.end.z), size).y
+	var bottom: float = project(Vector3(middle, low, RACK.end.z), size).y
+	return Rect2(left, top, right - left, bottom - top)
+
+
+## The box of one thing that the player clicks.
+static func spot(name: String) -> AABB:
+	match name:
+		"computer":
+			return AABB(DESK.position + Vector3(0.0, 0.25, 0.0), Vector3(DESK.size.x, 1.05, DESK.size.z))
+		"rack":
+			return RACK
+		"workshop":
+			return AABB(BENCH.position + Vector3(0.0, 0.25, 0.0), Vector3(BENCH.size.x, 0.95, BENCH.size.z))
+		"breaker":
+			return BREAKER
+	return AABB()
+
+
+## The click area of one thing: the part of its box that the picture shows. It is never
+## smaller than a finger needs.
+static func spot_rect(name: String, size: Vector2) -> Rect2:
+	var area: Rect2 = box_rect(spot(name), size).intersection(Rect2(Vector2.ZERO, size))
+	var least: Vector2 = Vector2(48.0, 48.0)
+	if area.size.x < least.x or area.size.y < least.y:
+		var grown: Vector2 = Vector2(maxf(area.size.x, least.x), maxf(area.size.y, least.y))
+		area = Rect2(area.get_center() - grown / 2.0, grown)
+	return area
+
+
+## The place and the turn of the monitor.
+static func monitor_place() -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, deg_to_rad(MONITOR_TURN)), MONITOR_AT)
+
+
+## The four corners of the glass of the monitor: top left, top right, bottom right, bottom left.
+static func glass_corners() -> PackedVector3Array:
+	var base: Transform3D = monitor_place()
+	var half: Vector2 = GLASS / 2.0
+	return PackedVector3Array([
+		base * (GLASS_AT + Vector3(-half.x, half.y, 0.0)), base * (GLASS_AT + Vector3(half.x, half.y, 0.0)),
+		base * (GLASS_AT + Vector3(half.x, -half.y, 0.0)), base * (GLASS_AT + Vector3(-half.x, -half.y, 0.0)),
+	])
+
+
+## The fans of one piece of equipment, as `PcModel.fan_discs` gives them, in the room.
+static func equipment_fans(id: String) -> Array[Transform3D]:
+	var out: Array[Transform3D] = []
+	match id:
+		"garage_fan":
+			var base: Transform3D = Transform3D(Basis(Vector3.UP, deg_to_rad(BOX_FAN_TURN)),
+					BOX_FAN.position + Vector3(BOX_FAN.size.x / 2.0, 0.0, BOX_FAN.size.z / 2.0))
+			out.append(base * Transform3D(Basis(Vector3.RIGHT * 0.19, Vector3.UP * 0.2, Vector3.BACK), Vector3(0.0, 0.3, -0.07)))
+		"garage_vent":
+			out.append(Transform3D(Basis(Vector3.RIGHT * 0.13, Vector3.UP * 0.13, Vector3.BACK),
+					Vector3(WINDOW.end.x - WINDOW.size.x / 4.0, WINDOW.end.y - WINDOW.size.y / 4.0, 0.02)))
+		"garage_rackfans":
+			var tilt: Basis = Basis(Vector3.RIGHT, deg_to_rad(35.0))
+			for fan: int in 3:
+				out.append(Transform3D(tilt * Basis(Vector3.RIGHT * 0.055, Vector3.UP * 0.055, Vector3.BACK),
+						RACK_FANS_AT + Vector3(float(fan - 1) * 0.14, 0.0, 0.0)))
+	return out
