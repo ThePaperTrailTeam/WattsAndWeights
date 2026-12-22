@@ -742,6 +742,12 @@ func test_each_text_of_each_window_is_easy_to_read_in_each_scheme() -> void:
 	main.go("computer/news")
 	computer.news.show_text("A headline", "A paper", "A text")
 	_check_contrast(main, "news", "one item")
+	main.go("computer/goals")
+	computer.goals.end_label.text = "The end."
+	for id: String in ["second_pc", "repairs_3"]:
+		computer.goals.select(id)
+		computer.goals.end_label.visible = true
+		_check_contrast(main, "goals", id)
 	computer.jobs.taken.visible = true
 	computer.jobs.offer.visible = true
 	main.go("computer/jobs")

@@ -372,6 +372,8 @@ func _make_screens() -> void:
 	computer.news.empty_text = empty.get("news", "")
 	computer.jobs.texts = _read_texts(REPAIR_FILE)
 	computer.jobs.empty_text = empty.get("jobs", "")
+	computer.goals.texts = _goals
+	computer.goals.empty_text = empty.get("goals", "")
 	computer.desktop.begin_menu.tips = Array(system.get("tips", []), TYPE_STRING, "", null)
 	var boxes: Dictionary = system.get("boxes", {})
 	for id: String in computer.programs:
