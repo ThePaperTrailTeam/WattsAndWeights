@@ -15,6 +15,7 @@ const EVENT_FIELDS: Dictionary = {
 const CHAT_RANGES: Array[String] = ["0", "20", "40", "60", "80"]
 const REPAIRS_FILE: String = "res://data/text/repairs.json"
 const GOALS_FILE: String = "res://data/text/goals.json"
+const RACK_FILE: String = "res://data/text/rack.json"
 ## The ids of the plan "Garage Pacing". The rules use the same ids.
 const REPAIR_IDS: Array[String] = [
 	"dead_memory", "dead_drive", "dead_cooler", "dead_supply", "dead_card",
@@ -29,6 +30,8 @@ const GOAL_IDS: Array[String] = [
 ]
 ## The largest number of characters of each text of a goal.
 const GOAL_TEXTS: Dictionary = {"name": 28, "text": 200, "done": 110}
+const RENT_NOTES: int = 6
+const RENT_NOTE_MAX: int = 30
 
 
 func test_the_events_load_with_no_error() -> void:
@@ -100,6 +103,15 @@ func test_each_repair_has_its_four_texts() -> void:
 
 func test_each_goal_has_its_three_texts() -> void:
 	_check_entries(GOALS_FILE, GOAL_IDS, GOAL_TEXTS)
+
+
+func test_a_pc_that_rents_has_notes() -> void:
+	var notes: Array = _list(_object(RACK_FILE).get("rent"))
+	check(notes.size() >= RENT_NOTES, "rent has %d notes" % notes.size())
+	for note: Variant in notes:
+		check(_is_text(note), "a rent note is not a text")
+		if note is String:
+			check(note.length() <= RENT_NOTE_MAX, "%d characters in the note: %s" % [note.length(), note])
 
 
 ## Each id has each text, no text is too long or has a field, and no other id is there.
