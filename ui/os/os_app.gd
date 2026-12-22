@@ -62,6 +62,12 @@ func go_back() -> bool:
 	return false
 
 
+## Uses a key that no control used, such as Ctrl and F. It comes only to the front program.
+## True if the program used it.
+func use_key(_event: InputEventKey) -> bool:
+	return false
+
+
 ## The number on the icon, such as the new mails. 0 shows no number.
 func badge() -> int:
 	return 0

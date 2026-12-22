@@ -576,6 +576,17 @@ func _input(event: InputEvent) -> void:
 			return
 
 
+## Gives a key to the front program, if no control used it. True if the program used it.
+func use_key(event: InputEventKey) -> bool:
+	return not front().is_empty() and not is_asking() and event.pressed and not event.echo \
+			and apps[front()].use_key(event)
+
+
+func _shortcut_input(event: InputEvent) -> void:
+	if event is InputEventKey and is_visible_in_tree() and use_key(event as InputEventKey):
+		get_viewport().set_input_as_handled()
+
+
 ## The window that has the fewest uses goes to the task bar.
 func _keep_limit() -> void:
 	var shown: Array[String] = _order.filter(

@@ -11,6 +11,7 @@ class TestApp:
 	var refreshes: int = 0
 	var pages: int = 0
 	var count: int = 0
+	var keys: int = 0
 
 	func open(new_topic: String) -> void:
 		topic = new_topic
@@ -24,6 +25,10 @@ class TestApp:
 
 	func badge() -> int:
 		return count
+
+	func use_key(_event: InputEventKey) -> bool:
+		keys += 1
+		return true
 
 
 func _app(id: String) -> TestApp:
@@ -529,3 +534,18 @@ func test_a_list_tells_what_the_player_does() -> void:
 	equal(told, ["r2", "use r2", "head 0", "r3"] as Array[String], "the signals")
 	list.free()
 
+
+func test_a_key_goes_to_the_front_program_only() -> void:
+	var desktop: OsDesktop = _desktop()
+	var event: InputEventKey = InputEventKey.new()
+	event.keycode = KEY_F
+	event.pressed = true
+	check(not desktop.use_key(event), "no window is open")
+	desktop.open_app("a")
+	desktop.open_app("b")
+	check(desktop.use_key(event), "b uses it")
+	equal(_test_app(desktop, "b").keys, 1, "one time")
+	equal(_test_app(desktop, "a").keys, 0, "a is behind")
+	desktop.ask("One", "First.", ["OK"])
+	check(not desktop.use_key(event), "a question comes first")
+	desktop.free()
