@@ -48,7 +48,7 @@ func _init() -> void:
 	app_id = "store"
 	title = "Shutters Store"
 	short_name = "Store"
-	first_size = Vector2(700.0, 462.0)
+	first_size = Vector2(700.0, 510.0)
 	smallest = Vector2(560.0, 400.0)
 	var margin: MarginContainer = MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -183,7 +183,7 @@ func trip_warning(each: StoreItem) -> String:
 	var then: Dictionary = _state.equipment_preview(each.id)
 	if then["watts"] <= then["limit_w"]:
 		return ""
-	return "This trips the breaker. The garage then needs %s W, and the limit is %s W. Stop a PC first." % [
+	return "This trips the breaker: %s W, and the limit is %s W. Stop a PC first." % [
 		UiKit.count(ceili(then["watts"])), UiKit.count(floori(then["limit_w"]))]
 
 
@@ -301,9 +301,14 @@ func _make_side() -> Control:
 	effect_label = UiKit.paragraph("")
 	line_label = UiKit.paragraph("", "DimLabel")
 	facts_label = UiKit.paragraph("")
+	# In a small window the texts move, and the price and the button stay.
+	var texts: VBoxContainer = UiKit.column(6)
 	for label: Label in [name_label, effect_label, facts_label, line_label]:
-		side.add_child(label)
-	side.add_child(UiKit.spring())
+		texts.add_child(label)
+	var scroll: ScrollContainer = UiKit.scroll(texts)
+	scroll.theme_type_variation = "PlainScroll"
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	side.add_child(scroll)
 	trip_label = UiKit.paragraph("", "BadLabel")
 	side.add_child(trip_label)
 	reason_label = UiKit.paragraph("", "BadLabel")

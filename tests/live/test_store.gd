@@ -22,6 +22,26 @@ func test_a_click_buys_an_item_one_time() -> void:
 	await close(main)
 
 
+## The texts are the longest for equipment that trips the breaker.
+func test_the_button_shows_in_the_smallest_window() -> void:
+	var main: Main = await start()
+	main.state.cash = 1000.0
+	main.state.machines[0].load_watts = 3500.0
+	main.go("computer/store")
+	var screen: ComputerScene = computer(main)
+	var window: OsWindow = screen.desktop.windows["store"]
+	screen.store.select("garage_ac")
+	await frames(3)
+	check(screen.store.trip_label.visible, "the warning shows")
+	window.size = screen.store.smallest
+	await frames(3)
+	var area: Rect2 = window.get_global_rect()
+	for control: Control in [screen.store.trip_label, screen.store.buy_button,
+			screen.store.after_label, screen.store.count_label]:
+		check(area.encloses(control.get_global_rect()), "%s is in the window" % control)
+	await close(main)
+
+
 func test_a_trip_ends_a_preview() -> void:
 	var main: Main = await start()
 	main.go("computer/store")
