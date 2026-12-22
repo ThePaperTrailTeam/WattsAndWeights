@@ -13,6 +13,7 @@ const MAIL_FILE: String = "res://data/text/mail.json"
 const NEWS_FILE: String = "res://data/text/news.json"
 const SYSTEM_FILE: String = "res://data/text/os.json"
 const ITEM_FILE: String = "res://data/text/items.json"
+const REPAIR_FILE: String = "res://data/text/repairs.json"
 const GOAL_FILE: String = "res://data/text/goals.json"
 ## The game starts here.
 const FIRST_SCENE: String = "computer"
@@ -369,6 +370,8 @@ func _make_screens() -> void:
 	computer.mail.empty_text = empty.get("mail", "")
 	computer.news.entries.assign(_read_texts(NEWS_FILE, []))
 	computer.news.empty_text = empty.get("news", "")
+	computer.jobs.texts = _read_texts(REPAIR_FILE)
+	computer.jobs.empty_text = empty.get("jobs", "")
 	computer.desktop.begin_menu.tips = Array(system.get("tips", []), TYPE_STRING, "", null)
 	var boxes: Dictionary = system.get("boxes", {})
 	for id: String in computer.programs:

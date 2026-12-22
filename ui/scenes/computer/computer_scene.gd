@@ -5,7 +5,7 @@ extends GameScene
 ##
 ## A topic is the id of a program, and then a topic of this program: `shop`, `shop/<type of
 ## part>`, `models`, `models/<id of a model>`, `chat/<id of a model>`,
-## `mail`, `mail/<id of a mail>`, `news`, `store`, `display`, or the id of a program
+## `mail`, `mail/<id of a mail>`, `news`, `store`, `jobs`, `display`, or the id of a program
 ## that the player bought.
 
 ## The player opened a shop, or bought a thing.
@@ -32,6 +32,7 @@ var chat: ChatApp
 var mail: MailApp
 var news: NewsApp
 var store: StoreApp
+var jobs: JobsApp
 var display: DisplayApp
 ## The programs of the store, by the id of the item.
 var programs: Dictionary[String, ProgramApp] = {}
@@ -68,13 +69,16 @@ func _init() -> void:
 	_add_app(models)
 	chat = ChatApp.new()
 	chat.answered.connect(func() -> void: memory_changed.emit())
-	_add_app(chat)
 	# The chat on the screen follows the model that the player selects.
 	models.selected.connect(func(id: int) -> void:
 		if desktop.is_shown("chat"):
 			chat.show_model(id))
 	mail = MailApp.new()
 	_add_app(mail)
+	# The first icons stand beside the windows, so the ones with a number are there.
+	jobs = JobsApp.new()
+	_add_app(jobs)
+	_add_app(chat)
 	news = NewsApp.new()
 	_add_app(news)
 	store = StoreApp.new()

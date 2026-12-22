@@ -742,6 +742,10 @@ func test_each_text_of_each_window_is_easy_to_read_in_each_scheme() -> void:
 	main.go("computer/news")
 	computer.news.show_text("A headline", "A paper", "A text")
 	_check_contrast(main, "news", "one item")
+	computer.jobs.taken.visible = true
+	computer.jobs.offer.visible = true
+	main.go("computer/jobs")
+	_check_contrast(main, "jobs", "the job and the offer")
 	main.go("computer/display")
 	_check_contrast(main, "display", "the looks")
 	main.go("computer/store")
