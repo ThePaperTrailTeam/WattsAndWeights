@@ -68,7 +68,9 @@ func _init() -> void:
 			chat.show_model(id))
 	store = StoreApp.new()
 	store.bought.connect(func() -> void: shopping.emit())
+	store.preview_changed.connect(_on_preview_changed)
 	_add_app(store)
+	desktop.saver.ended.connect(_on_saver_ended)
 	_make_dark_note()
 	resized.connect(_layout)
 	_layout()
@@ -95,7 +97,7 @@ func bind(state: GameState) -> void:
 
 
 func enter() -> void:
-	cursor_id = _state.active["cursor"]
+	cursor_id = _look("cursor")
 	OsCursor.use(cursor_id)
 
 
@@ -184,18 +186,37 @@ func set_scheme(scheme_id: String) -> void:
 	scheme_changed.emit(scheme)
 
 
-## Shows the wallpaper, the saver, the colors, and the pointer that the player selected.
+## The look of a kind that the screen shows now: the one of the player, or the preview of the
+## store. Only the screen knows the preview, so it never enters the state or a save.
+func _look(kind: String) -> String:
+	var item: StoreItem = _state.item_catalog.find(store.tried)
+	return item.id if item != null and item.kind == kind else str(_state.active[kind])
+
+
+func _on_preview_changed() -> void:
+	_show_looks()
+	if store.tried == desktop.saver.id:
+		desktop.saver.show_now()
+
+
+## The preview of a saver ends with the saver.
+func _on_saver_ended() -> void:
+	if store.tried == desktop.saver.id:
+		store.stop_preview()
+
+
+## Shows the wallpaper, the saver, the colors, and the pointer.
 func _show_looks() -> void:
-	var active: Dictionary[String, String] = _state.active
-	if desktop.wallpaper.id != active["wallpaper"]:
-		desktop.wallpaper.id = active["wallpaper"]
+	var wallpaper: String = _look("wallpaper")
+	if desktop.wallpaper.id != wallpaper:
+		desktop.wallpaper.id = wallpaper
 		# The names of the icons can need a field now.
 		desktop.draw_again()
-	desktop.saver.id = active["saver"]
-	if desktop.scheme.id != OsScheme.find(active["scheme"]).id:
-		set_scheme(active["scheme"])
-	if not cursor_id.is_empty() and cursor_id != active["cursor"]:
-		cursor_id = active["cursor"]
+	desktop.saver.id = _look("saver")
+	if desktop.scheme.id != OsScheme.find(_look("scheme")).id:
+		set_scheme(_look("scheme"))
+	if not cursor_id.is_empty() and cursor_id != _look("cursor"):
+		cursor_id = _look("cursor")
 		OsCursor.use(cursor_id)
 
 

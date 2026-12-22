@@ -1,9 +1,12 @@
 class_name StoreApp
 extends OsApp
-## The Shutters Store: things for the desk and for the work computer.
+## The Shutters Store: things for the desk and for the work computer. A look can show on the
+## desktop before the player pays. This is only a preview: the state of the game never has it.
 
 ## The player bought an item.
 signal bought
+## The preview started, or it ended.
+signal preview_changed
 
 ## The tabs, and the kinds of items in each of them. An empty list has all kinds.
 const TABS: Dictionary[String, Array] = {
@@ -14,12 +17,16 @@ const SIDE: float = 250.0
 
 ## One dry line for each item. `Main` reads them.
 var lines: Dictionary = {}
+## The id of the look that shows on the desktop and that the player does not own, or an empty
+## text.
+var tried: String = ""
 
 var tabs: TabBar
 var list: OsList
 var name_label: Label
 var effect_label: Label
 var line_label: Label
+var try_button: Button
 var buy_button: Button
 var reason_label: Label
 var after_label: Label
@@ -70,6 +77,7 @@ func _init() -> void:
 
 func bind(state: GameState) -> void:
 	_state = state
+	tried = ""
 	_list_key = ""
 	list.selected = ""
 	_show_tab(0)
@@ -88,6 +96,9 @@ func open(_topic: String) -> void:
 		list.grab_focus()
 
 
+func leave_screen() -> void:
+	stop_preview()
+
 
 func select(id: String) -> void:
 	list.select(id)
@@ -99,6 +110,24 @@ func item() -> StoreItem:
 	return null if _state == null else _state.item_catalog.find(list.selected)
 
 
+## Shows the selected look on the desktop, or ends the preview if it shows.
+func try_look() -> void:
+	var each: StoreItem = item()
+	if each == null or tried == each.id:
+		stop_preview()
+	elif ItemWords.is_look(each) and not _state.items.has(each.id):
+		tried = each.id
+		preview_changed.emit()
+		_show_side()
+
+
+## The desktop shows the looks of the player again.
+func stop_preview() -> void:
+	if tried.is_empty():
+		return
+	tried = ""
+	preview_changed.emit()
+	_show_side()
 
 
 ## Buys the selected item. A look is active at once.
@@ -108,6 +137,7 @@ func buy() -> void:
 		return
 	if ItemWords.is_look(each):
 		_state.use_item(each.id)
+	stop_preview()
 	refresh()
 	bought.emit()
 
@@ -168,8 +198,10 @@ func _show_side() -> void:
 	var each: StoreItem = item()
 	if each == null:
 		return
-	var key: String = "%s %d %d" % [
-		each.id, floori(_state.cash * 100.0), _state.items.size()]
+	if not tried.is_empty() and tried != each.id:
+		stop_preview()
+	var key: String = "%s %d %d %s" % [
+		each.id, floori(_state.cash * 100.0), _state.items.size(), tried]
 	if key == _side_key:
 		return
 	_side_key = key
@@ -178,6 +210,8 @@ func _show_side() -> void:
 	effect_label.text = ItemWords.effect(each)
 	line_label.text = (lines.get(each.id, {}) as Dictionary).get("line", "")
 	var is_owned: bool = _state.items.has(each.id)
+	try_button.visible = ItemWords.is_look(each) and not is_owned
+	try_button.text = "Stop the preview" if tried == each.id else "Show it before you buy"
 	var problem: String = _state.item_problem(each.id)
 	buy_button.text = "Get it for free" if each.price == 0.0 else "Buy for %s" % _price(each)
 	if is_owned:
@@ -203,7 +237,7 @@ func _make_side() -> Control:
 	_picture.paint = func(ink: Ink) -> void:
 		if item() != null:
 			OsIcons.draw(ink, item().id, Rect2((_picture.size - Vector2(64.0, 64.0)) / 2.0,
-					Vector2(64.0, 64.0)), OsScheme.find(_state.active["scheme"]))
+					Vector2(64.0, 64.0)), OsScheme.find(_scheme_id()))
 	_picture.resized.connect(_picture.queue_redraw)
 	well.add_child(_picture)
 	name_label = UiKit.paragraph("", "HeadLabel")
@@ -214,6 +248,9 @@ func _make_side() -> Control:
 	side.add_child(UiKit.spring())
 	reason_label = UiKit.paragraph("", "BadLabel")
 	side.add_child(reason_label)
+	try_button = UiKit.button("")
+	try_button.pressed.connect(try_look)
+	side.add_child(try_button)
 	buy_button = UiKit.button("", "", "PrimaryButton")
 	buy_button.pressed.connect(buy)
 	side.add_child(buy_button)
@@ -221,3 +258,8 @@ func _make_side() -> Control:
 	after_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	side.add_child(after_label)
 	return frame
+
+
+## The colors that the player sees now.
+func _scheme_id() -> String:
+	return tried if tried.begins_with("scheme_") else str(_state.active["scheme"])

@@ -1,6 +1,7 @@
 extends TestCase
-## Tests of the store: the purchase, the reasons, the words.
+## Tests of the store: the purchase, the reasons, the words, and the preview of a look.
 
+const SCENE: String = "res://ui/main.tscn"
 const ITEMS: String = '[{"id":"scheme_teal","kind":"scheme","name":"Teal Deal","price":10},' \
 	+ '{"id":"scheme_contrast","kind":"scheme","name":"High Contrast","price":0},' \
 	+ '{"id":"wall_brick","kind":"wallpaper","name":"Brick","price":5},' \
@@ -8,6 +9,8 @@ const ITEMS: String = '[{"id":"scheme_teal","kind":"scheme","name":"Teal Deal","
 	+ '{"id":"saver_slats","kind":"saver","name":"Falling Slats","price":10},' \
 	+ '{"id":"desk_plant","kind":"desk","name":"Desk plant","price":60,"value":"room_heat",' \
 	+ '"amount":-0.02},{"id":"joke_memory","kind":"joke","name":"More Memory","price":4}]'
+
+static var SAVES: String = "user://test_store_%d" % OS.get_process_id()
 
 
 func _state(cash: float) -> GameState:
@@ -23,7 +26,28 @@ func _store(state: GameState) -> StoreApp:
 	return app
 
 
+## The game at the store, with 100 dollars.
+func _open() -> Main:
+	var main: Main = (load(SCENE) as PackedScene).instantiate() as Main
+	main.catalog = Catalog.new()
+	main.deck = TextDeck.from_text("{}")
+	main.save_folder = SAVES
+	main.start()
+	main.play(_state(100.0))
+	main.go("computer/store")
+	return main
 
+
+func _close(main: Main) -> void:
+	main.free()
+	if DirAccess.dir_exists_absolute(SAVES):
+		for file: String in DirAccess.get_files_at(SAVES):
+			DirAccess.remove_absolute(SAVES.path_join(file))
+		DirAccess.remove_absolute(SAVES)
+
+
+func _computer(main: Main) -> ComputerScene:
+	return main.scenes["computer"] as ComputerScene
 
 
 func test_an_item_has_its_effect_its_price_and_the_cash_after_it() -> void:
@@ -34,6 +58,7 @@ func test_an_item_has_its_effect_its_price_and_the_cash_after_it() -> void:
 	equal(app.line_label.text, "It is plastic.", "the dry line")
 	equal(app.buy_button.text, "Buy for $60", "the price")
 	equal(app.after_label.text, "Cash after: $40.00", "the cash after the purchase")
+	check(not app.try_button.visible, "a plant has no preview")
 	app.buy_button.pressed.emit()
 	equal(state.items, ["desk_plant"] as Array[String], "the purchase")
 	equal(state.cash, 40.0, "the cash")
@@ -99,3 +124,68 @@ func test_two_clicks_on_a_row_ask_first() -> void:
 	answers[0].call(0)
 	equal(state.items, ["joke_memory"] as Array[String], "the answer buys it")
 	app.free()
+
+
+func test_a_preview_shows_on_the_desktop_and_not_in_the_state() -> void:
+	var main: Main = _open()
+	var computer: ComputerScene = _computer(main)
+	var before: String = JSON.stringify(main.state.to_dict())
+	for id: String in ["wall_brick", "scheme_teal", "cursor_big", "saver_slats"]:
+		computer.store.select(id)
+		computer.store.try_button.pressed.emit()
+		main.state.changed.emit()
+		main.advance(0.0)
+		var shown: Array[String] = [computer.desktop.wallpaper.id, computer.desktop.scheme.id,
+			computer.cursor_id, computer.desktop.saver.id]
+		check(shown.has(id), "%s shows: %s" % [id, shown])
+		equal(JSON.stringify(main.state.to_dict()), before, "the state has no %s" % id)
+	check(computer.desktop.saver.is_on, "the saver runs at once")
+	equal(computer.desktop.wallpaper.id, "wall_shutter", "a different item ends the preview")
+	computer.store.select("wall_brick")
+	computer.store.try_look()
+	equal(main.save_now(), "", "a save")
+	check(not FileAccess.get_file_as_string(SAVES.path_join(SaveStore.FILE)).contains("wall_brick"),
+			"the save has no preview")
+	_close(main)
+
+
+func test_a_preview_ends() -> void:
+	var main: Main = _open()
+	var computer: ComputerScene = _computer(main)
+	var desktop: OsDesktop = computer.desktop
+	var ends: Dictionary[String, Callable] = {
+		"the button": func() -> void: computer.store.try_look(),
+		"a different item": func() -> void: computer.store.select("desk_plant"),
+		"the store closes": func() -> void: desktop.close_app("store"),
+		"the store is on the task bar": func() -> void: desktop.minimize_app("store"),
+		"a different scene": func() -> void: main.show_scene("rack"),
+		"a trip": func() -> void:
+			main.state.breaker_on = false
+			main.state.changed.emit()
+			main.advance(0.0),
+		"a new game": func() -> void: main.play(_state(100.0)),
+	}
+	for what: String in ends:
+		main.state.breaker_on = true
+		main.state.changed.emit()
+		main.advance(0.0)
+		main.go("computer/store")
+		computer.store.select("scheme_teal")
+		computer.store.try_look()
+		equal(desktop.scheme.id, "scheme_teal", "the preview before: %s" % what)
+		ends[what].call()
+		equal(computer.store.tried, "", what)
+		equal(desktop.scheme.id, "scheme_slat", "the old colors after: %s" % what)
+	_close(main)
+
+
+func test_the_preview_of_a_saver_ends_with_the_saver() -> void:
+	var main: Main = _open()
+	var computer: ComputerScene = _computer(main)
+	computer.store.select("saver_slats")
+	computer.store.try_look()
+	check(computer.desktop.saver.is_on, "it runs")
+	computer.desktop.saver.stop()
+	equal(computer.store.tried, "", "the preview is over")
+	equal(computer.desktop.saver.id, "saver_none", "the player has no saver")
+	_close(main)
