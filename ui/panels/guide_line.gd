@@ -1,9 +1,12 @@
 class_name GuideLine
 extends PanelContainer
 ## One short line that tells the player the next step and leads to its place. It is a strip
-## of tape with a key. It goes away when the step is complete.
+## of tape with a key. It goes away when the step is complete. After the last step, it shows the
+## present goal, until the player hides it.
 
 signal pressed(step: String)
+## The player does not want the line with the goals.
+signal hide_pressed
 
 ## The index of 10x in `SimClock.SPEEDS`. At this speed a player knows how to wait.
 const FAST: int = 4
@@ -18,6 +21,12 @@ var step: String = ""
 ## The place that the step leads to, as in `GameScene`. It is empty if the step has no place.
 var path: String = ""
 var button: Button
+## Only the line with a goal has it.
+var hide_button: Button
+## The texts of each goal, by its id. `Main` reads them.
+var goals: Dictionary = {}
+## A test can change it. See `JobsApp.CAN_FINISH`.
+var can_repair: bool = JobsApp.CAN_FINISH
 
 var _label: Label
 
@@ -41,6 +50,11 @@ func _init() -> void:
 	Metal.style_key(button, true)
 	button.pressed.connect(func() -> void: pressed.emit(step))
 	line.add_child(button)
+	hide_button = UiKit.button("Hide")
+	Metal.style_key(hide_button)
+	hide_button.tooltip_text = "The program Goals can show this line again."
+	hide_button.pressed.connect(func() -> void: hide_pressed.emit())
+	line.add_child(hide_button)
 
 
 ## The text of the line.
@@ -77,12 +91,13 @@ static func missing_types(state: GameState) -> Array[String]:
 
 ## Finds the next step. A step ends when the player did it, or when it is not useful now.
 ## `memory` keeps `served` after a PC served a model, `price` after the player set a price,
-## and `done` after the last step. `is_back` is true after a reset of the breaker, until time
+## `done` after the last step, and `no_goals` after the player hid the line with the goals. `is_back` is true after a reset of the breaker, until time
 ## runs.
 func refresh(state: GameState, speed_index: int, memory: Dictionary,
 		is_back: bool) -> void:
 	step = ""
 	path = ""
+	hide_button.visible = false
 	if _show_power(state, speed_index, is_back):
 		return
 	var missing: Array[String] = missing_types(state)
@@ -97,6 +112,7 @@ func refresh(state: GameState, speed_index: int, memory: Dictionary,
 			_show("delivery", delivery_text(state, speed_index), "Go to the workshop", "workshop")
 		return
 	if memory.get("done") == true:
+		_show_goal(state, memory)
 		return
 	if is_first:
 		_show("build", "All parts are here. Now build your first PC.", "Go to the workshop",
@@ -147,6 +163,16 @@ func refresh(state: GameState, speed_index: int, memory: Dictionary,
 				"computer/models/%d" % _best_model(state).id)
 	else:
 		memory["done"] = true
+		_show_goal(state, memory)
+
+
+func _show_goal(state: GameState, memory: Dictionary) -> void:
+	var goal: String = GoalWords.next(state, can_repair)
+	if goal.is_empty() or memory.get("no_goals") == true:
+		return
+	_show("goal", "Goal: %s. Now %s." % [(goals.get(goal, {}) as Dictionary).get("name", goal),
+		GoalWords.progress(goal, state)], "Show the goals", "computer/goals")
+	hide_button.visible = true
 
 
 static func _serves(machine: Machine) -> bool:

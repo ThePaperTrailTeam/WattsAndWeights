@@ -1064,12 +1064,12 @@ func test_guide_leads_from_the_first_part_to_the_second_pc() -> void:
 	check(main.guide.text().contains("Parrot is better than Kevin"), main.guide.text())
 	main.state.release(better.id)
 	main.advance(0.0)
-	equal(main.guide.step, "", "the guide is complete")
+	equal(main.guide.step, "goal", "the guide is complete, and the goals follow")
 	main.state.machines.clear()
 	main.state.runs.clear()
 	main.state.changed.emit()
 	main.advance(0.0)
-	equal(main.guide.step, "", "it does not come back")
+	equal(main.guide.step, "goal", "it does not come back")
 	check(main.state.text_memory.has("guide"), "a save has this")
 	_close(main)
 
@@ -1096,11 +1096,11 @@ func test_a_step_of_the_guide_ends_when_it_is_not_useful() -> void:
 	equal(line.step, "better", "the price is fair, and there are two PCs")
 	_add_model(main, "Small", 5.0)
 	line.refresh(state, 2, memory, false)
-	equal(line.step, "", "nothing is left")
+	equal(line.step, "goal", "nothing is left")
 	equal(memory.get("done"), true, "the guide is complete")
 	state.stop(second.id)
 	line.refresh(state, 2, memory, false)
-	equal(line.step, "", "it does not come back")
+	equal(line.step, "goal", "it does not come back")
 	_close(main)
 
 
@@ -1136,12 +1136,40 @@ func test_the_guide_helps_a_player_with_no_money_for_the_first_pc() -> void:
 	_close(main)
 
 
+func test_the_line_with_the_goal_can_go_away() -> void:
+	var main: Main = _open()
+	main._guide_memory = {"done": true}
+	main.state.changed.emit()
+	main.advance(0.0)
+	check(main.guide.visible and main.guide.hide_button.visible, "the line shows")
+	equal(main.guide.text(), "Goal: A second PC. Now 0 of 2.", "the first goal")
+	main.guide.button.pressed.emit()
+	check(main.is_at("computer/goals"), "one click to the goals")
+	check(not main.guide.button.visible, "the player is at the place")
+	main.guide.hide_button.pressed.emit()
+	check(not main.guide.visible, "the player hides it")
+	var goals: GoalsApp = _computer(main).goals
+	check(not goals.line_box.button_pressed, "the program knows it")
+	equal(main.save_now(), "", "the save")
+	main.play(GameState.create(main.catalog, 5))
+	check(goals.line_box.button_pressed, "a new game has the line")
+	main.play(main.store.load_latest(main.catalog))
+	check(not goals.line_box.button_pressed and not main.guide.visible, "a load keeps the choice")
+	goals.line_box.button_pressed = true
+	check(main.guide.visible, "the line is back")
+	main.state.goals_done.assign(Goals.LIST)
+	main.state.changed.emit()
+	main.advance(0.0)
+	check(not main.guide.visible, "no goal is left")
+	_close(main)
+
+
 func test_a_delivery_is_no_news_after_the_guide() -> void:
 	var main: Main = _open()
 	main.state.buy("case")
 	var memory: Dictionary = {"done": true}
 	main.guide.refresh(main.state, 2, memory, false)
-	equal(main.guide.step, "", "the player knows how a delivery works")
+	equal(main.guide.step, "goal", "the player knows how a delivery works")
 	main.guide.refresh(main.state, 0, memory, false)
 	equal(main.guide.step, "delivery", "but a pause stops it")
 	_close(main)

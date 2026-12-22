@@ -113,6 +113,8 @@ func play(new_state: GameState) -> void:
 	status_bar.bind(state)
 	for scene: GameScene in scenes.values():
 		scene.bind(state)
+	(scenes["computer"] as ComputerScene).goals.line_box.set_pressed_no_signal(
+			not _guide_memory.has("no_goals"))
 	_open_scene(FIRST_SCENE, false)
 	_sync_clock()
 
@@ -374,6 +376,7 @@ func _make_screens() -> void:
 	computer.jobs.empty_text = empty.get("jobs", "")
 	computer.goals.texts = _goals
 	computer.goals.empty_text = empty.get("goals", "")
+	computer.goals.line_chosen.connect(_on_goal_line_chosen)
 	computer.desktop.begin_menu.tips = Array(system.get("tips", []), TYPE_STRING, "", null)
 	var boxes: Dictionary = system.get("boxes", {})
 	for id: String in computer.programs:
@@ -389,7 +392,11 @@ func _make_screens() -> void:
 	_add_scene("garage", GarageScene.new())
 	guide = GuideLine.new()
 	guide.visible = false
+	guide.goals = _goals
 	guide.pressed.connect(_on_guide_pressed)
+	guide.hide_pressed.connect(func() -> void:
+		(scenes["computer"] as ComputerScene).goals.line_box.button_pressed = false
+		tell("The line is hidden. The program Goals can show it again."))
 	guide.minimum_size_changed.connect(_place_lines)
 	add_child(guide)
 	toast = EventToast.new()
@@ -561,6 +568,16 @@ func _on_guide_pressed(step: String) -> void:
 	elif clock.index == 0:
 		clock.toggle_pause()
 		_sync_clock()
+
+
+## The player shows or hides the line with the present goal. The save has the choice.
+func _on_goal_line_chosen(is_on: bool) -> void:
+	if is_on:
+		_guide_memory.erase("no_goals")
+	else:
+		_guide_memory["no_goals"] = true
+	_remember_texts()
+	_show_lines()
 
 
 func _on_alerts_pressed() -> void:

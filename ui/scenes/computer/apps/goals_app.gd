@@ -3,6 +3,9 @@ extends OsApp
 ## The goals of the garage: all of them with their progress, and a stamp on each one that is
 ## done. Below the list is the text of the selected goal.
 
+## The player shows or hides the line with the present goal.
+signal line_chosen(is_on: bool)
+
 const STAMP: String = "DONE"
 
 ## The texts of each goal, by its id. `Main` reads them.
@@ -19,6 +22,7 @@ var bar: ProgressBar
 var progress_label: Label
 var problem_label: Label
 var end_label: Label
+var line_box: CheckBox
 
 var _state: GameState
 var _key: String = ""
@@ -62,6 +66,12 @@ func _init() -> void:
 	end_label = UiKit.paragraph("", "DimLabel")
 	for each: Control in [name_label, text_label, problem_label, bar, progress_label, end_label]:
 		side.add_child(each)
+	line_box = CheckBox.new()
+	line_box.text = "Show the present goal in a line at the bottom of the game"
+	line_box.set_pressed_no_signal(true)
+	line_box.toggled.connect(func(is_on: bool) -> void: line_chosen.emit(is_on))
+	body.add_child(line_box)
+
 
 func bind(state: GameState) -> void:
 	_state = state
