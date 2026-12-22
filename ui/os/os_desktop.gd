@@ -10,6 +10,8 @@ extends Control
 signal changed
 ## A program came to the front from its icon, the Begin menu, or a path.
 signal app_opened(app_id: String)
+## The player selected "Shut down..." in the Begin menu.
+signal shut_down_pressed
 
 const TASK_BAR: float = 30.0
 const ICON: Vector2 = Vector2(84.0, 68.0)
@@ -46,6 +48,8 @@ var tasks: Dictionary[String, OsButton] = {}
 var begin_button: OsButton
 ## The small pictures beside the clock.
 var tray: Array[OsButton] = []
+var begin_menu: OsBeginMenu
+var box: OsBox
 
 var _layer: Control
 var _bar: Control
@@ -62,6 +66,8 @@ var _drag_id: String = ""
 var _drag_kind: String = ""
 var _drag_from: Vector2 = Vector2.ZERO
 var _drag_rect: Rect2 = Rect2()
+## The questions that wait: [head, text, buttons, answer].
+var _questions: Array[Array] = []
 
 
 ## A part of the desktop that draws itself and has no action.
@@ -90,6 +96,23 @@ func _init() -> void:
 	_bar.add_child(begin_button)
 	_clock = _picture(_draw_clock)
 	_bar.add_child(_clock)
+	begin_menu = OsBeginMenu.new()
+	begin_menu.app_chosen.connect(func(app_id: String) -> void:
+		close_begin()
+		start(app_id))
+	begin_menu.shut_down_pressed.connect(func() -> void:
+		close_begin()
+		shut_down_pressed.emit())
+	begin_menu.minimum_size_changed.connect(arrange)
+	add_child(begin_menu)
+	begin_button.pressed.connect(func() -> void:
+		if begin_menu.visible:
+			close_begin()
+		else:
+			open_begin())
+	box = OsBox.new()
+	box.answered.connect(_on_answered)
+	add_child(box)
 	theme = OsTheme.build(scheme)
 	resized.connect(arrange)
 	arrange()
@@ -102,6 +125,7 @@ func add_app(app: OsApp) -> void:
 	var id: String = app.app_id
 	apps[id] = app
 	app.changed.connect(_on_app_changed.bind(id))
+	app.asked.connect(ask)
 	var window: OsWindow = OsWindow.new()
 	window.scheme = scheme
 	window.visible = false
@@ -125,6 +149,7 @@ func add_app(app: OsApp) -> void:
 	task.visible = false
 	tasks[id] = task
 	_bar.add_child(task)
+	begin_menu.show_apps(apps, scheme)
 	_on_app_changed(id)
 	arrange()
 
@@ -243,9 +268,61 @@ func refresh() -> void:
 			apps[id].refresh()
 
 
+# ---------------------------------------------------------------- the questions and the menu
+
+## Shows a message box. `on_answer` gets the index of the button, or -1 if the player closed
+## the box. A second question waits for the answer of the first one.
+func ask(head: String, text: String, buttons: PackedStringArray,
+		on_answer: Callable = Callable()) -> void:
+	_questions.append([head, text, buttons, on_answer])
+	if _questions.size() == 1:
+		end_drag()
+		close_begin()
+		box.ask(head, text, buttons)
+
+
+func is_asking() -> bool:
+	return not _questions.is_empty()
+
+
+## Closes all questions with no answer, for a new game.
+func drop_questions() -> void:
+	_questions.clear()
+	box.visible = false
+
+
+func open_begin() -> void:
+	begin_menu.visible = true
+	begin_button.queue_redraw()
+	arrange()
+	begin_menu.take_focus()
+
+
+func close_begin() -> void:
+	begin_menu.visible = false
+	begin_button.queue_redraw()
+
+
+func _on_answered(index: int) -> void:
+	if _questions.is_empty():
+		return
+	var question: Array = _questions.pop_front()
+	if not _questions.is_empty():
+		box.ask(_questions[0][0], _questions[0][1], _questions[0][2])
+	var on_answer: Callable = question[3]
+	if on_answer.is_valid():
+		on_answer.call(index)
+
+
 ## Closes the thing on top, for Esc: the message box, the Begin menu, a page of the front
 ## program, and then its window. False if there is nothing to close.
 func go_back() -> bool:
+	if is_asking():
+		box.answer(-1)
+		return true
+	if begin_menu.visible:
+		close_begin()
+		return true
 	var id: String = front()
 	if id.is_empty():
 		return false
@@ -256,6 +333,8 @@ func go_back() -> bool:
 
 ## True while the player drags a window, or while the front program or a question is busy.
 func is_busy() -> bool:
+	if is_asking():
+		return true
 	return is_dragging() or (not front().is_empty() and apps[front()].is_busy())
 
 
@@ -432,6 +511,8 @@ func set_scheme(new_scheme: OsScheme) -> void:
 	wallpaper.scheme = scheme
 	for window: OsWindow in windows.values():
 		window.scheme = scheme
+	begin_menu.show_apps(apps, scheme)
+	box.scheme = scheme
 	theme = OsTheme.build(scheme)
 	draw_again()
 
@@ -474,6 +555,8 @@ func _input(event: InputEvent) -> void:
 	var below: Control = get_viewport().gui_get_hovered_control()
 	if below == null:
 		return
+	if begin_menu.visible and below != begin_button and not begin_menu.is_ancestor_of(below):
+		close_begin()
 	for id: String in _order:
 		if windows[id] == below or windows[id].is_ancestor_of(below):
 			bring_to_front(id)
@@ -543,6 +626,9 @@ func arrange() -> void:
 	for id: String in _order:
 		_place_window(id)
 	_arrange_tasks()
+	var menu: Vector2 = begin_menu.get_combined_minimum_size()
+	_put(begin_menu, Rect2(Vector2(BEGIN.position.x, room.end.y - menu.y + 2.0), menu))
+	_put(box, Rect2(Vector2.ZERO, size))
 
 
 func _arrange_tasks() -> void:
@@ -585,6 +671,7 @@ func _draw_clock(ink: Ink) -> void:
 
 func _draw_begin(ink: Ink, me: OsButton) -> void:
 	var is_down: bool = me.is_down()
+	is_down = is_down or begin_menu.visible
 	Shutters.button(ink, Rect2(Vector2.ZERO, me.size), is_down, me.is_hovered(), scheme)
 	var move: Vector2 = Vector2.ONE if is_down else Vector2.ZERO
 	Shutters.mark(ink, Vector2(8.0, 4.0) + move, 15.0)

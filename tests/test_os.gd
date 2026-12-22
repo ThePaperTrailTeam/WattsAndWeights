@@ -391,6 +391,65 @@ func test_a_scheme_changes_all_windows() -> void:
 	var before: Rect2 = desktop.window_rect("a")
 	desktop.set_scheme(OsScheme.find("scheme_condiment"))
 	equal(desktop.windows["b"].scheme.id, "scheme_condiment", "also a closed window")
+	equal(desktop.box.window.scheme.id, "scheme_condiment", "the message box")
 	equal(desktop.theme, OsTheme.build(OsScheme.find("scheme_condiment")), "the controls")
 	equal(desktop.window_rect("a"), before, "no place changes")
+	desktop.free()
+
+
+# ---------------------------------------------------------------- the box and the menu
+
+func test_a_message_box_gives_the_answer() -> void:
+	var desktop: OsDesktop = _desktop()
+	desktop.open_app("a")
+	var answers: Array[int] = []
+	var note: Callable = func(index: int) -> void: answers.append(index)
+	desktop.apps["a"].ask("Sale", "Sell this part?", ["Sell it", "Keep it"], note)
+	check(desktop.is_asking() and desktop.is_busy(), "the player must answer")
+	equal(desktop.box.window.title, "Sale", "the title")
+	equal(desktop.box.text(), "Sell this part?", "the text")
+	desktop.box.buttons[1].pressed.emit()
+	equal(answers, [1] as Array[int], "the second button")
+	check(not desktop.is_asking(), "the box is closed")
+	desktop.ask("One", "First.", [], note)
+	desktop.ask("Two", "Second.", ["OK"], note)
+	equal(desktop.box.text(), "First.", "the second question waits")
+	check(desktop.go_back(), "Esc closes the box")
+	equal(answers, [1, -1] as Array[int], "with no answer")
+	equal(desktop.box.text(), "Second.", "now the second one")
+	equal(desktop.front(), "a", "the window is still open")
+	desktop.box.buttons[0].pressed.emit()
+	equal(answers, [1, -1, 0] as Array[int], "the last answer")
+	desktop.free()
+
+
+func test_a_question_after_an_answer_shows() -> void:
+	var desktop: OsDesktop = _desktop()
+	desktop.ask("One", "First.", ["OK"], func(_index: int) -> void:
+		desktop.ask("Two", "Next.", ["OK"]))
+	desktop.box.buttons[0].pressed.emit()
+	equal(desktop.box.text(), "Next.", "the answer opens a new box")
+	desktop.drop_questions()
+	check(not desktop.is_asking() and not desktop.box.visible, "a new game has no old question")
+	desktop.free()
+
+
+func test_the_begin_menu_opens_programs() -> void:
+	var desktop: OsDesktop = _desktop(["a", "b", OsDesktop.SETTINGS])
+	var counts: Array[int] = [0]
+	desktop.shut_down_pressed.connect(func() -> void: counts[0] += 1)
+	desktop.begin_button.pressed.emit()
+	check(desktop.begin_menu.visible, "the menu is open")
+	equal(desktop.begin_menu.items.keys(), ["a", "b", OsDesktop.SETTINGS],
+			"all programs, then the display")
+	check(not desktop.icons.has(OsDesktop.SETTINGS), "the settings have no icon")
+	desktop.begin_menu.items["b"].pressed.emit()
+	equal(desktop.front(), "b", "the program opens")
+	check(not desktop.begin_menu.visible, "the menu closes")
+	desktop.open_begin()
+	check(desktop.go_back(), "Esc closes the menu first")
+	equal(desktop.front(), "b", "and not the window")
+	desktop.open_begin()
+	desktop.begin_menu.shut_down.pressed.emit()
+	equal(counts[0], 1, "Shut down...")
 	desktop.free()
