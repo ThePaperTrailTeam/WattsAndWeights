@@ -249,8 +249,8 @@ func buy_all_problem(part_ids: Array[String]) -> String:
 			return problem
 		sum += catalog.find(id).price
 	if sum > cash:
-		return "The parts cost %.2f dollars together. You need %.2f dollars more." % [
-			sum, ceilf((sum - cash) * 100.0 - 0.0001) / 100.0]
+		return "The parts cost %s together. You need %s more." % [
+			Money.text(sum), Money.missing(sum, cash)]
 	return ""
 
 
@@ -547,7 +547,8 @@ func release(model_id: int) -> String:
 
 func set_price(value: float) -> String:
 	if not (is_finite(value) and value >= PRICE_MIN and value <= PRICE_MAX):
-		return "The price must be a number from %d to %d dollars." % [PRICE_MIN, PRICE_MAX]
+		return "The price must be a number from %s to %s." % [
+			Money.text(PRICE_MIN), Money.text(PRICE_MAX)]
 	price = value
 	return _done()
 
@@ -845,8 +846,8 @@ func _way_text(part: Part) -> String:
 
 
 func _price_text(name: String, amount: float) -> String:
-	return "%s costs %.2f dollars, but you have %.2f dollars." % [
-		name, amount, floorf(cash * 100.0) / 100.0]
+	return "%s costs %s. You need %s more." % [
+		name, Money.text(amount), Money.missing(amount, cash)]
 
 
 ## Why this machine cannot start a job, or an empty text.
@@ -1015,8 +1016,8 @@ func _remove_lost_items() -> void:
 			_receipts.erase(id)
 	if not names.is_empty():
 		_pay("items", sum)
-		load_notice = "The game does not have this any more: %s. You get %.2f dollars back." % [
-			", ".join(names), sum]
+		load_notice = "The game does not have this any more: %s. You get %s back." % [
+			", ".join(names), Money.text(sum)]
 	for kind: String in ItemCatalog.STANDARD_LOOKS:
 		if _look_kind(active[kind]) != kind:
 			active[kind] = ItemCatalog.STANDARD_LOOKS[kind]

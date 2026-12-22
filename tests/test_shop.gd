@@ -142,7 +142,7 @@ func test_a_purchase_that_costs_too_much_changes_nothing() -> void:
 	s.cash = 99.999
 	var reason: String = s.buy("gpu")
 	check(reason.contains("100.00"), "names the price: " + reason)
-	check(reason.contains("99.99 "), "does not round the cash up: " + reason)
+	check(reason.contains("$0.01 more"), "does not round the cash up: " + reason)
 	equal(s.cash, 99.999, "same cash")
 	equal(s.inventory.size(), 0, "no part")
 	equal(_changed, 0, "no signal")

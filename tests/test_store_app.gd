@@ -94,7 +94,11 @@ func test_a_price_that_is_too_high_has_a_reason() -> void:
 	var state: GameState = _state(3.0)
 	var app: StoreApp = _store(state)
 	app.select("desk_plant")
-	check(app.buy_button.disabled and app.reason_label.text.contains("3.00 dollars"), app.reason_label.text)
+	check(app.buy_button.disabled, "the button is off")
+	equal(app.reason_label.text, "Desk plant costs $60.00. You need $57.00 more.", "the reason")
+	state.cash = -20.0
+	app.refresh()
+	equal(app.reason_label.text, "Desk plant costs $60.00. You need $80.00 more.", "with a debt")
 	app.select("scheme_contrast")
 	check(not app.buy_button.disabled, "a free item needs no cash")
 	equal(app.buy_button.text, "Get it for free", "the button")
