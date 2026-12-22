@@ -10,9 +10,8 @@ extends Control
 signal finished(build: PcBuild, name: String)
 ## The player wants to see this type in the shop. An empty text shows all types.
 signal shop_wanted(type: String)
-signal room_wanted
-## A part went into the build, out of it, or into the hand.
-signal build_changed
+## The player wants to see the finished PC in the rack.
+signal rack_wanted
 
 const SIDE_LEFT_WIDTH: float = 268.0
 const SIDE_RIGHT_WIDTH: float = 300.0
@@ -58,6 +57,7 @@ var finish_button: Button
 var summary: BuildSummary
 ## The parts that the player paid and that are not here yet.
 var orders_box: PanelContainer
+var rack_button: Button
 var orders_label: Label
 
 ## The speed of the clock, as an index in `SimClock.SPEEDS`. It decides when a delivery comes.
@@ -66,12 +66,6 @@ var speed_index: int = 2:
 		speed_index = value
 		if _state != null:
 			_show_finish()
-
-## The pixels on the right side that the shop covers.
-var cover_right: float = 0.0:
-	set(value):
-		cover_right = value
-		_arrange()
 
 var _state: GameState
 ## The PC that the player finished last, until the next build starts. Null if there is none.
@@ -93,7 +87,6 @@ var _hint_button: Button
 var _hint_type: String = ""
 var _clear_button: Button
 var _again_button: Button
-var _room_button: Button
 var _mat: BenchMat
 var _stage: Control
 var _overlay: Control
@@ -153,6 +146,11 @@ func refresh() -> void:
 		_show_all()
 	else:
 		_show_finish()
+
+
+## True while the player holds a part with the button of the mouse down.
+func is_dragging() -> bool:
+	return hand != null and not _is_carried
 
 
 ## The free parts with this id that are on the workbench or in the hand.
@@ -610,7 +608,6 @@ func _show_all() -> void:
 		owned.append(hand.type)
 	summary.show_build(shown, owned, _ordered_types())
 	_show_finish()
-	build_changed.emit()
 
 
 func _show_parts() -> void:
@@ -663,13 +660,13 @@ func _show_finish() -> void:
 	var problem: String = _state.assemble_problem(build)
 	finish_button.disabled = not problem.is_empty()
 	finish_button.tooltip_text = problem if not problem.is_empty() else \
-			"Put this PC on a shelf in the garage"
+			"Put this PC into the rack"
 	var is_done: bool = _done != null
 	name_field.get_parent().visible = not is_done
 	finish_button.visible = not is_done
 	_clear_button.visible = not is_done and not build.all_parts().is_empty()
 	_again_button.visible = is_done
-	_room_button.visible = is_done
+	rack_button.visible = is_done
 	_show_hint(problem)
 
 
@@ -678,7 +675,7 @@ func _show_hint(problem: String) -> void:
 	var icon: String = "check"
 	_hint_type = ""
 	if _done != null:
-		text = "%s is ready. It stands in the garage now." % _done_name
+		text = "%s is ready. It stands in the rack now." % _done_name
 	elif hand != null:
 		icon = "info"
 		text = "Put it on the place that glows. A right click puts it back." \
@@ -851,7 +848,7 @@ func _arrange() -> void:
 	_put(_parts, Rect2(gap, gap, SIDE_LEFT_WIDTH, high - low))
 	_put(summary, Rect2(size.x - gap - SIDE_RIGHT_WIDTH, gap, SIDE_RIGHT_WIDTH, high))
 	var left: float = gap * 2.0 + SIDE_LEFT_WIDTH
-	var right: float = size.x - gap - maxf(cover_right, SIDE_RIGHT_WIDTH + gap)
+	var right: float = size.x - gap * 2.0 - SIDE_RIGHT_WIDTH
 	_middle = Rect2(left, gap, maxf(right - left, 1.0), maxf(high, 1.0))
 	_put(_hint_box, Rect2(_middle.position, Vector2(_middle.size.x, HINT_HEIGHT)))
 	var area: Rect2 = _middle.grow_individual(0.0, -HINT_HEIGHT - gap, 0.0, 0.0)
@@ -975,9 +972,9 @@ func _make_summary() -> void:
 	finish_button = UiKit.button("Finish the PC", "", "PrimaryButton")
 	finish_button.pressed.connect(_finish)
 	summary.footer.add_child(finish_button)
-	_room_button = UiKit.button("See it in the garage", "", "PrimaryButton")
-	_room_button.pressed.connect(func() -> void: room_wanted.emit())
-	summary.footer.add_child(_room_button)
+	rack_button = UiKit.button("Go to the rack", "", "PrimaryButton")
+	rack_button.pressed.connect(func() -> void: rack_wanted.emit())
+	summary.footer.add_child(rack_button)
 	_again_button = UiKit.button("Build another PC")
 	_again_button.pressed.connect(start_new_build)
 	summary.footer.add_child(_again_button)

@@ -15,7 +15,7 @@ var model_label: Label
 var footer: VBoxContainer
 
 var _rows: VBoxContainer
-var _gauge: TopBar.Gauge
+var _gauge: Gauge
 
 
 func _init() -> void:
@@ -32,7 +32,7 @@ func _init() -> void:
 	body.add_child(values)
 	price_label = _value(values, "Price of the parts")
 	power_label = _value(values, "Power")
-	_gauge = TopBar.Gauge.new()
+	_gauge = Gauge.new()
 	values.add_child(_gauge)
 	body.add_child(HSeparator.new())
 	var skills: VBoxContainer = UiKit.column(6)
@@ -162,3 +162,24 @@ func _value(parent: Container, name: String) -> Label:
 	var number: Label = UiKit.label("", "NumberLabel")
 	line.add_child(number)
 	return number
+
+
+## A thin line that shows a share of a limit.
+class Gauge:
+	extends Control
+
+	var share: float = 0.0:
+		set(value):
+			if value != share:
+				share = value
+				queue_redraw()
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(0.0, 3.0)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, size), Palette.LINE)
+		var width: float = size.x * clampf(share, 0.0, 1.0)
+		if width > 0.0:
+			draw_rect(Rect2(0.0, 0.0, maxf(width, 2.0), size.y), Palette.load_color(share))

@@ -1,28 +1,44 @@
 class_name GuideLine
 extends PanelContainer
-## One short line that tells a new player the next step. It goes away when the step is
-## complete.
+## One short line that tells the player the next step and leads to its place. It is a strip
+## of tape with a key. It goes away when the step is complete.
 
 signal pressed(step: String)
 
 ## The index of 10x in `SimClock.SPEEDS`. At this speed a player knows how to wait.
 const FAST: int = 4
+## The names of the types in a sentence.
+const THINGS: Dictionary[String, String] = {
+	"case": "a case", "motherboard": "a motherboard", "cpu": "a processor", "cooler": "a cooler",
+	"memory": "memory", "storage": "a drive", "psu": "a power supply", "gpu": "a graphics card",
+}
 
 ## The name of the step that shows, or an empty text.
 var step: String = ""
+## The place that the step leads to, as in `GameScene`. It is empty if the step has no place.
+var path: String = ""
 var button: Button
 
 var _label: Label
 
 
 func _init() -> void:
-	theme_type_variation = "Toast"
+	add_theme_stylebox_override("panel", Metal.sheet(Metal.MASKING, 6.0))
 	var line: HBoxContainer = UiKit.row(Palette.S12)
 	add_child(line)
-	line.add_child(UiKit.icon("star", 18, Palette.AMBER))
 	_label = UiKit.label("")
-	line.add_child(_label)
+	_label.add_theme_font_override("font", ArtFonts.sans_medium())
+	_label.add_theme_font_size_override("font_size", 15)
+	_label.add_theme_color_override("font_color", Tone.NIGHT_0)
+	_label.custom_minimum_size.y = 32.0
+	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var space: MarginContainer = MarginContainer.new()
+	space.add_theme_constant_override("margin_left", 8)
+	space.add_theme_constant_override("margin_right", 8)
+	space.add_child(_label)
+	line.add_child(space)
 	button = UiKit.button("")
+	Metal.style_key(button, true)
 	button.pressed.connect(func() -> void: pressed.emit(step))
 	line.add_child(button)
 
@@ -45,48 +61,74 @@ static func delivery_text(state: GameState, speed_index: int) -> String:
 	return "%s, in %d %s." % [start, seconds, "second" if seconds == 1 else "seconds"]
 
 
+## The types of parts that a first PC needs and that the player does not have or expect.
+static func missing_types(state: GameState) -> Array[String]:
+	var found: Dictionary[String, bool] = {}
+	for id: String in state.inventory:
+		found[state.catalog.find(id).type] = true
+	for order: Dictionary in state.orders:
+		found[state.catalog.find(order["part_id"]).type] = true
+	var missing: Array[String] = []
+	for type: String in PcBuild.SLOTS:
+		if not found.has(type):
+			missing.append(type)
+	return missing
+
+
 ## Finds the next step. `memory` keeps `price` after the player set a price, and `done`
 ## after the last step. `is_back` is true after a reset of the breaker, until time runs.
 func refresh(state: GameState, speed_index: int, memory: Dictionary,
 		is_back: bool) -> void:
 	step = ""
+	path = ""
 	if _show_power(state, speed_index, is_back):
 		return
+	var missing: Array[String] = missing_types(state)
+	var is_first: bool = state.machines.is_empty() and memory.get("done") != true
+	if is_first and not missing.is_empty():
+		_show_buy(missing)
+		return
 	if not state.orders.is_empty():
-		_show("delivery", delivery_text(state, speed_index),
-				"Continue" if speed_index == 0 else "")
+		if speed_index == 0:
+			_show("delivery", delivery_text(state, speed_index), "Continue")
+		else:
+			_show("delivery", delivery_text(state, speed_index), "Go to the workshop", "workshop")
 		return
 	if memory.get("done") == true:
 		return
-	if state.machines.is_empty():
-		_show("build", "Welcome to your garage. First, build a PC.", "Go to the workbench")
+	if is_first:
+		_show("build", "All parts are here. Now build your first PC.", "Go to the workshop",
+				"workshop")
 		return
 	var first: Machine = state.machines[0]
+	var rack: String = "rack/%d" % first.id
 	if state.models.is_empty():
 		if not state.runs.is_empty():
 			if speed_index < FAST:
 				_show("wait", "%s is in training. You can make the time go faster." % \
 						state.runs[0].model.name, "Use 10x")
 		elif first.has_card():
-			_show("train", "Now train your first model on %s." % first.name, "Show %s" % first.name)
+			_show("train", "Now train your first model on %s." % first.name, "Go to the rack", rack)
 		else:
 			_show("train", "%s needs a graphics card to train a model." % first.name,
-					"Show %s" % first.name)
+					"Go to the rack", rack)
 	elif state.live_model() == null:
 		_show("release", "%s is ready. Release it, so that users can pay for it." % \
-				state.models[-1].name, "Open the models")
+				state.models[-1].name, "Go to the models", "computer/models")
 	elif not state.machines.any(
 			func(machine: Machine) -> bool: return machine.job == Machine.Job.SERVE):
 		_show("serve", "%s is on sale, but no PC serves it to the users." % \
-				state.live_model().name, "Open the models")
+				state.live_model().name, "Go to the models", "computer/models")
 	elif memory.get("price") != true:
 		_show("price", "Set the price of %s. A good price brings more money." % \
-				state.live_model().name, "Open the models")
+				state.live_model().name, "Go to the models", "computer/models")
 	elif state.machines.size() < 2:
 		var price: float = first.build.price()
-		if state.cash >= price:
+		if missing.is_empty():
+			_show("second", "The parts of a second PC are here.", "Go to the workshop", "workshop")
+		elif state.cash >= price:
 			_show("second", "You can pay for a second PC now. One can train while the other serves.",
-					"Go to the workbench")
+					"Go to the shop", "computer/shop")
 		else:
 			_show("second", "Save money for a second PC. %s cost %s." % [
 				first.name, UiKit.money(price)], "")
@@ -94,14 +136,30 @@ func refresh(state: GameState, speed_index: int, memory: Dictionary,
 		memory["done"] = true
 
 
+func _show_buy(missing: Array[String]) -> void:
+	var type: String = missing[0]
+	var text: String = "Welcome. For your first PC, buy one part of each type."
+	if missing.size() < PcBuild.SLOTS.size():
+		var names: PackedStringArray = PackedStringArray()
+		for name: String in missing:
+			names.append(THINGS[name])
+		text = "Your first PC still needs %s." % names[0]
+		if names.size() > 1:
+			text = "Your first PC still needs %s and %s." % [
+				", ".join(names.slice(0, -1)), names[-1]]
+	_show("buy", text, "Show %s" % PartFacts.PLURALS[type].to_lower(), "computer/shop/" + type)
+
+
 ## The lines about the breaker come at any time, also after the guide is complete.
 func _show_power(state: GameState, speed_index: int, is_back: bool) -> bool:
 	if not state.breaker_on:
-		return false
+		_show("breaker", "The breaker is off, so no machine has power.", "Go to the garage", "garage")
+		return true
 	var watts: float = state.power_watts()
 	if watts > RoomPower.LIMIT_W:
 		_show("power", "Your PCs need %s W, but the breaker trips above %s W. Stop one of them." % [
-			UiKit.count(ceili(watts)), UiKit.count(floori(RoomPower.LIMIT_W))], "")
+			UiKit.count(ceili(watts)), UiKit.count(floori(RoomPower.LIMIT_W))], "Go to the rack",
+				"rack")
 		return true
 	if is_back and speed_index == 0:
 		_show("paused", "The power is back, but the time is still paused.", "Continue")
@@ -109,8 +167,9 @@ func _show_power(state: GameState, speed_index: int, is_back: bool) -> bool:
 	return false
 
 
-func _show(new_step: String, text: String, action: String) -> void:
+func _show(new_step: String, text: String, action: String, new_path: String = "") -> void:
 	step = new_step
+	path = new_path
 	if _label.text != text:
 		_label.text = text
 	button.visible = not action.is_empty()

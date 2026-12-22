@@ -154,7 +154,7 @@ func _sale(machine: Machine) -> float:
 func _show_note(machine: Machine) -> void:
 	var text: String = ""
 	if not _state.breaker_on:
-		text = "The breaker is off. Click the panel on the left wall of the garage to reset it."
+		text = "The breaker is off. Go to the garage and reset it."
 	elif not machine.has_card():
 		text = "This PC has no graphics card, so it cannot train or serve a model. " \
 				+ "Take it apart, add a card, and build it again."
@@ -191,7 +191,7 @@ func _show_serve(machine: Machine) -> void:
 	_models_button.visible = model == null or is_serving
 	if model == null:
 		_serve_title.text = "Serve a model"
-		_serve_text.text = "Release a model on the Models screen. Then this PC can serve it."
+		_serve_text.text = "Release a model at the computer. Then this PC can serve it."
 		return
 	var room: float = Market.capacity(machine.bandwidth_gbs, model.params_b)
 	var help: String = "%s GB/s of card memory / (2 x %s billion parameters) x 0.5 = %s users" % [
@@ -256,7 +256,7 @@ func _on_apart() -> void:
 	ask.ask("Take %s apart? All parts go back to your parts." % name, "Take apart",
 			func() -> void:
 				if _state.take_apart(machine_id).is_empty():
-					told.emit("%s is in pieces. The parts wait for you at the workbench." % name))
+					told.emit("%s is in pieces. The parts wait for you in the workshop." % name))
 
 
 func _on_sell() -> void:
@@ -316,7 +316,7 @@ func _make_serve(list: Container) -> void:
 	serve_button = UiKit.button("Start serving", "", "PrimaryButton")
 	serve_button.pressed.connect(func() -> void: _state.serve(machine_id))
 	body.add_child(serve_button)
-	_models_button = UiKit.button("Open the models")
+	_models_button = UiKit.button("Go to the models")
 	_models_button.pressed.connect(func() -> void: models_wanted.emit())
 	body.add_child(_models_button)
 

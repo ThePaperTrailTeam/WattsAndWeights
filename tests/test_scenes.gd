@@ -121,3 +121,172 @@ func test_text_of_the_bar_is_easy_to_read() -> void:
 	]:
 		check(Tone.contrast(pair[0], pair[1]) >= 4.5, "%s on %s: %.1f" % [
 			pair[0], pair[1], Tone.contrast(pair[0], pair[1])])
+
+
+# ---------------------------------------------------------------- the scenes and the keys
+
+static var SAVES: String = "user://test_scenes_%d" % OS.get_process_id()
+
+
+func _open(folder: String = SAVES) -> Main:
+	var catalog: Catalog = Catalog.new()
+	for type: String in ORDER:
+		catalog.add(TestParts.make(type, {"launch": "2019-01-31"}))
+	var main: Main = (load(SCENE) as PackedScene).instantiate() as Main
+	main.catalog = catalog
+	main.deck = TextDeck.from_text(TEXTS)
+	main.save_folder = folder
+	main.start()
+	main.advance(0.0)
+	return main
+
+
+func _close(main: Main) -> void:
+	main.free()
+	if DirAccess.dir_exists_absolute(SAVES):
+		for file: String in DirAccess.get_files_at(SAVES):
+			DirAccess.remove_absolute(SAVES.path_join(file))
+		DirAccess.remove_absolute(SAVES)
+
+
+func _computer(main: Main) -> ComputerScene:
+	return main.scenes["computer"] as ComputerScene
+
+
+func _workshop(main: Main) -> WorkshopScene:
+	return main.scenes["workshop"] as WorkshopScene
+
+
+func _rack(main: Main) -> RackScene:
+	return main.scenes["rack"] as RackScene
+
+
+func _add_machine(main: Main, card_watts: float = 120.0) -> Machine:
+	var build: PcBuild = PcBuild.new()
+	for type: String in ORDER:
+		var changes: Dictionary = {}
+		if type == "gpu":
+			changes = {"watts": card_watts}
+		elif type == "psu":
+			changes = {"capacity_w": 9000}
+		build.place(TestParts.make(type, changes))
+	var machine: Machine = Machine.new()
+	machine.id = main.state.machines.size() + 90
+	machine.name = "Rig %d" % machine.id
+	machine.build = build
+	main.state.machines.append(machine)
+	main.state.changed.emit()
+	main.advance(0.0)
+	return machine
+
+
+## Uses so many watts that the breaker trips in the next hour.
+func _trip(main: Main) -> void:
+	_add_machine(main, 4000.0).job = Machine.Job.SERVE
+	main.clock.select(4)
+	main.advance(0.25)
+	check(not main.state.breaker_on, "the breaker tripped")
+
+
+func _key(code: Key) -> InputEventKey:
+	var event: InputEventKey = InputEventKey.new()
+	event.keycode = code
+	event.pressed = true
+	return event
+
+
+func test_the_game_starts_at_the_computer() -> void:
+	var main: Main = _open()
+	equal(main.scene_name, "computer", "the first scene")
+	equal(main.scenes.keys(), ["computer", "workshop", "rack", "garage"], "the scenes")
+	equal(_computer(main).window, "shop", "the shop is open")
+	_close(main)
+
+
+func test_each_key_opens_its_scene() -> void:
+	var main: Main = _open()
+	var keys: Dictionary[Key, String] = {
+		KEY_W: "workshop", KEY_E: "rack", KEY_R: "garage", KEY_Q: "computer"}
+	for code: Key in keys:
+		check(main.handle_key(_key(code), false), "the game uses the key")
+		equal(main.scene_name, keys[code], "the scene")
+		for name: String in main.scenes:
+			equal(main.scenes[name].visible, name == keys[code], "%s at %s" % [name, keys[code]])
+		equal(main.status_bar.skin, main.scenes[keys[code]].skin(), "the look of the bar")
+	main.status_bar.scene_buttons["rack"].pressed.emit()
+	equal(main.scene_name, "rack", "a click on the bar")
+	_close(main)
+
+
+func test_scene_keys_do_nothing_while_the_player_is_busy() -> void:
+	var main: Main = _open()
+	check(not main.handle_key(_key(KEY_W), true), "a letter goes to the text field")
+	equal(main.scene_name, "computer", "the player writes")
+	main.open_menu()
+	main.handle_key(_key(KEY_W), false)
+	equal(main.scene_name, "computer", "the menu is open")
+	main.menu.close()
+	_add_machine(main)
+	main.go("rack/90")
+	_rack(main).panel.sell_button.pressed.emit()
+	main.handle_key(_key(KEY_Q), false)
+	equal(main.scene_name, "rack", "a question is open")
+	main.status_bar.scene_buttons["computer"].pressed.emit()
+	equal(main.scene_name, "rack", "a click waits for the answer too")
+	equal(main.toast.card_count(), 1, "the game says why")
+	equal(main.state.machines.size(), 1, "nothing is sold")
+	_rack(main).panel.ask.no_button.pressed.emit()
+	main.handle_key(_key(KEY_Q), false)
+	equal(main.scene_name, "computer", "the question is gone")
+	_close(main)
+
+
+func test_a_part_in_the_hand_goes_back_before_the_scene_changes() -> void:
+	var main: Main = _open()
+	main.state.inventory.append("case")
+	main.show_scene("workshop")
+	var bench: Workbench = _workshop(main).bench
+	check(bench.take("case"), "the case is in the hand")
+	main.handle_key(_key(KEY_Q), false)
+	equal(main.scene_name, "workshop", "a key does nothing during a drag")
+	check(bench.hand != null, "the part is still in the hand")
+	main.status_bar.scene_buttons["computer"].pressed.emit()
+	equal(main.scene_name, "computer", "a click on the bar opens the scene")
+	equal(bench.hand, null, "the hand is empty")
+	equal(bench.free_count("case"), 1, "the part is on the table")
+	_close(main)
+
+
+func test_orders_in_a_pause_need_the_time() -> void:
+	var main: Main = _open()
+	main.set_speed(0)
+	for type: String in ORDER:
+		_computer(main).shop.card(type).buy_button.pressed.emit()
+	main.advance(0.25)
+	check(main.guide.visible and main.guide.text().contains("paused"), main.guide.text())
+	_close(main)
+
+
+func test_setting_for_the_scene_move() -> void:
+	var main: Main = _open()
+	check(main.settings.scene_move, "on at the start")
+	main.open_menu()
+	check(main.menu.move_switch.button_pressed, "the menu shows it")
+	main.menu.move_switch.button_pressed = false
+	check(not main.settings.scene_move, "off")
+	main.free()
+	main = _open()
+	check(not main.settings.scene_move, "the next start keeps it")
+	check(Main.MOVE_SECONDS <= 0.25, "the move is short")
+	_close(main)
+
+
+func test_a_look_at_a_different_scene_keeps_the_training_form() -> void:
+	var main: Main = _open()
+	_add_machine(main)
+	main.go("rack/90")
+	_rack(main).panel.form.name_field.text = "My model"
+	main.show_scene("computer")
+	main.show_scene("rack")
+	equal(_rack(main).panel.form.name_field.text, "My model", "the text of the player stays")
+	_close(main)

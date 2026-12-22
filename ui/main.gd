@@ -1,22 +1,24 @@
 class_name Main
 extends Control
-## Joins the state, the clock, the texts, and the screens. It is the only place that moves
-## the simulation. The screens read the state and send commands to it.
+## Joins the state, the clock, the texts, and the four scenes. It is the only place that
+## moves the simulation. The scenes read the state and send commands to it.
+##
+## A path names a place in the game: the name of a scene, and then a topic of this scene.
+## See `GameScene`. `go` opens a path.
 
-const BAR_HEIGHT: float = 56.0
 const PARTS_FOLDER: String = "res://data/parts"
 const TEXT_FILE: String = "res://data/text/events.json"
 const CHAT_FILE: String = "res://data/text/chat.json"
-const ROOM_SCENE: String = "res://ui/room/room_view.tscn"
-const TOAST_SCRIPT: String = "res://ui/hud/event_toast.gd"
+## The game starts here.
+const FIRST_SCENE: String = "computer"
 ## The index of 1x in `SimClock.SPEEDS`.
 const NORMAL_SPEED: int = 2
 ## The real seconds between two saves.
 const SAVE_SECONDS: float = 30.0
 ## A player saw an event card that is older than this.
 const CARD_SEEN_SECONDS: float = 1.5
-## The seconds in which a panel at the side moves in.
-const SIDE_TIME: float = 0.25
+## The seconds of the move from one scene to the next one.
+const MOVE_SECONDS: float = 0.22
 ## An event of these types returns a higher speed to 1x.
 const IMPORTANT: Array[String] = [
 	"breaker_tripped", "supply_overload", "training_done", "first_dollar", "cash_negative",
@@ -32,44 +34,32 @@ var deck: TextDeck
 var state: GameState
 var clock: SimClock = SimClock.new()
 var store: SaveStore
-## The name of the open screen: `room`, `workbench`, or `models`.
-var view: String = ""
+var settings: GameSettings
 
-var top_bar: TopBar
-## The garage. Null if its scene is absent.
-var room: Control
-## The cards of the events. Null if the script is absent.
-var toast: Control
-var workbench: Workbench
-var models: ModelPanel
-var shop: ShopPanel
-var machine_panel: MachinePanel
+var scenes: Dictionary[String, GameScene] = {}
+## The name of the open scene.
+var scene_name: String = ""
+
+var status_bar: StatusBar
+var toast: EventToast
 var guide: GuideLine
 var menu: GameMenu
-## The open panel on the right third: `shop`, `machine`, or an empty text.
-var side: String = ""
 
 ## The texts have their own random numbers, so a text never changes the simulation.
 var _text_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _place: Control
+var _move: Tween
 var _is_changed: bool = false
 var _save_wait: float = 0.0
 ## An important event asks for a save at the end of the frame.
 var _wants_save: bool = false
 ## True after a save that failed, until a save is good again.
 var _save_failed: bool = false
-## True after the player reset the breaker, until the time runs again.
+## The breaker at the last look, and true after its reset until the time runs again.
+var _had_power: bool = true
 var _is_back: bool = false
 ## What `GuideLine` remembers. It is in the save.
 var _guide_memory: Dictionary = {}
-## The part of the side panel that shows, from 0 to 1.
-var _side_share: float = 0.0:
-	set(value):
-		_side_share = value
-		_place_side()
-var _side_tween: Tween
-## The panel that shows or moves out.
-var _side_panel: Control
 
 
 func _ready() -> void:
@@ -78,7 +68,7 @@ func _ready() -> void:
 		start()
 
 
-## Loads the data, makes the screens, and starts a game.
+## Loads the data, makes the scenes, and starts a game.
 func start() -> void:
 	if catalog == null:
 		catalog = Catalog.load_dir(PARTS_FOLDER)
@@ -87,6 +77,7 @@ func start() -> void:
 	for problem: String in catalog.errors + deck.errors:
 		push_warning(problem)
 	store = SaveStore.new(save_folder)
+	settings = GameSettings.open(save_folder)
 	_text_rng.randomize()
 	_make_screens()
 	var saved: GameState = store.load_latest(catalog)
@@ -104,17 +95,14 @@ func play(new_state: GameState) -> void:
 	deck.restore(state.text_memory)
 	state.changed.connect(_on_changed)
 	state.happened.connect(_on_happened)
-	top_bar.bind(state)
-	workbench.bind(state)
-	models.bind(state)
-	models.chat.book.restore(_memory_of("chat"))
-	_guide_memory = _memory_of("guide")
-	shop.bind(state)
-	machine_panel.bind(state)
-	close_side()
-	if room != null:
-		room.call("bind", state)
-	show_view("workbench" if room == null else "room")
+	var memory: Variant = state.text_memory.get("guide")
+	_guide_memory = (memory as Dictionary).duplicate(true) if memory is Dictionary else {}
+	_had_power = state.breaker_on
+	_is_back = false
+	status_bar.bind(state)
+	for scene: GameScene in scenes.values():
+		scene.bind(state)
+	_open_scene(FIRST_SCENE, false)
 	_sync_clock()
 
 
@@ -127,7 +115,6 @@ func advance(delta: float) -> void:
 			break
 	# At 100x the state changes 240 times each second, but a screen draws one time each frame.
 	if _is_changed:
-		_is_changed = false
 		_refresh()
 	_save_wait += minf(delta, 1.0)
 	if _wants_save or _save_wait >= SAVE_SECONDS:
@@ -146,69 +133,92 @@ func save_now() -> String:
 	return problem
 
 
-func show_view(name: String) -> void:
-	if name != view:
-		_clear_old_cards()
-		# The finished PC stands in the garage now, so the workbench is free.
-		workbench.start_new_build()
-	if name == "workbench":
-		_slow_down()
-	view = "workbench" if name == "room" and room == null else name
-	if room != null:
-		room.visible = view == "room"
-	workbench.visible = view == "workbench"
-	if side == "machine" and view != "room":
-		close_side()
-	workbench.refresh()
-	models.visible = view == "models"
-	models.refresh()
-	_show_place()
+# ---------------------------------------------------------------- the scenes
 
-
-## The shop opens over the right third of the room and of the workbench.
-func open_shop(type: String = "") -> void:
-	_slow_down()
-	shop.show_type(type)
-	_open_side("shop")
-
-
-## The panel of a machine opens in the place of the shop.
-func open_machine(machine_id: int) -> void:
-	if state.find_machine(machine_id) == null:
+## Opens a scene. The open scene stays if it has a question that needs an answer first.
+func show_scene(name: String) -> void:
+	if name == scene_name or not scenes.has(name):
 		return
-	if room != null:
-		room.set("selected_machine_id", machine_id)
-	machine_panel.show_machine(machine_id)
-	_open_side("machine")
+	if not scenes[scene_name].leave():
+		tell("Answer the question first.")
+		return
+	_open_scene(name, settings.scene_move)
 
 
-func close_side() -> void:
-	side = ""
-	if room != null:
-		room.set("selected_machine_id", 0)
-	_move_side(0.0)
+## Opens a path, such as `rack/12`.
+func go(path: String) -> void:
+	var fields: PackedStringArray = path.split("/", true, 1)
+	show_scene(fields[0])
+	if scene_name == fields[0] and fields.size() > 1:
+		scenes[scene_name].open(fields[1])
+	_clear_old_cards()
+	_show_lines()
 
 
-## A short text in the cards of the events.
-func tell(text: String, is_important: bool = false) -> void:
-	if toast != null:
-		toast.call("show_event", text, is_important)
+## True if the open scene shows this path now.
+func is_at(path: String) -> bool:
+	var fields: PackedStringArray = path.split("/", true, 1)
+	return fields[0] == scene_name and scenes[scene_name].is_at(
+			fields[1] if fields.size() > 1 else "")
 
+
+## A short text in the cards of the events. With `path`, the card has a button that goes there.
+func tell(text: String, is_important: bool = false, action: String = "",
+		path: String = "") -> void:
+	if path.is_empty() or is_at(path):
+		toast.show_event(text, is_important)
+	else:
+		toast.show_event(text, is_important, action, path)
+
+
+func _open_scene(name: String, has_move: bool) -> void:
+	_end_move()
+	var old: GameScene = scenes.get(scene_name)
+	var new: GameScene = scenes[name]
+	var way: float = float(signi(StatusBar.SCENES.find(name) - StatusBar.SCENES.find(scene_name)))
+	scene_name = name
+	new.visible = true
+	new.process_mode = Node.PROCESS_MODE_INHERIT
+	new.enter()
+	if name == "workshop":
+		_slow_down()
+	status_bar.set_scene(name)
+	status_bar.set_skin(new.skin())
+	if old != null and old != new and has_move and is_inside_tree():
+		# The picture moves to the side, as when a person turns. The new scene already works.
+		var wide: float = _place.size.x
+		new.position.x = wide * way
+		_move = create_tween().set_parallel()
+		_move.tween_property(new, "position:x", 0.0, MOVE_SECONDS) \
+				.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_move.tween_property(old, "position:x", -wide * way, MOVE_SECONDS) \
+				.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_move.chain().tween_callback(_end_move)
+	else:
+		_end_move()
+	_clear_old_cards()
+	_refresh()
+
+
+## Puts the open scene at its place and stops all others.
+func _end_move() -> void:
+	if _move != null:
+		_move.kill()
+		_move = null
+	for name: String in scenes:
+		var scene: GameScene = scenes[name]
+		scene.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		scene.visible = name == scene_name
+		scene.process_mode = Node.PROCESS_MODE_INHERIT if scene.visible \
+				else Node.PROCESS_MODE_DISABLED
+
+
+# ---------------------------------------------------------------- the speed and the keys
 
 ## At 100x, ten days go by in each second. A person who builds or buys needs more time.
 func _slow_down() -> void:
 	if clock.index > NORMAL_SPEED:
 		set_speed(NORMAL_SPEED)
-
-
-## A player who opens a different screen saw the cards that are there for some time.
-func _clear_old_cards() -> void:
-	var cards: EventToast = toast as EventToast
-	if cards == null:
-		return
-	for index: int in range(cards.card_count() - 1, -1, -1):
-		if cards.card(index).age > CARD_SEEN_SECONDS:
-			cards.dismiss(cards.card(index))
 
 
 func set_speed(index: int) -> void:
@@ -222,6 +232,11 @@ func handle_key(event: InputEventKey, is_writing: bool) -> bool:
 		return false
 	if event.ctrl_pressed or event.alt_pressed or event.meta_pressed:
 		return false
+	for name: String in StatusBar.SCENES:
+		if event.is_action("scene_" + name):
+			if not _is_busy():
+				show_scene(name)
+			return true
 	if event.is_action("speed_pause"):
 		clock.toggle_pause()
 		_sync_clock()
@@ -241,6 +256,12 @@ func handle_key(event: InputEventKey, is_writing: bool) -> bool:
 	return false
 
 
+## True while a key must not open a different scene.
+func _is_busy() -> bool:
+	return menu.visible or scenes[scene_name].is_busy() \
+			or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+
+
 ## Esc closes the thing on top. If nothing is open, it opens the menu.
 func press_escape() -> void:
 	if menu.visible:
@@ -248,26 +269,13 @@ func press_escape() -> void:
 			menu.ask.close()
 		else:
 			menu.close()
-	elif not go_back():
+	elif not scenes[scene_name].go_back():
 		open_menu()
 
 
 func open_menu() -> void:
+	menu.move_switch.set_pressed_no_signal(settings.scene_move)
 	menu.open(save_now())
-
-
-## True if Esc closed something.
-func go_back() -> bool:
-	if side == "machine" and machine_panel.ask.is_asking():
-		machine_panel.ask.close()
-		return true
-	if side == "shop" and not shop.details_id.is_empty():
-		shop.close_details()
-		return true
-	if side.is_empty():
-		return false
-	close_side()
-	return true
 
 
 func _process(delta: float) -> void:
@@ -297,206 +305,127 @@ func _input(event: InputEvent) -> void:
 			field.release_focus()
 
 
+# ---------------------------------------------------------------- the controls
+
 func _make_screens() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var backdrop: PanelContainer = UiKit.panel("Backdrop")
+	var backdrop: ColorRect = ColorRect.new()
+	backdrop.color = Tone.NIGHT_1
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(backdrop)
 	_place = Control.new()
+	_place.clip_contents = true
 	_place.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_place.offset_top = BAR_HEIGHT
 	_place.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_place)
-	_make_room()
-	_make_workbench()
-	_make_models()
-	_make_shop()
-	_make_machine_panel()
-	_make_guide()
-	_make_toast()
-	top_bar = TopBar.new()
-	top_bar.clock = clock
-	top_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	top_bar.offset_bottom = BAR_HEIGHT
-	top_bar.view_chosen.connect(show_view)
-	top_bar.speed_chosen.connect(set_speed)
-	top_bar.shop_pressed.connect(
-			func() -> void: close_side() if side == "shop" else open_shop(shop.type))
-	add_child(top_bar)
-	top_bar.menu_pressed.connect(open_menu)
-	_make_menu()
-
-
-func _make_room() -> void:
-	if not ResourceLoader.exists(ROOM_SCENE):
-		return
-	room = (load(ROOM_SCENE) as PackedScene).instantiate() as Control
-	_fill(room)
-	room.connect("bench_selected", show_view.bind("workbench"))
-	room.connect("breaker_selected", _on_breaker_selected)
-	room.connect("machine_selected", open_machine)
-
-
-func _make_workbench() -> void:
-	workbench = Workbench.new()
-	workbench.finished.connect(_on_finished)
-	workbench.shop_wanted.connect(open_shop)
-	workbench.room_wanted.connect(show_view.bind("room"))
-	workbench.build_changed.connect(_on_changed)
-	_fill(workbench)
-
-
-func _make_models() -> void:
-	models = ModelPanel.new()
-	models.chat.book = ChatBook.from_text(FileAccess.get_file_as_string(CHAT_FILE))
-	for problem: String in models.chat.book.errors:
+	var computer: ComputerScene = ComputerScene.new()
+	computer.models.chat.book = ChatBook.from_text(FileAccess.get_file_as_string(CHAT_FILE))
+	for problem: String in computer.models.chat.book.errors:
 		push_warning(problem)
-	models.chat.answered.connect(_remember_texts)
-	models.price_chosen.connect(_on_price_chosen)
-	models.room_wanted.connect(show_view.bind("room"))
-	models.machine_wanted.connect(func(id: int) -> void:
-		show_view("room")
-		open_machine(id))
-	_fill(models)
-
-
-func _make_shop() -> void:
-	shop = ShopPanel.new()
-	shop.on_bench = workbench.on_bench
-	shop.close_pressed.connect(close_side)
-	_place.add_child(shop)
-	_place.resized.connect(_place_side)
-
-
-func _make_machine_panel() -> void:
-	machine_panel = MachinePanel.new()
-	machine_panel.close_pressed.connect(close_side)
-	machine_panel.told.connect(tell)
-	machine_panel.models_wanted.connect(show_view.bind("models"))
-	_place.add_child(machine_panel)
-	_place_side()
-
-
-func _make_guide() -> void:
+	computer.price_chosen.connect(_on_price_chosen)
+	computer.shopping.connect(_slow_down)
+	var workshop: WorkshopScene = WorkshopScene.new()
+	computer.shop.on_bench = workshop.on_bench
+	_add_scene("computer", computer)
+	_add_scene("workshop", workshop)
+	_add_scene("rack", RackScene.new())
+	_add_scene("garage", GarageScene.new())
 	guide = GuideLine.new()
 	guide.visible = false
 	guide.pressed.connect(_on_guide_pressed)
-	guide.minimum_size_changed.connect(_place_side)
-	_place.add_child(guide)
-
-
-func _make_menu() -> void:
+	guide.minimum_size_changed.connect(_place_lines)
+	add_child(guide)
+	toast = EventToast.new()
+	toast.go_wanted.connect(go)
+	add_child(toast)
+	status_bar = StatusBar.new()
+	status_bar.clock = clock
+	status_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	status_bar.offset_bottom = StatusBar.HIGH
+	status_bar.scene_chosen.connect(show_scene)
+	status_bar.speed_chosen.connect(set_speed)
+	status_bar.menu_pressed.connect(open_menu)
+	add_child(status_bar)
 	menu = GameMenu.new()
 	menu.continue_pressed.connect(menu.close)
 	menu.new_game_pressed.connect(_on_new_game)
 	menu.quit_pressed.connect(_on_quit)
+	menu.move_chosen.connect(func(is_on: bool) -> void:
+		settings.scene_move = is_on
+		settings.save())
 	add_child(menu)
+	resized.connect(_place_lines)
 
 
-## Two panels use the same place, so one of them goes away when the other one opens.
-func _open_side(name: String) -> void:
-	side = name
-	if name != "machine" and room != null:
-		room.set("selected_machine_id", 0)
-	_side_panel = shop if name == "shop" else machine_panel
-	_place_side()
-	_move_side(1.0)
+func _add_scene(name: String, scene: GameScene) -> void:
+	scene.visible = false
+	scene.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scene.go_wanted.connect(go)
+	scene.told.connect(tell)
+	scene.view_changed.connect(_show_lines)
+	scene.memory_changed.connect(_remember_texts)
+	_place.add_child(scene)
+	scenes[name] = scene
 
 
-func _move_side(share: float) -> void:
-	_show_place()
-	if _side_tween != null:
-		_side_tween.kill()
-	if not is_inside_tree():
-		_side_share = share
+## Shows the line of the guide, if the open scene has an area for it.
+func _show_lines() -> void:
+	if state == null or scene_name.is_empty():
 		return
-	_side_tween = create_tween()
-	_side_tween.tween_property(self, "_side_share", share, SIDE_TIME) \
-			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-
-
-func _place_side() -> void:
-	var width: float = roundf(_place.size.x / 3.0)
-	for panel: Control in [shop, machine_panel]:
-		if panel == null:
-			continue
-		panel.visible = panel == _side_panel and _side_share > 0.0
-		panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		panel.offset_left = _place.size.x - width * _side_share
-		panel.offset_right = panel.offset_left + width - _place.size.x
-	workbench.cover_right = width * _side_share
-	if guide != null:
-		# The line stands below the shelves, in the middle of the free part.
-		var free: float = _place.size.x - width * _side_share
-		var box: Vector2 = guide.get_combined_minimum_size()
-		guide.size = box
-		guide.position = Vector2(
-				(free - box.x) / 2.0, _place.size.y - box.y - Palette.S12).round()
-	if toast != null:
-		# The cards of the events stay in the middle of the free part.
-		toast.offset_right = -width * _side_share
-
-
-func _make_toast() -> void:
-	if not ResourceLoader.exists(TOAST_SCRIPT):
-		return
-	toast = (load(TOAST_SCRIPT) as GDScript).new() as Control
-	_fill(toast)
-	toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-
-## Puts a screen into the area below the top bar.
-func _fill(screen: Control) -> void:
-	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_place.add_child(screen)
-
-
-func _show_place() -> void:
-	top_bar.room_button.disabled = room == null
-	top_bar.show_place(view, side == "shop")
-	_show_guide()
-
-
-## The other screens have their own lines for the next step, so the guide is only in the room.
-func _show_guide() -> void:
 	var was_done: bool = _guide_memory.has("done")
 	_is_back = _is_back and clock.index == 0
 	guide.refresh(state, clock.index, _guide_memory, _is_back)
 	if _guide_memory.has("done") != was_done:
 		_remember_texts()
-	guide.visible = view == "room" and state.breaker_on and not guide.step.is_empty()
-	# A purchase shows no part before the morning, so the line is next to the shop too. The
-	# workbench has its own line.
-	if guide.step == "delivery" and view != "workbench":
-		guide.visible = view == "room" or side == "shop"
-	if guide.step == "train" and side == "machine":
+	guide.visible = not guide.step.is_empty() \
+			and not scenes[scene_name].shows_step(guide.step)
+	if not guide.path.is_empty() and is_at(guide.path):
 		guide.button.visible = false
+	_place_lines()
+
+
+## The guide stands at the bottom of its area, and the cards hang at the top of theirs.
+func _place_lines() -> void:
+	if scene_name.is_empty():
+		return
+	var area: Rect2 = scenes[scene_name].guide_place()
+	var box: Vector2 = guide.get_combined_minimum_size()
+	guide.size = box
+	guide.position = Vector2(area.get_center().x - box.x / 2.0,
+			area.end.y - box.y - Palette.S12).round()
+	var cards: Rect2 = scenes[scene_name].card_place()
+	toast.position = cards.position
+	toast.size = cards.size
 
 
 func _refresh() -> void:
-	top_bar.refresh()
-	_show_guide()
-	if view == "workbench":
-		workbench.refresh()
-	if view == "models":
-		models.refresh()
-	if side == "shop":
-		shop.refresh()
-	if side == "machine":
-		if state.find_machine(machine_panel.machine_id) == null:
-			close_side()
-		else:
-			machine_panel.refresh()
+	_is_changed = false
+	if state.breaker_on and not _had_power:
+		_is_back = true
+	_had_power = state.breaker_on
+	status_bar.refresh()
+	scenes[scene_name].refresh()
+	_show_lines()
 
 
-## Each change of the speed ends here, so that the bar and the room agree with the clock.
+## Each change of the speed ends here, so that the bar and the scenes agree with the clock.
 func _sync_clock() -> void:
-	top_bar.refresh()
-	_show_guide()
-	workbench.speed_index = clock.index
-	if room != null:
-		room.call("set_clock_speed", clock.speed())
+	status_bar.refresh()
+	for scene: GameScene in scenes.values():
+		scene.set_clock_speed(clock.speed())
+	_show_lines()
 
+
+## A player who opens a different scene saw the cards that are there for some time. A card
+## that leads to the open scene is not necessary any more.
+func _clear_old_cards() -> void:
+	for index: int in range(toast.card_count() - 1, -1, -1):
+		var card: EventToast.Card = toast.card(index)
+		if card.age > CARD_SEEN_SECONDS or (not card.path.is_empty() and is_at(card.path)):
+			toast.dismiss(toast.card(index))
+
+
+# ---------------------------------------------------------------- what happens
 
 func _on_changed() -> void:
 	_is_changed = true
@@ -508,7 +437,17 @@ func _on_happened(event: Dictionary) -> void:
 	var text: String = deck.draw(type, event, _text_rng)
 	_remember_texts()
 	if not text.is_empty():
-		tell(text, is_important)
+		match type:
+			"training_done":
+				tell(text, true, "Go to the models", "computer/models/%d" % event.get("model_id", 0))
+			"delivery":
+				tell(text, false, "Go to the workshop", "workshop")
+			"breaker_tripped":
+				tell(text, true, "Go to the garage", "garage")
+			"supply_overload":
+				tell(text, true, "Go to the rack", "rack")
+			_:
+				tell(text, is_important)
 	_wants_save = _wants_save or is_important
 	if is_important and clock.index > NORMAL_SPEED:
 		clock.select(NORMAL_SPEED)
@@ -521,28 +460,19 @@ func _on_happened(event: Dictionary) -> void:
 ## The state keeps the texts that the player saw, so that a save has them.
 func _remember_texts() -> void:
 	state.text_memory = deck.to_dict()
-	state.text_memory["chat"] = models.chat.book.to_dict()
+	for scene: GameScene in scenes.values():
+		scene.remember(state.text_memory)
 	state.text_memory["guide"] = _guide_memory.duplicate()
 
 
-func _memory_of(name: String) -> Dictionary:
-	var memory: Variant = state.text_memory.get(name)
-	return (memory as Dictionary).duplicate(true) if memory is Dictionary else {}
-
-
 func _on_guide_pressed(step: String) -> void:
-	match step:
-		"build", "second":
-			show_view("workbench")
-		"train":
-			open_machine(state.machines[0].id)
-		"wait":
-			set_speed(GuideLine.FAST)
-		"paused", "delivery":
-			clock.toggle_pause()
-			_sync_clock()
-		_:
-			show_view("models")
+	if step == "wait":
+		set_speed(GuideLine.FAST)
+	elif not guide.path.is_empty():
+		go(guide.path)
+	elif clock.index == 0:
+		clock.toggle_pause()
+		_sync_clock()
 
 
 func _on_price_chosen() -> void:
@@ -565,20 +495,3 @@ func _on_quit() -> void:
 	else:
 		menu.ask.ask(problem + " Quit without a save?", "Quit without a save",
 				func() -> void: get_tree().quit())
-
-
-func _on_finished(build: PcBuild, name: String) -> void:
-	var problem: String = state.assemble(build, name)
-	if problem.is_empty():
-		close_side()
-		workbench.show_finished()
-		if room != null:
-			room.set("selected_machine_id", state.machines[-1].id)
-	else:
-		workbench.show_message(problem)
-
-
-func _on_breaker_selected() -> void:
-	if not state.breaker_on:
-		_is_back = true
-		state.reset_breaker()

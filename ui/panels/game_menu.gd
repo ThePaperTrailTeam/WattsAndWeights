@@ -5,11 +5,15 @@ extends Control
 signal continue_pressed
 signal new_game_pressed
 signal quit_pressed
+## The player changed the setting for the move between the scenes.
+signal move_chosen(is_on: bool)
 
 var continue_button: Button
 var new_button: Button
 var quit_button: Button
 var ask: AskBox
+## On if the picture moves from one scene to the next one.
+var move_switch: CheckButton
 
 var _status: Label
 
@@ -49,6 +53,12 @@ func _init() -> void:
 	new_button.pressed.connect(func() -> void:
 		ask.ask("Start a new game? The garage, the models, and the money of this game go away.",
 				"Start a new game", func() -> void: new_game_pressed.emit()))
+	move_switch = CheckButton.new()
+	move_switch.text = "Move between the scenes"
+	move_switch.tooltip_text = "Off: the next scene shows at once, with no motion."
+	move_switch.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	move_switch.toggled.connect(func(is_on: bool) -> void: move_chosen.emit(is_on))
+	buttons.add_child(move_switch)
 	quit_button = _button(buttons, "Save and quit", "")
 	quit_button.pressed.connect(func() -> void: quit_pressed.emit())
 

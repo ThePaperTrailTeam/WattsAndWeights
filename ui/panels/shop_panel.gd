@@ -2,12 +2,14 @@ class_name ShopPanel
 extends PanelContainer
 ## The shop: a list of parts with a filter for the type, and a page with all details.
 
-signal close_pressed
+signal bought
 
-## The number of free parts with this id that are on the workbench. `Main` sets it.
+const COLUMNS: int = 2
+
+## The number of free parts with this id that are in the PC on the
+## workbench. `Main` sets it.
 var on_bench: Callable = func(_part_id: String) -> int: return 0
 
-var close_button: Button
 ## The type that the list shows, or an empty text for all parts.
 var type: String = ""
 ## The part on the page with all details, or an empty text while the list shows.
@@ -19,7 +21,7 @@ var _state: GameState
 var _cards: Dictionary[String, ShopCard] = {}
 var _filters: Dictionary[String, Button] = {}
 var _list_page: Control
-var _list: VBoxContainer
+var _list: GridContainer
 var _scroll: ScrollContainer
 var _details_page: VBoxContainer
 
@@ -28,21 +30,14 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var body: VBoxContainer = UiKit.column(Palette.S12)
 	add_child(body)
-	var head: HBoxContainer = UiKit.row()
-	body.add_child(head)
-	head.add_child(UiKit.icon("shop", 22, Palette.AMBER))
-	head.add_child(UiKit.label("Shop", "HeadLabel"))
-	head.add_child(UiKit.spring())
-	close_button = UiKit.button("", "close", "FlatButton")
-	close_button.tooltip_text = "Close the shop (Esc)"
-	close_button.pressed.connect(func() -> void: close_pressed.emit())
-	head.add_child(close_button)
-
 	_list_page = UiKit.column(Palette.S12)
 	_list_page.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(_list_page)
 	_list_page.add_child(_make_filters())
-	_list = UiKit.column(Palette.S8)
+	_list = GridContainer.new()
+	_list.columns = COLUMNS
+	_list.add_theme_constant_override("h_separation", Palette.S8)
+	_list.add_theme_constant_override("v_separation", Palette.S8)
 	_scroll = UiKit.scroll(_list)
 	_list_page.add_child(_scroll)
 
@@ -61,6 +56,7 @@ func bind(state: GameState) -> void:
 		var card: ShopCard = ShopCard.make(part, false)
 		_connect_card(card)
 		card.details_pressed.connect(show_details)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_cards[part.id] = card
 		_list.add_child(card)
 	show_type(type)
@@ -131,7 +127,9 @@ func shown_ids() -> Array[String]:
 
 
 func _connect_card(card: ShopCard) -> void:
-	card.buy_pressed.connect(func(id: String) -> void: _state.buy(id))
+	card.buy_pressed.connect(func(id: String) -> void:
+		if _state.buy(id).is_empty():
+			bought.emit())
 	card.sell_pressed.connect(func(id: String) -> void: _state.sell_part(id))
 
 

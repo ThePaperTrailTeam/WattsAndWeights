@@ -2,8 +2,8 @@ class_name ModelPanel
 extends Control
 ## The Models screen: all models, the sale of the live model, and the chat.
 
-signal room_wanted
-## The player wants to see this machine in the garage.
+signal rack_wanted
+## The player wants to see this machine in the rack.
 signal machine_wanted(machine_id: int)
 ## The player set a price, also if it is the same price.
 signal price_chosen
@@ -147,7 +147,7 @@ func _select_a_model() -> void:
 # ---------------------------------------------------------------- what the screen shows
 
 func _show_empty() -> void:
-	var text: String = "You have no model. Click a PC in the garage and start a training run."
+	var text: String = "You have no model. Go to the rack and start a training run on a PC."
 	if _state.machines.is_empty():
 		text = "You have no model. Build a PC first, and then train a model on it."
 	elif not _state.runs.is_empty():
@@ -400,8 +400,8 @@ func _make_step() -> Control:
 	serve_button = UiKit.button("", "", "PrimaryButton")
 	serve_button.pressed.connect(func() -> void: _state.serve(_step_machine))
 	body.add_child(serve_button)
-	_step_room_button = UiKit.button("Go to the garage")
-	_step_room_button.pressed.connect(func() -> void: room_wanted.emit())
+	_step_room_button = UiKit.button("Go to the rack")
+	_step_room_button.pressed.connect(func() -> void: rack_wanted.emit())
 	body.add_child(_step_room_button)
 	return step_card
 
@@ -474,8 +474,8 @@ func _make_empty() -> Control:
 	empty_label = UiKit.paragraph("", "DimLabel")
 	empty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.add_child(empty_label)
-	_empty_button = UiKit.button("Go to the garage", "room")
+	_empty_button = UiKit.button("Go to the rack", "pc")
 	_empty_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_empty_button.pressed.connect(func() -> void: room_wanted.emit())
+	_empty_button.pressed.connect(func() -> void: rack_wanted.emit())
 	body.add_child(_empty_button)
 	return center
