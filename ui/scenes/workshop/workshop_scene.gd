@@ -413,6 +413,8 @@ func _process(delta: float) -> void:
 
 func _on_test() -> void:
 	list.test_stamp = bench.stamp
+	if bench.stamp == "DEAD PART" and desk.is_repair and _state.repair != null:
+		desk.known_dead = _state.repair.dead_ids()
 	if stage != null:
 		stage.bench.show_test(bench.lamp())
 	if _state != null:
@@ -803,6 +805,8 @@ func label_text() -> PackedStringArray:
 		return PackedStringArray(["Power switch", state])
 	var free: int = stage.bench.free_at(_pointer)
 	if free >= 0 and free < _shown_free.size():
+		if desk.known_dead.has(_shown_free[free]):
+			return PackedStringArray([desk.find(_shown_free[free]).name, "Dead"])
 		var count: int = desk.free_count(_shown_free[free])
 		return PackedStringArray([desk.find(_shown_free[free]).name, "" if count < 2 else "%d of them" % count])
 	var slot: String = _part_at(_pointer)

@@ -35,6 +35,10 @@ var finished_id: int = 0
 ## True while the PC of the customer is on the desk.
 var is_repair: bool = false
 
+## The ids of the dead parts that the bench found. They are not a help for the player, so the
+## list and the plan do not count them.
+var known_dead: Array[String] = []
+
 var _state: GameState
 ## The PC of the player that waits during a repair, and its id in the rack or 0.
 var _aside: PcBuild
@@ -180,6 +184,8 @@ func plan() -> PcBuild:
 	if hand != null:
 		full.place(hand)
 	for id: String in free_ids():
+		if known_dead.has(id):
+			continue
 		var part: Part = find(id)
 		if full.parts_in(part.type).is_empty():
 			full.place(part)
@@ -327,6 +333,7 @@ func open_repair() -> void:
 	_aside = build
 	_aside_id = machine_id
 	is_repair = true
+	known_dead.clear()
 	machine_id = 0
 	build = _state.repair.build(_state.catalog)
 	_lay_kits()
@@ -339,6 +346,7 @@ func close_repair() -> void:
 		return
 	hand = null
 	is_repair = false
+	known_dead.clear()
 	build = _aside
 	machine_id = _aside_id
 	_aside = null

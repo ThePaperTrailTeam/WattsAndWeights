@@ -64,7 +64,7 @@ func show_desk(state: GameState, desk: BuildDesk, title: String) -> void:
 	var free: Dictionary[String, String] = {}
 	for id: String in desk.free_ids():
 		var part: Part = desk.find(id)
-		if not free.has(part.type):
+		if not free.has(part.type) and not desk.known_dead.has(id):
 			free[part.type] = part.name
 	var ordered: Dictionary[String, String] = {}
 	for order: Dictionary in state.orders:

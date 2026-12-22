@@ -484,6 +484,13 @@ func test_a_repair_from_the_fault_to_the_pay() -> void:
 	equal(scene.take_out("memory", 1), "", "the dead part comes out")
 	scene.put_back()
 	check(scene.free_order().has("memory#dead"), "it lies on the bench")
+	equal(scene.list.state_of("memory"), "free", "the player has a good one too")
+	main.state.inventory.erase("memory")
+	main.advance(0.0)
+	equal(scene.list.state_of("memory"), "buy", "the dead one does not count")
+	check(scene.buy_button.visible and not scene.buy_button.disabled, "one click leads to the shop")
+	main.state.inventory.append("memory")
+	main.advance(0.0)
 	_build_all(main, ["memory"])
 	equal(scene.finish_button.disabled, false, scene.hint_label.text)
 	var cash: float = main.state.cash
