@@ -154,6 +154,24 @@ func test_a_small_sign_shows_the_speed() -> void:
 	_close(main)
 
 
+func test_the_game_waits_behind_the_loading_screen() -> void:
+	var main: Main = _open()
+	check(not main.loading.visible, "a run with no window has no room to wait for")
+	main.loading.open()
+	for frame: int in 8:
+		main.advance(0.25)
+		main.loading.advance(0.25, false)
+	equal(main.state.hour, 0, "the time waits")
+	main.loading.advance(0.1, true)
+	check(not main.loading.is_waiting(), "the room is ready")
+	main.loading.advance(1.0, true)
+	check(not main.loading.visible, "the screen is gone")
+	main.loading.open()
+	main.loading.advance(LoadingScreen.MOST_SECONDS + 1.0, false)
+	check(not main.loading.is_waiting(), "a room that is never ready does not stop the game")
+	_close(main)
+
+
 func test_keys_do_nothing_while_the_player_writes() -> void:
 	var main: Main = _open()
 	check(not main.handle_key(_key(KEY_SPACE), true), "Space goes to the text field")

@@ -70,6 +70,7 @@ var guide: GuideLine
 var menu: GameMenu
 var speed_sign: SpeedSign
 var key_hints: KeyHints
+var loading: LoadingScreen
 
 ## The texts have their own random numbers, so a text never changes the simulation.
 var _text_rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -111,6 +112,9 @@ func start() -> void:
 	_make_screens()
 	var saved: GameState = store.load_latest(catalog)
 	play(GameState.create(catalog, randi()) if saved == null else saved)
+	# A run with no window draws no room, so there is nothing to wait for.
+	if stage.room.still().can_draw():
+		loading.open()
 	if not store.notice.is_empty():
 		tell(store.notice, true)
 
@@ -141,7 +145,7 @@ func play(new_state: GameState) -> void:
 ## Moves the game by one frame of real time. `_process` calls it.
 func advance(delta: float) -> void:
 	var speed: int = clock.index
-	for hour: int in (0 if menu.visible else clock.advance(delta)):
+	for hour: int in (0 if menu.visible or loading.is_waiting() else clock.advance(delta)):
 		state.step_hour()
 		if clock.index != speed:
 			break
@@ -373,6 +377,7 @@ func open_menu() -> void:
 
 
 func _process(delta: float) -> void:
+	loading.advance(delta, stage.room.still().is_ready())
 	advance(delta)
 
 
@@ -384,6 +389,10 @@ func _notification(what: int) -> void:
 
 ## The keys come here before a button gets them, because Space also pushes a button.
 func _input(event: InputEvent) -> void:
+	if loading.is_waiting():
+		if event is InputEventKey:
+			get_viewport().set_input_as_handled()
+		return
 	var focused: Control = get_viewport().gui_get_focus_owner()
 	var field: LineEdit = focused as LineEdit
 	if event is InputEventKey:
@@ -478,6 +487,8 @@ func _make_screens() -> void:
 		settings.save()
 		scenes["garage"].refresh())
 	add_child(menu)
+	loading = LoadingScreen.new()
+	add_child(loading)
 	resized.connect(_place_lines)
 
 
