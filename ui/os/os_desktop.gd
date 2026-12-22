@@ -14,7 +14,10 @@ signal app_opened(app_id: String)
 signal shut_down_pressed
 
 const TASK_BAR: float = 30.0
-const ICON: Vector2 = Vector2(84.0, 68.0)
+## An icon has a picture of 32 pixels and a name of one or two lines.
+const ICON: Vector2 = Vector2(96.0, 76.0)
+const NAME_Y: float = 42.0
+const NAME_LINE: float = 15.0
 ## The part of a title bar that stays on the screen, at least.
 const REACH: float = 90.0
 const TASK_WIDTH: float = 182.0
@@ -688,6 +691,29 @@ func _picture(paint: Callable) -> Picture:
 	return made
 
 
+## The name of an icon in one or two lines. A longer name ends with three dots.
+static func name_lines(name: String) -> PackedStringArray:
+	if name_width(name) <= ICON.x:
+		return PackedStringArray([name])
+	var words: PackedStringArray = name.split(" ", false)
+	var first: String = words[0]
+	var count: int = 1
+	while count < words.size() - 1 and name_width(first + " " + words[count]) <= ICON.x:
+		first += " " + words[count]
+		count += 1
+	var font: Font = ArtFonts.sans_medium()
+	var rest: String = " ".join(words.slice(count))
+	if rest.is_empty():
+		return PackedStringArray([OsWindow.short(font, first, 13, ICON.x - 6.0)])
+	return PackedStringArray([OsWindow.short(font, first, 13, ICON.x - 6.0),
+		OsWindow.short(font, rest, 13, ICON.x - 6.0)])
+
+
+## The width of the field behind one line of a name.
+static func name_width(line: String) -> float:
+	return Ink.width_of(ArtFonts.sans_medium(), line, 13) + 6.0
+
+
 static func _icon_of(app: OsApp) -> String:
 	return app.app_id if app.icon.is_empty() else app.icon
 
@@ -732,16 +758,19 @@ func _draw_icon(ink: Ink, me: OsButton, id: String) -> void:
 	var middle: float = me.size.x / 2.0
 	OsIcons.draw(ink, _icon_of(app), Rect2(middle - 16.0, 6.0, 32.0, 32.0), scheme)
 	var name: String = app.title if app.short_name.is_empty() else app.short_name
-	var font: Font = ArtFonts.sans_medium()
-	var shown: String = OsWindow.short(font, name, 13, me.size.x - 4.0)
-	var wide: float = Ink.width_of(font, shown, 13) + 8.0
-	var color: Color = scheme.wall_text
-	if me.is_hovered() or me.has_focus(true):
-		ink.box(Rect2(middle - wide / 2.0, 43.0, wide, 18.0), scheme.select)
-		color = scheme.select_text
-		if me.has_focus(true):
-			Shutters.dots(ink, Rect2(middle - wide / 2.0, 43.0, wide, 18.0), scheme.select_text)
-	ink.text_center(font, Vector2(middle, 56.0), shown, 13, color)
+	var lines: PackedStringArray = name_lines(name)
+	var wide: float = 0.0
+	for line: String in lines:
+		wide = maxf(wide, name_width(line))
+	var ground: Rect2 = Rect2(middle - wide / 2.0, NAME_Y, wide, float(lines.size()) * NAME_LINE + 3.0)
+	var is_marked: bool = me.is_hovered() or me.has_focus(true)
+	ink.box(ground, scheme.select if is_marked else wallpaper.label_ground())
+	if me.has_focus(true):
+		Shutters.dots(ink, ground, scheme.select_text)
+	for index: int in lines.size():
+		ink.text_center(ArtFonts.sans_medium(),
+				Vector2(middle, NAME_Y + 13.0 + float(index) * NAME_LINE), lines[index], 13,
+				scheme.select_text if is_marked else scheme.wall_text)
 	var count: int = app.badge()
 	if count > 0:
 		ink.disc(Vector2(middle + 17.0, 9.0), 9.0, Tone.NIGHT_0)

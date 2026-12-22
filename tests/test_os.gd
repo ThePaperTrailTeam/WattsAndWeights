@@ -331,6 +331,43 @@ func test_the_number_on_an_icon_and_the_title_change() -> void:
 	desktop.free()
 
 
+## Each name of a program that the player can buy, and the longest ones of the system.
+const NAMES: Array[String] = [
+	"Shop", "Inventory", "Power Manager", "Newsletter Wizard", "Sell-O-Matic", "Registry Polish",
+	"Helpful Toolbar", "Download More Memory 2.0", "Display settings",
+]
+
+
+func test_the_full_name_of_an_icon_shows() -> void:
+	for name: String in NAMES:
+		var lines: PackedStringArray = OsDesktop.name_lines(name)
+		check(lines.size() in [1, 2], "%s has one or two lines" % name)
+		equal(" ".join(lines), name, "no letter is lost")
+		for line: String in lines:
+			check(OsDesktop.name_width(line) <= OsDesktop.ICON.x, "'%s' fits" % line)
+	var long: PackedStringArray = OsDesktop.name_lines("A very long name of a program that nobody can read")
+	equal(long.size(), 2, "never more than two lines")
+	check(long[1].ends_with("..."), "the dots say that there is more")
+
+
+func test_the_icons_fit_on_the_smallest_screen() -> void:
+	var ids: Array[String] = []
+	for number: int in 14:
+		ids.append("p%d" % number)
+	var desktop: OsDesktop = _desktop(ids)
+	# The desktop has this size in a window of 1280 x 720.
+	desktop.size = Vector2(1212.0, 543.0)
+	desktop.arrange()
+	var before: Array[Rect2] = []
+	for id: String in ids:
+		var rect: Rect2 = desktop.icons[id].get_rect()
+		check(desktop.area().encloses(rect), "%s is on the screen: %s" % [id, rect])
+		for other: Rect2 in before:
+			check(not other.intersects(rect), "%s covers no other icon" % id)
+		before.append(rect)
+	desktop.free()
+
+
 func test_the_menu_has_the_colors_of_the_scheme() -> void:
 	var desktop: OsDesktop = _desktop()
 	desktop.set_scheme(OsScheme.find("scheme_teal"))
