@@ -9,6 +9,7 @@ extends Control
 const PARTS_FOLDER: String = "res://data/parts"
 const TEXT_FILE: String = "res://data/text/events.json"
 const CHAT_FILE: String = "res://data/text/chat.json"
+const ITEM_FILE: String = "res://data/text/items.json"
 ## The game starts here.
 const FIRST_SCENE: String = "computer"
 ## The index of 1x in `SimClock.SPEEDS`.
@@ -342,6 +343,7 @@ func _make_screens() -> void:
 	computer.chat.book = ChatBook.from_text(FileAccess.get_file_as_string(CHAT_FILE))
 	for problem: String in computer.chat.book.errors:
 		push_warning(problem)
+	computer.store.lines = _read_texts(ITEM_FILE)
 	computer.price_chosen.connect(_on_price_chosen)
 	computer.shopping.connect(_slow_down)
 	var workshop: WorkshopScene = WorkshopScene.new()
@@ -383,6 +385,15 @@ func _make_screens() -> void:
 		settings.save())
 	add_child(menu)
 	resized.connect(_place_lines)
+
+
+## The texts of a file. With a damaged file, the game works with no text.
+func _read_texts(file: String) -> Dictionary:
+	var texts: Variant = JSON.parse_string(FileAccess.get_file_as_string(file))
+	if texts is Dictionary:
+		return texts
+	push_warning("The game cannot read %s." % file)
+	return {}
 
 
 func _add_scene(name: String, scene: GameScene) -> void:

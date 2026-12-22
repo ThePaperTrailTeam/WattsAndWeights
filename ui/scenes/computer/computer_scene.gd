@@ -4,9 +4,9 @@ extends GameScene
 ## the game: the paths, the power, and the save.
 ##
 ## A topic is the id of a program, and then a topic of this program: `shop`, `shop/<type of
-## part>`, `models`, `models/<id of a model>`, or `chat/<id of a model>`.
+## part>`, `models`, `models/<id of a model>`, `chat/<id of a model>`, or `store`.
 
-## The player opened the shop, or bought a part.
+## The player opened a shop, or bought a thing.
 signal shopping
 ## The player set a price, also if it is the same price.
 signal price_chosen
@@ -27,6 +27,7 @@ var inventory: InventoryApp
 var finances: FinancesApp
 var models: ModelsApp
 var chat: ChatApp
+var store: StoreApp
 ## The note on the black screen after a breaker trip, and its button.
 var dark_note: PanelContainer
 var garage_button: Button
@@ -65,6 +66,9 @@ func _init() -> void:
 	models.selected.connect(func(id: int) -> void:
 		if desktop.is_shown("chat"):
 			chat.show_model(id))
+	store = StoreApp.new()
+	store.bought.connect(func() -> void: shopping.emit())
+	_add_app(store)
 	_make_dark_note()
 	resized.connect(_layout)
 	_layout()
@@ -224,7 +228,7 @@ func _add_app(app: OsApp) -> void:
 
 
 func _on_app_opened(app_id: String) -> void:
-	if app_id == "shop" and not is_dark():
+	if app_id in ["shop", "store"] and not is_dark():
 		shopping.emit()
 
 

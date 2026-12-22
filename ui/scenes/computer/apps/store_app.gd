@@ -1,0 +1,223 @@
+class_name StoreApp
+extends OsApp
+## The Shutters Store: things for the desk and for the work computer.
+
+## The player bought an item.
+signal bought
+
+## The tabs, and the kinds of items in each of them. An empty list has all kinds.
+const TABS: Dictionary[String, Array] = {
+	"All": [], "Looks": ["scheme", "wallpaper", "cursor", "saver"], "Desk": ["desk"],
+	"Programs": ["program", "joke"],
+}
+const SIDE: float = 250.0
+
+## One dry line for each item. `Main` reads them.
+var lines: Dictionary = {}
+
+var tabs: TabBar
+var list: OsList
+var name_label: Label
+var effect_label: Label
+var line_label: Label
+var buy_button: Button
+var reason_label: Label
+var after_label: Label
+var count_label: Label
+
+var _state: GameState
+var _list_key: String = ""
+var _side_key: String = ""
+var _picture: OsDesktop.Picture
+
+
+func _init() -> void:
+	app_id = "store"
+	title = "Shutters Store"
+	short_name = "Store"
+	first_size = Vector2(700.0, 462.0)
+	smallest = Vector2(560.0, 400.0)
+	var margin: MarginContainer = MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side: String in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 6)
+	add_child(margin)
+	var body: VBoxContainer = UiKit.column(6)
+	margin.add_child(body)
+	tabs = TabBar.new()
+	for name: String in TABS:
+		tabs.add_tab(name)
+	tabs.tab_changed.connect(func(_tab: int) -> void: _show_list())
+	body.add_child(tabs)
+	var middle: HBoxContainer = UiKit.row(6)
+	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(middle)
+	list = OsList.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.columns = [
+		OsList.Column.make("Item", 150.0, 1.0), OsList.Column.make("Kind", 104.0, 0.0),
+		OsList.Column.make("Price", 76.0, 0.0, true),
+	]
+	list.picked.connect(func(_id: String) -> void: _show_side())
+	list.activated.connect(_on_activated)
+	middle.add_child(list)
+	middle.add_child(_make_side())
+	var status: PanelContainer = UiKit.panel("Status")
+	count_label = UiKit.label("")
+	status.add_child(count_label)
+	body.add_child(status)
+
+
+func bind(state: GameState) -> void:
+	_state = state
+	_list_key = ""
+	list.selected = ""
+	_show_tab(0)
+	refresh()
+
+
+func refresh() -> void:
+	if _find_list_key() != _list_key:
+		_show_list()
+	_show_side()
+
+
+func open(_topic: String) -> void:
+	_show_tab(0)
+	if is_inside_tree() and list.is_visible_in_tree():
+		list.grab_focus()
+
+
+
+func select(id: String) -> void:
+	list.select(id)
+	_show_side()
+
+
+## The selected item, or null.
+func item() -> StoreItem:
+	return null if _state == null else _state.item_catalog.find(list.selected)
+
+
+
+
+## Buys the selected item. A look is active at once.
+func buy() -> void:
+	var each: StoreItem = item()
+	if each == null or not _state.buy_item(each.id).is_empty():
+		return
+	if ItemWords.is_look(each):
+		_state.use_item(each.id)
+	refresh()
+	bought.emit()
+
+
+## Return, or two clicks on a row. Nothing goes back to the store, so this needs an answer.
+func _on_activated(id: String) -> void:
+	select(id)
+	var each: StoreItem = item()
+	if each == null or not _state.item_problem(id).is_empty():
+		return
+	ask(title, "Buy %s for %s?" % [each.name, UiKit.money(each.price)], ["Buy it", "Cancel"],
+			func(index: int) -> void:
+				if index == 0:
+					select(id)
+					buy())
+
+
+func _show_tab(index: int) -> void:
+	if tabs.current_tab != index:
+		tabs.current_tab = index
+
+
+## Changes when an item gets possible or not possible, or after a purchase.
+func _find_list_key() -> String:
+	var count: int = 0
+	for each: StoreItem in _state.item_catalog.all():
+		if each.price <= maxf(_state.cash, 0.0):
+			count += 1
+	return "%d %d" % [count, _state.items.size()]
+
+
+func _show_list() -> void:
+	if _state == null:
+		return
+	_list_key = _find_list_key()
+	var kinds: Array = TABS.values()[tabs.current_tab]
+	var rows: Array[OsList.Row] = []
+	for each: StoreItem in _state.item_catalog.all():
+		if kinds.is_empty() or kinds.has(each.kind):
+			rows.append(OsList.Row.make(each.id, PackedStringArray([
+				each.name, ItemWords.KINDS[each.kind], _price(each)]),
+					not _state.item_problem(each.id).is_empty()))
+	list.show_rows(rows)
+	if list.selected.is_empty() and not rows.is_empty():
+		list.select(rows[0].id)
+	count_label.text = "You own %d of %d items. An item stays for ever." % [
+		_state.items.size(), _state.item_catalog.all().size()]
+	_show_side()
+
+
+func _price(each: StoreItem) -> String:
+	if _state.items.has(each.id):
+		return "Yours"
+	return "Free" if each.price == 0.0 else UiKit.money(each.price).trim_suffix(".00")
+
+
+func _show_side() -> void:
+	var each: StoreItem = item()
+	if each == null:
+		return
+	var key: String = "%s %d %d" % [
+		each.id, floori(_state.cash * 100.0), _state.items.size()]
+	if key == _side_key:
+		return
+	_side_key = key
+	_picture.queue_redraw()
+	name_label.text = each.name
+	effect_label.text = ItemWords.effect(each)
+	line_label.text = (lines.get(each.id, {}) as Dictionary).get("line", "")
+	var is_owned: bool = _state.items.has(each.id)
+	var problem: String = _state.item_problem(each.id)
+	buy_button.text = "Get it for free" if each.price == 0.0 else "Buy for %s" % _price(each)
+	if is_owned:
+		buy_button.text = "You own it"
+	buy_button.disabled = not problem.is_empty()
+	reason_label.text = problem
+	reason_label.theme_type_variation = "DimLabel" if is_owned else "BadLabel"
+	reason_label.visible = not problem.is_empty()
+	after_label.text = "Cash after: %s" % UiKit.cash(_state.cash - each.price)
+	after_label.visible = problem.is_empty()
+
+
+func _make_side() -> Control:
+	var frame: PanelContainer = UiKit.panel()
+	frame.custom_minimum_size.x = SIDE
+	var side: VBoxContainer = UiKit.column(6)
+	frame.add_child(side)
+	var well: PanelContainer = UiKit.panel("Well")
+	side.add_child(well)
+	_picture = OsDesktop.Picture.new()
+	_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_picture.custom_minimum_size.y = 80.0
+	_picture.paint = func(ink: Ink) -> void:
+		if item() != null:
+			OsIcons.draw(ink, item().id, Rect2((_picture.size - Vector2(64.0, 64.0)) / 2.0,
+					Vector2(64.0, 64.0)), OsScheme.find(_state.active["scheme"]))
+	_picture.resized.connect(_picture.queue_redraw)
+	well.add_child(_picture)
+	name_label = UiKit.paragraph("", "HeadLabel")
+	effect_label = UiKit.paragraph("")
+	line_label = UiKit.paragraph("", "DimLabel")
+	for label: Label in [name_label, effect_label, line_label]:
+		side.add_child(label)
+	side.add_child(UiKit.spring())
+	reason_label = UiKit.paragraph("", "BadLabel")
+	side.add_child(reason_label)
+	buy_button = UiKit.button("", "", "PrimaryButton")
+	buy_button.pressed.connect(buy)
+	side.add_child(buy_button)
+	after_label = UiKit.label("")
+	after_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	side.add_child(after_label)
+	return frame
