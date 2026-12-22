@@ -1,0 +1,113 @@
+extends TestCase
+## The size rules of the parts, the pictures of the parts, and the picture of a machine.
+## Each test builds its own parts.
+
+
+func _board(slots: int, cards: int = 2) -> Part:
+	return TestParts.make("motherboard", {"memory_slots": slots, "pcie_slots": cards})
+
+
+func _inside(inner: Rect2, outer: Rect2) -> bool:
+	return outer.grow(0.01).encloses(inner)
+
+
+# ------------------------------------------------------------------- the size rules
+
+func test_each_memory_slot_is_a_separate_place_on_the_board() -> void:
+	for slots: int in [2, 4, 8]:
+		var board: Part = _board(slots)
+		var area: Rect2 = Rect2(Vector2.ZERO, PartSizes.size_mm(board, PartArt.View.FREE))
+		equal(PartSizes.memory_count(board), slots, "a board with %d slots has %d places" % [slots, slots])
+		for index: int in slots:
+			var place: Rect2 = PartSizes.memory_slot(board, index)
+			check(place.has_area(), "slot %d of %d has a size" % [index, slots])
+			check(_inside(place, area), "slot %d of %d is on the board" % [index, slots])
+			for other: int in index:
+				check(not place.intersects(PartSizes.memory_slot(board, other)),
+						"slots %d and %d of %d do not overlap" % [other, index, slots])
+
+
+func test_two_sticks_on_four_slots_use_each_second_slot() -> void:
+	var board: Part = _board(4)
+	equal(PartSizes.memory_places(board, 2), PackedInt32Array([1, 3]), "2 sticks use the slots 1 and 3")
+	var all: Array = Array(PartSizes.memory_places(board, 4))
+	all.sort()
+	equal(all, [0, 1, 2, 3], "4 sticks use all 4 slots")
+	equal(PartSizes.memory_places(_board(8), 4), PackedInt32Array([1, 3, 5, 7]), "4 sticks on 8 slots")
+	equal(PartSizes.memory_places(_board(2), 4).size(), 2, "a board with 2 slots holds 2 sticks")
+
+
+func test_two_kits_of_two_sticks_fill_four_slots() -> void:
+	var places: PackedInt32Array = PartSizes.memory_places(_board(4), 4)
+	equal(Array(places.slice(0, 2)), [1, 3], "the first kit uses the slots 1 and 3")
+	equal(Array(places.slice(2, 4)), [0, 2], "the second kit uses the slots 0 and 2")
+
+
+func test_two_cards_do_not_cover_each_other_the_cooler_or_the_memory() -> void:
+	for slots: int in [2, 4, 8]:
+		for cards: int in [2, 4, 7]:
+			var board: Part = _board(slots, cards)
+			var card: Part = TestParts.make("gpu", {"length_mm": 320, "slots": 2})
+			var size: Vector2 = PartSizes.size_mm(card, PartArt.View.INSTALLED)
+			var first: Rect2 = Rect2(PartSizes.card_slot(board, 0), size)
+			var second: Rect2 = Rect2(PartSizes.card_slot(board, 1), size)
+			check(not first.intersects(second), "two cards do not overlap, %d card slots" % cards)
+			for height: int in [120, 155, 170]:
+				var cooler: Rect2 = PartSizes.cooler_place(board, TestParts.make("cooler", {"height_mm": height}))
+				check(not first.intersects(cooler) and not second.intersects(cooler),
+						"a card does not cover a cooler of %d mm" % height)
+				for index: int in slots:
+					check(not cooler.intersects(PartSizes.memory_slot(board, index)),
+							"a cooler of %d mm does not cover slot %d of %d" % [height, index, slots])
+			for index: int in slots:
+				var stick: Rect2 = PartSizes.memory_slot(board, index)
+				check(not first.intersects(stick) and not second.intersects(stick),
+						"a card does not cover memory slot %d of %d" % [index, slots])
+
+
+func test_no_part_of_a_legal_build_leaves_the_case() -> void:
+	for form: String in ["ATX", "mATX"]:
+		var box: Part = TestParts.make("case", {"forms": [form], "gpu_max_mm": 315, "cooler_max_mm": 170})
+		var board: Part = TestParts.make("motherboard", {"form": form, "memory_slots": 4, "pcie_slots": 2})
+		var shell: Rect2 = Rect2(Vector2.ZERO, PartSizes.size_mm(box, PartArt.View.FREE))
+		var at: Vector2 = PartSizes.place_in_case(box, "motherboard", 0).position
+		var places: Dictionary[String, Rect2] = {
+			"board": Rect2(at, PartSizes.size_mm(board, PartArt.View.FREE)),
+			"supply": PartSizes.place_in_case(box, "psu", 0),
+			"first drive": PartSizes.place_in_case(box, "storage", 0),
+			"second drive": PartSizes.place_in_case(box, "storage", 1),
+			"processor": PartSizes.cpu_place(board),
+			"cooler": PartSizes.cooler_place(board, TestParts.make("cooler", {"height_mm": 170})),
+		}
+		var card: Part = TestParts.make("gpu", {"length_mm": 315, "slots": 2})
+		for index: int in 2:
+			places["card %d" % index] = Rect2(PartSizes.card_slot(board, index), PartSizes.size_mm(card, PartArt.View.INSTALLED))
+		for index: int in 4:
+			places["stick %d" % index] = PartSizes.memory_slot(board, index)
+		for name: String in places:
+			var place: Rect2 = places[name]
+			if name in ["processor", "cooler"] or name.begins_with("card") or name.begins_with("stick"):
+				place.position += at
+			check(_inside(place, shell), "the %s is in the case of a board %s" % [name, form])
+		check(not places["supply"].intersects(places["first drive"]), "the supply and the drive have their own places")
+		check(not places["first drive"].intersects(places["second drive"]), "two drives have their own places")
+
+
+func test_the_installed_view_is_the_thin_side_of_three_types() -> void:
+	var kit: Part = TestParts.make("memory", {"sticks": 4})
+	check(PartSizes.size_mm(kit, PartArt.View.FREE).x > PartSizes.size_mm(kit, PartArt.View.INSTALLED).x,
+			"installed sticks stand, so the kit is narrow")
+	var card: Part = TestParts.make("gpu", {"length_mm": 250, "slots": 2})
+	near(PartSizes.size_mm(card, PartArt.View.INSTALLED).x, 250.0, 0.01, "an installed card keeps its length")
+	check(PartSizes.size_mm(card, PartArt.View.INSTALLED).y < PartSizes.size_mm(card, PartArt.View.FREE).y,
+			"an installed card shows its thin side")
+	var thick: Part = TestParts.make("gpu", {"slots": 3})
+	check(PartSizes.size_mm(thick, PartArt.View.INSTALLED).y > PartSizes.size_mm(card, PartArt.View.INSTALLED).y,
+			"a card of 3 slots is thicker than a card of 2 slots")
+	var drive: Part = TestParts.make("storage")
+	check(PartSizes.size_mm(drive, PartArt.View.INSTALLED).y < PartSizes.size_mm(drive, PartArt.View.FREE).y,
+			"an installed drive shows its thin side")
+	for type: String in ["cpu", "motherboard", "cooler", "psu", "case"]:
+		var part: Part = TestParts.make(type)
+		equal(PartSizes.size_mm(part, PartArt.View.INSTALLED), PartSizes.size_mm(part, PartArt.View.FREE),
+				"a %s has one view" % type)
