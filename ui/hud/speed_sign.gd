@@ -42,8 +42,10 @@ func _part(paint: Callable) -> StatusBar.Value:
 	return made
 
 
-## At the computer, the screen is where the sign stands in the other places.
+## At the computer, the screen is where the sign stands in the other places. An answer from an
+## other place must not cover the programs, and the computer has its own messages.
 func stand_at(place: String) -> void:
+	_line.visible = place != "computer"
 	_sign.position = PLACE if place != "computer" else Vector2(size.x - SIZE.x - 16.0, size.y - 160.0)
 
 
