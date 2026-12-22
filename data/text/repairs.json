@@ -1,0 +1,74 @@
+{
+	"dead_memory": {
+		"customer": "Wanda, number 3",
+		"title": "It beeps at me",
+		"complaint": "It turns on, and the fans turn, but the screen stays black. Then it beeps three times, waits, and beeps three times again. It did this all evening. I do not speak beep, but it sounds like a complaint.",
+		"thanks": "It starts, and it is quiet. I had started to answer the beeps. Thank you."
+	},
+	"dead_drive": {
+		"customer": "Mr. Pell, number 22",
+		"title": "It cannot find itself",
+		"complaint": "It turns on and shows the logo of the maker. Then the screen goes black, with one white line: 'No boot device found'. Shutters does not start. Before this, it was slow for a month and it clicked. All my crossword scores are in there.",
+		"thanks": "It starts again. The scores are gone, so I am now as good as I say. Thank you."
+	},
+	"dead_cooler": {
+		"customer": "Ines, number 7",
+		"title": "Five minutes, then dark",
+		"complaint": "It starts normally. After about five minutes it turns off, with no warning. If I wait an hour, I get five more minutes. Last week it became very quiet, and I was pleased. The fan on the metal tower in the middle does not turn now, and I cannot keep my finger on the tower.",
+		"thanks": "It ran all night, and it makes a sound again. I will never trust a quiet computer. Thank you."
+	},
+	"dead_supply": {
+		"customer": "Coach Bram, number 31",
+		"title": "Nothing. Not one light.",
+		"complaint": "I push the button and nothing happens. No light, no fan, no sound. The wall socket is good, because my kettle works on it. I also tried the cable of the kettle. The day before, there was a small 'pop' and a smell at the back, where the cable goes in.",
+		"thanks": "A light! A fan! I pushed the button four times, only to see it. Thank you."
+	},
+	"dead_card": {
+		"customer": "Lotte, number 11",
+		"title": "It works, but I cannot see it",
+		"complaint": "It starts, and I hear the start sound of Shutters from the speakers. But the monitor says 'No signal'. The monitor and its cable work on the PC of my brother. So the computer is on, and it does its things in there without me.",
+		"thanks": "I can see it again. It had 300 messages for me, all about updates. Thank you anyway."
+	},
+	"dead_processor": {
+		"customer": "Gus, number 5",
+		"title": "My nephew helped",
+		"complaint": "The lights go on and the fans turn, but there is no picture, no beep, and no start sound. It began after my nephew put 'new paste' under the cooler. He says that the square chip under the cooler fell on the floor one time, or two, and that some of its small gold pins now point in new directions.",
+		"thanks": "It works. My nephew wants to know how you did it. Please do not tell him. Thank you."
+	},
+	"dead_board": {
+		"customer": "Mrs. Aldous, number 18",
+		"title": "It goes away in pieces",
+		"complaint": "First the USB sockets at the back stopped. A week later the sound went, and then the network. Now it does not start: the fans move for one second, stop, and try again, all day. My husband says that it is 'only one thing'. He does not say which thing.",
+		"thanks": "All the sockets work again. My husband says that he was right. He still does not say about what. Thank you."
+	},
+	"small_supply": {
+		"customer": "Dario, number 26",
+		"title": "It hates one game",
+		"complaint": "It is fine all day for mail and video. It turns off, at once, each time a game starts. It is not a slow stop. It is as if someone pulled the plug. It began the day after my son put in a larger graphics card, which he calls 'a great deal'. The card works in the PC of his friend.",
+		"thanks": "Three hours of the game, and it stayed on. I have lost my son to it, but the PC is fine. Thank you."
+	},
+	"missing_memory": {
+		"customer": "Petra, number 2",
+		"title": "Bought as 'complete'",
+		"complaint": "I bought it used. The advert said 'complete, needs a little love'. It turns on and the fans turn, but there is no picture, only beeps. I looked inside. Next to the cooler there are long thin slots with small clips, and all of them are empty. In my old PC, those slots are not empty.",
+		"thanks": "It starts. The seller does not answer my messages. You do. Thank you."
+	},
+	"more_speed": {
+		"customer": "Jonas, number 16",
+		"title": "Not broken. Slow.",
+		"complaint": "Nothing is broken. It is only too slow. I render the videos of my model trains, and ten minutes of video take nine hours. For all nine hours, the meter of the graphics card is at 100 percent, and the processor and the memory are almost asleep. I can pay for one better part, if it is the correct one.",
+		"thanks": "Nine hours are now a lot less. I made a video of the progress bar. Thank you."
+	},
+	"more_card_memory": {
+		"customer": "Fenna, number 20",
+		"title": "'Out of memory', it says",
+		"complaint": "The PC is fast enough, but my picture program stops with the error 'out of video memory'. I do not understand it. The PC has a lot of normal memory, and half of it is free when the error comes. The error names the memory of the graphics card. I did not know that this is a different thing.",
+		"thanks": "The error is gone. I now know that there are two kinds of memory, and I have told everyone. Thank you."
+	},
+	"office_to_games": {
+		"customer": "Mr. Hale, number 9",
+		"title": "From spreadsheets to dragons",
+		"complaint": "Nothing is broken. For six years this PC did spreadsheets, and it did them well. Now my daughter wants to play a game on it. The game does not start, and it says that the graphics hardware is too weak. She can explain the rest, but she is at school. Make it a PC that does not embarrass a girl of 15.",
+		"thanks": "The game runs. She said 'thanks'. That is the most that she has said to me this year. Thank you."
+	}
+}

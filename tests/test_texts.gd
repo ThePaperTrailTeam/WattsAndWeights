@@ -13,6 +13,15 @@ const EVENT_FIELDS: Dictionary = {
 	"delivery": ["count", "names"],
 }
 const CHAT_RANGES: Array[String] = ["0", "20", "40", "60", "80"]
+const REPAIRS_FILE: String = "res://data/text/repairs.json"
+## The ids of the plan "Garage Pacing". The rules use the same ids.
+const REPAIR_IDS: Array[String] = [
+	"dead_memory", "dead_drive", "dead_cooler", "dead_supply", "dead_card",
+	"dead_processor", "dead_board", "small_supply", "missing_memory",
+	"more_speed", "more_card_memory", "office_to_games",
+]
+## The largest number of characters of each text of a repair.
+const REPAIR_TEXTS: Dictionary = {"customer": 30, "title": 40, "complaint": 420, "thanks": 200}
 
 
 func test_the_events_load_with_no_error() -> void:
@@ -76,6 +85,29 @@ func test_each_chat_range_has_an_answer() -> void:
 			var list: Variant = answers.get(start)
 			check(list is Array and not list.is_empty() and list.all(_is_text),
 					"%s: range %s has no answer, or an answer is not a text" % [id, start])
+
+
+func test_each_repair_has_its_four_texts() -> void:
+	_check_entries(REPAIRS_FILE, REPAIR_IDS, REPAIR_TEXTS)
+
+
+## Each id has each text, no text is too long or has a field, and no other id is there.
+func _check_entries(path: String, ids: Array[String], limits: Dictionary) -> void:
+	var entries: Dictionary = _object(path)
+	for id: String in entries:
+		check(id in ids, "%s: unknown id %s" % [path, id])
+	for id: String in ids:
+		var entry: Variant = entries.get(id)
+		if not entry is Dictionary:
+			check(false, "%s: no entry %s" % [path, id])
+			continue
+		for key: String in limits:
+			var text: Variant = entry.get(key)
+			if not _is_text(text):
+				check(false, "%s: %s is absent or is not a text" % [id, key])
+				continue
+			check(text.length() <= limits[key], "%s: %s has %d characters" % [id, key, text.length()])
+			check(_fields(text).is_empty(), "%s: a field in %s" % [id, key])
 
 
 func _is_text(value: Variant) -> bool:
