@@ -821,31 +821,24 @@ func _paint_lights(item: CanvasItem, machine_id: int) -> void:
 		_lamp(item, light_point(machine_id, light), LIGHT_COLORS[light], level, 0.011 if light == "hot" else 0.008)
 
 
-## Warm air above a hot machine: thin lines that wave and go up. Each line is a light
-## line with a dark line at its side, as air that bends the light, so that it shows on a
-## light wall and on a dark wall.
+## Warm air above a hot machine: soft puffs that go up, grow, and fade. Their places and
+## their sizes are not regular. Each puff is a pale spot with a dark spot at its side, as
+## air that bends the light, so that it shows on a light wall and on a dark wall.
 func _paint_air(item: CanvasItem, unit_now: Unit) -> void:
 	var place: Transform3D = GarageLayout.pc_place(unit_now.index)
 	var time: float = _seconds if motion else 0.0
-	for line: int in 5:
-		var x: float = (float(line) - 2.0) * unit_now.body.x * 0.17
-		# Each line is a short piece of air that goes up, fades, and starts again.
-		var start: float = fposmod(time * 0.4 + float(line) * 0.27, 1.0)
-		var points: PackedVector2Array = PackedVector2Array()
-		var shade: PackedVector2Array = PackedVector2Array()
-		var light: PackedColorArray = PackedColorArray()
-		var dark: PackedColorArray = PackedColorArray()
-		for step: int in 8:
-			var rise: float = start * 0.65 + float(step) / 7.0 * 0.35
-			var wave: float = sin(rise * 12.0 + time * 2.4 + float(line) * 1.7) * 0.016 * (0.4 + rise)
-			var at: Vector2 = _see(place * Vector3(x + wave, unit_now.body.y + 0.015 + rise * 0.22, unit_now.body.z * 0.25))
-			var level: float = sin(start * PI) * sin(float(step) / 7.0 * PI)
-			points.append(at)
-			shade.append(at + Vector2(1.6, 0.0))
-			light.append(Color(1.0, 0.93, 0.84, 0.6 * level))
-			dark.append(Color(0.1, 0.05, 0.02, 0.38 * level))
-		item.draw_polyline_colors(shade, dark, 1.4, true)
-		item.draw_polyline_colors(points, light, 1.4, true)
+	var scale: float = _pixels(place.origin)
+	for puff: int in 9:
+		# Each puff has its own speed, its own side, and its own size.
+		var chance: float = fposmod(sin(float(puff * 7 + unit_now.index * 13) * 12.9898) * 43758.5453, 1.0)
+		var rise: float = fposmod(time * (0.22 + chance * 0.16) + chance * 3.7 + float(puff) * 0.31, 1.0)
+		var x: float = (chance - 0.5) * unit_now.body.x * 0.7 + sin(rise * 5.0 + chance * 6.0) * 0.018
+		var at: Vector2 = _see(place * Vector3(x, unit_now.body.y + 0.02 + rise * 0.2, unit_now.body.z * 0.25))
+		var level: float = sin(rise * PI) * (0.5 + chance * 0.5)
+		var radius: float = maxf(scale * (0.012 + rise * 0.02 + chance * 0.008), 2.0)
+		item.draw_circle(at + Vector2(radius * 0.35, radius * 0.2), radius, Color(0.1, 0.05, 0.02, 0.05 * level))
+		item.draw_circle(at, radius, Color(1.0, 0.93, 0.84, 0.07 * level))
+		item.draw_circle(at, radius * 0.6, Color(1.0, 0.93, 0.84, 0.07 * level))
 
 
 ## The tape with the name of one machine, on the front of its shelf.
