@@ -51,12 +51,18 @@ func save(state: GameState) -> String:
 		error = _keep_old_version(FILE if is_good else BACKUP, state)
 		if error != OK:
 			return "The game cannot copy the old save: %s." % error_string(error)
-	var problem: String = _write(TEMPORARY, _to_text(state))
+	var data: String = JSON.stringify(_encode(state.to_dict()), "", true, true)
+	# The sum and the check must use the data as a reader sees it.
+	var seen: Variant = JSON.parse_string(data)
+	var text: String = '{"sha256":"%s","state":%s,"version":%d}' % [_sum(seen), data, VERSION]
+	var problem: String = _write(TEMPORARY, text)
 	if not problem.is_empty():
 		return problem
-	if _read_state(TEMPORARY, state.catalog, state.item_catalog) == null:
+	# The file has the same bytes as the text, so the store does not parse them two times.
+	if FileAccess.get_file_as_bytes(_folder.path_join(TEMPORARY)) != text.to_utf8_buffer() \
+			or not seen is Dictionary \
+			or GameState.from_dict(_decode(seen), state.catalog, state.item_catalog) == null:
 		return "The game cannot read the new save, so it keeps the old one."
-	var md5: String = FileAccess.get_md5(_folder.path_join(TEMPORARY))
 	if _exists(FILE):
 		error = _rename(FILE, BACKUP if is_good else BAD)
 		if error != OK:
@@ -64,7 +70,7 @@ func save(state: GameState) -> String:
 	error = _rename(TEMPORARY, FILE)
 	if error != OK:
 		return "The game cannot move the new save: %s." % error_string(error)
-	_good_md5 = md5
+	_good_md5 = text.md5_text()
 	return ""
 
 
@@ -132,13 +138,6 @@ func _write(file: String, text: String) -> String:
 	var is_written: bool = out.store_string(text)
 	out.close()
 	return "" if is_written else "The game cannot write the save. The disk can be full."
-
-
-func _to_text(state: GameState) -> String:
-	var data: String = JSON.stringify(_encode(state.to_dict()), "", true, true)
-	# The sum must come from the data as a reader sees it.
-	return '{"sha256":"%s","state":%s,"version":%d}' % [
-		_sum(JSON.parse_string(data)), data, VERSION]
 
 
 ## Null if the file is not a good save. `_fault` then says why.
