@@ -148,8 +148,8 @@ static func _add_label(out: Node3D, part: Part, size: Vector3) -> void:
 		"cpu":
 			wide = 0.024
 		"gpu":
-			at = Vector2(0.22, -0.3)
-			wide = 0.07
+			at = Vector2(0.18, -0.26)
+			wide = 0.1
 		"psu":
 			at = Vector2(-0.26, -0.3)
 			wide = 0.05
