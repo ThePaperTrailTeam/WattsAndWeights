@@ -122,11 +122,6 @@ func hold(content: Control) -> void:
 	_place.add_child(content)
 
 
-## The part of the title bar with no button, from the corner of the window.
-func handle_rect() -> Rect2:
-	return Rect2(EDGE, EDGE, size.x - EDGE * 2.0 - KEYS, BAR)
-
-
 func _handle(kind: String, paint: Callable) -> Handle:
 	var made: Handle = Handle.new()
 	made.paint = paint

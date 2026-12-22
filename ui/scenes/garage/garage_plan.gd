@@ -14,12 +14,9 @@ const BASE_Y: float = 530.0
 
 const WINDOW: Rect2 = Rect2(70.0, 104.0, 120.0, 140.0)
 const PEGBOARD: Rect2 = Rect2(206.0, 150.0, 120.0, 112.0)
-## The bulb of the lamp above the workbench.
-const LAMP: Vector2 = Vector2(196.0, 332.0)
 ## The workbench with all things on it and below it.
 const BENCH: Rect2 = Rect2(56.0, 380.0, 280.0, 174.0)
 const BENCH_TOP_Y: float = 446.0
-const SCREEN: Rect2 = Rect2(240.0, 390.0, 72.0, 46.0)
 const BREAKER: Rect2 = Rect2(14.0, 296.0, 44.0, 72.0)
 ## The small light of the breaker panel.
 const BREAKER_LIGHT: Vector2 = Vector2(48.0, 306.0)

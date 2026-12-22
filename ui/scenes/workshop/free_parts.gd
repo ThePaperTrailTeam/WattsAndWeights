@@ -15,7 +15,6 @@ var orders_text: String = ""
 var _list: VBoxContainer
 var _scroll: ScrollContainer
 var _rows: Dictionary[String, Control] = {}
-var _empty: Control
 var _count: int = 0
 ## The list is made again only after a change of this text.
 var _key: String = "-"

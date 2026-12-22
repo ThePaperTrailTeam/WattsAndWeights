@@ -21,7 +21,6 @@ const PAPER_OLD: Color = Color("d9cfb4")
 const PRINT: Color = Color("1a1c22")
 const BLUE: Color = Color("1f4f70")
 const BLUE_HIGH: Color = Color("2b5d80")
-const YELLOW: Color = Color("f0b93a")
 const RED_PRINT: Color = Color("b3261a")
 const PEN: Color = Color("1d3f8f")
 

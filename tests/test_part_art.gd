@@ -157,7 +157,7 @@ func test_the_text_colors_of_the_new_style_have_enough_contrast() -> void:
 		"dark on red": [Tone.NIGHT_0, Tone.RED], "dark on bone": [Tone.NIGHT_0, Tone.BONE],
 		"print on paper": [Tone.PRINT, Tone.PAPER], "blue on paper": [Tone.BLUE, Tone.PAPER],
 		"paper on blue": [Tone.PAPER, Tone.BLUE], "paper on the red of the print": [Tone.PAPER, Tone.RED_PRINT],
-		"pen on paper": [Tone.PEN, Tone.PAPER], "print on yellow": [Tone.PRINT, Tone.YELLOW],
+		"pen on paper": [Tone.PEN, Tone.PAPER],
 	}
 	for name: String in pairs:
 		var value: float = Tone.contrast(pairs[name][0], pairs[name][1])

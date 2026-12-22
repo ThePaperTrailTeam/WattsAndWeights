@@ -268,16 +268,6 @@ func desk_changes() -> int:
 	return _desk_changes
 
 
-## The hour that the light shows now.
-func shown_hour() -> int:
-	return _clock.hour
-
-
-## The guide says how to build a PC, so the room has no sign for it.
-func shows_bench_hint() -> bool:
-	return false
-
-
 # ------------------------------------------------------------------- the machines
 
 func _is_on(machine: Machine) -> bool:

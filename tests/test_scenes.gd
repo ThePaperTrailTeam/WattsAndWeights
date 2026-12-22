@@ -411,7 +411,6 @@ func test_one_line_at_a_time_tells_the_next_step() -> void:
 	var main: Main = _open()
 	main.show_scene("garage")
 	check(main.guide.visible, "the guide shows")
-	check(not (main.scenes["garage"] as GarageScene).room.shows_bench_hint(), "the garage")
 	main.show_scene("rack")
 	check(main.guide.visible, "the rack")
 	_close(main)

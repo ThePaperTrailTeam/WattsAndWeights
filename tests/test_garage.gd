@@ -155,7 +155,6 @@ func test_the_garage_leads_to_each_other_place() -> void:
 	scene.room.machine_spot(state.machines[1].id).pressed.emit()
 	equal(went, ["computer", "rack", "workshop", "rack/%d" % state.machines[1].id], "each thing opens its place")
 	check(scene.shows_step("breaker"), "the garage says itself how to reset the breaker")
-	check(not scene.room.shows_bench_hint(), "the guide says how to build, not the room")
 	check(Rect2(Vector2.ZERO, scene.size).encloses(scene.card_place()), "the tags of the events are in the window")
 	scene.free()
 

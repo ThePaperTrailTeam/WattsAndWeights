@@ -14,8 +14,6 @@ const SHELVES: Array[float] = [280.0, 576.0]
 const FIRST_X: float = 44.0
 const STEP_X: float = 298.0
 const BASE: Vector2 = Vector2(1280.0, 720.0)
-## The line of the guide stands below the labels of the lower shelf.
-const LINE_ROOM: float = 58.0
 ## A machine with no job for this many days gets a note.
 const IDLE_DAYS: int = 14
 
