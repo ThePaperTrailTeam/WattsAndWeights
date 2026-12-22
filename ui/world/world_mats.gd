@@ -221,3 +221,76 @@ static func dust() -> StandardMaterial3D:
 		made.uv1_scale = Vector3(4.0, 4.0, 4.0)
 		_made["dust"] = made
 	return _made["dust"]
+
+
+## Old plastic of a monitor: beige that became yellow, with fine grain, patches, and
+## thin scratches. `shade` makes it darker, for the inner frame.
+static func old_plastic(shade: float = 1.0) -> StandardMaterial3D:
+	var key: String = "old plastic %f" % shade
+	if _made.has(key):
+		return _made[key]
+	if not _maps.has("old plastic"):
+		var source: FastNoiseLite = FastNoiseLite.new()
+		source.seed = 31
+		source.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		source.frequency = 1.0 / 90.0
+		source.fractal_octaves = 4
+		var image: Image = source.get_seamless_image(256, 256)
+		image.convert(Image.FORMAT_RGBA8)
+		# The patches are weak: the map stays near to white.
+		var white: Image = Image.create(256, 256, false, Image.FORMAT_RGBA8)
+		white.fill(Color(1.0, 0.99, 0.95, 0.8))
+		image.blend_rect(white, Rect2i(0, 0, 256, 256), Vector2i.ZERO)
+		var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+		rng.seed = 77
+		for scratch: int in 46:
+			var at: Vector2 = Vector2(rng.randf_range(0.0, 256.0), rng.randf_range(0.0, 256.0))
+			var way: Vector2 = Vector2.from_angle(rng.randf_range(-0.5, 0.5) + (PI / 2.0 if scratch % 3 == 0 else 0.0))
+			var tone: float = rng.randf_range(0.72, 0.9) if scratch % 4 == 0 else rng.randf_range(1.0, 1.08)
+			for step: int in rng.randi_range(8, 46):
+				var cell: Vector2i = Vector2i(posmod(int(at.x), 256), posmod(int(at.y), 256))
+				var old: Color = image.get_pixelv(cell)
+				image.set_pixelv(cell, Color(minf(old.r * tone, 1.0), minf(old.g * tone, 1.0), minf(old.b * tone, 1.0)))
+				at += way + Vector2(0.0, rng.randf_range(-0.15, 0.15))
+		image.generate_mipmaps()
+		_maps["old plastic"] = ImageTexture.create_from_image(image)
+	var made: StandardMaterial3D = StandardMaterial3D.new()
+	made.albedo_color = Color(0.79 * shade, 0.75 * shade, 0.62 * shade)
+	made.albedo_texture = _maps["old plastic"]
+	made.roughness = 0.5
+	made.roughness_texture = noise("rough", 30.0, 12)
+	made.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	made.normal_enabled = true
+	made.normal_texture = noise("normal", 3.0, 3)
+	made.normal_scale = 0.07
+	made.uv1_triplanar = true
+	made.uv1_scale = Vector3(6.0, 6.0, 6.0)
+	_made[key] = made
+	return made
+
+
+## Dust in a corner: thick in the corner at the top left of the sheet, and none at the
+## other edges. Turn the sheet for the other corners.
+static func corner_dust() -> StandardMaterial3D:
+	if _made.has("corner dust"):
+		return _made["corner dust"]
+	var side: int = 48
+	var specks: FastNoiseLite = FastNoiseLite.new()
+	specks.seed = 17
+	specks.frequency = 0.35
+	var image: Image = Image.create(side, side, false, Image.FORMAT_RGBA8)
+	for y: int in side:
+		for x: int in side:
+			var u: float = float(x) / float(side)
+			var v: float = float(y) / float(side)
+			# The dust lies along the two edges of the corner, and most in the corner itself.
+			var near: float = maxf(1.0 - u * 2.2, 0.0) * maxf(1.0 - v * 5.0, 0.0) + maxf(1.0 - v * 2.2, 0.0) * maxf(1.0 - u * 5.0, 0.0)
+			var thick: float = clampf(near, 0.0, 1.0) * (0.55 + 0.45 * specks.get_noise_2d(float(x), float(y)))
+			image.set_pixel(x, y, Color(0.5, 0.47, 0.4, clampf(thick, 0.0, 1.0) * 0.75))
+	var made: StandardMaterial3D = StandardMaterial3D.new()
+	made.albedo_texture = ImageTexture.create_from_image(image)
+	made.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	made.roughness = 1.0
+	made.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_made["corner dust"] = made
+	return made

@@ -32,10 +32,28 @@ static func monitor(batch: WorldBatch, base: Transform3D, lamp: Material) -> voi
 		Vector3(0.2, 0.19, -0.21), Vector3(0.31, 0.29, -0.13), Vector3(0.395, 0.365, 0.0), Vector3(0.41, 0.385, 0.14),
 		Vector3(0.41, 0.385, 0.188), Vector3(0.398, 0.373, 0.2),
 	] as Array[Vector3], PackedFloat32Array([0.05, 0.06, 0.035, 0.02, 0.018, 0.014]),
-			PackedVector2Array([Vector2(0.0, 0.012), Vector2(0.0, 0.006)])), beige(), up)
+			PackedVector2Array([Vector2(0.0, 0.012), Vector2(0.0, 0.006)])), WorldMats.old_plastic(), up)
 	# The inner frame, the glass, and the row of small buttons.
 	# Its front is behind the glass, so that the glass shows from each side.
-	batch.box(Vector3(0.349, 0.269, 0.006), beige_dark(), Vector3(0.0, 0.01, 0.1972), 0.002, Vector3.ZERO, up)
+	batch.box(Vector3(0.349, 0.269, 0.006), WorldMats.old_plastic(0.82), Vector3(0.0, 0.01, 0.1972), 0.002, Vector3.ZERO, up)
+	# The seam where the front part of the case meets the back part: a thin dark line near the edge.
+	var seam: StandardMaterial3D = WorldMats.paint(Color(0.16, 0.13, 0.09), 0.8)
+	for side: float in [-1.0, 1.0]:
+		batch.box(Vector3(0.0011, 0.349, 0.0006), seam, Vector3(side * 0.1876, 0.0, 0.2), 0.0002, Vector3.ZERO, up)
+		batch.box(Vector3(0.375, 0.0011, 0.0006), seam, Vector3(0.0, side * 0.175, 0.2), 0.0002, Vector3.ZERO, up)
+	# At the right of the glass: slits for a small speaker, and a button with its ring.
+	for slit: int in 6:
+		batch.box(Vector3(0.0085, 0.0011, 0.0006), seam, Vector3(0.1808, -0.012 - float(slit) * 0.0042, 0.2), 0.0003, Vector3.ZERO, up)
+	batch.rod(0.0048, 0.0012, WorldMats.old_plastic(0.6), Vector3(0.1808, -0.062, 0.2), Vector3(90.0, 0.0, 0.0), 16, up)
+	batch.rod(0.0036, 0.0022, WorldMats.old_plastic(0.86), Vector3(0.1808, -0.062, 0.2004), Vector3(90.0, 0.0, 0.0), 16, up)
+	# Dust in the corners of the inner frame, where no cloth comes.
+	var corner: QuadMesh = QuadMesh.new()
+	corner.size = Vector2(0.05, 0.05)
+	for x: float in [-1.0, 1.0]:
+		for y: float in [-1.0, 1.0]:
+			# The sheet has its dust at the top left. A turn puts the dust into each corner.
+			var turned: Basis = Basis.from_scale(Vector3(-x, y, 1.0))
+			batch.add(corner, WorldMats.corner_dust(), up * Transform3D(turned, Vector3(x * (0.1745 - 0.025), 0.01 + y * (0.1345 - 0.025), 0.2006)))
 	# The glass is flat, so that the picture of the system sits on it with no error.
 	batch.add(WorldKit.round_sheet(GarageLayout.GLASS, 0.0), WorldMats.screen_glass(),
 			base * Transform3D(Basis.IDENTITY, GarageLayout.GLASS_AT))
