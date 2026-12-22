@@ -420,6 +420,23 @@ static func pc_wear(batch: WorldBatch, base: Transform3D, body: Vector3, seed: i
 					Vector3(front, body.y * 0.5, -0.03), 0.0, Vector3(8.0, 0.0, 0.0), base)
 
 
+## The words on the paper or the note of a PC that has one, with their place in the
+## space of the PC: the text, the place, the turn in degrees, and the size of one point.
+## A paper with no words looks like a note that lost its text. An empty list means that
+## the PC has no paper.
+static func pc_wear_words(body: Vector3, seed: int) -> Array:
+	var front: float = body.x / 2.0 + 0.002
+	var side: float = body.z / 2.0 + 0.002
+	match seed % 8:
+		1:
+			return ["loud\nfan", Vector3(front, body.y * 0.74, 0.01), Vector3(-6.0, 90.0, 0.0), 0.0002]
+		4:
+			return ["No. %d" % (seed + 1), Vector3(-body.x * 0.28, body.y * 0.2 - 0.004, side), Vector3(0.0, 0.0, 5.0), 0.00032]
+		7:
+			return ["new\npaste", Vector3(front, body.y * 0.5, -0.03), Vector3(8.0, 90.0, 0.0), 0.00018]
+	return []
+
+
 ## A power strip on the floor: a pale bar with sockets and a switch that gives light.
 static func power_strip(batch: WorldBatch, base: Transform3D, lamp: Material) -> void:
 	batch.box(Vector3(0.34, 0.04, 0.06), beige(), Vector3(0.0, 0.02, 0.0), 0.006, Vector3.ZERO, base)

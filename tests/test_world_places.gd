@@ -260,6 +260,19 @@ func test_the_bench_draws_for_a_new_light_only_some_times_in_a_second() -> void:
 	check(pictures >= 8 and pictures <= 24, "a day that changes fast gives few pictures of the bench: %d in 900 frames" % pictures)
 
 
+func test_a_paper_on_a_pc_has_words() -> void:
+	var body: Vector3 = Vector3(0.41, 0.46, 0.21)
+	for seed: int in 16:
+		var batch: WorldBatch = WorldBatch.new()
+		WorldProps.pc_wear(batch, Transform3D.IDENTITY, body, seed)
+		var words: Array = WorldProps.pc_wear_words(body, seed)
+		equal(not words.is_empty(), [1, 4, 7].has(seed % 8), "the PC %d has words if it has a paper or a note" % seed)
+		if not words.is_empty():
+			var at: Vector3 = words[1]
+			check(not (words[0] as String).is_empty() and batch.commit().get_aabb().grow(0.01).has_point(at), "the words of the PC %d are on its paper: %s" % [seed, at])
+	equal(WorldProps.pc_wear_words(body, 4)[0], "No. 5", "the paper of the fifth PC has its number")
+
+
 func test_the_lamps_of_the_switch_show_the_test() -> void:
 	var bench: WorldBench = _bench()
 	equal(bench.test_shown(), "", "at the start no lamp is on")

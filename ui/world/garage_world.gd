@@ -366,7 +366,7 @@ func _title() -> void:
 	batch.node(self, false)
 
 
-func _text(parent: Node3D, value: String, at: Vector3, turn: Vector3, pixel: float, color: Color = Color(0.08, 0.08, 0.12)) -> void:
+func _text(parent: Node3D, value: String, at: Vector3, turn: Vector3, pixel: float, color: Color = Color(0.08, 0.08, 0.12)) -> Label3D:
 	var label: Label3D = Label3D.new()
 	label.text = value
 	label.font = _hand
@@ -382,6 +382,7 @@ func _text(parent: Node3D, value: String, at: Vector3, turn: Vector3, pixel: flo
 	label.rotation_degrees = turn
 	label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(label)
+	return label
 
 
 func _light(layer: String, light: Light3D, at: Vector3, color: Color, energy: float, has_shadow: bool, parent: Node3D = null) -> Light3D:
@@ -723,6 +724,13 @@ func _make_pcs() -> void:
 		WorldProps.pc_wear(wear, GarageLayout.pc_place(index), pcs[index].size_m(), index)
 	if not wear.is_empty():
 		wear.node(_pc_holder)
+	# A paper or a note on a PC has words on it.
+	for index: int in pcs.size():
+		var words: Array = WorldProps.pc_wear_words(pcs[index].size_m(), index)
+		if not words.is_empty():
+			var label: Label3D = _text(_pc_holder, words[0], Vector3.ZERO, Vector3.ZERO, words[3])
+			var turn: Vector3 = words[2]
+			label.transform = GarageLayout.pc_place(index) * Transform3D(Basis.from_euler(Vector3(deg_to_rad(turn.x), deg_to_rad(turn.y), deg_to_rad(turn.z))), words[1])
 
 
 ## Removes the equipment of the room, and lists the pieces that need shapes.
