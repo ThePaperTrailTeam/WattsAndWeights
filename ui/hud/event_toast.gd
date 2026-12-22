@@ -6,6 +6,9 @@ extends Control
 ## a time that fits its length, or with a click. It waits while the pointer is on it.
 ## If there are more events than `MAX_CARDS`, the next event waits for a free place.
 
+## The player pushed the button of a card that leads to this place.
+signal go_wanted(path: String)
+
 const WIDTH: float = 440.0
 const TOP: float = 12.0
 const GAP: float = 8.0
@@ -23,6 +26,9 @@ class Card:
 	var fact: String
 	var joke: String
 	var important: bool
+	## The place of the event, and the button that leads there. Null if there is no place.
+	var path: String = ""
+	var button: Button
 	## The seconds that the card stays.
 	var total: float
 	var left: float
@@ -46,14 +52,15 @@ func _init() -> void:
 
 
 ## Shows one event. The first line of `text` is the fact. The text after the first line
-## break is the joke. An important event has a stronger frame.
-func show_event(text: String, important: bool) -> void:
+## break is the joke. An important event has a stronger frame. With `path`, the card has a
+## button with the text `action` that leads to this place.
+func show_event(text: String, important: bool, action: String = "", path: String = "") -> void:
 	if text.strip_edges().is_empty():
 		return
 	if _cards.size() >= MAX_CARDS:
-		_waiting.append({"text": text, "important": important})
+		_waiting.append({"text": text, "important": important, "action": action, "path": path})
 		return
-	_add(text, important)
+	_add(text, important, action, path)
 
 
 ## The fact and the joke of an event text. The joke is empty if the text has one line.
@@ -96,7 +103,7 @@ func dismiss(shown: Card) -> void:
 	shown.queue_free()
 	if not _waiting.is_empty():
 		var next: Dictionary = _waiting.pop_front()
-		_add(next["text"], next["important"])
+		_add(next["text"], next["important"], next["action"], next["path"])
 
 
 func _process(delta: float) -> void:
@@ -124,7 +131,7 @@ func _process(delta: float) -> void:
 		y += shown.size.y + GAP
 
 
-func _add(text: String, important: bool) -> void:
+func _add(text: String, important: bool, action: String, path: String) -> void:
 	var parts: PackedStringArray = split(text)
 	var shown: Card = Card.new()
 	shown.fact = parts[0]
@@ -169,6 +176,14 @@ func _add(text: String, important: bool) -> void:
 		joke.theme_type_variation = "DimLabel"
 		joke.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		lines.add_child(joke)
+	if not path.is_empty():
+		shown.path = path
+		shown.button = UiKit.button(action)
+		shown.button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		shown.button.pressed.connect(func() -> void:
+			dismiss(shown)
+			go_wanted.emit(path))
+		lines.add_child(shown.button)
 	add_child(shown)
 	_cards.append(shown)
 
