@@ -4,7 +4,7 @@ extends GameScene
 ## the game: the paths, the power, and the save.
 ##
 ## A topic is the id of a program, and then a topic of this program: `shop`, `shop/<type of
-## part>`, `models`, or `models/<id of a model>`.
+## part>`, `models`, `models/<id of a model>`, or `chat/<id of a model>`.
 
 ## The player opened the shop, or bought a part.
 signal shopping
@@ -23,6 +23,7 @@ var shop: ShopApp
 var inventory: InventoryApp
 var finances: FinancesApp
 var models: ModelPanel
+var chat: ChatApp
 ## The note on the black screen after a breaker trip, and its button.
 var dark_note: PanelContainer
 var garage_button: Button
@@ -56,6 +57,9 @@ func _init() -> void:
 	models.chat.answered.connect(func() -> void: memory_changed.emit())
 	models.price_chosen.connect(func() -> void: price_chosen.emit())
 	_add_app(models_app)
+	chat = ChatApp.new()
+	chat.answered.connect(func() -> void: memory_changed.emit())
+	_add_app(chat)
 	_make_dark_note()
 	resized.connect(_layout)
 	_layout()

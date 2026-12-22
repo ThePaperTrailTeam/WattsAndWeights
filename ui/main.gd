@@ -340,6 +340,7 @@ func _make_screens() -> void:
 	add_child(_place)
 	var computer: ComputerScene = ComputerScene.new()
 	computer.models.chat.book = ChatBook.from_text(FileAccess.get_file_as_string(CHAT_FILE))
+	computer.chat.book = computer.models.chat.book
 	for problem: String in computer.models.chat.book.errors:
 		push_warning(problem)
 	computer.price_chosen.connect(_on_price_chosen)
