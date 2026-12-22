@@ -132,7 +132,9 @@ func _to_text(state: GameState) -> String:
 func _read_state(file: String, parts: Catalog, shop: ItemCatalog) -> GameState:
 	_fault = "The newest save is damaged."
 	var parser: JSON = JSON.new()
-	if parser.parse(FileAccess.get_file_as_string(_folder.path_join(file))) != OK:
+	# A text has no zero byte. A file with one is damaged, and the engine cannot read it.
+	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(_folder.path_join(file))
+	if bytes.has(0) or parser.parse(bytes.get_string_from_utf8()) != OK:
 		return null
 	if not parser.data is Dictionary:
 		return null
