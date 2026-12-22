@@ -815,6 +815,8 @@ func test_saves_at_an_important_event_and_at_the_exit() -> void:
 	var main: Main = _open()
 	main.state.happened.emit({"type": "cash_negative", "cash": -1, "hour": 0})
 	main.advance(0.0)
+	check(not FileAccess.file_exists(SAVES + "/save.json"), "the first of two frames")
+	main.advance(0.0)
 	check(FileAccess.file_exists(SAVES + "/save.json"), "the event")
 	_close(main)
 	main = _open()
@@ -845,6 +847,10 @@ func test_failed_save_tells_one_time() -> void:
 	var main: Main = _start([], SAVES + "/file/saves")
 	# The engine prints an error for the folder. This test expects it.
 	Engine.print_error_messages = false
+	main.set_speed(0)
+	for second: int in 32:
+		main.advance(1.0)
+	equal(main.toast.card_count(), 1, "the save of each 30 seconds fails")
 	for time: int in 3:
 		check(not main.save_now().is_empty(), "the save fails")
 	Engine.print_error_messages = true

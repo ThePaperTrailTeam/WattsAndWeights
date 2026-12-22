@@ -97,6 +97,7 @@ func play(new_state: GameState) -> void:
 		state.changed.disconnect(_on_changed)
 		state.happened.disconnect(_on_happened)
 	state = new_state
+	store.forget()
 	deck.restore(state.text_memory)
 	state.changed.connect(_on_changed)
 	state.happened.connect(_on_happened)
@@ -122,16 +123,27 @@ func advance(delta: float) -> void:
 	if _is_changed:
 		_refresh()
 	_save_wait += minf(delta, 1.0)
-	if _wants_save or _save_wait >= SAVE_SECONDS:
-		save_now()
+	# The save has two parts, one for each frame, because the two in one frame are slow.
+	if store.is_prepared():
+		_end_save(store.finish(state))
+	elif _wants_save or _save_wait >= SAVE_SECONDS:
+		_start_save()
+		store.prepare(state)
 
 
 ## Saves the game. An empty text on success, or the reason. The player sees a reason one time.
 func save_now() -> String:
+	_start_save()
+	return _end_save(store.save(state))
+
+
+func _start_save() -> void:
 	_wants_save = false
 	_save_wait = 0.0
 	_remember_texts()
-	var problem: String = store.save(state)
+
+
+func _end_save(problem: String) -> String:
 	if not problem.is_empty() and not _save_failed:
 		tell(problem + "\nThe game continues, and it tries again.", true)
 	_save_failed = not problem.is_empty()
