@@ -18,7 +18,7 @@ signal thing_pressed(path: String)
 const PLACES: Array[String] = ["garage", "computer", "rack", "workshop"]
 ## The seconds of a push, of a turn of the camera, and of the fades at its start and its end.
 const PUSH_SECONDS: float = 0.45
-const TURN_SECONDS: float = 0.5
+const TURN_SECONDS: float = 0.48
 const FADE_SECONDS: float = 0.1
 const FADE_IN_SECONDS: float = 0.06
 
@@ -40,6 +40,10 @@ var _fov_from: float = GarageLayout.FOV
 var _fov_to: float = GarageLayout.FOV
 var _fov_now: float = GarageLayout.FOV
 var _sway_from: float = 1.0
+## True in the first frame of a turn. The world draws its first picture for the camera in
+## that frame, and this picture can be slow. So the camera starts one frame later, and the
+## slow frame has no motion in it.
+var _is_first_frame: bool = false
 
 
 func _init() -> void:
@@ -125,6 +129,7 @@ func go_to(new_place: String, at_once: bool = false) -> void:
 	_sway_from = still.sway_part
 	_eye_now = _eye_from
 	_fov_now = _fov_from
+	_is_first_frame = _move != Move.TURN and _move != Move.FADE
 	_move = Move.TURN
 	still.set_eye(_eye_now, _fov_now)
 	still.set_live(true)
@@ -140,6 +145,9 @@ func advance(delta: float) -> void:
 	if _move == Move.NONE:
 		return
 	var still: StillView = room.still()
+	if _move == Move.TURN and _is_first_frame:
+		_is_first_frame = false
+		return
 	_time += delta
 	match _move:
 		Move.PUSH:

@@ -1030,6 +1030,8 @@ func test_the_camera_turns_to_the_computer_and_back() -> void:
 	stage.go_to("computer")
 	check(stage.is_moving() and still.is_live(), "the world draws in each frame during the turn")
 	check(still.eye().origin.distance_to(GarageLayout.camera().origin) < 0.01 or still.live_alpha() == 0.0, "the turn starts at the camera of the garage")
+	stage.advance(0.016)
+	check(still.live_alpha() == 0.0, "in the first frame the world makes its first picture, and the view does not move")
 	var way: float = 0.0
 	var before: Vector3 = GarageLayout.camera().origin
 	for step: int in 30:
@@ -1050,6 +1052,7 @@ func test_the_camera_turns_to_the_computer_and_back() -> void:
 	check(not stage.room.is_active(), "the click areas of the room are off at the computer")
 	stage.go_to("rack")
 	check(still.is_live(), "the way from the computer to the rack is a turn too")
+	stage.advance(0.016)
 	stage.advance(0.3)
 	stage.advance(0.3)
 	stage.advance(0.01)
@@ -1065,6 +1068,7 @@ func test_a_second_command_during_a_move_changes_the_goal_at_once() -> void:
 	var came: Array[String] = []
 	stage.arrived.connect(func(place: String) -> void: came.append(place))
 	stage.go_to("computer")
+	stage.advance(0.016)
 	stage.advance(0.25)
 	var at: Vector3 = still.eye().origin
 	stage.go_to("workshop")
