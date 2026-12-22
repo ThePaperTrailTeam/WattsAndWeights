@@ -421,6 +421,36 @@ superintelligence, unsafe superintelligence, or a return to the garage by choice
 
 The top bar always shows cash, $/s, power use, temperature, date, and speed.
 
+### Four scenes from version 0.2
+
+The human decided this structure. Each main part of the game is a place with its own
+look, and not a menu. It replaces the screens of version 0.1. The simulation, the saves,
+and the part drawings stay.
+
+| Scene | Look | What the player does there |
+|---|---|---|
+| Work computer | The desktop of a parody operating system, with windows and apps | Shop, inventory, finances, training, models, prices, chat, mail, news of the rivals |
+| Workshop | A blueprint on blue paper, seen from above | Assemble, take apart, and test a PC |
+| Rack | A close view of the machines, with labels and small displays | Read the state, heat, and job of each PC, and give it a job |
+| Garage | The full room, when the player leans back from the desk | See the progress, reset the breaker |
+
+- **The game starts at the work computer.** It is the main scene.
+- **The computer uses the same circuit.** A breaker trip turns the screen black. The
+  player goes to the garage and resets the breaker.
+- **An empty place on the blueprint is a white line drawing.** A part that the player
+  places becomes the drawing in full color.
+- **The test bench** turns a PC on before it goes to the rack. A weak power supply or a
+  hot card fails there, and the player loses no training run.
+- **The desktop grows with the company:** one old monitor, a second monitor, a wall.
+- **The way between scenes is fast.** One key opens each scene: Q, W, E, and R. A short
+  camera move joins them, and a setting turns it off. It never delays a command.
+- **Cash, $/s, power, time, and alerts show in each scene.** Each scene can draw them in
+  its own style, at the same place.
+
+Order of work: choose the art style, draw one still picture of each scene, get the
+approval of the human, and then build the scenes one at a time. The game stays playable
+after each one.
+
 ## 14. Graphics and sound
 
 The game must look finished in version 0.1. A small game that looks complete is
@@ -518,7 +548,7 @@ The human chooses the direction from test pictures of one scene before any other
 | Version | Holds | Question that it answers |
 |---|---|---|
 | 0.1 | Garage, PC building, 230 parts, all speeds, chat models, subscription, power, heat, saves, finished graphics and sound | Is the main loop fun? |
-| 0.2 | Art overhaul, full garage, used parts, API, data choices, events, one rival | Does it stay fun for two hours? |
+| 0.2 | Four scenes, art overhaul, full garage, used parts, API, data choices, events, one rival | Does it stay fun for two hours? |
 | 0.3 | Office, racks, employees, research, all rivals | Does growth change the game? |
 | 0.4 | Server hall, blueprint view, contracts, investors | Is the late game still about building? |
 | 1.0 | Data center, story, endings, challenges, achievements | Is it complete? |
