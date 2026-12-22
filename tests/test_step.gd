@@ -13,12 +13,25 @@ func test_temperature() -> void:
 	near(RoomPower.temperature(1000.0), 28.0, 0.0001, "1,000 W")
 
 
-func test_heat_factor() -> void:
-	near(RoomPower.heat_factor(20.0), 1.0, 0.0001, "20 C")
-	near(RoomPower.heat_factor(35.0), 1.0, 0.0001, "35 C")
-	near(RoomPower.heat_factor(45.0), 0.75, 0.0001, "45 C")
-	near(RoomPower.heat_factor(55.0), 0.5, 0.0001, "55 C")
-	near(RoomPower.heat_factor(70.0), 0.5, 0.0001, "70 C")
+func test_speed_factor() -> void:
+	equal(RoomPower.HOT_C, 80.0, "the limit")
+	near(RoomPower.speed_factor(20.0), 1.0, 0.0001, "20 C")
+	near(RoomPower.speed_factor(80.0), 1.0, 0.0001, "80 C")
+	near(RoomPower.speed_factor(90.0), 0.75, 0.0001, "90 C")
+	near(RoomPower.speed_factor(100.0), 0.5, 0.0001, "100 C")
+	near(RoomPower.speed_factor(150.0), 0.5, 0.0001, "150 C")
+
+
+func test_the_temperature_of_a_machine() -> void:
+	var m: Machine = _add(_state(), {"cpu": {"watts": 28}})
+	equal(m.load_watts, 238.0, "watts")
+	near(m.temperature(20.0), 28.0, 0.0001, "idle")
+	for job: Machine.Job in [Machine.Job.TRAIN, Machine.Job.SERVE]:
+		m.job = job
+		near(m.temperature(20.0), 61.09, 0.0001, "busy")
+		near(m.temperature(35.0), 76.09, 0.0001, "busy in a warm room")
+	m.is_on = false
+	near(m.temperature(35.0), 35.0, 0.0001, "off")
 
 
 func test_an_idle_machine_draws_15_percent() -> void:
@@ -157,13 +170,44 @@ func test_two_cards_train_two_times_as_fast() -> void:
 	equal(s.start_training(m.id, "Tiny", 0.1, 2.0) != "", true, "one machine does one job")
 
 
-func test_a_hot_room_is_slower() -> void:
+## 800 W are at 98.4 C in a room of 26.4 C, and 275 W more make the room 2.2 C warmer.
+func test_a_hot_machine_trains_slower_than_a_cool_one() -> void:
 	var s: GameState = _state()
-	var m: Machine = _add(s, {"gpu": {"watts": 2500 - 155}, "psu": {"capacity_w": 5000}})
-	s.start_training(m.id, "Tiny", 0.1, 2.0)
-	near(s.temperature(), 40.0, 0.0001, "temperature")
+	var cool: Machine = _add(s)
+	var hot: Machine = _add(s, {"gpu": {"watts": 645}, "psu": {"capacity_w": 1000}})
+	s.start_training(cool.id, "Cool", 0.1, 2.0)
+	s.start_training(hot.id, "Hot", 0.1, 2.0)
+	near(s.temperature(), 28.6, 0.0001, "the room")
+	near(cool.temperature(s.temperature()), 71.725, 0.0001, "the cool machine")
+	near(hot.temperature(s.temperature()), 100.6, 0.0001, "the hot machine")
 	s.step_hour()
-	near(s.runs[0].done_hours, 0.875, 0.0001, "one hour of work at 40 C")
+	near(s.find_run(cool.id).done_hours, 1.0, 0.0001, "full speed")
+	near(s.find_run(hot.id).done_hours, 0.5, 0.0001, "half the speed")
+
+
+## The machine is the same. Only the room around it changes.
+func test_a_machine_becomes_hot_in_a_warm_room() -> void:
+	var s: GameState = _state()
+	var m: Machine = _add(s)
+	s.start_training(m.id, "Tiny", 0.1, 2.0)
+	s.step_hour()
+	near(s.runs[0].done_hours, 1.0, 0.0001, "full speed alone")
+	_add(s, {"gpu": {"watts": 2725 - 155}, "psu": {"capacity_w": 5000}}).job = Machine.Job.SERVE
+	near(s.temperature(), 44.0, 0.0001, "a warm room")
+	near(m.temperature(44.0), 87.125, 0.0001, "above the limit")
+	s.step_hour()
+	near(s.runs[0].done_hours, 1.0 + 1.0 - 7.125 / 20.0 * 0.5, 0.0001, "slower")
+
+
+func test_a_hot_machine_serves_fewer_users() -> void:
+	var s: GameState = _state()
+	s.release(_model(s, 0.1, 100.0).id)
+	var hot: Machine = _add(s, {"gpu": {"watts": 645}, "psu": {"capacity_w": 1000}})
+	s.serve(hot.id)
+	near(hot.temperature(s.temperature()), 98.4, 0.0001, "temperature")
+	near(s.capacity(), 480.0 * 0.54, 0.0001, "54 percent of the capacity")
+	s.serve(_add(s).id)
+	near(s.capacity(), 480.0 * 0.5 + 480.0, 0.0001, "the cool machine serves all of its users")
 
 
 func test_a_model_that_is_too_large_is_refused() -> void:

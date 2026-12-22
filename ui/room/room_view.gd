@@ -250,8 +250,7 @@ func _sync() -> void:
 		_lamp = 0.0
 	if reset:
 		_lamp_seconds = 0.0
-	var heat: float = clampf(inverse_lerp(
-			RoomPower.FULL_SPEED_C, RoomPower.SLOWEST_C, _state.temperature()), 0.0, 1.0)
+	var room_c: float = _state.temperature()
 	var order: Array[int] = []
 	order.assign(_machines.keys())
 	order.sort_custom(func(a: int, b: int) -> bool: return _places[a] < _places[b])
@@ -264,7 +263,8 @@ func _sync() -> void:
 		var share: float = 0.0
 		if machine.supply_watts > 0.0:
 			share = machine.watts() / machine.supply_watts
-		view.set_work(machine.job, share, heat)
+		view.set_work(machine.job, share, clampf(inverse_lerp(
+				RoomPower.HOT_C, RoomPower.SLOWEST_C, machine.temperature(room_c)), 0.0, 1.0))
 		var is_off: bool = view.mode() == MachineView.Mode.OFF
 		if machine.is_on and is_off:
 			# After a reset, the machines start one after the other.

@@ -6,7 +6,7 @@ var model: AiModel
 var machine_id: int
 ## The hours at full speed that the run needs.
 var total_hours: float
-## The hours of work so far. A hot room adds less than one hour of work in one hour.
+## The hours of work so far. A hot machine adds less than one hour of work in one hour.
 var done_hours: float
 
 

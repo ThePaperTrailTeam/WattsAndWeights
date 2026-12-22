@@ -102,15 +102,9 @@ func refresh() -> void:
 			Palette.WARN if share <= 1.0 else Palette.BAD))
 	UiKit.tip(power_label, _power_text(watts))
 	var celsius: float = _state.temperature()
-	var factor: float = RoomPower.heat_factor(celsius)
 	heat_label.text = "%.1f °C" % celsius
-	UiKit.tint(heat_label, Palette.TEXT if factor >= 1.0 else Palette.WARN)
-	UiKit.tip(heat_label, "\n".join([
-		"%d °C + %d W x %s °C for each watt = %.1f °C" % [
-			roundi(RoomPower.ROOM_C), roundi(watts), RoomPower.C_PER_WATT, celsius],
-		"Cards run at %d percent of their speed." % roundi(factor * 100.0),
-		"Above %d °C they slow down." % roundi(RoomPower.FULL_SPEED_C),
-	]))
+	UiKit.tint(heat_label, Palette.WARN if _is_a_machine_hot(celsius) else Palette.TEXT)
+	UiKit.tip(heat_label, _heat_text(watts, celsius))
 	date_label.text = _short_date(_state.date_text())
 	UiKit.tip(date_label, "%s, %02d:00\nDay %s of the company" % [
 		_state.date_text(), _state.hour % 24, UiKit.count(_state.hour / 24 + 1)])
@@ -145,6 +139,23 @@ func _show_cash() -> void:
 			UiKit.money(_state.income_per_hour), _state.cost_per_hour],
 		"All income from users: %s" % UiKit.money(_state.earned),
 	]))
+
+
+func _is_a_machine_hot(room_c: float) -> bool:
+	return _state.machines.any(func(machine: Machine) -> bool:
+		return machine.temperature(room_c) > RoomPower.HOT_C)
+
+
+func _heat_text(watts: float, room_c: float) -> String:
+	var lines: PackedStringArray = PackedStringArray([
+		"%d °C + %d W x %s °C for each watt = %.1f °C" % [
+			roundi(RoomPower.ROOM_C), roundi(watts), RoomPower.C_PER_WATT, room_c]])
+	for machine: Machine in _state.machines:
+		var celsius: float = machine.temperature(room_c)
+		lines.append("%s: %.1f °C, %d percent of its speed" % [
+			machine.name, celsius, roundi(RoomPower.speed_factor(celsius) * 100.0)])
+	lines.append("A PC above %d °C slows down." % roundi(RoomPower.HOT_C))
+	return "\n".join(lines)
 
 
 func _power_text(watts: float) -> String:

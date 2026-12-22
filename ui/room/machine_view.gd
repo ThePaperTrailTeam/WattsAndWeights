@@ -45,7 +45,7 @@ var _length: float = START_SECONDS
 var _job: Machine.Job = Machine.Job.IDLE
 ## The load of the power supply, from 0 to 1.
 var _supply: float = 0.0
-## How much the heat of the room adds to the load of the cards, from 0 to 1.
+## How much the heat of the machine adds to the load of the cards, from 0 to 1.
 var _heat: float = 0.0
 ## The light on the wall behind the machine, from 0 to 1.
 var _wall: float = 0.0
@@ -114,7 +114,7 @@ func show_build(build: PcBuild, room: Vector2) -> void:
 	queue_redraw()
 
 
-## The job, the load of the power supply from 0 to 1, and the heat of the room from 0 to 1.
+## The job, the load of the power supply from 0 to 1, and the heat of the machine from 0 to 1.
 func set_work(job: Machine.Job, supply_share: float, heat: float) -> void:
 	_job = job
 	_supply = clampf(supply_share, 0.0, 1.0)

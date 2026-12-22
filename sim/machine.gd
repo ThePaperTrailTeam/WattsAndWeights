@@ -6,6 +6,11 @@ enum Job { IDLE, TRAIN, SERVE }
 
 ## The part of the full load that an idle machine draws.
 const IDLE_SHARE: float = 0.15
+## How much warmer than the room an idle machine is.
+const IDLE_C: float = 8.0
+## How much warmer than the room a busy machine is, before the heat of its watts.
+const BUSY_C: float = 28.0
+const BUSY_C_PER_WATT: float = 0.055
 
 var id: int
 var name: String
@@ -42,6 +47,18 @@ func watts() -> float:
 	if not is_on:
 		return 0.0
 	return load_watts * IDLE_SHARE if job == Job.IDLE else load_watts
+
+
+## The temperature in degrees Celsius, in a room of `room_c`.
+func temperature(room_c: float) -> float:
+	if not is_on:
+		return room_c
+	return room_c + IDLE_C if job == Job.IDLE else busy_temperature(room_c)
+
+
+## The temperature under load, also when the machine has no job now.
+func busy_temperature(room_c: float) -> float:
+	return room_c + BUSY_C + BUSY_C_PER_WATT * load_watts
 
 
 ## The step runs 240 times each second at 100x, so it must not read the parts again.

@@ -125,7 +125,7 @@ func refresh() -> void:
 	if _train_card.visible:
 		form.refresh()
 	if run != null:
-		_show_run(run)
+		_show_run(machine, run)
 	if serve_card.visible:
 		_show_serve(machine)
 	stop_button.visible = not is_idle
@@ -165,7 +165,7 @@ func _show_note(machine: Machine) -> void:
 	_note_label.visible = not text.is_empty()
 
 
-func _show_run(run: TrainingRun) -> void:
+func _show_run(machine: Machine, run: TrainingRun) -> void:
 	_run_title.text = "Training %s" % run.model.name
 	chart.show_run(run)
 	_loss_label.text = "%.2f" % run.loss()
@@ -175,11 +175,11 @@ func _show_run(run: TrainingRun) -> void:
 	UiKit.tip(progress_label, "%d of %d hours of work = %d percent" % [
 		roundi(run.done_hours), roundi(run.total_hours), floori(run.progress() * 100.0)])
 	_progress_bar.value = run.progress() * 100.0
-	var heat: float = RoomPower.heat_factor(_state.temperature())
-	var hours: float = (run.total_hours - run.done_hours) / heat
+	var speed: float = RoomPower.speed_factor(machine.temperature(_state.temperature()))
+	var hours: float = (run.total_hours - run.done_hours) / speed
 	left_label.text = "%s, or %s at 1x" % [UiKit.game_time(hours), UiKit.real_time(hours)]
 	UiKit.tip(left_label, "%d hours of work / %d percent speed of the cards = %s\nAt 10x you wait %s." % [
-		roundi(run.total_hours - run.done_hours), roundi(heat * 100.0), UiKit.game_time(hours),
+		roundi(run.total_hours - run.done_hours), roundi(speed * 100.0), UiKit.game_time(hours),
 		UiKit.real_time(hours, 10.0)])
 
 

@@ -377,9 +377,10 @@ func step_hour() -> void:
 	_step_power()
 	# A run that ends in this hour used its power for the full hour.
 	var watts: float = power_watts()
-	_step_training()
-	users = Market.next_users(users, minf(target_users(), capacity()))
-	_step_money(watts)
+	_step_training(RoomPower.temperature(watts))
+	var limit: float = _user_limit()
+	users = Market.next_users(users, limit)
+	_step_money(watts, limit)
 	hour += 1
 	_send()
 
@@ -401,21 +402,22 @@ func target_users() -> float:
 	return 0.0 if model == null else Market.target_users(model.quality, price)
 
 
-## The users that the machines can serve now.
+## The users that the machines can serve now. A hot machine serves fewer users.
 func capacity() -> float:
 	var model: AiModel = live_model()
 	if model == null:
 		return 0.0
+	var room_c: float = temperature()
 	var bandwidth: float = 0.0
 	for machine: Machine in machines:
 		if machine.is_on and machine.job == Machine.Job.SERVE:
-			bandwidth += machine.bandwidth_gbs
+			bandwidth += machine.bandwidth_gbs * RoomPower.speed_factor(machine.temperature(room_c))
 	return Market.capacity(bandwidth, model.params_b)
 
 
 ## The users that pay now. A user pays only if a machine has room and the price is acceptable.
 func paying_users() -> float:
-	return minf(users, minf(target_users(), capacity()))
+	return minf(users, _user_limit())
 
 
 ## The profit for each real second at 1x, at each speed of the clock.
@@ -436,6 +438,11 @@ func temperature() -> float:
 	return RoomPower.temperature(power_watts())
 
 
+## No more users than this can pay.
+func _user_limit() -> float:
+	return minf(target_users(), capacity())
+
+
 func _step_power() -> void:
 	for machine: Machine in machines:
 		_check_supply(machine)
@@ -450,22 +457,21 @@ func _step_power() -> void:
 	})
 
 
-func _step_training() -> void:
+func _step_training(room_c: float) -> void:
 	if runs.is_empty():
 		return
-	var work: float = RoomPower.heat_factor(temperature())
 	# A run that ends leaves the list, so the loop reads a copy.
 	for run: TrainingRun in runs.duplicate():
 		var machine: Machine = find_machine(run.machine_id)
 		if not machine.is_on:
 			continue
-		run.done_hours += work
+		run.done_hours += RoomPower.speed_factor(machine.temperature(room_c))
 		if run.done_hours >= run.total_hours:
 			_finish_run(run, machine)
 
 
-func _step_money(watts: float) -> void:
-	_set_rates(watts)
+func _step_money(watts: float, limit: float) -> void:
+	_set_rates(watts, limit)
 	var had_dollar: bool = earned >= 1.0
 	earned += income_per_hour
 	if earned >= 1.0 and not had_dollar:
@@ -473,8 +479,8 @@ func _step_money(watts: float) -> void:
 	_add_cash(income_per_hour - cost_per_hour)
 
 
-func _set_rates(watts: float) -> void:
-	income_per_hour = Market.income(paying_users(), price)
+func _set_rates(watts: float, limit: float) -> void:
+	income_per_hour = Market.income(minf(users, limit), price)
 	cost_per_hour = Market.electricity(watts)
 
 
@@ -552,7 +558,7 @@ static func _memory_text(model_name: String, work: String, needed: float,
 
 ## The end of each command that succeeds.
 func _done() -> String:
-	_set_rates(power_watts())
+	_set_rates(power_watts(), _user_limit())
 	_send()
 	return ""
 
