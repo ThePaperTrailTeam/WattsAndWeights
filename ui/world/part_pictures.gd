@@ -17,6 +17,7 @@ static var _worker: PartPictures
 var _view: SubViewport
 var _holder: Node3D
 var _camera: Camera3D
+var _shadow: MeshInstance3D
 var _job: Array = []
 var _wait: int = 0
 
@@ -65,7 +66,7 @@ func _ready() -> void:
 	env.background_mode = Environment.BG_CLEAR_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.75, 0.8, 0.9)
-	env.ambient_light_energy = 0.55
+	env.ambient_light_energy = 1.0
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.ssao_enabled = true
 	env.ssao_radius = 0.15
@@ -79,15 +80,46 @@ func _ready() -> void:
 	_camera.current = true
 	var key: DirectionalLight3D = DirectionalLight3D.new()
 	key.light_color = Color(1.0, 0.95, 0.88)
-	key.light_energy = 2.4
+	key.light_energy = 3.6
 	key.shadow_enabled = true
+	key.shadow_blur = 2.5
 	world.add_child(key)
 	key.look_at_from_position(Vector3.ZERO, Vector3(0.5, -1.0, -0.45), Vector3.UP)
 	var fill: DirectionalLight3D = DirectionalLight3D.new()
 	fill.light_color = Color(0.7, 0.8, 1.0)
-	fill.light_energy = 0.7
+	fill.light_energy = 1.5
 	world.add_child(fill)
 	fill.look_at_from_position(Vector3.ZERO, Vector3(0.6, -0.4, 0.7), Vector3.UP)
+	# A light from behind gives a black part light edges.
+	var rim: DirectionalLight3D = DirectionalLight3D.new()
+	rim.light_color = Color(0.85, 0.9, 1.0)
+	rim.light_energy = 1.6
+	rim.light_specular = 2.0
+	world.add_child(rim)
+	rim.look_at_from_position(Vector3.ZERO, Vector3(-0.8, -0.5, -0.3), Vector3.UP)
+	# A soft shadow below the part, so that the part lies on the page and does not float.
+	var fade: Gradient = Gradient.new()
+	fade.set_color(0, Color(0.0, 0.0, 0.0, 0.5))
+	fade.set_color(1, Color(0.0, 0.0, 0.0, 0.0))
+	fade.add_point(0.6, Color(0.0, 0.0, 0.0, 0.4))
+	var blot: GradientTexture2D = GradientTexture2D.new()
+	blot.gradient = fade
+	blot.fill = GradientTexture2D.FILL_RADIAL
+	blot.fill_from = Vector2(0.5, 0.5)
+	blot.fill_to = Vector2(0.5, 0.0)
+	blot.width = 128
+	blot.height = 128
+	var dark: StandardMaterial3D = StandardMaterial3D.new()
+	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dark.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	dark.albedo_texture = blot
+	var plane: PlaneMesh = PlaneMesh.new()
+	plane.size = Vector2.ONE
+	plane.material = dark
+	_shadow = MeshInstance3D.new()
+	_shadow.mesh = plane
+	_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	world.add_child(_shadow)
 	_holder = Node3D.new()
 	world.add_child(_holder)
 
@@ -117,6 +149,10 @@ func _process(_delta: float) -> void:
 	var size: Vector3 = model.get_meta("size")
 	_view.size = _job[1]
 	# The camera looks from the side of the person at the table, and the part fills the picture.
+	# The shadow is a little larger than the part, and all of it is in the picture.
+	var edge: float = minf(size.x, size.z) * 0.22 + 0.004
+	_shadow.scale = Vector3(size.x * 1.2 + edge, 1.0, size.z * 1.2 + edge)
+	_shadow.position = Vector3(edge * 0.25, 0.0005, edge * 0.2)
 	var middle: Vector3 = Vector3(0.0, size.y / 2.0, 0.0)
 	var radius: float = size.length() / 2.0
 	var aspect: float = float(_view.size.x) / float(maxi(_view.size.y, 1))
