@@ -117,44 +117,6 @@ func arc(center: Vector2, radius: float, from: float, to: float, color: Color,
 	item.draw_arc(center, radius, from, to, maxi(8, int(radius * absf(to - from) / 3.0)), color, width)
 
 
-## Parallel lines that fill a shape. This is the shadow of a print with one ink.
-func hatch(points: PackedVector2Array, pitch: float, degrees: float, color: Color,
-		width: float = THIN) -> void:
-	calls += 1
-	if item == null:
-		return
-	var way: Vector2 = Vector2.from_angle(deg_to_rad(degrees))
-	var across: Vector2 = way.orthogonal()
-	var low: float = INF
-	var high: float = -INF
-	for point: Vector2 in points:
-		low = minf(low, point.dot(across))
-		high = maxf(high, point.dot(across))
-	var at: float = (floorf(low / pitch) + 0.5) * pitch
-	while at < high:
-		var cuts: PackedFloat32Array = PackedFloat32Array()
-		for index: int in points.size():
-			var a: Vector2 = points[index]
-			var b: Vector2 = points[(index + 1) % points.size()]
-			var da: float = a.dot(across) - at
-			var db: float = b.dot(across) - at
-			if (da < 0.0) != (db < 0.0):
-				cuts.append(a.lerp(b, da / (da - db)).dot(way))
-		cuts.sort()
-		for index: int in range(0, cuts.size() - 1, 2):
-			item.draw_line(across * at + way * cuts[index], across * at + way * cuts[index + 1],
-					color, width)
-		at += pitch
-
-
-func hatch_box(rect: Rect2, pitch: float, degrees: float, color: Color,
-		width: float = THIN) -> void:
-	calls += 1
-	if item == null:
-		return
-	hatch(corners(rect), pitch, degrees, color, width)
-
-
 ## Dots that fill a shape, as the screen of a print. It is on a color plate.
 func dots(points: PackedVector2Array, pitch: float, radius: float, color: Color) -> void:
 	calls += 1
@@ -199,25 +161,6 @@ func text_center(font: Font, at: Vector2, value: String, size: int, color: Color
 		return
 	item.draw_string(font, at - Vector2(width_of(font, value, size) / 2.0, 0.0), value,
 			HORIZONTAL_ALIGNMENT_LEFT, -1.0, size, color)
-
-
-## Text in lines that are not wider than `width`. Returns the y of the next base line.
-func text_block(font: Font, at: Vector2, value: String, size: int, color: Color, width: float,
-		leading: float) -> float:
-	var y: float = at.y
-	var line_text: String = ""
-	for word: String in value.split(" "):
-		var longer: String = word if line_text.is_empty() else line_text + " " + word
-		if width_of(font, longer, size) > width and not line_text.is_empty():
-			text(font, Vector2(at.x, y), line_text, size, color)
-			y += leading
-			line_text = word
-		else:
-			line_text = longer
-	if not line_text.is_empty():
-		text(font, Vector2(at.x, y), line_text, size, color)
-		y += leading
-	return y
 
 
 ## One icon of the game, in one color.

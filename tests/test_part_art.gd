@@ -1,5 +1,5 @@
 extends TestCase
-## The size rules of the parts, the pictures of the parts, and the picture of a machine.
+## The size rules of the parts, the fonts and the ink, and the pictures in the shop.
 ## Each test builds its own parts.
 
 
@@ -133,21 +133,8 @@ func test_each_font_of_the_new_style_loads() -> void:
 func test_the_ink_counts_its_calls_with_no_canvas() -> void:
 	var ink: Ink = Ink.new(null)
 	ink.box(Rect2(0.0, 0.0, 10.0, 10.0), Tone.SPOT)
-	ink.hatch_box(Rect2(0.0, 0.0, 10.0, 10.0), 3.0, 45.0, Tone.PRINT)
 	ink.text(ArtFonts.sans(), Vector2.ZERO, "text", 12, Tone.BONE)
-	equal(ink.calls, 3, "three calls with no canvas give the count 3")
-
-
-func test_a_text_block_knows_its_lines_with_no_canvas() -> void:
-	var font: Font = ArtFonts.sans()
-	var text: String = "one two three four five six seven eight nine ten"
-	var width: float = Ink.width_of(font, "one two three four", 14) + 1.0
-	var lines: int = Ink.line_count(font, text, 14, width)
-	check(lines >= 3, "a long text has 3 lines or more in a narrow block, got %d" % lines)
-	var ink: Ink = Ink.new(null)
-	near(ink.text_block(font, Vector2(0.0, 10.0), text, 14, Tone.BONE, width, 18.0), 10.0 + 18.0 * float(lines), 0.01,
-			"the block ends one line below its last line")
-	equal(Ink.line_count(font, "", 14, width), 0, "an empty text has no line")
+	equal(ink.calls, 2, "two calls with no canvas give the count 2")
 
 
 func test_the_text_colors_of_the_new_style_have_enough_contrast() -> void:

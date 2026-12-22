@@ -51,10 +51,6 @@ func bind(state: GameState) -> void:
 	clear()
 
 
-static func number_of(slot: String) -> int:
-	return ORDER.find(slot) + 1
-
-
 # ---------------------------------------------------------------- the numbers of parts
 
 ## The parts with this id that are in the build or in the hand.

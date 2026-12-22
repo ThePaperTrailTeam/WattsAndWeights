@@ -11,8 +11,6 @@ const PANEL_HIGH: Color = Color("27211b")
 const PANEL_TOP: Color = Color("332b23")
 const PANELS: Array[Color] = [BG, PANEL_LOW, PANEL, PANEL_HIGH, PANEL_TOP]
 
-## The dark behind the room. No text goes on it.
-const NIGHT: Color = Color("090807")
 const SHADOW: Color = Color("000000")
 
 # Lines around and between surfaces.
@@ -36,7 +34,6 @@ const AMBER_LOW: Color = Color("a8651b")
 const AMBER_SHADE: Color = Color("3a2812")
 
 # Signals.
-const WARN: Color = Color("ffd04f")
 const BAD: Color = Color("ff6654")
 const BAD_LOW: Color = Color("5a211a")
 const BAD_SHADE: Color = Color("3a1612")
