@@ -419,7 +419,8 @@ superintelligence, unsafe superintelligence, or a return to the garage by choice
 7. **Blueprint** from stage 3: power, cooling, and network as connected nodes.
 8. **Research, people, rivals, news, and statistics.**
 
-The top bar always shows cash, $/s, power use, temperature, date, and speed.
+The top bar always shows cash, $/s, power use, date, and speed. The labels in the rack show
+the temperature of each PC.
 
 ### Four scenes from version 0.2
 
@@ -429,9 +430,9 @@ and the part drawings stay.
 
 | Scene | Look | What the player does there |
 |---|---|---|
-| Work computer | The desktop of a parody operating system, with windows and apps | Shop, inventory, finances, training, models, prices, chat, mail, news of the rivals |
+| Work computer | The desktop of a parody operating system, with windows and apps | Shop, inventory, finances, models, prices, chat, mail, news of the rivals, store, settings of the display |
 | Workshop | A blueprint on blue paper, seen from above | Assemble, take apart, and test a PC |
-| Rack | A close view of the machines, with labels and small displays | Read the state, heat, and job of each PC, and give it a job |
+| Rack | A close view of the machines, with labels and small displays | Read the state, heat, and job of each PC, start a training, serve a model, sell a PC |
 | Garage | The full room, when the player leans back from the desk | See the progress, reset the breaker |
 
 - **The game starts at the work computer.** It is the main scene.
