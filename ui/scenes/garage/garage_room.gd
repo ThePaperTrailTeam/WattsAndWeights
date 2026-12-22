@@ -1030,10 +1030,11 @@ static func note_letter(wide: float) -> int:
 
 
 ## The lines of a text on a paper of this width, with letters of this size. A word that
-## is longer than a line gets a line of its own.
-static func note_lines(text: String, wide: float, px: int) -> PackedStringArray:
+## is longer than a line gets a line of its own. The first line is shorter by
+## `first_less`, so that it does not touch the small cross.
+static func note_lines(text: String, wide: float, px: int, first_less: float = 0.0) -> PackedStringArray:
 	var font: Font = ArtFonts.hand()
-	var room: float = wide - float(px) * 0.9
+	var room: float = wide - float(px) * 0.9 - first_less
 	var lines: PackedStringArray = PackedStringArray()
 	var line: String = ""
 	for word: String in text.split(" ", false):
@@ -1043,6 +1044,7 @@ static func note_lines(text: String, wide: float, px: int) -> PackedStringArray:
 		else:
 			lines.append(line)
 			line = word
+			room = wide - float(px) * 0.9
 	if not line.is_empty():
 		lines.append(line)
 	return lines
@@ -1121,7 +1123,7 @@ func _paint_note(item: CanvasItem, level: float) -> void:
 	var font: Font = ArtFonts.hand()
 	var px: int = note_letter(wide)
 	var pad: float = float(px) * 0.45
-	var lines: PackedStringArray = note_lines(_note_text, wide, px)
+	var lines: PackedStringArray = note_lines(_note_text, wide, px, hide_area().size.x if _note_can_hide else 0.0)
 	var y: float = points[0].y + pad + float(px) * 0.95
 	for line: String in lines:
 		item.draw_string(font, Vector2(points[0].x + pad, roundf(y)), line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px, ink)

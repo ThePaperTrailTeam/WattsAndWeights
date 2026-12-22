@@ -1188,6 +1188,13 @@ func test_the_sticky_note_is_a_paper_on_the_frame_of_the_monitor() -> void:
 		for line: String in lines:
 			check(ArtFonts.hand().get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x <= paper.size.x, "the line '%s' is not wider than the paper" % line)
 		equal(" ".join(lines), text, "the lines have each word of the text one time")
+		# With a small cross, the first line ends before the cross.
+		var cross: float = stage.room.hide_area().size.x
+		for short: String in ["Goal: Four cool PCs.", text]:
+			var first: String = GarageRoom.note_lines(short, paper.size.x, px, cross)[0]
+			check(ArtFonts.hand().get_string_size(first, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x + float(px) * 0.45 <= paper.size.x - cross,
+					"the first line '%s' does not touch the cross at %s" % [first, window])
+			equal(" ".join(GarageRoom.note_lines(short, paper.size.x, px, cross)), short, "and no word is lost")
 		# From the garage it is the same paper, small, on the monitor.
 		var far: Rect2 = Rect2()
 		for index: int in corners.size():
