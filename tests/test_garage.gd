@@ -557,6 +557,36 @@ func test_each_click_area_is_on_its_object_in_each_window_and_with_the_sway() ->
 		scene.free()
 
 
+func test_a_message_that_waits_shows_on_the_monitor() -> void:
+	var stage: WorldStage = _stage(_state(1))
+	check(not stage.is_waiting and not stage.room.is_waiting, "at the start no message waits")
+	stage.is_waiting = true
+	check(stage.room.is_waiting, "the stage tells the room that a message waits")
+	# The light pulses slowly: it is not only a color.
+	var low: float = 1.0
+	var high: float = 0.0
+	var changes: int = 0
+	var before: bool = GarageRoom.rhythm("wait", 0.0) > 0.5
+	for step: int in 600:
+		var level: float = GarageRoom.rhythm("wait", float(step) * 0.01)
+		low = minf(low, level)
+		high = maxf(high, level)
+		changes += 1 if (level > 0.5) != before else 0
+		before = level > 0.5
+	check(high > 0.95 and low < 0.2, "the light goes from dark to bright")
+	check(changes >= 3 and changes <= 6, "it pulses slowly: %d changes in 6 seconds" % changes)
+	equal(GarageRoom.rhythm("wait", 1.0, true), 1.0, "with less motion the light is steady")
+	for window: Vector2 in WINDOWS:
+		var lamp: Vector2 = GarageLayout.project(GarageLayout.monitor_lamp(), window)
+		check(Rect2(Vector2.ZERO, window).grow(-8.0).has_point(lamp), "the light of the monitor is in the picture at %s" % window)
+		check(GarageLayout.box_rect(GarageLayout.spot("computer"), window).has_point(lamp), "and it is on the computer at %s" % window)
+	var glass: PackedVector3Array = GarageLayout.glass_corners()
+	check(GarageLayout.monitor_lamp().y < minf(glass[2].y, glass[3].y), "the light is below the glass, on the edge of the monitor")
+	stage.is_waiting = false
+	check(not stage.room.is_waiting, "the light goes off when the player read the message")
+	stage.free()
+
+
 func test_the_tape_with_the_name_is_on_the_shelf_below_its_machine() -> void:
 	for window: Vector2 in WINDOWS:
 		var state: GameState = _state(8)

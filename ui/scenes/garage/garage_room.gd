@@ -56,6 +56,13 @@ var motion: bool = true:
 		_still.motion = value
 		_live.queue_redraw()
 
+## True while a message waits on the computer: a light on the monitor pulses slowly, and
+## a letter shows on its screen. The owner sets it.
+var is_waiting: bool = false:
+	set(value):
+		is_waiting = value
+		_live.queue_redraw()
+
 var _state: GameState
 var _still: StillView
 var _world: GarageWorld
@@ -335,7 +342,7 @@ func advance(delta: float) -> void:
 	var goal: float = 1.0 if _has_power and motion and not _equipment.is_empty() else 0.0
 	_gear_level = move_toward(_gear_level, goal, delta / (START_SECONDS if goal > _gear_level else TRIP_SECONDS)) if motion else 0.0
 	_gear_angle = fposmod(_gear_angle + _gear_level * TAU * delta, TAU * 1000.0)
-	if ((is_moving or _gear_level > 0.0 or _is_near_limit) and motion) or _still.is_live():
+	if ((is_moving or _gear_level > 0.0 or _is_near_limit or is_waiting) and motion) or _still.is_live():
 		_live.queue_redraw()
 	if _clock.advance(delta, _state.hour, _speed):
 		_show_light()
@@ -437,6 +444,9 @@ static func rhythm(light: String, seconds: float, is_still: bool = false) -> flo
 		"hot":
 			# On and off, two times each second.
 			return 1.0 if fposmod(seconds, 0.5) < 0.25 else 0.0
+		"wait":
+			# The light of a message that waits: a long and soft pulse.
+			return 0.12 + 0.88 * (0.5 + 0.5 * sin(seconds * TAU / 2.6))
 	return 1.0
 
 
@@ -763,6 +773,8 @@ func paint_live(item: CanvasItem) -> void:
 	if _has_power and (_still.shown_place() != "computer" or _still.live_alpha() > 0.0):
 		# At the computer, the glass is empty: the system itself shows there.
 		_paint_screen(item)
+	if _has_power and _shows(GarageLayout.monitor_lamp()):
+		_lamp(item, GarageLayout.monitor_lamp(), Tone.SPOT, rhythm("wait", _seconds, not motion) if is_waiting else 0.0, 0.009)
 
 
 ## The pixels of one meter at a point of the room.
@@ -900,6 +912,15 @@ func _paint_screen(item: CanvasItem) -> void:
 	_on_glass(item, corners, Rect2(0.56, 0.4, 0.36, 0.07), scheme.title)
 	for icon: int in 4:
 		_on_glass(item, corners, Rect2(0.05, 0.08 + float(icon) * 0.19, 0.08, 0.1), scheme.wall_text)
+	if is_waiting:
+		# A letter that is closed, at the top right: a message waits. It pulses with the light.
+		var level: float = 0.45 + 0.55 * rhythm("wait", _seconds, not motion)
+		_on_glass(item, corners, Rect2(0.7, 0.05, 0.25, 0.22), Color(Tone.SPOT.r, Tone.SPOT.g, Tone.SPOT.b, level))
+		_on_glass(item, corners, Rect2(0.72, 0.075, 0.21, 0.17), Color(Tone.BONE.r, Tone.BONE.g, Tone.BONE.b, level))
+		var flap: PackedVector2Array = PackedVector2Array()
+		for uv: Vector2 in [Vector2(0.72, 0.075), Vector2(0.93, 0.075), Vector2(0.825, 0.175)]:
+			flap.append(corners[0].lerp(corners[1], uv.x).lerp(corners[3].lerp(corners[2], uv.x), uv.y))
+		item.draw_colored_polygon(flap, Color(Tone.SPOT_LOW.r, Tone.SPOT_LOW.g, Tone.SPOT_LOW.b, level))
 
 
 ## Draws a rectangle of the screen, from 0 to 1, on the four corners of the glass.

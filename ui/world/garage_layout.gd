@@ -316,6 +316,11 @@ static func seat_place() -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, deg_to_rad(MONITOR_TURN + 180.0)), Vector3(eye.x + 0.06, 0.0, eye.z + 0.1))
 
 
+## The place of the light of the monitor for a message that waits: on its edge, below the glass.
+static func monitor_lamp() -> Vector3:
+	return monitor_place() * Vector3(0.09, 0.104, 0.2025)
+
+
 ## The four corners of the glass of the monitor: top left, top right, bottom right, bottom left.
 static func glass_corners() -> PackedVector3Array:
 	var base: Transform3D = monitor_place()

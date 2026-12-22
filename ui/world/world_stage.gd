@@ -28,6 +28,13 @@ enum Move { NONE, PUSH, TURN, FADE }
 var place: String = "garage"
 ## The room that the stage shows.
 var room: GarageRoom
+## True while a message waits for the player on the computer. Then a small light on the
+## monitor pulses slowly, and a letter shows on its screen.
+var is_waiting: bool = false:
+	set(value):
+		is_waiting = value
+		if room != null:
+			room.is_waiting = value
 
 var _state: GameState
 var _move: Move = Move.NONE
