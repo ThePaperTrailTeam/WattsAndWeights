@@ -11,6 +11,8 @@ signal ended
 
 ## The real seconds with no input before the saver starts.
 const WAIT: float = 60.0
+## The seconds in which a small move of the hand does not end a saver that the player started.
+const CALM: float = 0.7
 const NONE: String = "saver_none"
 const IDS: Array[String] = ["saver_none", "saver_slats", "saver_loss"]
 const K: Color = Tone.NIGHT_0
@@ -36,6 +38,9 @@ var is_on: bool = false
 ## The seconds since the last input, and the seconds since the saver started.
 var idle: float = 0.0
 var seconds: float = 0.0
+
+## The seconds that are left of the calm time.
+var _calm: float = 0.0
 
 
 func _init() -> void:
@@ -67,11 +72,13 @@ func advance(delta: float) -> void:
 		return
 	if is_on:
 		seconds += delta
+		_calm -= delta
 		queue_redraw()
 		return
 	idle += delta
 	if idle >= WAIT and has_picture():
 		show_now()
+		_calm = 0.0
 
 
 ## Gives an input to the saver. True if the saver took it: then the input ended the saver,
@@ -82,7 +89,8 @@ func take(event: InputEvent) -> bool:
 	idle = 0.0
 	if not is_on:
 		return false
-	stop()
+	if _calm <= 0.0 or not event is InputEventMouseMotion:
+		stop()
 	return true
 
 
@@ -92,6 +100,7 @@ func show_now() -> void:
 		return
 	is_on = true
 	seconds = 0.0
+	_calm = CALM
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	if get_parent() != null:
 		move_to_front()

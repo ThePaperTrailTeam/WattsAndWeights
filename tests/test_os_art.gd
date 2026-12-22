@@ -641,3 +641,18 @@ func test_the_room_gives_the_items_of_the_player_to_the_desk() -> void:
 	room.refresh()
 	equal(room.desk_items(), ["desk_plant", "desk_chair"] as Array[String], "and the chair")
 	room.free()
+
+
+func test_a_small_move_after_the_click_does_not_end_the_saver() -> void:
+	var saver: OsSaver = OsSaver.new()
+	saver.id = "saver_loss"
+	var move: InputEventMouseMotion = InputEventMouseMotion.new()
+	move.relative = Vector2.ONE
+	saver.show_now()
+	check(saver.take(move) and saver.is_on, "the hand moves after the click")
+	saver.advance(1.0)
+	check(saver.take(move) and not saver.is_on, "a later move ends it")
+	saver.advance(OsSaver.WAIT)
+	check(saver.is_on, "it starts itself after one minute")
+	check(saver.take(move) and not saver.is_on, "then the first move ends it")
+	saver.free()
