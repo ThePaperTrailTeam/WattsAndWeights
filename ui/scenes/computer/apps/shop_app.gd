@@ -134,17 +134,6 @@ func is_at(topic: String) -> bool:
 	return page == Page.LIST and topic == type
 
 
-func go_back() -> bool:
-	if page == Page.BASKET:
-		close_basket()
-		return true
-	if not search.text.is_empty():
-		search.text = ""
-		_show_list()
-		return true
-	return false
-
-
 func use_key(event: InputEventKey) -> bool:
 	if event.keycode != KEY_F or not (event.ctrl_pressed or event.meta_pressed):
 		return false

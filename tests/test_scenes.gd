@@ -331,13 +331,16 @@ func test_the_bar_takes_the_colors_of_the_computer() -> void:
 func test_each_key_opens_its_scene() -> void:
 	var main: Main = _open()
 	var keys: Dictionary[Key, String] = {
-		KEY_W: "workshop", KEY_E: "rack", KEY_R: "garage", KEY_Q: "computer"}
+		KEY_D: "workshop", KEY_W: "rack", KEY_S: "garage", KEY_A: "computer"}
 	for code: Key in keys:
 		check(main.handle_key(_key(code), false), "the game uses the key")
 		equal(main.scene_name, keys[code], "the scene")
 		for name: String in main.scenes:
 			equal(main.scenes[name].visible, name == keys[code], "%s at %s" % [name, keys[code]])
 		equal(main.status_bar.skin, main.scenes[keys[code]].skin(), "the look of the bar")
+	for code: Key in [KEY_Q, KEY_E, KEY_R]:
+		check(not main.handle_key(_key(code), false), "the old key does nothing")
+	equal(main.scene_name, "computer", "the player stays")
 	main.status_bar.scene_buttons["rack"].pressed.emit()
 	equal(main.scene_name, "rack", "a click on the bar")
 	_close(main)
@@ -354,14 +357,14 @@ func test_scene_keys_do_nothing_while_the_player_is_busy() -> void:
 	_add_machine(main)
 	main.go("rack/90")
 	_rack(main).keys.sell_key.pressed.emit()
-	main.handle_key(_key(KEY_Q), false)
+	main.handle_key(_key(KEY_A), false)
 	equal(main.scene_name, "rack", "a question is open")
 	main.status_bar.scene_buttons["computer"].pressed.emit()
 	equal(main.scene_name, "rack", "a click waits for the answer too")
 	equal(main.toast.card_count(), 1, "the game says why")
 	equal(main.state.machines.size(), 1, "nothing is sold")
 	_rack(main).keys.ask.no_button.pressed.emit()
-	main.handle_key(_key(KEY_Q), false)
+	main.handle_key(_key(KEY_A), false)
 	equal(main.scene_name, "computer", "the question is gone")
 	_close(main)
 
@@ -372,7 +375,7 @@ func test_a_part_in_the_hand_goes_back_before_the_scene_changes() -> void:
 	main.show_scene("workshop")
 	var bench: WorkshopScene = _workshop(main)
 	check(bench.take("case"), "the case is in the hand")
-	main.handle_key(_key(KEY_Q), false)
+	main.handle_key(_key(KEY_A), false)
 	equal(main.scene_name, "workshop", "a key does nothing during a drag")
 	check(bench.desk.hand != null, "the part is still in the hand")
 	main.status_bar.scene_buttons["computer"].pressed.emit()
@@ -549,12 +552,12 @@ func test_a_trip_turns_the_computer_off() -> void:
 	check(computer.dark_note.visible, "a note says what to do")
 	check(not main.guide.visible, "one line is sufficient")
 	equal(main.state.ordered_count("case"), 1, "the purchase is complete")
-	main.press_escape()
-	check(main.menu.visible, "the menu works")
-	main.menu.close()
 	computer.garage_button.pressed.emit()
 	equal(main.scene_name, "garage", "the way to the breaker")
 	check(not main.status_bar.is_dark, "the bar of the garage has light")
+	main.press_escape()
+	check(main.menu.visible, "the menu works")
+	main.menu.close()
 	(main.scenes["garage"] as GarageScene).room.breaker_selected.emit()
 	main.advance(0.0)
 	main.show_scene("computer")

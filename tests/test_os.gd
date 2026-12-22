@@ -9,7 +9,6 @@ class TestApp:
 	extends OsApp
 	var topic: String = "none"
 	var refreshes: int = 0
-	var pages: int = 0
 	var count: int = 0
 	var keys: int = 0
 	var leaves: int = 0
@@ -19,10 +18,6 @@ class TestApp:
 
 	func refresh() -> void:
 		refreshes += 1
-
-	func go_back() -> bool:
-		pages -= 1
-		return pages >= 0
 
 	func badge() -> int:
 		return count
@@ -311,11 +306,9 @@ func test_esc_closes_a_page_and_then_the_window() -> void:
 	var desktop: OsDesktop = _desktop()
 	desktop.open_app("a")
 	desktop.open_app("b")
-	_test_app(desktop, "b").pages = 1
-	check(desktop.go_back(), "the page")
-	equal(desktop.front(), "b", "the window is still open")
-	check(desktop.go_back() and desktop.go_back(), "both windows")
-	equal(desktop.front(), "", "all are closed")
+	desktop.open_begin()
+	check(desktop.go_back(), "the Begin menu")
+	equal(desktop.front(), "b", "the windows stay open")
 	check(not desktop.go_back(), "there is nothing to close")
 	desktop.free()
 

@@ -72,7 +72,7 @@ func trip(main: Main) -> void:
 	check(computer(main).is_dark(), "the screen is black")
 
 
-## The player goes to the garage with the mouse, resets the breaker, and comes back with Q.
+## The player goes to the garage with the mouse, resets the breaker, and comes back with A.
 func restart(main: Main) -> void:
 	await click(computer(main).garage_button)
 	equal(main.scene_name, "garage", "the note leads to the garage")
@@ -80,7 +80,7 @@ func restart(main: Main) -> void:
 	(main.scenes["garage"] as GarageScene).room.breaker_selected.emit()
 	await frames(3)
 	check(main.state.breaker_on, "the power is back")
-	await press(KEY_Q, "q")
+	await press(KEY_A, "a")
 	await frames(30)
 	equal(main.scene_name, "computer", "the player is back")
 	check(not computer(main).is_dark(), "the screen has light")

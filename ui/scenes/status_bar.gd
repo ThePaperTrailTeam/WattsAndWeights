@@ -13,7 +13,7 @@ signal menu_pressed
 const HIGH: float = StatusSkin.HIGH
 ## The scenes in the order of their keys.
 const SCENES: Array[String] = ["computer", "workshop", "rack", "garage"]
-const LETTERS: Array[String] = ["Q", "W", "E", "R"]
+const LETTERS: Array[String] = ["A", "D", "W", "S"]
 const SCENE_TIPS: Array[String] = [
 	"The work computer: the shop and your models", "The workshop: build a PC from your parts",
 	"The rack: your PCs and their jobs", "The garage: the full room and the breaker",

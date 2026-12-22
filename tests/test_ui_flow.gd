@@ -880,7 +880,8 @@ func test_escape_opens_the_menu_last() -> void:
 	var main: Main = _open()
 	main.go("computer/shop")
 	main.press_escape()
-	check(not _computer(main).desktop.is_shown("shop"), "the shop closes")
+	equal(main.scene_name, "garage", "the player goes back to the garage")
+	check(_computer(main).desktop.is_shown("shop"), "the shop stays open")
 	check(not main.menu.visible, "no menu")
 	main.press_escape()
 	check(main.menu.visible, "the menu opens")
@@ -897,9 +898,7 @@ func test_escape_opens_the_menu_last() -> void:
 
 func test_new_game_asks_first() -> void:
 	var main: Main = _open_machine()
-	main.press_escape()
-	if not main.menu.visible:
-		main.press_escape()
+	main.open_menu()
 	main.menu.new_button.pressed.emit()
 	equal(main.state.machines.size(), 1, "the game stays until the answer")
 	main.menu.ask.yes_button.pressed.emit()

@@ -298,7 +298,8 @@ func _is_busy() -> bool:
 			or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 
 
-## Esc closes the thing on top. If nothing is open, it opens the menu.
+## Esc goes back one step: it closes the thing on top, then it goes from a place to the garage,
+## and in the garage it opens the menu.
 func press_escape() -> void:
 	if menu.visible:
 		if menu.ask.is_asking():
@@ -307,8 +308,12 @@ func press_escape() -> void:
 			menu.close()
 	elif alert_list.visible:
 		alert_list.visible = false
-	elif not scenes[scene_name].go_back():
+	elif scenes[scene_name].go_back():
+		return
+	elif scene_name == "garage":
 		open_menu()
+	else:
+		show_scene("garage")
 
 
 func open_menu() -> void:

@@ -65,11 +65,6 @@ func is_busy() -> bool:
 	return false
 
 
-## Closes a page in the program, for Esc. False if the window itself must close.
-func go_back() -> bool:
-	return false
-
-
 ## Uses a key that no control used, such as Ctrl and F. It comes only to the front program.
 ## True if the program used it.
 func use_key(_event: InputEventKey) -> bool:

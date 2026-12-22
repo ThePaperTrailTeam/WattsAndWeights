@@ -382,8 +382,8 @@ func _on_answered(index: int) -> void:
 		_focus_before.grab_focus()
 
 
-## Closes the thing on top, for Esc: the message box, the Begin menu, a page of the front
-## program, and then its window. False if there is nothing to close.
+## Closes the thing on top, for Esc: the message box, or the Begin menu. The windows stay, so
+## that Esc is a short way out. False if there is nothing to close.
 func go_back() -> bool:
 	if is_asking():
 		box.answer(-1)
@@ -391,12 +391,7 @@ func go_back() -> bool:
 	if begin_menu.visible:
 		close_begin()
 		return true
-	var id: String = front()
-	if id.is_empty():
-		return false
-	if not apps[id].go_back():
-		close_app(id)
-	return true
+	return false
 
 
 ## True while the player drags a window, or while the front program or a question is busy.

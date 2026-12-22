@@ -114,7 +114,8 @@ func test_search_looks_at_names_makers_and_values() -> void:
 		want.assign(pair[1])
 		want.sort()
 		equal(ids, want, "the search for '%s'" % pair[0])
-	check(shop.go_back(), "Esc clears the search first")
+	shop.search.text = ""
+	shop.search.text_changed.emit("")
 	equal(shop.shown_ids().size(), 10, "all parts again")
 	check(shop.use_key(_key(KEY_F, true)), "Ctrl+F goes to the search")
 	check(not shop.use_key(_key(KEY_F)), "F alone does nothing")
@@ -363,7 +364,7 @@ func test_a_small_cash_orders_nothing() -> void:
 	page.order_wanted.emit()
 	equal(state.orders.size(), 0, "nothing was ordered")
 	equal(state.cash, 750.0, "nothing was paid")
-	check(shop.go_back(), "Esc closes the page")
+	shop.close_basket()
 	equal(shop.page, ShopApp.Page.LIST, "the list")
 	shop.free()
 
