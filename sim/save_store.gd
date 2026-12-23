@@ -7,6 +7,9 @@ extends RefCounted
 ## Godot reads about one of three decimal numbers back from JSON with a small error, and it
 ## reads each integer as a float. Thus the file holds each float as its 8 bytes in hex, next
 ## to a value for people. A bare number in the file is an integer.
+##
+## `saved_at` is the time of the computer at the save. It is not a part of the state, and an
+## older version of the game ignores it.
 
 ## Version 2 added the orders and the ledger. Version 3 added the items and
 ## the mail. Version 4 added the repairs and the goals.
@@ -31,8 +34,9 @@ var _good_md5: String = ""
 ## The text of `prepare`, and its data as a reader sees it.
 var _text: String = ""
 var _seen: Variant = null
-## The version of the last file that `_read_state` read with success.
+## The version and the time of the last file that `_read_values` read with success.
 var _version: int = 0
+var _saved_at: int = 0
 
 
 func _init(folder: String) -> void:
@@ -52,7 +56,8 @@ func prepare(state: GameState) -> void:
 	var data: String = JSON.stringify(_encode(state.to_dict()), "", true, true)
 	# The sum and the check must use the data as a reader sees it.
 	_seen = JSON.parse_string(data)
-	_text = '{"sha256":"%s","state":%s,"version":%d}' % [_sum(_seen), data, VERSION]
+	_text = '{"saved_at":%d,"sha256":"%s","state":%s,"version":%d}' % [
+		floori(Time.get_unix_time_from_system()), _sum(_seen), data, VERSION]
 
 
 ## True if a text waits for `finish`.
@@ -120,6 +125,37 @@ func load_latest(parts: Catalog, shop: ItemCatalog = null) -> GameState:
 	return state
 
 
+## What a list shows about the newest good save, with no parts and no state: `hour`, `cash`,
+## `pcs`, and `saved_at` as Unix time. With no good save, it is empty, and `notice` says why. A
+## folder with no save gives an empty text.
+func look() -> Dictionary:
+	notice = ""
+	var reason: String = ""
+	for file: String in [FILE, TEMPORARY, BACKUP]:
+		if not _exists(file):
+			continue
+		var values: Dictionary = _read_values(file)
+		var hour: Variant = values.get("hour")
+		var cash: Variant = values.get("cash")
+		var machines: Variant = values.get("machines")
+		if hour is int and hour >= 0 and (cash is float or cash is int) and machines is Array:
+			if not reason.is_empty():
+				notice = reason + " The backup is a little older."
+			return {
+				"hour": hour, "cash": float(cash), "pcs": (machines as Array).size(),
+				"saved_at": _saved_at if _saved_at > 0 else int(FileAccess.get_modified_time(_folder.path_join(file))),
+			}
+		if reason.is_empty():
+			reason = _fault
+	notice = reason
+	return {}
+
+
+## True if the folder has a file of a save, a good one or not.
+func has_files() -> bool:
+	return _exists(FILE) or _exists(BACKUP) or _exists(TEMPORARY)
+
+
 func _load(parts: Catalog, shop: ItemCatalog) -> GameState:
 	var reason: String = "The newest save is missing."
 	if _exists(FILE):
@@ -171,25 +207,32 @@ func _write(file: String, text: String) -> String:
 
 ## Null if the file is not a good save. `_fault` then says why.
 func _read_state(file: String, parts: Catalog, shop: ItemCatalog) -> GameState:
+	var values: Dictionary = _read_values(file)
+	return null if values.is_empty() else GameState.from_dict(values, parts, shop)
+
+
+## The data of a file, in the form of the present version. It is empty if the file is damaged or
+## from a newer version. `_fault` then says why.
+func _read_values(file: String) -> Dictionary:
 	_fault = "The newest save is damaged."
 	var parser: JSON = JSON.new()
 	# A text has no zero byte. A file with one is damaged, and the engine cannot read it.
 	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(_folder.path_join(file))
 	if bytes.has(0) or parser.parse(bytes.get_string_from_utf8()) != OK:
-		return null
+		return {}
 	if not parser.data is Dictionary:
-		return null
+		return {}
 	var version: Variant = parser.data.get("version")
 	if not version is float:
-		return null
+		return {}
 	if version > VERSION:
 		_fault = "The newest save is from a newer version of the game."
-		return null
+		return {}
 	var data: Variant = parser.data.get("state")
 	var sum: Variant = parser.data.get("sha256")
 	if version < 1 or version != floorf(version) or not data is Dictionary \
 			or not sum is String or sum != _sum(data):
-		return null
+		return {}
 	var values: Dictionary = _decode(data)
 	if version < 2:
 		values["orders"] = []
@@ -205,10 +248,10 @@ func _read_state(file: String, parts: Catalog, shop: ItemCatalog) -> GameState:
 		values["repair_day"] = 0
 		values["repairs_done"] = 0
 		# `GameState.from_dict` marks the goals that this save already reached.
-	var state: GameState = GameState.from_dict(values, parts, shop)
-	if state != null:
-		_version = version
-	return state
+	_version = int(version)
+	var time: Variant = parser.data.get("saved_at")
+	_saved_at = int(time) if time is float and time > 0.0 else 0
+	return values
 
 
 func _sum(data: Variant) -> String:

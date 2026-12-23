@@ -215,7 +215,12 @@ static func from_dict(d: Dictionary, parts: Catalog, shop: ItemCatalog = null) -
 
 ## The date of the current hour, such as "29 February 2020".
 func date_text() -> String:
-	return _long_date(_iso_date(hour))
+	return date_of(hour)
+
+
+## The date in the game at this hour.
+static func date_of(at_hour: int) -> String:
+	return _long_date(_iso_date(at_hour))
 
 
 ## Null if no machine has this id.

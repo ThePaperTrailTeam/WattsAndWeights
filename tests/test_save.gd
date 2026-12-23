@@ -620,3 +620,20 @@ func _add(s: GameState, card_watts: float = 120.0) -> void:
 		s.inventory.append(id)
 		equal(b.place(s.catalog.find(id)), null, "place " + id)
 	equal(s.assemble(b, "Rig %d" % (s.machines.size() + 1)), "", "assemble")
+
+
+## The list of the slots reads a save in short, with no parts.
+func test_a_short_look_at_a_save() -> void:
+	equal([_store.look(), _store.notice, _store.has_files()], [{}, "", false], "no save is not a fault")
+	var s: GameState = _busy_game(10)
+	equal(_store.save(s), "", "save")
+	var seen: Dictionary = _store.look()
+	equal([seen["hour"], seen["cash"], seen["pcs"]], [s.hour, s.cash, s.machines.size()], "its values")
+	check(absf(seen["saved_at"] - Time.get_unix_time_from_system()) < 60.0, "the time of the computer")
+	equal(_store.load_latest(s.catalog, s.item_catalog).to_dict(), s.to_dict(), "the time is not in the state")
+	_write("save.json", FileAccess.get_file_as_string(OLD_SAVE % 1))
+	seen = _store.look()
+	check(seen["hour"] > 0 and seen["saved_at"] > 0, "an older file has the time of its file")
+	_write("save.json", "{\"version\":999}")
+	_store.look()
+	check(_store.notice.contains("newer version"), _store.notice)
