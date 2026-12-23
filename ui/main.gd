@@ -21,8 +21,6 @@ const PLACES: Array[String] = ["computer", "workshop", "rack", "garage"]
 const FIRST_SCENE: String = "computer"
 ## The index of 1x in `SimClock.SPEEDS`.
 const NORMAL_SPEED: int = 2
-## The real seconds between two saves.
-const SAVE_SECONDS: float = 30.0
 ## A player saw a message on the screen that is older than this.
 const CARD_SEEN_SECONDS: float = 1.5
 ## An event of these types returns a higher speed to 1x.
@@ -58,6 +56,8 @@ var store: SaveStore
 var front: GameFront
 ## True if the program starts at the door of the garage and not in the last game.
 var starts_at_door: bool = false
+## A new window mode or resolution that waits for the answer of the player.
+var display: DisplayTrial
 var settings: GameSettings
 
 var scenes: Dictionary[String, GameScene] = {}
@@ -101,8 +101,9 @@ func _ready() -> void:
 	get_tree().root.theme = ThemeBuilder.build()
 	if state == null:
 		start()
-	if settings.full_screen:
-		_use_window()
+	_use_display(settings.window_mode, settings.resolution)
+	for key: String in ["vertical_sync", "large_text", "interface_size"]:
+		_use_setting(key)
 
 
 ## Loads the data, makes the scenes, and starts a game.
@@ -118,6 +119,10 @@ func start() -> void:
 	slots.open()
 	front = GameFront.new(self, slots)
 	settings = GameSettings.open(save_folder)
+	settings.changed.connect(_use_setting)
+	display = DisplayTrial.new(settings, _use_display, _window_size)
+	KeyMap.use(settings.keys)
+	Engine.max_fps = settings.frame_limit
 	_text_rng.randomize()
 	_make_screens()
 	front.start(starts_at_door)
@@ -173,7 +178,7 @@ func advance(delta: float) -> void:
 	# The save has two parts, one for each frame, because the two in one frame are slow.
 	if store.is_prepared():
 		_end_save(store.finish(state))
-	elif _wants_save or _save_wait >= SAVE_SECONDS:
+	elif _wants_save or _save_wait >= float(settings.save_seconds):
 		_start_save()
 		if front.current_slot() == 0:
 			_end_save(GameFront.NO_SLOT)
@@ -209,7 +214,7 @@ func show_scene(name: String) -> void:
 	if not scenes[scene_name].leave():
 		tell("Answer the question first.")
 		return
-	_open_scene(name, settings.scene_move)
+	_open_scene(name, settings.has_motion())
 
 
 ## Opens a scene with a key. After this, the letter of the key does not show any more.
@@ -221,7 +226,7 @@ func _walk(name: String) -> void:
 
 
 func _show_hints() -> void:
-	key_hints.show_place(scene_name, settings.used_keys)
+	key_hints.show_place(scene_name, settings.used_keys if settings.hints else "awds")
 
 
 ## Opens a path, such as `rack/12`.
@@ -275,6 +280,7 @@ func _is_at_screen() -> bool:
 func _open_scene(name: String, has_move: bool) -> void:
 	scene_name = name
 	sound.place = name
+	_use_size()
 	# The room stood still behind the rack or the workshop, and now it shows again.
 	scenes["garage"].enter()
 	if name != "garage":
@@ -404,6 +410,7 @@ func open_menu() -> void:
 
 func _process(delta: float) -> void:
 	loading.advance(delta, stage.room.still().is_ready())
+	display.advance(delta)
 	advance(delta)
 
 
@@ -511,28 +518,21 @@ func _make_screens() -> void:
 	menu.new_game_pressed.connect(_on_new_game)
 	menu.quit_pressed.connect(_on_quit)
 	menu.move_chosen.connect(func(is_on: bool) -> void:
-		settings.scene_move = is_on
-		settings.save()
-		scenes["garage"].refresh())
+		settings.choose("scene_move", is_on))
 	menu.light_chosen.connect(func(quality: String) -> void:
-		settings.light_quality = quality
-		settings.save()
-		scenes["garage"].refresh())
+		settings.choose("light_quality", quality))
 	menu.full_screen_chosen.connect(func(is_on: bool) -> void:
-		settings.window_mode = "full_screen" if is_on else "window"
-		settings.save()
-		_use_window())
+		settings.choose("window_mode", "full_screen" if is_on else "window"))
 	menu.volume_chosen.connect(func(kind: String, volume: float) -> void:
-		settings.volumes[kind] = volume
-		settings.save()
-		sound.use_volumes(settings)
+		settings.choose_volume(kind, volume)
 		if kind == "effects":
 			# The player hears the new volume.
 			sound.play("button"))
 	menu.mute_chosen.connect(func(is_on: bool) -> void:
-		settings.mute_in_background = is_on
-		settings.save())
-	menu.visibility_changed.connect(func() -> void: sound.is_menu_open = menu.visible)
+		settings.choose("mute_in_background", is_on))
+	menu.visibility_changed.connect(func() -> void:
+		sound.is_menu_open = menu.visible
+		_use_size())
 	menu.set_credits(_read_texts(CREDITS_FILE, []))
 	add_child(menu)
 	loading = LoadingScreen.new()
@@ -540,9 +540,72 @@ func _make_screens() -> void:
 	resized.connect(func() -> void: speed_sign.stand_at(scene_name))
 
 
-func _use_window() -> void:
+## A setting changed. It works at once, with no new start.
+func _use_setting(key: String) -> void:
+	match key:
+		"window_mode":
+			_use_display(settings.window_mode, settings.resolution)
+		"vertical_sync":
+			if is_inside_tree() and DisplayServer.get_name() != "headless":
+				DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED
+						if settings.vertical_sync else DisplayServer.VSYNC_DISABLED)
+		"frame_limit":
+			Engine.max_fps = settings.frame_limit
+		"light_quality", "scene_move", "less_motion":
+			scenes["garage"].refresh()
+		"interface_size":
+			_use_size()
+		"large_text":
+			_use_text()
+		"hints":
+			_show_hints()
+			_show_lines()
+		"keys":
+			KeyMap.use(settings.keys)
+			status_bar.refresh()
+			_show_lines()
+			key_hints.propagate_call("queue_redraw")
+			speed_sign.propagate_call("queue_redraw")
+		"volumes":
+			sound.use_volumes(settings)
+
+
+func _window_size() -> Vector2i:
+	return get_window().size if is_inside_tree() else Vector2i.ZERO
+
+
+## Shows a window mode and a size. Zero keeps the size of now.
+func _use_display(mode: String, window_size: Vector2i) -> void:
+	if not is_inside_tree() or DisplayServer.get_name() == "headless":
+		return
+	var window: Window = get_window()
+	var modes: Dictionary[String, Window.Mode] = {
+		"window": Window.MODE_WINDOWED, "full_screen": Window.MODE_FULLSCREEN,
+		"exclusive": Window.MODE_EXCLUSIVE_FULLSCREEN,
+	}
+	if window.mode != modes[mode] and (mode != "window" or window.mode != Window.MODE_MAXIMIZED):
+		window.mode = modes[mode]
+	if mode == "window" and window_size != Vector2i.ZERO and window.size != window_size:
+		var room: Rect2i = DisplayServer.screen_get_usable_rect(window.current_screen)
+		window.mode = Window.MODE_WINDOWED
+		window.size = window_size.min(room.size)
+		window.position = room.position + (room.size - window.size) / 2
+
+
+## The size of the interface at the open place.
+func _use_size() -> void:
 	if is_inside_tree():
-		get_window().mode = Window.MODE_FULLSCREEN if settings.full_screen else Window.MODE_WINDOWED
+		get_window().content_scale_factor = InterfaceSize.factor(
+				settings.interface_size, "menu" if menu.visible else scene_name)
+
+
+func _use_text() -> void:
+	TextSize.is_large = settings.large_text
+	TextSize.fill(PaperTheme.build())
+	TextSize.fill((scenes["computer"] as ComputerScene).desktop.theme)
+	if is_inside_tree():
+		TextSize.fill(get_tree().root.theme)
+	propagate_call("queue_redraw")
 
 
 ## The texts of a file. With a damaged file, the game works with no text.
@@ -572,6 +635,8 @@ func _show_lines() -> void:
 	var was_done: bool = _guide_memory.has("done")
 	_is_back = _is_back and clock.index == 0
 	guide.refresh(state, clock.index, _guide_memory, _is_back)
+	if not settings.hints:
+		guide.drop_hint()
 	if _guide_memory.has("done") != was_done:
 		_remember_texts()
 	if not _message.is_empty() and not guide.step in ["breaker", "power", "paused"]:
@@ -653,7 +718,7 @@ func _on_happened(event: Dictionary) -> void:
 	_wants_save = _wants_save or is_important
 	if is_important and clock.index > NORMAL_SPEED:
 		clock.select(NORMAL_SPEED)
-	if type == "breaker_tripped":
+	if settings.pauses.has(type):
 		# The game continues at 1x or slower, because `select` keeps the last speed.
 		clock.select(0)
 	_sync_clock()

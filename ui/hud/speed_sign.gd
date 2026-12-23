@@ -114,7 +114,7 @@ func _paint_sign(ink: Ink) -> void:
 	if is_paused():
 		for x: float in [12.0, 19.0]:
 			ink.box(Rect2(x, 9.0, 4.0, 13.0), Tone.BONE)
-		ink.text(ArtFonts.sans_medium(), Vector2(12.0, 38.0), "Space continues", 12, Tone.BONE)
+		ink.text(ArtFonts.sans_medium(), Vector2(12.0, 38.0), KeyMap.label("speed_pause") + " continues", 12, Tone.BONE)
 	else:
 		for x: float in [11.0, 18.0]:
 			ink.fill(PackedVector2Array([Vector2(x, 9.0), Vector2(x + 7.0, 14.5), Vector2(x, 20.0)]),

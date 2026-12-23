@@ -75,6 +75,9 @@ func advance(delta: float) -> void:
 		_calm -= delta
 		queue_redraw()
 		return
+	if GameSettings.active != null and GameSettings.active.less_motion:
+		idle = 0.0
+		return
 	idle += delta
 	if idle >= WAIT and has_picture():
 		show_now()

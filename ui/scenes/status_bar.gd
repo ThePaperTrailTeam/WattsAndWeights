@@ -271,7 +271,7 @@ func _power_tip() -> String:
 
 func _speed_text(index: int) -> String:
 	if index == 0:
-		return "Pause (Space)\nYou can build, buy, and plan during a pause."
+		return "Pause (%s)\nYou can build, buy, and plan during a pause." % KeyMap.label("speed_pause")
 	var speed: float = SimClock.SPEEDS[index]
 	var day: float = 24.0 / SimClock.HOURS_PER_SECOND / speed
 	var year: float = day * 365.0

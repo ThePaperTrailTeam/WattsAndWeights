@@ -634,6 +634,7 @@ func set_scheme(new_scheme: OsScheme) -> void:
 	box.scheme = scheme
 	saver.scheme = scheme
 	theme = OsTheme.build(scheme)
+	TextSize.fill(theme)
 	draw_again()
 
 

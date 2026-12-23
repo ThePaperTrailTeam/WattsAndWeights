@@ -104,3 +104,13 @@ func test_a_player_reads_the_credits() -> void:
 		await press(KEY_PAGEDOWN)
 	near(bar.value, most, 1.0, "and to the last one")
 	await close(main)
+
+
+## The engine must count the wait for a new picture, or the old one never comes back.
+func test_a_new_picture_waits_in_real_time() -> void:
+	var main: Main = await start()
+	check(main.display.start("exclusive", Vector2i.ZERO), "a trial")
+	main.display._left = 0.05
+	await wait_until(func() -> bool: return not main.display.is_waiting(), "the wait ends")
+	equal(main.settings.window_mode, "window", "nobody kept it")
+	await close(main)

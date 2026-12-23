@@ -36,6 +36,12 @@ func say(text: String, action: String, new_path: String) -> void:
 	_show("message", text, action, new_path)
 
 
+## Takes a step for a new player away. A warning about the power, a delivery, and a goal stay.
+func drop_hint() -> void:
+	if step not in ["breaker", "power", "paused", "goal", "delivery", "message"]:
+		_show("", "", "")
+
+
 ## The text of the note. It is empty if there is nothing to do.
 func text() -> String:
 	return _text
@@ -57,7 +63,7 @@ static func delivery_text(state: GameState, speed_index: int) -> String:
 	var start: String = "%s at %02d:00" % [
 		"1 part arrives" if count == 1 else "%d parts arrive" % count, GameState.DELIVERY_HOUR]
 	if speed_index == 0:
-		return start + ", but the time is paused. Press Space."
+		return start + ", but the time is paused. Press %s." % KeyMap.label("speed_pause")
 	var hours: float = float(state.next_delivery_hour() - state.hour)
 	var seconds: int = ceili(
 			hours / SimClock.HOURS_PER_SECOND / SimClock.SPEEDS[speed_index])

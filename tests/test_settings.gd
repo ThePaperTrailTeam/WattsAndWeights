@@ -2,8 +2,43 @@ extends TestCase
 ## The settings as data, the keys, the wait for a new picture, and what each one changes in the
 ## game. Each test has its own folder.
 
+const SCENE: String = "res://ui/main.tscn"
+const TYPES: Array[String] = ["case", "motherboard", "cpu", "cooler", "memory", "storage", "gpu", "psu"]
+const TEXTS: String = '{"breaker_tripped":{"fact":"It tripped.","dry":["Dark."],"absurd":["Mice."]},' \
+		+ '"delivery":{"fact":"Parts.","dry":["Here."],"absurd":["Boxes."]}}'
 
 static var SAVES: String = "user://test_settings_%d" % OS.get_process_id()
+
+
+func _open() -> Main:
+	var catalog: Catalog = Catalog.new()
+	for type: String in TYPES:
+		catalog.add(TestParts.make(type, {"launch": "2019-01-31"}))
+	var main: Main = (load(SCENE) as PackedScene).instantiate() as Main
+	main.catalog = catalog
+	main.deck = TextDeck.from_text(TEXTS)
+	main.save_folder = SAVES
+	main.start()
+	main.advance(0.0)
+	return main
+
+
+## The engine keeps the keys, the frame limit, and the text size, so each test gives them back.
+func _close(main: Main) -> void:
+	main.settings.reset_keys()
+	main.settings.choose("frame_limit", 0)
+	main.settings.choose("large_text", false)
+	main.free()
+	GameSettings.active = null
+	remove_folder(SAVES)
+
+
+func _press(code: Key) -> InputEventKey:
+	var event: InputEventKey = InputEventKey.new()
+	event.keycode = code
+	event.physical_keycode = code
+	event.pressed = true
+	return event
 
 
 # ---------------------------------------------------------------- the data
@@ -133,3 +168,115 @@ func test_the_standard_keys_have_no_conflict() -> void:
 			seen[code] = action
 	for action: String in InputMap.get_actions():
 		check(action.begins_with("ui_") or KeyMap.ACTIONS.has(action), "the page has %s" % action)
+
+
+func test_a_new_key_works_at_once_and_the_old_one_does_not() -> void:
+	var main: Main = _open()
+	main.show_scene("garage")
+	equal(main.settings.choose_key("scene_rack", KEY_R), "", "R for the rack")
+	main.handle_key(_press(KEY_W), false)
+	equal(main.scene_name, "garage", "W does nothing")
+	main.handle_key(_press(KEY_R), false)
+	equal(main.scene_name, "rack", "R leads to the rack")
+	main.settings.choose_key("speed_pause", KEY_P)
+	check(main.status_bar._speed_text(0).contains("(P)"), "the texts name the new key")
+	main.settings.reset_keys()
+	main.show_scene("garage")
+	main.handle_key(_press(KEY_W), false)
+	equal(main.scene_name, "rack", "the standard key is back")
+	check(main.status_bar._speed_text(0).contains("(Space)"), "in the texts too")
+	_close(main)
+
+
+# ---------------------------------------------------------------- the game
+
+func test_the_player_selects_what_pauses_the_game() -> void:
+	var main: Main = _open()
+	equal(main.state.buy("gpu"), "", "a part")
+	main.set_speed(2)
+	main.state.happened.emit({"type": "delivery", "hour": 1, "count": 1, "names": "a card"})
+	equal(main.clock.index, 2, "a delivery does not pause at the start")
+	main.settings.choose_pause("delivery", true)
+	main.state.happened.emit({"type": "delivery", "hour": 1, "count": 1, "names": "a card"})
+	equal(main.clock.index, 0, "now it does")
+	main.settings.choose_pause("breaker_tripped", false)
+	main.set_speed(5)
+	main.state.happened.emit({"type": "breaker_tripped", "hour": 1, "watts": 1, "limit": 1})
+	equal(main.clock.index, 2, "a trip only slows the time")
+	_close(main)
+
+
+func test_the_time_between_two_saves() -> void:
+	var main: Main = _open()
+	main.settings.choose("save_seconds", 60)
+	for second: int in 59:
+		main.advance(1.0)
+	main.advance(0.0)
+	check(not main.front.has_save(), "no save after 59 seconds")
+	main.advance(2.0)
+	main.advance(2.0)
+	main.advance(0.0)
+	check(main.front.has_save(), "a save after one minute")
+	_close(main)
+
+
+func test_the_hints_can_go_away_but_not_the_warnings() -> void:
+	var main: Main = _open()
+	main.show_scene("garage")
+	check(not main.guide.text().is_empty() and not main.key_hints.letters.is_empty(), "a new player gets help")
+	main.settings.choose("hints", false)
+	equal([main.guide.text(), main.stage.room.note_text(), main.key_hints.letters.size()], ["", "", 0], "no help")
+	main.state.breaker_on = false
+	main.state.changed.emit()
+	main.advance(0.0)
+	equal(main.guide.step, "breaker", "a warning still comes")
+	_close(main)
+
+
+func test_less_motion_is_stronger_than_the_motion_of_the_view() -> void:
+	var main: Main = _open()
+	check(main.stage.room.motion, "the view moves")
+	main.settings.choose("less_motion", true)
+	check(not main.stage.room.motion and main.settings.scene_move, "it is still, and the other setting stays")
+	var saver: OsSaver = main.scenes["computer"].desktop.saver
+	saver.idle = 9999.0
+	saver.advance(1.0)
+	check(not saver.is_on, "no screen saver starts")
+	main.settings.choose("less_motion", false)
+	check(main.stage.room.motion, "the motion is back")
+	main.settings.choose("scene_move", false)
+	check(not main.stage.room.motion, "the first setting alone also works")
+	_close(main)
+
+
+func test_the_frame_limit_works_at_once() -> void:
+	var main: Main = _open()
+	main.settings.choose("frame_limit", 60)
+	equal(Engine.max_fps, 60, "the engine has it")
+	_close(main)
+	equal(Engine.max_fps, 0, "no limit again")
+
+
+func test_large_text_raises_only_small_text() -> void:
+	var main: Main = _open()
+	var paper: Theme = PaperTheme.build()
+	var usual: int = paper.get_font_size("font_size", "SmallLabel")
+	var title: int = paper.get_font_size("font_size", "TitleLabel")
+	var font: Font = ArtFonts.sans()
+	var wide: float = Ink.width_of(font, "750 W", 13)
+	main.settings.choose("large_text", true)
+	equal(paper.get_font_size("font_size", "SmallLabel"), usual + TextSize.MORE, "a small text of the paper")
+	equal(paper.get_font_size("font_size", "TitleLabel"), title, "a title keeps its size")
+	check(Ink.width_of(font, "750 W", 13) > wide, "a text that a control draws")
+	main.settings.choose("large_text", true)
+	TextSize.fill(paper)
+	equal(paper.get_font_size("font_size", "SmallLabel"), usual + TextSize.MORE, "it does not grow two times")
+	main.settings.choose("large_text", false)
+	equal(paper.get_font_size("font_size", "SmallLabel"), usual, "and it goes back")
+	_close(main)
+
+
+func test_each_place_has_a_largest_interface() -> void:
+	for place: String in ["computer", "workshop", "rack", "garage", "menu"]:
+		near(InterfaceSize.factor(75, place), 0.75, 0.001, "a small one works at the %s" % place)
+		near(InterfaceSize.factor(200, place), InterfaceSize.LARGEST[place] / 100.0, 0.001, "the largest one at the %s" % place)

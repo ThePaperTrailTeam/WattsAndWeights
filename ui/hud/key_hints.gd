@@ -81,7 +81,7 @@ func _paint(ink: Ink, me: Button, letter: String) -> void:
 	var ground: Color = Color(Tone.NIGHT_0, 1.0 if me.is_hovered() else FAINT)
 	ink.box(key, ground)
 	ink.frame(key, Color(Tone.BONE, 0.6), 1.5)
-	ink.text_center(ArtFonts.sans_bold(), Vector2(middle, 23.5), letter.to_upper(), 18, Tone.BONE)
+	ink.text_center(ArtFonts.sans_bold(), Vector2(middle, 23.5), KeyMap.label("scene_" + SCENES.find_key(letter)), 18, Tone.BONE)
 	var wide: float = Ink.width_of(ArtFonts.sans_medium(), WORDS[letter], 12) + 10.0
 	ink.box(Rect2(middle - wide / 2.0, 37.0, wide, 17.0), ground)
 	ink.text_center(ArtFonts.sans_medium(), Vector2(middle, 50.0), WORDS[letter], 12, Tone.BONE)

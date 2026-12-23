@@ -54,8 +54,8 @@ func _use_settings() -> void:
 	var settings: GameSettings = GameSettings.active
 	if settings == null:
 		return
-	if room.motion != settings.scene_move:
-		room.motion = settings.scene_move
+	if room.motion != settings.has_motion():
+		room.motion = settings.has_motion()
 	room.set_low_quality(settings.light_quality == "low")
 
 
