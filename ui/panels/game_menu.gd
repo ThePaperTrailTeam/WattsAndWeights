@@ -11,6 +11,9 @@ signal move_chosen(is_on: bool)
 ## The player selected the quality of the light in the 3D scenes: "high" or "low".
 signal light_chosen(quality: String)
 signal full_screen_chosen(is_on: bool)
+## The player selected a volume from 0 to 1, for a key of `GameSettings.volumes`.
+signal volume_chosen(kind: String, volume: float)
+signal mute_chosen(is_on: bool)
 
 var continue_button: PaperButton
 var new_button: PaperButton
@@ -22,6 +25,9 @@ var move_switch: TickLine
 ## On for the high quality of the light in the 3D scenes.
 var light_switch: TickLine
 var full_switch: TickLine
+## The lines of the volumes, by the keys of `GameSettings.volumes`.
+var volume_lines: Dictionary[String, VolumeLine] = {}
+var mute_switch: TickLine
 var sheet: PaperSheet
 var credits: CreditsSheet
 
@@ -68,6 +74,12 @@ func _init() -> void:
 		light_chosen.emit("high" if is_on else "low"))
 	full_switch = _tick(ticks, "Full screen", "Off: the game is in a window.")
 	full_switch.toggled.connect(func(is_on: bool) -> void: full_screen_chosen.emit(is_on))
+	_volume(ticks, "music", "Music", "The calm music of the garage.")
+	_volume(ticks, "effects", "Effects", "Buttons, parts, purchases, and the breaker.")
+	_volume(ticks, "machines", "Machines", "The fans of the PCs.")
+	mute_switch = _tick(ticks, "Mute when the window is not in front",
+			"On: the game makes no sound while you use a different program.")
+	mute_switch.toggled.connect(func(is_on: bool) -> void: mute_chosen.emit(is_on))
 	credits_button = _button(lines, "Credits")
 	credits_button.visible = false
 	credits_button.pressed.connect(_show_credits.bind(true))
@@ -132,6 +144,13 @@ func _tick(parent: Container, text: String, tip: String) -> TickLine:
 	var made: TickLine = TickLine.new(text, tip)
 	parent.add_child(made)
 	return made
+
+
+func _volume(parent: Container, kind: String, text: String, tip: String) -> void:
+	var made: VolumeLine = VolumeLine.new(text, tip)
+	made.chosen.connect(func(volume: float) -> void: volume_chosen.emit(kind, volume))
+	volume_lines[kind] = made
+	parent.add_child(made)
 
 
 func _button(parent: Container, text: String) -> PaperButton:

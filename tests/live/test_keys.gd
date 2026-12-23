@@ -53,7 +53,8 @@ func test_the_menu_works_with_the_keyboard_alone() -> void:
 	var menu: GameMenu = main.menu
 	check(menu.continue_button.has_focus(), "the focus is on the first line")
 	for each: Control in [menu.new_button, menu.move_switch, menu.light_switch, menu.full_switch,
-			menu.credits_button]:
+			menu.volume_lines["music"].slider, menu.volume_lines["effects"].slider,
+			menu.volume_lines["machines"].slider, menu.mute_switch, menu.credits_button]:
 		await press(KEY_DOWN)
 		check(each.has_focus(), "the next line")
 	await press(KEY_ENTER)

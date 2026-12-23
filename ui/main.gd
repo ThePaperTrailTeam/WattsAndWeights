@@ -378,6 +378,9 @@ func open_menu() -> void:
 		# The system can also change the window, for example with its own key.
 		settings.full_screen = get_window().mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
 	menu.full_switch.set_pressed_no_signal(settings.full_screen)
+	for kind: String in menu.volume_lines:
+		menu.volume_lines[kind].show_volume(settings.volumes[kind])
+	menu.mute_switch.set_pressed_no_signal(settings.mute_in_background)
 	menu.open(save_now())
 
 
@@ -501,6 +504,16 @@ func _make_screens() -> void:
 		settings.full_screen = is_on
 		settings.save()
 		_use_window())
+	menu.volume_chosen.connect(func(kind: String, volume: float) -> void:
+		settings.volumes[kind] = volume
+		settings.save()
+		sound.use_volumes(settings)
+		if kind == "effects":
+			# The player hears the new volume.
+			sound.play("button"))
+	menu.mute_chosen.connect(func(is_on: bool) -> void:
+		settings.mute_in_background = is_on
+		settings.save())
 	menu.visibility_changed.connect(func() -> void: sound.is_menu_open = menu.visible)
 	menu.set_credits(_read_texts(CREDITS_FILE, []))
 	add_child(menu)
