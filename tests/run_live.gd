@@ -22,6 +22,8 @@ func _run() -> void:
 	if _count == 0:
 		print("FAIL: found no live test")
 	print("%d live tests, %d failed" % [_count, _failed])
+	# The audio thread needs a moment to release the last players. Without it, they leak.
+	await create_timer(0.3).timeout
 	quit(1 if _failed > 0 or _count == 0 else 0)
 
 

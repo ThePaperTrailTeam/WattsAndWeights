@@ -1,0 +1,58 @@
+extends LiveCase
+## The players of the sound in a real tree: the loops, the trip, and the buttons.
+
+
+func test_the_loops_of_a_game_start_stop_and_come_back() -> void:
+	var main: Main = await start()
+	var sound: GameSound = main.sound
+	await wait_until(func() -> bool: return sound.loop_count() == 2, "one loop for each PC")
+	check(sound._music.playing and not sound._music.stream_paused, "the music plays")
+	await trip(main)
+	equal(sound.loop_count(), 0, "no loop after the trip")
+	check(sound._music.stream_paused, "and no music")
+	await restart(main)
+	await wait_until(func() -> bool: return sound.loop_count() == 2, "the fans turn again")
+	check(not sound._music.stream_paused, "the music comes back")
+	main.play(GameState.create(main.catalog, 5))
+	await frames(3)
+	equal(sound.loop_count(), 0, "a new game has no old loop")
+	await close(main)
+
+
+func test_a_button_of_the_system_and_of_the_paper_clicks() -> void:
+	var main: Main = await start()
+	var heard: Array[String] = []
+	main.sound.played.connect(func(effect: String) -> void: heard.append(effect))
+	main.go("computer/shop")
+	await arrive(main)
+	heard.clear()
+	await click(computer(main).desktop.begin_button)
+	equal(heard, ["button"] as Array[String], "a button of the system")
+	await press(KEY_ESCAPE)
+	main.go("rack")
+	await arrive(main)
+	heard.clear()
+	await click((main.scenes["rack"] as RackScene).places[0])
+	equal(heard, [] as Array[String], "a PC is no button")
+	await arrive(main)
+	await click((main.scenes["rack"] as RackScene).keys.stop_key)
+	equal(heard, ["button"] as Array[String], "a button of the paper")
+	await close(main)
+
+
+func test_a_part_clicks_into_its_place_or_knocks() -> void:
+	var main: Main = await start()
+	var heard: Array[String] = []
+	main.sound.played.connect(func(effect: String) -> void: heard.append(effect))
+	for type: String in ["case", "cpu"]:
+		main.state.inventory.append(type)
+	main.show_scene("workshop")
+	await arrive(main)
+	heard.clear()
+	await move_part(main, "case")
+	equal(heard, ["part_place"] as Array[String], "the case is in its place")
+	var scene: WorkshopScene = main.scenes["workshop"]
+	scene.take("cpu")
+	scene.drop_on("cpu")
+	equal(heard, ["part_place", "part_refuse"] as Array[String], "no board, no processor")
+	await close(main)

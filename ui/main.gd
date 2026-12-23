@@ -70,6 +70,7 @@ var menu: GameMenu
 var speed_sign: SpeedSign
 var key_hints: KeyHints
 var loading: LoadingScreen
+var sound: GameSound
 
 ## The texts have their own random numbers, so a text never changes the simulation.
 var _text_rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -136,6 +137,7 @@ func play(new_state: GameState) -> void:
 	_had_power = state.breaker_on
 	_is_back = false
 	_message = {}
+	sound.bind(state)
 	for scene: GameScene in scenes.values():
 		scene.bind(state)
 	(scenes["computer"] as ComputerScene).goals.line_box.set_pressed_no_signal(
@@ -256,6 +258,7 @@ func _is_at_screen() -> bool:
 
 func _open_scene(name: String, has_move: bool) -> void:
 	scene_name = name
+	sound.place = name
 	# The room stood still behind the rack or the workshop, and now it shows again.
 	scenes["garage"].enter()
 	if name != "garage":
@@ -414,6 +417,10 @@ func _input(event: InputEvent) -> void:
 # ---------------------------------------------------------------- the controls
 
 func _make_screens() -> void:
+	# It comes first, because it hears each button that enters the tree after it.
+	sound = GameSound.new()
+	sound.use_volumes(settings)
+	add_child(sound)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var backdrop: ColorRect = ColorRect.new()
 	backdrop.color = Tone.NIGHT_1
@@ -459,6 +466,9 @@ func _make_screens() -> void:
 	stage.arrived.connect(_on_arrived)
 	(scenes["rack"] as RackScene).stage = stage
 	workshop.stage = stage
+	workshop.part_placed.connect(sound.play.bind("part_place"))
+	workshop.part_refused.connect(sound.play.bind("part_refuse"))
+	workshop.switch.pressed.connect(sound.play.bind("button"))
 	stage.note_pressed.connect(_on_note_pressed)
 	stage.note_hidden.connect(func() -> void:
 		(scenes["computer"] as ComputerScene).goals.line_box.button_pressed = false
@@ -491,6 +501,7 @@ func _make_screens() -> void:
 		settings.full_screen = is_on
 		settings.save()
 		_use_window())
+	menu.visibility_changed.connect(func() -> void: sound.is_menu_open = menu.visible)
 	menu.set_credits(_read_texts(CREDITS_FILE, []))
 	add_child(menu)
 	loading = LoadingScreen.new()

@@ -6,6 +6,10 @@ extends GameScene
 ## The player drags a part to its place, or clicks the part and then the place. `BuildDesk` has
 ## the rules, and `WorldBench` draws the things. All parts stay in the state until the end.
 
+## A part is in its place now, or it does not go there.
+signal part_placed
+signal part_refused
+
 const REPAIR: String = "repair"
 ## A pointer that moves less than this between a push and a release makes a click.
 const CLICK_MOVE: float = 8.0
@@ -38,7 +42,9 @@ var message_label: Label
 var stage: WorldStage:
 	set(value):
 		stage = value
-		stage.bench.snapped.connect(func(_slot: String, _index: int) -> void: _show_bench())
+		stage.bench.snapped.connect(func(_slot: String, _index: int) -> void:
+			part_placed.emit()
+			_show_bench())
 
 var _state: GameState
 var _had_power: bool = true
@@ -286,6 +292,7 @@ func take_out(slot: String, index: int = 0) -> String:
 	var reason: String = desk.take_out(slot, index)
 	if not reason.is_empty():
 		show_message(reason, slot, index)
+		part_refused.emit()
 		return reason
 	hide_message()
 	_after_change()
@@ -308,6 +315,8 @@ func drop_on(slot: String, index: int = 0) -> String:
 		# The part moves into its place first. Then `snapped` shows the PC with it.
 		var at: int = desk.build.parts_in(slot).size() - 1
 		stage.bench.drop_into(slot, desk.first_place(slot, at))
+	else:
+		part_placed.emit()
 	_after_change()
 	return ""
 
@@ -457,6 +466,7 @@ func _refuse(type: String, reason: String, slot: String, index: int) -> void:
 			slot = name
 			break
 	show_message(reason, slot, index)
+	part_refused.emit()
 	if stage != null and desk.places(slot) > index:
 		stage.bench.mark_slot(slot, index, "refused")
 
