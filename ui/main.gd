@@ -392,7 +392,9 @@ func open_menu() -> void:
 	menu.light_switch.set_pressed_no_signal(settings.light_quality == "high")
 	if is_inside_tree() and DisplayServer.get_name() != "headless":
 		# The system can also change the window, for example with its own key.
-		settings.full_screen = get_window().mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
+		var is_full: bool = get_window().mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
+		if is_full != settings.full_screen:
+			settings.window_mode = "full_screen" if is_full else "window"
 	menu.full_switch.set_pressed_no_signal(settings.full_screen)
 	for kind: String in menu.volume_lines:
 		menu.volume_lines[kind].show_volume(settings.volumes[kind])
@@ -517,7 +519,7 @@ func _make_screens() -> void:
 		settings.save()
 		scenes["garage"].refresh())
 	menu.full_screen_chosen.connect(func(is_on: bool) -> void:
-		settings.full_screen = is_on
+		settings.window_mode = "full_screen" if is_on else "window"
 		settings.save()
 		_use_window())
 	menu.volume_chosen.connect(func(kind: String, volume: float) -> void:

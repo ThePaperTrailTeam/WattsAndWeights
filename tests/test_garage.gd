@@ -524,7 +524,7 @@ func test_the_settings_keep_the_light_quality() -> void:
 	settings.light_quality = "low"
 	settings.scene_move = false
 	check(not settings.full_screen, "a window at the start")
-	settings.full_screen = true
+	settings.window_mode = "full_screen"
 	settings.save()
 	var again: GameSettings = GameSettings.open(folder)
 	equal(again.light_quality, "low", "the light quality stays after a restart")

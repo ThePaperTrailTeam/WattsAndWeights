@@ -1,28 +1,92 @@
 class_name GameSettings
 extends RefCounted
 ## The choices of the player that are not part of one game. A new game keeps them.
+##
+## A page of the options needs only this class: `choices` gives the values of a setting,
+## `choose` selects one of them, writes the file, and emits `changed`. The game listens to
+## `changed`, so each setting works at once. The volumes, the keys, and the events that pause the
+## game have their own functions. A new resolution goes through `DisplayTrial`.
+
+## The key of the setting that changed, such as `light_quality`. The volumes use `volumes`, the
+## keys use `keys`, and the events use `pauses`.
+signal changed(key: String)
 
 const FILE: String = "settings.cfg"
+
+## The values of each setting that has a list. The first one is the usual one.
+const CHOICES: Dictionary[String, Array] = {
+	# `exclusive` gives the full screen to the game alone, if the system knows this mode.
+	"window_mode": ["window", "full_screen", "exclusive"],
+	"vertical_sync": [true, false],
+	# Frames in a second. 0 is no limit.
+	"frame_limit": [0, 30, 60, 90, 120, 144, 165, 240],
+	"light_quality": ["high", "low"],
+	# Percent of the usual size. `InterfaceSize` has the largest one of each place.
+	"interface_size": [100, 75, 90, 110, 125, 150, 175, 200],
+	"hints": [true, false],
+	"scene_move": [true, false],
+	"save_seconds": [30, 60, 120, 300, 600],
+	"large_text": [false, true],
+	"less_motion": [false, true],
+	"mute_in_background": [false, true],
+}
+## The part of the file for a setting. All others are in `game`.
+const PARTS: Dictionary[String, String] = {"mute_in_background": "sound"}
+## The events that can pause the game, and their words for the page. Only the first one does it at
+## the start.
+const PAUSES: Dictionary[String, String] = {
+	"breaker_tripped": "The breaker trips",
+	"supply_overload": "A PC shuts down",
+	"cash_negative": "The cash goes below zero",
+	"training_done": "A model is ready",
+	"delivery": "Parts arrive",
+	"goal_done": "A goal is complete",
+}
+## The window sizes that a page can show, if the screen has room for them.
+const RESOLUTIONS: Array[Vector2i] = [
+	Vector2i(1280, 720), Vector2i(1366, 768), Vector2i(1600, 900), Vector2i(1920, 1080),
+	Vector2i(1920, 1200), Vector2i(2560, 1440), Vector2i(2560, 1600), Vector2i(3440, 1440), Vector2i(3840, 2160),
+]
 
 ## The settings that the game uses now, or null before the game read them. A scene reads
 ## its own values here.
 static var active: GameSettings
 
-## True if the picture moves from one scene to the next one. With false, the camera of a
-## 3D scene has no sway, and no fan turns.
-var scene_move: bool = true
+var window_mode: String = "window"
+## The size of the window in pixels. Zero is the size that the system gives. A full screen has the
+## size of the screen.
+var resolution: Vector2i = Vector2i.ZERO
+var vertical_sync: bool = true
+var frame_limit: int = 0
 ## The quality of the light in the 3D scenes: "high" or "low". The low one costs less than
 ## half on a slow computer.
 var light_quality: String = "high"
-## True if the game fills the screen.
-var full_screen: bool = false
+var interface_size: int = 100
+## True if the note shows the first steps, and if the letters of the places show.
+var hints: bool = true
+## True if the picture moves from one scene to the next one. With false, the camera of a
+## 3D scene has no sway, and no fan turns.
+var scene_move: bool = true
+## The real seconds between two automatic saves.
+var save_seconds: int = 30
+var large_text: bool = false
+## Stronger than `scene_move`: no screen saver starts too.
+var less_motion: bool = false
 ## The volume of each kind of sound, from 0 to 1. The keys are the ones of `GameSound.BUSES`.
 var volumes: Dictionary[String, float] = {"music": 1.0, "effects": 1.0, "machines": 1.0}
 ## True if the game makes no sound while a different window is in front.
 var mute_in_background: bool = false
+## The events of `PAUSES` that pause the game.
+var pauses: Array[String] = ["breaker_tripped"]
+## The keys that the player changed, by the action. See `KeyMap`.
+var keys: Dictionary[String, int] = {}
 ## The letters of the places that the player used one time, from "awds". `KeyHints` shows the
 ## others.
 var used_keys: String = ""
+
+var full_screen: bool:
+	get:
+		return window_mode != "window"
 
 var _path: String
 
@@ -33,27 +97,129 @@ static func open(folder: String) -> GameSettings:
 	made._path = folder.path_join(FILE)
 	var file: ConfigFile = ConfigFile.new()
 	if file.load(made._path) == OK:
-		var value: Variant = file.get_value("game", "scene_move", true)
-		if value is bool:
-			made.scene_move = value
-		var quality: Variant = file.get_value("game", "light_quality", "high")
-		if quality is String and ["high", "low"].has(quality):
-			made.light_quality = quality
-		var full: Variant = file.get_value("game", "full_screen", false)
-		if full is bool:
-			made.full_screen = full
-		for kind: String in made.volumes:
-			var volume: Variant = file.get_value("sound", kind, 1.0)
-			if (volume is float or volume is int) and is_finite(volume):
-				made.volumes[kind] = clampf(volume, 0.0, 1.0)
-		var is_muted: Variant = file.get_value("sound", "mute_in_background", false)
-		if is_muted is bool:
-			made.mute_in_background = is_muted
-		var letters: Variant = file.get_value("game", "used_keys", "")
-		if letters is String:
-			made.used_keys = letters
+		made._read(file)
 	active = made
 	return made
+
+
+func _read(file: ConfigFile) -> void:
+	var was_full: Variant = file.get_value("game", "full_screen", false)
+	if was_full is bool and was_full:
+		# An older version had only this one.
+		window_mode = "full_screen"
+	for key: String in CHOICES:
+		var value: Variant = file.get_value(PARTS.get(key, "game"), key, get(key))
+		if is_choice(key, value):
+			set(key, value)
+	var size: Variant = file.get_value("game", "resolution", Vector2i.ZERO)
+	if size is Vector2i and is_resolution(size):
+		resolution = size
+	for kind: String in volumes:
+		var volume: Variant = file.get_value("sound", kind, 1.0)
+		if (volume is float or volume is int) and is_finite(volume):
+			volumes[kind] = clampf(volume, 0.0, 1.0)
+	var events: Variant = file.get_value("game", "pauses", pauses.duplicate())
+	if events is Array:
+		pauses.clear()
+		for type: String in PAUSES:
+			if (events as Array).has(type):
+				pauses.append(type)
+	for action: String in KeyMap.ACTIONS:
+		var code: Variant = file.get_value("keys", action, KEY_NONE)
+		if code is int and KeyMap.problem(action, code, keys).is_empty():
+			keys[action] = code
+	var letters: Variant = file.get_value("game", "used_keys", "")
+	if letters is String:
+		used_keys = letters
+
+
+# ---------------------------------------------------------------- the choices
+
+static func is_choice(key: String, value: Variant) -> bool:
+	return CHOICES.has(key) and CHOICES[key].any(
+			func(each: Variant) -> bool: return typeof(each) == typeof(value) and each == value)
+
+
+## The values for a page, in the order of their size.
+static func choices(key: String) -> Array:
+	var values: Array = CHOICES.get(key, []).duplicate()
+	if key == "interface_size":
+		values.sort()
+	return values
+
+
+## Selects a value, and writes the file. False if the setting does not have this value.
+func choose(key: String, value: Variant) -> bool:
+	if not is_choice(key, value):
+		return false
+	if get(key) != value:
+		set(key, value)
+		save()
+		changed.emit(key)
+	return true
+
+
+## `DisplayTrial` calls this after the player keeps a new picture.
+func choose_display(mode: String, size: Vector2i) -> bool:
+	if not is_choice("window_mode", mode) or not is_resolution(size):
+		return false
+	window_mode = mode
+	resolution = size
+	save()
+	changed.emit("window_mode")
+	return true
+
+
+static func is_resolution(size: Vector2i) -> bool:
+	return size == Vector2i.ZERO or RESOLUTIONS.has(size)
+
+
+## The window sizes that a screen has room for.
+static func resolutions(screen: Vector2i) -> Array[Vector2i]:
+	return RESOLUTIONS.filter(
+			func(size: Vector2i) -> bool: return size.x <= screen.x and size.y <= screen.y)
+
+
+func choose_volume(kind: String, volume: float) -> bool:
+	if not volumes.has(kind) or not is_finite(volume):
+		return false
+	volumes[kind] = clampf(volume, 0.0, 1.0)
+	save()
+	changed.emit("volumes")
+	return true
+
+
+## Selects if an event of `PAUSES` pauses the game.
+func choose_pause(type: String, is_on: bool) -> bool:
+	if not PAUSES.has(type):
+		return false
+	pauses.erase(type)
+	if is_on:
+		pauses.append(type)
+	save()
+	changed.emit("pauses")
+	return true
+
+
+## Gives an action of `KeyMap.ACTIONS` a new key. An empty text on success, or the reason.
+func choose_key(action: String, code: int) -> String:
+	var reason: String = KeyMap.problem(action, code, keys)
+	if reason.is_empty():
+		keys[action] = code
+		save()
+		changed.emit("keys")
+	return reason
+
+
+func reset_keys() -> void:
+	keys.clear()
+	save()
+	changed.emit("keys")
+
+
+## True if the view and the things in it move.
+func has_motion() -> bool:
+	return scene_move and not less_motion
 
 
 ## The player used the key of a place. Only the first use writes the file.
@@ -64,14 +230,18 @@ func learn_key(letter: String) -> void:
 
 
 func save() -> void:
+	if _path.is_empty():
+		return
 	DirAccess.make_dir_recursive_absolute(_path.get_base_dir())
 	var file: ConfigFile = ConfigFile.new()
-	file.set_value("game", "scene_move", scene_move)
-	file.set_value("game", "light_quality", light_quality)
-	file.set_value("game", "full_screen", full_screen)
+	for key: String in CHOICES:
+		file.set_value(PARTS.get(key, "game"), key, get(key))
+	file.set_value("game", "resolution", resolution)
 	for kind: String in volumes:
 		file.set_value("sound", kind, volumes[kind])
-	file.set_value("sound", "mute_in_background", mute_in_background)
+	file.set_value("game", "pauses", pauses)
+	for action: String in keys:
+		file.set_value("keys", action, keys[action])
 	file.set_value("game", "used_keys", used_keys)
 	var error: Error = file.save(_path)
 	if error != OK:

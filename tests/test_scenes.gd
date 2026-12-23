@@ -409,8 +409,7 @@ func test_setting_for_the_full_screen() -> void:
 	main.free()
 	main = _open()
 	check(main.settings.full_screen, "the next start keeps it")
-	main.settings.full_screen = false
-	main.settings.save()
+	main.settings.choose("window_mode", "window")
 	_close(main)
 
 

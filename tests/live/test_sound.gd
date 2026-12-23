@@ -73,5 +73,7 @@ func test_a_volume_of_the_menu_is_in_the_settings() -> void:
 	line.slider.value = 1.0
 	await click(main.menu.mute_switch)
 	check(main.settings.mute_in_background, "the last line")
-	check(GameSettings.open(SAVES).mute_in_background, "the file has it")
+	var file: ConfigFile = ConfigFile.new()
+	file.load(SAVES.path_join(GameSettings.FILE))
+	equal(file.get_value("sound", "mute_in_background"), true, "the file has it")
 	await close(main)
