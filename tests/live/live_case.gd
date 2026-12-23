@@ -95,10 +95,7 @@ func arrive(main: Main) -> void:
 func close(main: Main) -> void:
 	tree.root.remove_child(main)
 	main.free()
-	if DirAccess.dir_exists_absolute(SAVES):
-		for file: String in DirAccess.get_files_at(SAVES):
-			DirAccess.remove_absolute(SAVES.path_join(file))
-		DirAccess.remove_absolute(SAVES)
+	remove_folder(SAVES)
 	await frames(1)
 
 

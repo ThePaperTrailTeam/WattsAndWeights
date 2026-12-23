@@ -43,11 +43,7 @@ func _close(main: Main) -> void:
 
 
 func _wipe() -> void:
-	if not DirAccess.dir_exists_absolute(SAVES):
-		return
-	for file: String in DirAccess.get_files_at(SAVES):
-		DirAccess.remove_absolute(SAVES.path_join(file))
-	DirAccess.remove_absolute(SAVES)
+	remove_folder(SAVES)
 
 
 ## Puts a machine in the garage with no screen. The card can use many watts.
@@ -855,10 +851,10 @@ func test_saves_each_30_seconds() -> void:
 	var main: Main = _open()
 	for frame: int in 116:
 		main.advance(0.25)
-	check(not FileAccess.file_exists(SAVES + "/save.json"), "no save after 29 seconds")
+	check(not FileAccess.file_exists(SAVES + "/slot_1/save.json"), "no save after 29 seconds")
 	for frame: int in 8:
 		main.advance(0.25)
-	check(FileAccess.file_exists(SAVES + "/save.json"), "a save after 31 seconds")
+	check(FileAccess.file_exists(SAVES + "/slot_1/save.json"), "a save after 31 seconds")
 	_close(main)
 
 
@@ -866,13 +862,13 @@ func test_saves_at_an_important_event_and_at_the_exit() -> void:
 	var main: Main = _open()
 	main.state.happened.emit({"type": "cash_negative", "cash": -1, "hour": 0})
 	main.advance(0.0)
-	check(not FileAccess.file_exists(SAVES + "/save.json"), "the first of two frames")
+	check(not FileAccess.file_exists(SAVES + "/slot_1/save.json"), "the first of two frames")
 	main.advance(0.0)
-	check(FileAccess.file_exists(SAVES + "/save.json"), "the event")
+	check(FileAccess.file_exists(SAVES + "/slot_1/save.json"), "the event")
 	_close(main)
 	main = _open()
 	main.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
-	check(FileAccess.file_exists(SAVES + "/save.json"), "the exit")
+	check(FileAccess.file_exists(SAVES + "/slot_1/save.json"), "the exit")
 	_close(main)
 
 
@@ -880,7 +876,7 @@ func test_damaged_save_tells_the_player() -> void:
 	var main: Main = _open()
 	main.save_now()
 	main.free()
-	var file: FileAccess = FileAccess.open(SAVES + "/save.json", FileAccess.WRITE)
+	var file: FileAccess = FileAccess.open(SAVES + "/slot_1/save.json", FileAccess.WRITE)
 	file.store_string("{ this is not a save")
 	file.close()
 	main = _start()

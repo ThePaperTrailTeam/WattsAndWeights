@@ -41,7 +41,7 @@ const NOTES: Dictionary[String, Array] = {
 	"goal_done": ["Done: {name}.", "Show the goals", "computer/goals"],
 }
 
-## The folder of the saves. A test sets its own folder before `start`.
+## The folder of the slots and of the settings. A test sets its own folder before `start`.
 @export var save_folder: String = "user://saves"
 
 ## Set these before `start` to replace the files of the game.
@@ -52,7 +52,12 @@ var _goals: Dictionary = {}
 
 var state: GameState
 var clock: SimClock = SimClock.new()
+## The save files of the slot in play.
 var store: SaveStore
+## The commands of the title and of the menu.
+var front: GameFront
+## True if the program starts at the door of the garage and not in the last game.
+var starts_at_door: bool = false
 var settings: GameSettings
 
 var scenes: Dictionary[String, GameScene] = {}
@@ -109,17 +114,21 @@ func start() -> void:
 	for problem: String in catalog.errors + deck.errors:
 		push_warning(problem)
 	_goals = _read_texts(GOAL_FILE)
-	store = SaveStore.new(save_folder)
+	var slots: SaveSlots = SaveSlots.new(save_folder)
+	slots.open()
+	front = GameFront.new(self, slots)
 	settings = GameSettings.open(save_folder)
 	_text_rng.randomize()
 	_make_screens()
-	var saved: GameState = store.load_latest(catalog)
-	play(GameState.create(catalog, randi()) if saved == null else saved)
+	front.start(starts_at_door)
 	# A run with no window draws no room, so there is nothing to wait for.
 	if stage.room.still().can_draw():
 		loading.open()
-	if not store.notice.is_empty():
-		tell(store.notice, true)
+
+
+## A new game with a random seed.
+func make_game() -> GameState:
+	return GameState.create(catalog, randi())
 
 
 ## Shows a game, a new one or one from a save.
@@ -149,26 +158,33 @@ func play(new_state: GameState) -> void:
 ## Moves the game by one frame of real time. `_process` calls it.
 func advance(delta: float) -> void:
 	var speed: int = clock.index
-	for hour: int in (0 if menu.visible or loading.is_waiting() else clock.advance(delta)):
+	for hour: int in (0 if menu.visible or loading.is_waiting() or front.is_at_door()
+			else clock.advance(delta)):
 		state.step_hour()
 		if clock.index != speed:
 			break
 	# At 100x the state changes 240 times each second, but a screen draws one time each frame.
 	if _is_changed:
 		_refresh()
+	if front.is_at_door():
+		# The last save is complete, and a game with no slot must not take one.
+		return
 	_save_wait += minf(delta, 1.0)
 	# The save has two parts, one for each frame, because the two in one frame are slow.
 	if store.is_prepared():
 		_end_save(store.finish(state))
 	elif _wants_save or _save_wait >= SAVE_SECONDS:
 		_start_save()
-		store.prepare(state)
+		if front.current_slot() == 0:
+			_end_save(GameFront.NO_SLOT)
+		else:
+			store.prepare(state)
 
 
 ## Saves the game. An empty text on success, or the reason. The player sees a reason one time.
 func save_now() -> String:
 	_start_save()
-	return _end_save(store.save(state))
+	return _end_save(GameFront.NO_SLOT if front.current_slot() == 0 else store.save(state))
 
 
 func _start_save() -> void:
@@ -391,7 +407,7 @@ func _process(delta: float) -> void:
 
 func _notification(what: int) -> void:
 	# The window closes. The engine stops the game after this.
-	if what == NOTIFICATION_WM_CLOSE_REQUEST and state != null:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and state != null and not front.is_at_door():
 		save_now()
 
 
@@ -680,14 +696,12 @@ func _on_price_chosen() -> void:
 func _on_new_game() -> void:
 	menu.close()
 	clock.select(NORMAL_SPEED)
-	play(GameState.create(catalog, randi()))
+	play(make_game())
 	save_now()
 
 
 func _on_quit() -> void:
-	var problem: String = save_now()
-	if problem.is_empty():
-		get_tree().quit()
-	else:
+	var problem: String = front.quit()
+	if not problem.is_empty():
 		menu.ask.ask(problem + " Quit without a save?", "Quit without a save",
-				func() -> void: get_tree().quit())
+				func() -> void: front.quit(true))

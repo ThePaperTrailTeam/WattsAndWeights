@@ -125,10 +125,7 @@ func _open(folder: String = SAVES) -> Main:
 
 func _close(main: Main) -> void:
 	main.free()
-	if DirAccess.dir_exists_absolute(SAVES):
-		for file: String in DirAccess.get_files_at(SAVES):
-			DirAccess.remove_absolute(SAVES.path_join(file))
-		DirAccess.remove_absolute(SAVES)
+	remove_folder(SAVES)
 
 
 func _computer(main: Main) -> ComputerScene:
