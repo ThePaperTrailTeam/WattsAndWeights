@@ -40,9 +40,8 @@ world around it is not.
 ---
 
 > [!NOTE]
-> **Version 0.2.0-alpha.1 is the first public alpha.** Expect faults.
-> There is **no sound** in the game yet. There is **one save**. Only the
-> **garage** stage exists. The Windows and Linux files were made on a Mac and
+> **Version 0.2.1 is an early version.** Expect faults.
+> There is **one save**. Only the **garage** stage exists. The Windows and Linux files were made on a Mac and
 > have **never run** on Windows or Linux. Scripts tested the game on macOS,
 > and nobody has finished a long play by hand yet.
 
@@ -144,14 +143,15 @@ is slow, lower the light quality in the menu.
 - 27 things in the store, 92 news items, and 27 mails. Most jokes are dry
 - 7 speeds, from paused to 100 times
 - Autosave, a backup of the save, and a menu with Continue, New game, switches
-  for the motion, the light quality, and full screen, and the credits
+  for the motion, the light quality, and full screen, three volumes, and the
+  credits
+- Original music that grows with your profit, a fan that hums for each PC, and
+  silence when the breaker trips
 
 ## What is not there yet
 
-- Sound. The files for the music and the effects are in `assets/audio/`, but
-  no scene plays them
 - More than one save
-- The full catalog of parts. This alpha has 12
+- The full catalog of parts. This version has 12
 - The stages after the garage: the office and the data center
 - Rivals, research, and people
 - A run on Windows and Linux. We only checked the files
