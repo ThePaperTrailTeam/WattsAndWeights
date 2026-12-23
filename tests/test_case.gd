@@ -21,6 +21,17 @@ func near(got: float, want: float, tolerance: float, message: String) -> void:
 		failures.append("%s: got %s, want %s within %s" % [message, got, want, tolerance])
 
 
+## Removes a folder of a test with all that is in it.
+static func remove_folder(folder: String) -> void:
+	if not DirAccess.dir_exists_absolute(folder):
+		return
+	for name: String in DirAccess.get_directories_at(folder):
+		remove_folder(folder.path_join(name))
+	for file: String in DirAccess.get_files_at(folder):
+		DirAccess.remove_absolute(folder.path_join(file))
+	DirAccess.remove_absolute(folder)
+
+
 ## GDScript stops with an error when it compares two types that do not match.
 func _same(got: Variant, want: Variant) -> bool:
 	if got == null or want == null:
