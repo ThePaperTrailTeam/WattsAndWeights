@@ -602,7 +602,11 @@ The human approved this idea.
   out of focus. The options and the credits are pages on the same clipboard.
 - **The interface has three materials:** paper, Shutters 99, and the small plain label under
   the pointer. Nothing else.
-- There are five save slots.
+- There are five save slots. Each one is a folder, and the list reads it with no full load. The
+  save of a version with no slots becomes slot 1, and the old files stay where they are. A
+  damaged slot, or one from a newer version, shows its reason, and no new game takes its place.
+- `ui/front/game_front.gd` has the commands of the title and of the menu. A page of the options
+  uses only `GameSettings`, `KeyMap`, and `DisplayTrial`.
 - The order of work is the workshop, the rack, and then the menus.
 
 Order of work: the new parts, the shared bar and the way between scenes, the garage, the
@@ -702,6 +706,8 @@ flat, simple rows, so that they are fast to read.
 - **Video:** window mode, resolution, vertical sync, frame limit, interface scale from
   75 to 200 percent, effects, light quality.
 - **Sound:** master, music, machines, interface, and mute when in the background.
+- **The size of the interface** has a largest value at each place, because some texts stand on
+  things of the room. The rack has 125 percent, and the PC and the workshop have 100.
 - **Game:** difficulty, automatic pause on an event, auto-save time, units for
   temperature and currency, $/s or daily, tutorial hints, invented part names.
 - **Controls:** all keys can change, mouse sensitivity, controller support later.
