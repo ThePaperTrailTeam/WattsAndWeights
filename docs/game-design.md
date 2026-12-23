@@ -679,6 +679,12 @@ flat, simple rows, so that they are fast to read.
 - Each fan adds to the hum, so the player hears the garage grow. A breaker makes a
   loud click, and then there is silence.
 - Calm electronic music adds layers as the $/s rises.
+  The pad always plays. The bass comes in at $0.50 each second, the keys at $2, and the drums
+  at $5, as the status bar shows it at 1x. A layer goes out below 60 percent of its limit.
+- After a trip, no music and no fan plays until the player resets the breaker.
+- An effect never repeats faster at a high speed. The income of a day makes one sound, and
+  not more than one each 2.5 seconds.
+- `ui/sound/game_sound.gd` owns all sound.
 
 ### The meaning of polished
 
