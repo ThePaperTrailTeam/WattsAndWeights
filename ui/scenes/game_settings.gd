@@ -16,6 +16,10 @@ var scene_move: bool = true
 var light_quality: String = "high"
 ## True if the game fills the screen.
 var full_screen: bool = false
+## The volume of each kind of sound, from 0 to 1.
+var volumes: Dictionary[String, float] = {"music": 1.0, "effects": 1.0, "machines": 1.0}
+## True if the game makes no sound while a different window is in front.
+var mute_in_background: bool = false
 ## The letters of the places that the player used one time, from "awds". `KeyHints` shows the
 ## others.
 var used_keys: String = ""
@@ -38,6 +42,13 @@ static func open(folder: String) -> GameSettings:
 		var full: Variant = file.get_value("game", "full_screen", false)
 		if full is bool:
 			made.full_screen = full
+		for kind: String in made.volumes:
+			var volume: Variant = file.get_value("sound", kind, 1.0)
+			if (volume is float or volume is int) and is_finite(volume):
+				made.volumes[kind] = clampf(volume, 0.0, 1.0)
+		var is_muted: Variant = file.get_value("sound", "mute_in_background", false)
+		if is_muted is bool:
+			made.mute_in_background = is_muted
 		var letters: Variant = file.get_value("game", "used_keys", "")
 		if letters is String:
 			made.used_keys = letters
@@ -58,6 +69,9 @@ func save() -> void:
 	file.set_value("game", "scene_move", scene_move)
 	file.set_value("game", "light_quality", light_quality)
 	file.set_value("game", "full_screen", full_screen)
+	for kind: String in volumes:
+		file.set_value("sound", kind, volumes[kind])
+	file.set_value("sound", "mute_in_background", mute_in_background)
 	file.set_value("game", "used_keys", used_keys)
 	var error: Error = file.save(_path)
 	if error != OK:

@@ -44,3 +44,21 @@ func test_the_buses_and_the_limiter_exist() -> void:
 		check(bus > 0, "the bus %s" % name)
 		equal(String(AudioServer.get_bus_send(bus)), "Master", "it goes to the main one")
 	check(AudioServer.get_bus_effect(0, 0) is AudioEffectHardLimiter, "the limiter")
+
+
+func test_the_volumes_stay_after_a_restart() -> void:
+	var folder: String = OS.get_user_data_dir().path_join("test_settings_sound")
+	var settings: GameSettings = GameSettings.open(folder)
+	equal(settings.volumes, {"music": 1.0, "effects": 1.0, "machines": 1.0} as Dictionary[String, float],
+			"each one is full at the start")
+	check(not settings.mute_in_background, "the sound goes on in the background")
+	settings.volumes["music"] = 0.5
+	settings.volumes["machines"] = 0.0
+	settings.mute_in_background = true
+	settings.save()
+	settings = GameSettings.open(folder)
+	equal(settings.volumes, {"music": 0.5, "effects": 1.0, "machines": 0.0} as Dictionary[String, float], "they stay")
+	check(settings.mute_in_background, "this too")
+	DirAccess.remove_absolute(folder.path_join(GameSettings.FILE))
+	DirAccess.remove_absolute(folder)
+	GameSettings.active = null
