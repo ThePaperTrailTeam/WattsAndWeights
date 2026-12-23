@@ -5,6 +5,7 @@ build.py gives the path of a file with the time of each slat of the door. Withou
 counts the hits of the slats and does not compare their times.
 """
 import array
+import cmath
 import math
 import re
 import subprocess
@@ -17,6 +18,8 @@ LAYERS = ["garage_pad", "garage_bass", "garage_keys", "garage_drums"]
 PEAK_LIMIT = -1.0
 DOORS = ["door_open", "door_close"]
 SLATS = 18
+NIGHT = AUDIO / "sfx" / "night_loop.ogg"
+LAMP_HZ = 98.0
 failed: list[str] = []
 
 
@@ -80,6 +83,17 @@ def hits(path: Path, first: float, last: float) -> tuple[list[float], float, flo
     return [t / 1002.27 for t in times], falls[0], falls[1]
 
 
+def tone(a: list[float], hz: float) -> float:
+    """Give the level of one frequency in a sound, with a Hann window."""
+    n = len(a)
+    turn = cmath.exp(-2j * math.pi * hz / 44100)
+    total, phase = 0j, 1 + 0j
+    for i, x in enumerate(a):
+        total += x * (0.5 - 0.5 * math.cos(2 * math.pi * i / n)) * phase
+        phase *= turn
+    return abs(total) * 4 / n
+
+
 def check_doors(expected: dict[str, list[float]]) -> None:
     print("\n| Door | Hits found | Shortest space | Longest space | Fall between two hits, above 2.5 kHz | Fall, full sound | Largest error of a time |\n|---|---|---|---|---|---|---|")
     for name in DOORS:
@@ -94,6 +108,34 @@ def check_doors(expected: dict[str, list[float]]) -> None:
     # The same measurement on a sound that is only noise, for comparison.
     found, fall, wide = hits(AUDIO / "sfx" / "fan_loop.wav", 0.2, 1.5)
     print(f"| fan_loop.wav (only noise) | {len(found)} | | | {fall:.1f} dB | {wide:.1f} dB | |")
+
+
+def check_night() -> None:
+    a, ch = samples(NIGHT)
+    mono = [(a[i] + a[i + 1]) / 2 for i in range(0, len(a), 2)]
+    i, m, peak = meter([NIGHT], "[0]")
+    log = ffmpeg("-i", str(NIGHT), "-af", "ebur128", "-f", "null", "-").stderr.decode()
+    short = sorted(float(x) for x in re.findall(r" S:\s*(-?[\d.]+)", log) if float(x) > -100)
+    step, near = loop_jump(a, ch)
+    expect(peak <= PEAK_LIMIT, f"night_loop.ogg: peak {peak}")
+    expect(step <= near and step < 0.05, f"night_loop.ogg: jump {step}")
+    pad, _, _ = meter([AUDIO / "music" / "garage_pad.ogg"], "[0]")
+    expect(i <= pad - 6, f"night_loop.ogg: {i} LUFS is not clearly below the pad")
+    print("\n| Night loop | Value |\n|---|---|")
+    print(f"| Samples, seconds | {len(mono)}, {len(mono) / 44100:.2f} |")
+    print(f"| Loudness of the loop | {i} LUFS-I |")
+    print(f"| Loudest 400 ms | {m} LUFS-M |")
+    print(f"| Quietest and loudest 3 seconds | {short[0]} and {short[-1]} LUFS-S |")
+    print(f"| True peak | {peak} dBTP |")
+    print(f"| Below the pad alone | {pad - i:.1f} LU |")
+    print(f"| Step at the loop point, largest step near it | {step:.5f}, {near:.5f} |")
+    part = mono[:44100 * 8]
+    for k in (2, 3):
+        hz = LAMP_HZ * k
+        side = (tone(part, hz - 9) + tone(part, hz + 9)) / 2
+        above = db(tone(part, hz)) - db(side)
+        expect(above >= 10, f"night_loop.ogg: the hum at {hz:.0f} Hz is only {above:.1f} dB above the noise")
+        print(f"| Lamp hum at {hz:.0f} Hz, above the noise 9 Hz from it | {above:.1f} dB |")
 
 
 def main() -> int:
@@ -136,6 +178,7 @@ def main() -> int:
             expect(peak <= PEAK_LIMIT, f"{names}: peak {peak}")
             print(f"| {names} | {i} LUFS-I | {peak} dBTP |")
     check_doors(expected)
+    check_night()
     for text in failed:
         print("FAIL", text)
     print("\nAll limits are correct." if not failed else f"\n{len(failed)} limits are not correct.")

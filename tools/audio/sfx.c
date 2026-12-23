@@ -1,5 +1,5 @@
 // Watts & Weights sound effects. GPL-3.0. Original work.
-#include "dsp.h"
+#include "vorbis.h"
 
 // One mode is one tone of a struck object: frequency, time to fall by 60 dB, level.
 typedef struct { double hz, t60, g; } Mode;
@@ -284,9 +284,67 @@ static void door_close(Buf *b, int k, Rng *r) {
 	room(b, .8, .55, 3200, .22);
 }
 
+// --- The night outside the garage: weak wind, a far road, and the hum of the lamp ---
+#define NIGHT_SECONDS 40
+// A slow curve from -1 to 1 that has full cycles in the loop.
+static double slow(const double *phase, int count, int first, double x) {
+	double y = 0, sum = 0;
+	for (int k = 0; k < count; k++) { y += sin(TAU * ((first + k) * x + phase[k])) / (k + 1); sum += 1.0 / (k + 1); }
+	return y / sum;
+}
+static void night_loop(Buf *b, int k, Rng *r) {
+	(void)k;
+	int n = b->n;
+	double ph[4][6];
+	for (int a = 0; a < 4; a++) for (int c = 0; c < 6; c++) ph[a][c] = rnd(r);
+	// Three cars go by on the far road: time, length, level, and direction.
+	static const double car[3][4] = {{5.5, 2.6, 1.0, 1}, {19.0, 3.4, .65, -1}, {31.5, 2.2, .8, 1}};
+	Svf wl = {0}, wr = {0}, al = {0}, ar = {0}, rl = {0}, rr = {0}, r2l = {0}, r2r = {0}, cl = {0}, cr = {0}, c2l = {0}, c2r = {0}, bz = {0};
+	Rng start = *r;
+	// The filters go around the loop two times, with the same noise. The second time is the result.
+	for (int pass = 0; pass < 2; pass++) {
+		*r = start;
+		for (int i = 0; i < n; i++) {
+			double x = (double)i / n, s = (double)i / SR;
+			double both = bip(r), nl = .6 * both + .8 * bip(r), nr = .6 * both + .8 * bip(r);
+			// Wind: the gusts are slow, and the tone of the air goes up with them.
+			double gust = .5 + .5 * slow(ph[0], 6, 1, x), g = .25 + .75 * gust * gust;
+			double hz = 210 + 330 * gust + 60 * slow(ph[1], 5, 3, x);
+			svf(&wl, nl, hz, .75); svf(&wr, nr, hz * 1.07, .75);
+			svf(&al, nl, 1700 + 900 * gust, .6); svf(&ar, nr, 1800 + 900 * gust, .6);
+			double left = g * (.36 * wl.bp + .026 * g * al.bp), right = g * (.36 * wr.bp + .026 * g * ar.bp);
+			// Road: a low sound that is always there.
+			double m1 = bip(r), m2 = bip(r), far = .8 + .2 * slow(ph[2], 4, 2, x);
+			svf(&rl, m1, 120, .6); svf(&r2l, rl.lp, 170, .6); svf(&rr, m2, 120, .6); svf(&r2r, rr.lp, 170, .6);
+			left += 1.5 * far * r2l.lp; right += 1.5 * far * r2r.lp;
+			// Cars: each one is a slow rise and fall of a soft noise that moves across.
+			double level = 0, pan = 0, tone = 0;
+			for (int c = 0; c < 3; c++) {
+				double d = s - car[c][0];
+				d -= NIGHT_SECONDS * round(d / NIGHT_SECONDS);
+				double e = car[c][2] * exp(-.5 * d * d / (car[c][1] * car[c][1]));
+				level += e; pan += e * car[c][3] * tanh(d / car[c][1]) * .6; tone += e * (1 - .25 * tanh(d / car[c][1]));
+			}
+			double c1 = bip(r), c2 = bip(r), chz = 230 + 260 * tone;
+			svf(&cl, c1, chz, .5); svf(&c2l, cl.lp, chz * 1.4, .6); svf(&cr, c2, chz, .5); svf(&c2r, cr.lp, chz * 1.4, .6);
+			double p = level > 1e-9 ? clampd(pan / level, -1, 1) : 0;
+			left += .55 * level * c2l.lp * (1 - .5 * p); right += .55 * level * c2r.lp * (1 + .5 * p);
+			// Lamp: a hum on G, which has D as its third tone, and a weak buzz. It is a little to the right.
+			double flick = 1 + .06 * slow(ph[3], 6, 9, x), hum = 0;
+			static const double part[6] = {1, .55, .40, .16, .10, .05};
+			for (int h = 0; h < 6; h++) hum += part[h] * sin(TAU * 98.0 * (h + 1) * s + h * 1.3);
+			svf(&bz, bip(r), 3100, 2.5);
+			double lamp = flick * (.038 * hum + .007 * bz.bp * pow(fabs(sin(M_PI * 98.0 * s)), 6));
+			left += .75 * lamp; right += 1.25 * lamp;
+			if (pass) { b->l[i] = left; b->r[i] = right; }
+		}
+	}
+	filter_buf(b, HP, 38, .707);
+}
+
 typedef struct { const char *name; void (*make)(Buf *, int, Rng *); double secs; int ch, takes, loop; double lufs; } Fx;
 // lufs is the loudest 400 ms from two speakers. A meter shows a mono file 3 dB lower.
-// A short sound is measured with silence around it.
+// A short sound is measured with silence around it. The night is the loudness of the full loop.
 static const Fx FX[] = {
 	{"part_place", part_place, .40, 1, 3, 0, -25}, {"part_refuse", part_refuse, .50, 1, 1, 0, -24},
 	{"button", button, .08, 1, 3, 0, -33}, {"purchase", purchase, 1.4, 2, 1, 0, -22},
@@ -294,6 +352,7 @@ static const Fx FX[] = {
 	{"breaker_trip", breaker_trip, 4.0, 2, 1, 0, -14}, {"breaker_reset", breaker_reset, 1.6, 2, 1, 0, -20},
 	{"training_done", training_done, 4.8, 2, 1, 0, -21}, {"money", money, .45, 1, 3, 0, -27},
 	{"door_open", door_open, DOOR_SECONDS, 2, 1, 0, -19}, {"door_close", door_close, DOOR_SECONDS, 2, 1, 0, -18},
+	{"night_loop", night_loop, NIGHT_SECONDS, 2, 1, 1, -32},
 };
 int main(int argc, char **argv) {
 	if (argc < 2) { fprintf(stderr, "usage: sfx OUTPUT_DIRECTORY [FILE_FOR_THE_SLAT_TIMES]\n"); return 2; }
@@ -304,12 +363,17 @@ int main(int argc, char **argv) {
 		x->make(&b, t, &r);
 		if (x->ch == 1) for (int i = 0; i < b.n; i++) b.l[i] = b.r[i] = .5 * (b.l[i] + b.r[i]);
 		if (!x->loop) for (int i = 0; i < b.n; i++) { double e = smooth((b.n - 1 - i) / (.15 * b.n)); b.l[i] *= e; b.r[i] *= e; }
-		gain(&b, db(x->lufs - loudness(&b, 1)));
+		int night = x->make == night_loop;
+		gain(&b, db(x->lufs - loudness(&b, !night)));
 		if (peak(&b) > db(-1.5)) fprintf(stderr, "note: %s peak %.2f dB\n", x->name, 20 * log10(peak(&b)));
 		char path[2048];
 		if (x->takes > 1) snprintf(path, sizeof path, "%s/%s_%d.wav", argv[1], x->name, t + 1);
 		else snprintf(path, sizeof path, "%s/%s.wav", argv[1], x->name);
-		write_wav(path, &b, x->ch);
+		if (night) {
+			// The night is long, so it is an Ogg file. The encoder writes the loop as a circle.
+			snprintf(path, sizeof path, "%s/%s.ogg", argv[1], x->name);
+			write_ogg(path, &b, 11, 22, 12, 105, "Night outside the garage");
+		} else write_wav(path, &b, x->ch);
 		buf_free(&b);
 	}
 	if (argc > 2) {
