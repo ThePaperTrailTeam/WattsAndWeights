@@ -66,7 +66,7 @@ func _draw() -> void:
 	for mark: float in marks:
 		var y: float = top + high * (span.y - mark) / (span.y - span.x)
 		draw_string(font, Vector2(4.0, y + 4.0), StatusBar.short_money(mark, 7),
-				HORIZONTAL_ALIGNMENT_RIGHT, SIDE - 10.0, 12, text)
+				HORIZONTAL_ALIGNMENT_RIGHT, SIDE - 10.0, TextSize.px(12), text)
 	var step: float = _step()
 	var blue: Color = (get_theme_stylebox("selected", "Tree") as OsBevel).face
 	for index: int in bars.size():

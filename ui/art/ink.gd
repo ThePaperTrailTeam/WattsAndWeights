@@ -142,7 +142,7 @@ func text(font: Font, at: Vector2, value: String, size: int, color: Color) -> vo
 	calls += 1
 	if item == null:
 		return
-	item.draw_string(font, at, value, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size, color)
+	item.draw_string(font, at, value, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TextSize.px(size), color)
 
 
 ## Text with its right end on `at`.
@@ -151,7 +151,7 @@ func text_right(font: Font, at: Vector2, value: String, size: int, color: Color)
 	if item == null:
 		return
 	item.draw_string(font, at - Vector2(width_of(font, value, size), 0.0), value,
-			HORIZONTAL_ALIGNMENT_LEFT, -1.0, size, color)
+			HORIZONTAL_ALIGNMENT_LEFT, -1.0, TextSize.px(size), color)
 
 
 ## Text with its center on `at.x`.
@@ -160,7 +160,7 @@ func text_center(font: Font, at: Vector2, value: String, size: int, color: Color
 	if item == null:
 		return
 	item.draw_string(font, at - Vector2(width_of(font, value, size) / 2.0, 0.0), value,
-			HORIZONTAL_ALIGNMENT_LEFT, -1.0, size, color)
+			HORIZONTAL_ALIGNMENT_LEFT, -1.0, TextSize.px(size), color)
 
 
 ## One icon of the game, in one color.
@@ -212,7 +212,7 @@ static func cut(font: Font, value: String, size: int, room: float) -> String:
 
 
 static func width_of(font: Font, value: String, size: int) -> float:
-	return font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size).x
+	return font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TextSize.px(size)).x
 
 
 static func corners(rect: Rect2) -> PackedVector2Array:

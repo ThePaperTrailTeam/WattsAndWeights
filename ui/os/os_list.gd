@@ -300,7 +300,7 @@ func _draw_row(to: RID, index: int, places: PackedFloat32Array, color: Color) ->
 		var font: Font = get_theme_font("font", "NumberLabel") if is_number else _font_of(index)
 		draw_string(font, Vector2(places[at] + 7.0, y + 15.0), _cell_text(index, at, places),
 				HORIZONTAL_ALIGNMENT_RIGHT if is_number else HORIZONTAL_ALIGNMENT_LEFT,
-				places[at + 1] - places[at] - 14.0, SIZE, color)
+				places[at + 1] - places[at] - 14.0, TextSize.px(SIZE), color)
 
 
 func _draw_stamp(text: String, top: Vector2, color: Color) -> void:
@@ -311,7 +311,7 @@ func _draw_stamp(text: String, top: Vector2, color: Color) -> void:
 	var frame: Rect2 = Rect2((top + Vector2(-wide / 2.0 - 6.0, 2.0)).round(),
 			Vector2(roundf(wide) + 12.0, LINE - 4.0))
 	Ink.new(self).frame(frame, color, 2.0)
-	draw_string(font, frame.position + Vector2(6.0, 13.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12,
+	draw_string(font, frame.position + Vector2(6.0, 13.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.px(12),
 			color)
 
 
@@ -321,7 +321,7 @@ func _draw_head(to: RID, index: int, places: PackedFloat32Array, color: Color) -
 	var font: Font = get_theme_font("title_button_font", "Tree")
 	var title: String = columns[index].title
 	draw_string(font, box.position + Vector2(7.0, 16.0), title, HORIZONTAL_ALIGNMENT_LEFT,
-			box.size.x - 12.0, 14, color)
+			box.size.x - 12.0, TextSize.px(14), color)
 	if index == sort_column:
 		var x: float = minf(box.position.x + 7.0 + Ink.width_of(font, title, 14) + 9.0,
 				box.end.x - 8.0)
