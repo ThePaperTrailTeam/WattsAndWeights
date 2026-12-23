@@ -16,7 +16,7 @@ var scene_move: bool = true
 var light_quality: String = "high"
 ## True if the game fills the screen.
 var full_screen: bool = false
-## The volume of each kind of sound, from 0 to 1.
+## The volume of each kind of sound, from 0 to 1. The keys are the ones of `GameSound.BUSES`.
 var volumes: Dictionary[String, float] = {"music": 1.0, "effects": 1.0, "machines": 1.0}
 ## True if the game makes no sound while a different window is in front.
 var mute_in_background: bool = false
