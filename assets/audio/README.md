@@ -42,11 +42,13 @@ Loudness is integrated loudness (ITU-R BS.1770) of the decoded Ogg file.
 -2.8 dBTP). It is for a person to listen to. The game does not load it, because `preview/` has
 a `.gdignore` file.
 
-The `.import` files set `loop=true` for the music. Do not change that setting.
+The `.import` files set `loop=true` for the music and for `sfx/night_loop.ogg`. Do not change
+that setting.
 
 ## Effects: `sfx/`
 
-All effects are 16-bit WAV at 44.1 kHz. Loudness is the loudest 400 ms from two speakers. The
+All effects are 16-bit WAV at 44.1 kHz. The night loop is the one exception: it is Ogg Vorbis.
+Loudness is the loudest 400 ms from two speakers. The
 levels are different on purpose: a button is quiet, and the breaker is the loudest sound in the game.
 
 | File | Use | Channels | Seconds | Loudness | True peak |
@@ -62,8 +64,68 @@ levels are different on purpose: a button is quiet, and the breaker is the loude
 | `training_done.wav` | A training run is complete. Four notes and a chord. | 2 | 4.80 | -21.0 LUFS | -12.0 dBTP |
 | `money_1.wav`, `_2`, `_3` | Money arrives. Play one at random, and not more than about four times each second. | 1 | 0.45 | -27.0 LUFS | -12.6 dBTP |
 
+| `door_open.wav` | The garage door of the main menu rolls up. | 2 | 2.40 | -19.0 LUFS | -3.4 dBTP |
+| `door_close.wav` | The same door rolls down and hits the ground, for the way back to the menu. | 2 | 2.40 | -18.1 LUFS | -8.1 dBTP |
+
 The notes of `purchase`, `pc_start`, `training_done`, and `money` are in D minor, so they agree
 with the music.
+
+### The garage door
+
+The door is a worn metal roll-up door with 18 slats. The picture follows these times, in seconds
+from the start of each file.
+
+| File | Time | Event |
+|---|---|---|
+| `door_open.wav` | 0.00 | The latch. |
+| | 0.18 | The door starts to move. |
+| | 0.31 to 1.44 | The 18 slats go over the roller. |
+| | 1.58 | The soft stop at the top. The motion is 1.40 seconds. |
+| | 1.66, 1.75, 1.87 | Three slats settle. Each one is weaker than the one before. |
+| | 2.00 | The sound is below -60 dBFS. The file ends at 2.40. |
+| `door_close.wav` | 0.00 | A hand pulls the door. |
+| | 0.10 | The door starts to move. |
+| | 0.20 to 1.38 | The 18 slats. The door falls faster and faster, so the slats come closer together. |
+| | 1.40 | The door hits the ground. This is the loudest moment. The motion is 1.30 seconds. |
+| | 1.72 | The latch falls into its place. |
+| | 1.90 | The sound is below -60 dBFS. The file ends at 2.40. |
+
+The time of each slat in `door_open.wav` is 0.306, 0.382, 0.437, 0.500, 0.559, 0.618, 0.673,
+0.731, 0.790, 0.848, 0.912, 0.973, 1.031, 1.092, 1.149, 1.216, 1.307, and 1.439 seconds. In
+`door_close.wav` it is 0.201, 0.350, 0.468, 0.564, 0.648, 0.721, 0.800, 0.863, 0.928, 0.983,
+1.040, 1.094, 1.146, 1.199, 1.242, 1.292, 1.331, and 1.382 seconds.
+
+The rattle has separate slats. `check.py` finds each short hit above 2.5 kHz in the file. It
+must find 18 hits, each at the time that the source gives, and the level must fall between two
+hits. The same measurement on the fan loop, which is only noise, shows the difference.
+
+| File | Hits found | Shortest space | Longest space | Fall between two hits, above 2.5 kHz | Fall, full sound | Largest error of a time |
+|---|---|---|---|---|---|---|
+| `door_open.wav` | 18 | 54 ms | 133 ms | 22.2 dB | 20.3 dB | 2.3 ms |
+| `door_close.wav` | 18 | 39 ms | 149 ms | 22.5 dB | 21.0 dB | 1.9 ms |
+| `fan_loop.wav` (only noise) | 26 | | | 5.9 dB | 6.1 dB | |
+
+The door is a noise and not a melody, but it agrees with D minor. The strongest low tones of
+the thud of `door_close.wav` are D (73 Hz) and A (55 and 110 Hz). Those of the stop of
+`door_open.wav` are A (110 and 220 Hz) and E (165 Hz). The high tones of the slats are not in tune.
+
+### The night outside: `sfx/night_loop.ogg`
+
+The loop is for the main menu, with the door closed: a weak wind, a far road with three cars
+that go by, and the hum of the lamp. It has no animal and no voice. It is 1764000 samples
+(40.00 seconds) of stereo Ogg Vorbis at 44.1 kHz, and it plays with a gain of 1.
+
+| Measurement | Value |
+|---|---|
+| Loudness of the loop | -32.0 LUFS |
+| Loudest 400 ms | -30.5 LUFS |
+| Quietest and loudest 3 seconds | -33.1 and -31.0 LUFS |
+| True peak | -19.4 dBTP |
+| Below the pad of the music alone | 9.0 LU |
+| Below the four layers of the music | 13.2 LU |
+| Lamp hum at 196 Hz and 294 Hz, above the noise 9 Hz from each | 30.9 dB and 29.4 dB |
+
+The hum of the lamp is on G (98 Hz). Its third tone is D (294 Hz), so it agrees with the music.
 
 ## Loop points
 
@@ -77,14 +139,15 @@ decoded. Full scale is 1. Each step is smaller than the steps inside the sound n
 | `garage_keys.ogg` | 0.00018 | 0.02020 |
 | `garage_drums.ogg` | 0.00064 | 0.06815 |
 | `fan_loop.wav` | 0.00394 | 0.01773 |
+| `night_loop.ogg` | 0.00102 | 0.00363 |
 
 ## Source: `tools/audio/`
 
 | File | Work |
 |---|---|
 | `build.py` | Compiles the two programs, writes all files, and runs `check.py`. |
-| `check.py` | Measures length, loudness, true peak, and the loop points. |
+| `check.py` | Measures length, loudness, true peak, the loop points, the slats of the door, and the hum of the lamp. |
 | `music.c` | The chords, the melody, the instruments, and the mix of the music. |
-| `sfx.c` | The effects. |
+| `sfx.c` | The effects, the garage door, and the night loop. |
 | `dsp.h` | Filters, reverb, echo, the loudness meter, and the WAV writer. |
 | `vorbis.h` | A small Ogg Vorbis encoder. It writes a loop as a circle, so the loop point has no click. |
