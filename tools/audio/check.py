@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
-"""Measure each sound file with ffmpeg. The exit code is 1 if a file breaks a limit."""
+"""Measure each sound file with ffmpeg. The exit code is 1 if a file breaks a limit.
+
+build.py gives the path of a file with the time of each slat of the door. Without it, the check
+counts the hits of the slats and does not compare their times.
+"""
 import array
+import math
 import re
 import subprocess
 import sys
@@ -10,6 +15,8 @@ from pathlib import Path
 AUDIO = Path(__file__).resolve().parents[2] / "assets" / "audio"
 LAYERS = ["garage_pad", "garage_bass", "garage_keys", "garage_drums"]
 PEAK_LIMIT = -1.0
+DOORS = ["door_open", "door_close"]
+SLATS = 18
 failed: list[str] = []
 
 
@@ -46,6 +53,49 @@ def loop_jump(a: array.array, ch: int) -> tuple[float, float]:
     return max(steps[span - ch:span]), max(steps)
 
 
+def db(x: float) -> float:
+    return 20 * math.log10(max(x, 1e-9))
+
+
+def levels(path: Path, filters: str) -> list[float]:
+    """Give the level of each millisecond of a sound, from the 3 ms around it."""
+    a = array.array("f", ffmpeg("-v", "error", "-i", str(path), "-ac", "1", "-af", filters, "-f", "f32le", "-").stdout)
+    power = [sum(x * x for x in a[i:i + 44]) for i in range(0, len(a) - 44, 44)]
+    return [math.sqrt(sum(power[max(i - 1, 0):i + 2]) / 132) for i in range(len(power))]
+
+
+def hits(path: Path, first: float, last: float) -> tuple[list[float], float, float]:
+    """Find each short hit above 2.5 kHz. Give the times, and how far the level falls between
+    two hits, above 2.5 kHz and in the full sound."""
+    high, full = levels(path, "highpass=f=2500,highpass=f=2500"), levels(path, "anull")
+    lo, hi = int(first * 1002.27), int(last * 1002.27)
+    tops = [i for i in range(lo, hi) if high[i] == max(high[max(i - 22, 0):i + 23])]
+    # A hit is a top that is not more than 10 dB below the fifth strongest top.
+    limit = sorted(high[i] for i in tops)[-5] / 3.16 if len(tops) >= 5 else 0.0
+    times = [i for i in tops if high[i] > limit]
+    falls = []
+    for level in (high, full):
+        each = sorted(db(min(level[p], level[q])) - db(min(level[p:q])) for p, q in zip(times, times[1:]))
+        falls.append(each[len(each) // 2] if each else 0.0)
+    return [t / 1002.27 for t in times], falls[0], falls[1]
+
+
+def check_doors(expected: dict[str, list[float]]) -> None:
+    print("\n| Door | Hits found | Shortest space | Longest space | Fall between two hits, above 2.5 kHz | Fall, full sound | Largest error of a time |\n|---|---|---|---|---|---|---|")
+    for name in DOORS:
+        want = expected.get(name)
+        found, fall, wide = hits(AUDIO / "sfx" / f"{name}.wav", want[0] - 0.03 if want else 0.2, want[-1] + 0.03 if want else 1.5)
+        gaps = [b - a for a, b in zip(found, found[1:])] or [0.0]
+        error = max(abs(a - b) for a, b in zip(found, want)) if want and len(found) == len(want) else float("nan")
+        expect(len(found) == SLATS, f"{name}: {len(found)} hits, not {SLATS}")
+        expect(fall >= 10, f"{name}: the level falls only {fall:.1f} dB between two hits")
+        expect(not want or error <= 0.012, f"{name}: a hit is {error * 1000:.0f} ms from its slat")
+        print(f"| {name}.wav | {len(found)} | {min(gaps) * 1000:.0f} ms | {max(gaps) * 1000:.0f} ms | {fall:.1f} dB | {wide:.1f} dB | {error * 1000:.1f} ms |")
+    # The same measurement on a sound that is only noise, for comparison.
+    found, fall, wide = hits(AUDIO / "sfx" / "fan_loop.wav", 0.2, 1.5)
+    print(f"| fan_loop.wav (only noise) | {len(found)} | | | {fall:.1f} dB | {wide:.1f} dB | |")
+
+
 def main() -> int:
     music = [AUDIO / "music" / f"{n}.ogg" for n in LAYERS]
     print("| File | Channels | Samples | Seconds | Loudness | True peak |\n|---|---|---|---|---|---|")
@@ -59,6 +109,10 @@ def main() -> int:
         expect(peak <= PEAK_LIMIT, f"{path.name}: peak {peak}")
         print(f"| {path.name} | {ch} | {n} | {n / 44100:.2f} | {i} LUFS-I | {peak} dBTP |")
     expect(len(counts) == 1, f"the layers have different lengths: {counts}")
+    expected: dict[str, list[float]] = {}
+    if len(sys.argv) > 1:
+        for line in Path(sys.argv[1]).read_text().splitlines():
+            expected[line.split()[0]] = [float(x) for x in line.split()[1:]]
     for path in sorted((AUDIO / "sfx").glob("*.wav")):
         a, ch = samples(path)
         # Silence around a short sound lets the meter see all of it. A mono file plays from two speakers.
@@ -81,6 +135,7 @@ def main() -> int:
             names = " + ".join(LAYERS[k].removeprefix("garage_") for k in pick)
             expect(peak <= PEAK_LIMIT, f"{names}: peak {peak}")
             print(f"| {names} | {i} LUFS-I | {peak} dBTP |")
+    check_doors(expected)
     for text in failed:
         print("FAIL", text)
     print("\nAll limits are correct." if not failed else f"\n{len(failed)} limits are not correct.")

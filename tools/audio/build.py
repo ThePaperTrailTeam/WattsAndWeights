@@ -22,9 +22,9 @@ def main() -> None:
         flags = ["-O2", "-ffp-contract=off", "-Wall", "-Wextra", "-Wno-unused-function"]
         for name in ("music", "sfx"):
             subprocess.run([os.environ.get("CC", "clang"), *flags, "-o", f"{tmp}/{name}", str(HERE / f"{name}.c"), "-lm"], check=True)
-        subprocess.run([f"{tmp}/sfx", str(AUDIO / "sfx")], check=True)
+        subprocess.run([f"{tmp}/sfx", str(AUDIO / "sfx"), f"{tmp}/slats.txt"], check=True)
         subprocess.run([f"{tmp}/music", str(AUDIO / "music"), str(AUDIO / "preview")], check=True)
-    subprocess.run([sys.executable, str(HERE / "check.py")], check=True)
+        subprocess.run([sys.executable, str(HERE / "check.py"), f"{tmp}/slats.txt"], check=True)
 
 
 if __name__ == "__main__":

@@ -195,6 +195,95 @@ static void money(Buf *b, int k, Rng *r) {
 	room(b, .5, .35, 5000, .16);
 }
 
+
+// --- The roll-up door of the garage ---
+// The door has 18 slats. Each slat makes one hit when it goes over the roller.
+#define SLATS 18
+#define DOOR_SECONDS 2.4
+// The low tones of the sheet and the thumps are D and A, so the door agrees with the music.
+// The high tones are not in tune, and each slat has its own tone, so the door is a noise and not a melody.
+static const Mode SLAT[] = {{146.8, .11, .30}, {220.0, .09, .22}, {293.7, .07, .20}, {466, .05, .26}, {811, .04, .30},
+	{1370, .032, .34}, {2290, .026, .42}, {3460, .020, .40}, {5120, .015, .30}, {7300, .011, .18}};
+static const Mode SHEET[] = {{73.4, .50, 1}, {110.0, .42, .6}, {146.8, .36, .5}, {220.0, .26, .28}, {331, .18, .16}, {512, .12, .10}};
+static const Mode BAR[] = {{98, .20, .8}, {196, .16, .6}, {417, .10, .5}, {905, .07, .45}, {1640, .05, .35}, {2870, .03, .25}};
+// The speed of the door at a part of its motion, from 0 to 1. The area below each curve is 1.
+// Up: a quick start and a slow, soft end. Down: the door falls faster and faster.
+static double door_up(double x) { return 1.3184 * smooth(x / .16) * (1 - .85 * smooth((x - .62) / .38)); }
+static double door_down(double x) { return .30 + 1.40 * x; }
+// One slat hits the guide on the left and on the right. v2 is the high part of the hit.
+static void slat(Buf *b, double t, double tune, double v, Rng *r) {
+	double side = bip(r) * .003;
+	for (int k = 0; k < 2; k++) {
+		double at = t + (k ? fabs(side) : 0), pan = (k ? -1 : 1) * (side < 0 ? -.6 : .6), g = v * (k ? .7 : 1) * (.85 + .3 * rnd(r));
+		strike(b, at, SLAT, COUNT(SLAT), tune * (1 + .012 * bip(r)), g, .5, pan);
+		noise_hit(b, at, 3000 * tune, .7, .026, .8 * g, .4, pan, r);
+	}
+}
+// The slats, the loose guides, and the roller. The result is the time of each slat.
+static void door_motion(Buf *b, double t0, double secs, double (*speed)(double), int up, double *hits, Rng *r) {
+	int n = (int)sec(secs), next = 0;
+	double pos = 0, phase = 0;
+	Svf low = {0}, rub = {0}, hi = {0}, hiss = {0}, ring = {0};
+	for (int i = 0; i < n; i++) {
+		double x = (double)i / n, v = speed(x);
+		pos += v / n;
+		// The part of the door that hangs is the part that sounds. A short part has a higher tone.
+		double hang = up ? 1 - pos : pos, tune = 1.10 - .16 * hang;
+		if (next < SLATS && pos >= (next + .5) / SLATS) {
+			double t = t0 + (double)i / SR + .004 * bip(r);
+			// A worn door: no two slats are equal, and two of them are bent.
+			double g = (next == 5 || next == 12 ? 1.4 : 1) * (.8 + .4 * rnd(r)) * (.7 + .3 * fmin(v, 1.2));
+			slat(b, t, tune * (1 + .03 * bip(r)), .30 * g, r);
+			hits[next++] = t;
+		}
+		// The roller: a low rumble. The bearing rubs one time in each turn, 3.5 turns in all.
+		svf(&low, bip(r), 95, .9); svf(&rub, bip(r), 540 * tune, 3.0);
+		phase = 3.5 * pos;
+		double turn = pow(.5 + .5 * cos(TAU * phase), 4);
+		// The slats rub in the guides: a metal hiss that is always there while the door moves.
+		svf(&hiss, bip(r), 2100 * tune, .55); svf(&ring, hiss.bp, 1250 * tune, 2.2);
+		double y = v * (.50 * low.lp + .050 * rub.bp * (.4 + turn) + .055 * (hiss.bp + .8 * ring.bp) * (.7 + .3 * turn));
+		// The guides: many small ticks between the slats, much weaker than a slat.
+		svf(&hi, rnd(r) < 90.0 * v / SR ? bip(r) * 40 : 0, 2600, 1.2);
+		double tick = .014 * hi.bp * v;
+		put(b, (long)sec(t0) + i, y + tick * (.6 + .4 * sin(TAU * 3.1 * x)), y + tick * (.6 - .4 * sin(TAU * 3.1 * x)));
+	}
+}
+static double DOOR_HITS[2][SLATS];
+static void door_open(Buf *b, int k, Rng *r) {
+	(void)k;
+	// 0.00 s: the latch. The handle turns and the bolt comes out.
+	strike(b, 0, LATCH, COUNT(LATCH), .62, .45, .2, .2); strike(b, 0, BAR, COUNT(BAR), 1.5, .30, .3, .2);
+	noise_hit(b, 0, 2100, .8, .03, .5, .2, .2, r); noise_hit(b, .035, 1500, 1.5, .09, .10, 12, .2, r);
+	strike(b, .105, LATCH, COUNT(LATCH), .5, .22, .3, .25);
+	// 0.18 s: the door starts. It comes free with a low shake.
+	strike(b, .18, SHEET, COUNT(SHEET), 1, .16, 4, 0); thump(b, .18, 95, 55, .14, .22);
+	door_motion(b, .18, 1.4, door_up, 1, DOOR_HITS[0], r);
+	// 1.58 s: the soft stop on the rubber at the top. The sheet shakes and three slats settle.
+	thump(b, 1.58, 120, 73.4, .20, .30); noise_hit(b, 1.58, 260, .6, .09, .40, 3, 0, r);
+	strike(b, 1.58, SHEET, COUNT(SHEET), 1.5, .17, 3, 0);
+	static const double after[3] = {.075, .165, .285};
+	for (int i = 0; i < 3; i++) slat(b, 1.58 + after[i], 1.12 + .02 * i, .10 / (i + 1), r);
+	soft_clip(b, 1.4);
+	room(b, .8, .55, 3200, .20);
+}
+static void door_close(Buf *b, int k, Rng *r) {
+	(void)k;
+	// 0.00 s: a hand pulls the door. 0.10 s: the door starts.
+	strike(b, 0, BAR, COUNT(BAR), 1.5, .22, .5, -.2); noise_hit(b, 0, 1700, .8, .03, .28, .4, -.2, r);
+	strike(b, .10, SHEET, COUNT(SHEET), 1.5, .12, 4, 0);
+	door_motion(b, .10, 1.3, door_down, 0, DOOR_HITS[1], r);
+	// 1.40 s: the bar at the bottom hits the ground. All slats close up.
+	double t = 1.40;
+	thump(b, t, 140, 55, .34, 1.5); noise_hit(b, t, 330, .5, .10, 1.6, .5, 0, r); noise_hit(b, t, 1400, .6, .04, .7, .2, 0, r);
+	strike(b, t, BAR, COUNT(BAR), 1, .8, .3, 0); strike(b, t, SHEET, COUNT(SHEET), 1, .9, 1.5, 0);
+	for (int i = 0; i < 9; i++) slat(b, t + .018 + .25 * pow((i + rnd(r)) / 9, 1.6), .95 + .02 * i, .22 * exp(-i / 3.0), r);
+	// 1.72 s: the latch falls into its place.
+	strike(b, t + .32, LATCH, COUNT(LATCH), .58, .32, .2, .2); noise_hit(b, t + .32, 1900, .8, .025, .3, .2, .2, r);
+	soft_clip(b, 1.2);
+	room(b, .8, .55, 3200, .22);
+}
+
 typedef struct { const char *name; void (*make)(Buf *, int, Rng *); double secs; int ch, takes, loop; double lufs; } Fx;
 // lufs is the loudest 400 ms from two speakers. A meter shows a mono file 3 dB lower.
 // A short sound is measured with silence around it.
@@ -204,9 +293,10 @@ static const Fx FX[] = {
 	{"pc_start", pc_start, 6.0, 2, 1, 0, -21}, {"fan_loop", fan_loop, 14.0, 1, 1, 1, -30},
 	{"breaker_trip", breaker_trip, 4.0, 2, 1, 0, -14}, {"breaker_reset", breaker_reset, 1.6, 2, 1, 0, -20},
 	{"training_done", training_done, 4.8, 2, 1, 0, -21}, {"money", money, .45, 1, 3, 0, -27},
+	{"door_open", door_open, DOOR_SECONDS, 2, 1, 0, -19}, {"door_close", door_close, DOOR_SECONDS, 2, 1, 0, -18},
 };
 int main(int argc, char **argv) {
-	if (argc < 2) { fprintf(stderr, "usage: sfx OUTPUT_DIRECTORY\n"); return 2; }
+	if (argc < 2) { fprintf(stderr, "usage: sfx OUTPUT_DIRECTORY [FILE_FOR_THE_SLAT_TIMES]\n"); return 2; }
 	for (int k = 0; k < COUNT(FX); k++) for (int t = 0; t < FX[k].takes; t++) {
 		const Fx *x = &FX[k];
 		Rng r = {9000 + (uint64_t)(k * 16 + t)};
@@ -221,6 +311,17 @@ int main(int argc, char **argv) {
 		else snprintf(path, sizeof path, "%s/%s.wav", argv[1], x->name);
 		write_wav(path, &b, x->ch);
 		buf_free(&b);
+	}
+	if (argc > 2) {
+		// The time of each slat, for the check.
+		FILE *f = fopen(argv[2], "w");
+		if (!f) { perror(argv[2]); return 1; }
+		for (int d = 0; d < 2; d++) {
+			fprintf(f, d ? "door_close" : "door_open");
+			for (int i = 0; i < SLATS; i++) fprintf(f, " %.4f", DOOR_HITS[d][i]);
+			fprintf(f, "\n");
+		}
+		fclose(f);
 	}
 	return 0;
 }
