@@ -188,7 +188,7 @@ Found a fault? Open an issue and use the form.
 | `tests/` | The tests, with their own parts and texts |
 | `tools/` | `check.sh`, `release.sh`, and the code that makes the sounds |
 | `assets/` | The CC0 3D files and the sound files |
-| `docs/` | The design, the plans, and the pictures |
+| `docs/` | The design and the pictures |
 
 ## Support
 
