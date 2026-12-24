@@ -314,6 +314,36 @@ func test_a_screw_has_a_head_with_a_cross() -> void:
 	equal(PartModel.tally.get("screw", 0), 2, "the shape counts its screws")
 
 
+func test_a_print_is_flat_ink_in_the_shape() -> void:
+	PartModel.tally = {}
+	var at: Transform3D = Transform3D(Basis.IDENTITY, Vector3(0.1, 0.2, 0.3))
+	var text_batch: WorldBatch = WorldBatch.new()
+	PartModel.add_print(text_batch, "H", at, 0.01)
+	var letter: ArrayMesh = text_batch.commit()
+	near(letter.get_aabb().size.z, 0.01, 0.0003, "a capital letter of a print has the asked height")
+	near(letter.get_aabb().size.y, 0.0, 0.00001, "a print is flat")
+	check(letter.get_aabb().get_center().distance_to(at.origin) < 0.0005, "the middle of a print is at its place: %s" % letter.get_aabb().get_center())
+	for normal: Vector3 in letter.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]:
+		if normal.y < 0.99:
+			check(false, "a print looks away from its surface: %s" % normal)
+			break
+	check(letter.surface_get_material(0) == PartModel.print_ink(), "a print is ink")
+	var words: WorldBatch = WorldBatch.new()
+	PartModel.add_print(words, "160 W", at, 0.01)
+	var long: AABB = words.commit().get_aabb()
+	check(long.size.x > letter.get_aabb().size.x * 3.0, "a longer text is wider")
+	near(long.get_center().x, at.origin.x, 0.0005, "and its middle is at its place")
+	# A print on a wall: the text looks along -Z, and a person reads it along +X.
+	var wall: WorldBatch = WorldBatch.new()
+	var paint: StandardMaterial3D = WorldMats.ink(Color.WHITE)
+	PartModel.add_print(wall, "160 W", Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3.ZERO), 0.01, paint)
+	var stands: ArrayMesh = wall.commit()
+	near(stands.get_aabb().size.y, 0.01, 0.0005, "a print on a wall stands")
+	near(stands.get_aabb().size.z, 0.0, 0.00001, "and it is flat on the wall")
+	check(stands.surface_get_material(0) == paint, "a caller can give the ink")
+	equal(PartModel.tally.get("print", 0), 3, "the shape counts its prints")
+
+
 func test_a_body_of_turn_is_made_one_time() -> void:
 	var turn: ArrayMesh = WorldKit.lathe(PackedVector2Array([Vector2(0.01, 0.0), Vector2(0.006, 0.004)]), 12)
 	check(WorldKit.lathe(PackedVector2Array([Vector2(0.01, 0.0), Vector2(0.006, 0.004)]), 12) == turn, "a body of turn is made one time")

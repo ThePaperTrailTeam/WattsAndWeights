@@ -10,6 +10,7 @@ extends RefCounted
 ## test sets it to an empty dictionary, builds a shape, and reads it.
 static var tally: Dictionary[String, int] = {}
 static var _slot_meshes: Dictionary[String, ArrayMesh] = {}
+static var _texts: Dictionary[String, ArrayMesh] = {}
 
 
 static func _count(name: String) -> void:
@@ -549,6 +550,49 @@ static func add_screw(batch: WorldBatch, at: Transform3D, turn: float, is_near: 
 			Vector2(0.0012, 0.0016), Vector2(0.0, 0.0016)]), 20), bright(), at)
 	for bar: int in 2:
 		batch.box(Vector3(0.0026, 0.0002, 0.0006), soot(), Vector3(0.0, 0.00158, 0.0), 0.0, Vector3(0.0, turn + 90.0 * float(bar), 0.0), at)
+
+
+static func print_ink() -> StandardMaterial3D:
+	return WorldMats.ink(Color(0.02, 0.02, 0.024))
+
+
+
+## The shape of a text with letters that are one meter high, flat in the plane of X and
+## Z. The letters look to +Y, and a person reads them along +X.
+static func _text_shape(text: String) -> ArrayMesh:
+	if not _texts.has(text):
+		var source: TextMesh = TextMesh.new()
+		source.font = ThemeDB.fallback_font
+		source.font_size = 32
+		source.depth = 0.0
+		source.curve_step = 1.5
+		source.text = "H"
+		var letter: AABB = source.get_aabb()
+		source.text = text
+		var st: SurfaceTool = SurfaceTool.new()
+		st.create_from(source, 0)
+		st.deindex()
+		var raw: WorldKit.Points = WorldKit.Points.new()
+		raw.arrays = st.commit_to_arrays()
+		# The middle of a capital letter goes to the origin, and the text lies down.
+		var scale: float = 1.0 / letter.size.y
+		var lie: Transform3D = Transform3D(Basis(Vector3.RIGHT, -PI / 2.0).scaled(Vector3(scale, scale, scale)), Vector3.ZERO) \
+				* Transform3D(Basis.IDENTITY, Vector3(-source.get_aabb().get_center().x, -letter.get_center().y, 0.0))
+		var flat: SurfaceTool = SurfaceTool.new()
+		flat.begin(Mesh.PRIMITIVE_TRIANGLES)
+		flat.append_from(raw, 0, lie)
+		if _texts.size() > 200:
+			_texts.clear()
+		_texts[text] = WorldKit.finish(flat, false)
+	return _texts[text]
+
+
+## A print on a part: a text of flat ink. Its middle is at `at`, a person reads it along
+## the X axis of `at`, and it looks to the Y axis of `at`. `high` is the height of a
+## capital letter. The print is a part of the shape, so a part in a PC keeps it.
+static func add_print(out: WorldBatch, text: String, at: Transform3D, high: float, ink: Material = null) -> void:
+	_count("print")
+	out.add(_text_shape(text), print_ink() if ink == null else ink, at * Transform3D(Basis.from_scale(Vector3(high, high, high)), Vector3.ZERO))
 
 
 ## One card. Its fans look down, to the cover of the power supply, as in a real tower.
