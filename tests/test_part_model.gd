@@ -700,3 +700,25 @@ func test_a_cooler_has_a_fan_with_blades_a_clip_and_its_height_as_print() -> voi
 	check(_points(plain, PartModel.card_blade()).is_empty(), "and no blades: a scene that turns the blades adds its own")
 	equal([PartModel.tally.get("fan", 0), PartModel.tally.get("print", 0)], [1, 0], "and one fan with no print")
 	pc.free()
+
+
+func test_a_stick_of_memory_has_chips_a_plate_with_print_and_gold_contacts() -> void:
+	var kit: Part = TestParts.make("memory", {"size_gb": 32, "sticks": 4})
+	_prints(kit, 4, "kit of four sticks")
+	var free_kit: Node3D = PartModel.make(kit, false)
+	var free_mesh: Mesh = (free_kit.get_child(0).get_child(0) as MeshInstance3D).mesh
+	check(not _points(free_mesh, PartModel.gold()).is_empty(), "a free stick shows its gold contacts")
+	check(not _points(free_mesh, PartModel.brushed()).is_empty(), "and a plate of metal for its print")
+	free_kit.free()
+	var board: Part = TestParts.make("motherboard")
+	var pc: PcModel = _pc(board, [kit] as Array[Part], [] as Array[Part])
+	var sticks: ArrayMesh = PartModel.slot_mesh(pc, "memory")
+	check(_points(sticks, PartModel.gold()).is_empty(), "the contacts of a stick in a slot do not show")
+	check(sticks.get_aabb().position.z >= pc.board_z() + 0.004 and sticks.get_aabb().position.z < pc.board_z() + 0.009,
+			"a stick stands in the groove of its slot: %f" % (sticks.get_aabb().position.z - pc.board_z()))
+	PartModel.tally = {}
+	var far: WorldBatch = WorldBatch.new()
+	PartModel.add_memory(far, pc, board, [kit] as Array[Part], false)
+	check(_size_of(far.commit()) * 3 < _size_of(sticks), "sticks that are far have less than a third of the triangles")
+	equal([PartModel.tally.get("stick", 0), PartModel.tally.get("print", 0)], [4, 0], "and no print")
+	pc.free()

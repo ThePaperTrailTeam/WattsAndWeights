@@ -308,7 +308,7 @@ static func add_step(batch: WorldBatch, pc: PcModel, step: int) -> void:
 				add_cpu(batch, pc, board, pc.part("cpu"), false)
 		_:
 			if board != null:
-				add_memory(batch, pc, board, pc.build.parts_in("memory"))
+				add_memory(batch, pc, board, pc.build.parts_in("memory"), false)
 				var cards: Array[Part] = pc.build.parts_in("gpu")
 				for index: int in cards.size():
 					# A scene that shows a full PC is far from it.
@@ -540,6 +540,11 @@ static func silk() -> StandardMaterial3D:
 ## A field of holes for pins, or of pins, in gold.
 static func pins() -> StandardMaterial3D:
 	return WorldMats.holes(Color(0.5, 0.38, 0.16), 0.0013, 0.4, 0.7)
+
+
+## The dark metal of the cover of a stick of memory.
+static func spreader() -> StandardMaterial3D:
+	return WorldMats.paint(Color(0.07, 0.07, 0.075), 0.36, 0.85, 30.0, 0.2, 30.0)
 
 
 ## A plug for the power, with a place for each pin: `columns` by `rows` cells in a body.
@@ -860,24 +865,44 @@ static func add_cooler(batch: WorldBatch, pc: PcModel, board: Part, cooler: Part
 		]), 0.0008, 3, 0.03), wire)
 
 
-## The sticks of all kits, in the slots that a person fills first.
-static func add_memory(batch: WorldBatch, pc: PcModel, board: Part, kits: Array[Part]) -> void:
-	var sticks: int = 0
+## The sticks of all kits, in the slots that a person fills first. A stick has a row
+## of chips on each side, a rail with teeth on its top, and a plate of metal with the
+## size of the stick as print. A free stick shows its gold contacts.
+static func add_memory(batch: WorldBatch, pc: PcModel, board: Part, kits: Array[Part], is_near: bool = true) -> void:
+	var texts: PackedStringArray = PackedStringArray()
 	for kit: Part in kits:
-		sticks += PartSizes.stick_count(kit)
-	var cover: StandardMaterial3D = WorldMats.paint(Color(0.07, 0.07, 0.075), 0.36, 0.85, 30.0, 0.2, 30.0)
-	var places: PackedInt32Array = PartSizes.memory_places(board, sticks) if board != null else PackedInt32Array(range(sticks))
+		for stick: int in PartSizes.stick_count(kit):
+			@warning_ignore("integer_division")
+			texts.append("%d GB" % (int(kit.num("size_gb")) / PartSizes.stick_count(kit)))
+	var places: PackedInt32Array = PartSizes.memory_places(board, texts.size()) if board != null else PackedInt32Array(range(texts.size()))
+	var long: float = PartSizes.STICK_EDGE.y / 1000.0
 	for index: int in places.size():
 		_count("stick")
 		# The sticks of a free kit lie at the side of each other.
 		var at: Vector3 = Vector3(0.0, 0.0, float(index) * 0.037)
-		var long: float = PartSizes.STICK_EDGE.y / 1000.0
 		if board != null:
 			var place: Rect2 = PartSizes.memory_slot(board, places[index])
 			at = pc.from_board(place.get_center().x, place.get_center().y)
-		batch.box(Vector3(0.0015, long, 0.03), WorldMats.board(Vector2(0.03, long)), at + Vector3(0.0, 0.0, 0.02), 0.0003)
-		batch.box(Vector3(0.0058, long - 0.002, 0.027), cover, at + Vector3(0.0, 0.0, 0.0245), 0.0012)
-		batch.box(Vector3(0.0062, 0.04, 0.004), gray(), at + Vector3(0.0, 0.0, 0.0385), 0.001)
+		batch.box(Vector3(0.0012, long, 0.03), WorldMats.board(Vector2(0.03, long)), at + Vector3(0.0, 0.0, 0.02), 0.0003)
+		batch.box(Vector3(0.0062, long - 0.002, 0.0065), spreader(), at + Vector3(0.0, 0.0, 0.03375), 0.001)
+		if is_near:
+			batch.add(WorldKit.box_row(Vector3(0.0062, 0.0045, 0.003), 14, Vector3(0.0, 0.009, 0.0), 0.0006), spreader(),
+					Transform3D(Basis.IDENTITY, at + Vector3(0.0, -0.0585, 0.0383)))
+		else:
+			batch.box(Vector3(0.0062, 0.04, 0.004), gray(), at + Vector3(0.0, 0.0, 0.0385), 0.001)
+		for side: float in [-1.0, 1.0]:
+			if is_near:
+				batch.add(WorldKit.box_row(Vector3(0.0009, 0.0115, 0.0085), 8, Vector3(0.0, 0.0152, 0.0)), plastic(),
+						Transform3D(Basis.IDENTITY, at + Vector3(side * 0.00105, -0.0532, 0.018)))
+				if board == null:
+					# The contacts of a stick in a slot are in the slot.
+					batch.add(WorldKit.box_row(Vector3(0.0001, 0.0012, 0.003), 56, Vector3(0.0, 0.0023, 0.0)), gold(),
+							Transform3D(Basis.IDENTITY, at + Vector3(side * 0.00065, -0.06325, 0.0068)))
+			batch.box(Vector3(0.0014, 0.052, 0.021), brushed(), at + Vector3(side * 0.0019, 0.0, 0.0205), 0.0005)
+		if is_near:
+			# The print is on the side that looks up when the stick lies on a table.
+			add_print(batch, texts[index], Transform3D(Basis(Vector3(0.0, 1.0, 0.0), Vector3(1.0, 0.0, 0.0), Vector3(0.0, 0.0, -1.0)),
+					at + Vector3(0.00275, 0.0, 0.0205)), 0.0075)
 
 
 # ------------------------------------------------------------------- the card
