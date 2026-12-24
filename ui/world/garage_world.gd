@@ -26,6 +26,8 @@ var pcs: Array[PcModel] = []
 
 ## The place in the rack of the PC that the view `near` shows, or -1.
 var near_index: int = -1
+## The outside of the garage with the roll-up door.
+var door: WorldDoor
 ## The width of the view divided by its height. The camera of the workshop needs it.
 var view_aspect: float = 16.0 / 9.0
 ## The name of the shop on the wall above the rack, the height of its middle, and the
@@ -171,6 +173,9 @@ func build() -> void:
 	_sides()
 	_clutter()
 	_make_lights()
+	door = WorldDoor.new()
+	add_child(door)
+	door.build(self)
 	_make_pcs()
 	_gear_waits = true
 	camera = Camera3D.new()
@@ -253,6 +258,7 @@ func show_layer(layer: String) -> void:
 	# The paper of the note gives its own light only in the layer of the night. So it is
 	# easy to read in a dark room, and it does not shine in the light of the day or of a lamp.
 	WorldMats.note_paper().emission_energy_multiplier = WorldMats.NOTE_GLOW if layer == "night" else 0.0
+	door.show_layer(layer)
 	WorldMats.masking_tape().emission_energy_multiplier = WorldMats.NOTE_GLOW * 0.5 if layer == "night" else 0.0
 	_env.background_mode = Environment.BG_COLOR if layer == "power" else Environment.BG_SKY
 	_env.background_color = Color.BLACK
@@ -285,6 +291,7 @@ func show_live(weights: Dictionary[String, Color]) -> void:
 	var dusk: float = (weights.get("dusk", Color.BLACK) as Color).r
 	var night: float = (weights.get("night", Color.BLACK) as Color).r
 	WorldMats.note_paper().emission_energy_multiplier = WorldMats.NOTE_GLOW * night
+	door.show_live(weights)
 	WorldMats.masking_tape().emission_energy_multiplier = WorldMats.NOTE_GLOW * 0.5 * night
 	_env.background_mode = Environment.BG_SKY
 	_env.sky = _skies["day"] if day + dusk > 0.05 else _skies["night"]
@@ -452,7 +459,7 @@ func _room() -> void:
 	batch.box(Vector3(room.size.x + 0.4, 0.2, room.size.z + 0.4), concrete, Vector3(mid.x, room.size.y + 0.1, mid.z), 0.0)
 	batch.box(Vector3(0.2, room.size.y, room.size.z), brick, Vector3(room.position.x - 0.1, mid.y, mid.z), 0.0)
 	batch.box(Vector3(0.2, room.size.y, room.size.z), concrete, Vector3(room.end.x + 0.1, mid.y, mid.z), 0.0)
-	batch.box(Vector3(room.size.x, room.size.y, 0.2), concrete, Vector3(mid.x, mid.y, room.end.z + 0.1), 0.0)
+	# The front wall has the hole of the roll-up door: `WorldDoor` builds it.
 	# The back wall has a hole for the window.
 	var w: Rect2 = GarageLayout.WINDOW
 	batch.box(Vector3(room.size.x, w.position.y, 0.2), brick, Vector3(mid.x, w.position.y / 2.0, -0.1), 0.0)
