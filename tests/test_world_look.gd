@@ -210,6 +210,7 @@ func test_only_things_that_give_light_have_a_bloom() -> void:
 	for layer: String in GarageWorld.LAYERS:
 		world.show_layer(layer)
 		equal(world.blooms("power") > 0, layer == "power", "the lamps of the room in the light %s" % layer)
+		equal(world.blooms("night") > 0, layer == "night", "the lamp at the door in the light %s" % layer)
 	world.show_live(GarageLight.mix(23.0, true))
 	check(world.blooms("power") >= 6, "the two small lamps, the lamp at the rack, two strips, and the monitor")
 	world.show_live(GarageLight.mix(23.0, false))

@@ -460,6 +460,7 @@ func _lamp(world: GarageWorld) -> void:
 	var light: OmniLight3D = world._omni("night", LAMP_AT + Vector3(0.0, -0.02, 0.2), LAMP_COLOR, 2.6, 7.5, true, 0.06)
 	light.omni_attenuation = 1.0
 	light.light_specular = 0.6
+	world.add_bloom("night", Transform3D(Basis.IDENTITY, LAMP_AT + Vector3(0.0, 0.0, 0.12)), LAMP_COLOR * 0.9, Vector2(1.1, 1.1))
 	# A lamp of the street is behind the player at the left. Its light is warm and weak.
 	var street: OmniLight3D = world._omni("night", Vector3(-4.2, 4.2, 12.5), Color(1.0, 0.72, 0.45), 0.7, 16.0, true, 0.1)
 	street.omni_attenuation = 0.6
