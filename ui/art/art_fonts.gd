@@ -6,6 +6,11 @@ extends RefCounted
 ## Courier Prime: the typewriter of numbers, plates, and receipts. Kalam: the handwriting of
 ## the owner.
 
+## The ink of a line above and below its base line, as a part of the size of the letters, for each letter
+## of the handwriting and of the typewriter.
+const HAND_INK: Vector2 = Vector2(0.8, 0.26)
+const TYPED_INK: Vector2 = Vector2(0.67, 0.22)
+
 const DIR: String = "res://ui/art/fonts/"
 
 static var _cache: Dictionary[String, Font] = {}

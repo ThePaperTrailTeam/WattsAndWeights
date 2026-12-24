@@ -1432,6 +1432,42 @@ func test_the_sticky_note_is_a_paper_on_the_frame_of_the_monitor() -> void:
 		stage.free()
 
 
+## The strip of tape is on the paper, and a pen cannot write on it well. All of the text is below it.
+func test_no_text_of_the_note_touches_its_tape() -> void:
+	var tape: PackedVector3Array = GarageLayout.note_tape_corners()
+	equal(tape.size(), 4, "the strip has four corners")
+	near(tape[0].distance_to(tape[1]), GarageLayout.NOTE_TAPE.x, 0.0001, "it has the length of the strip in the world")
+	var batch: WorldBatch = WorldBatch.new()
+	WorldProps.sticky_note(batch, Transform3D.IDENTITY)
+	var strip: AABB = _bounds(batch.commit().surface_get_arrays(1)[Mesh.ARRAY_VERTEX])
+	for corner: Vector3 in tape:
+		check(strip.grow(0.0001).has_point(corner), "the corner is the one of the shape: %s" % corner)
+	for window: Vector2 in WINDOWS:
+		var stage: WorldStage = _stage(_state(1), window)
+		var room: GarageRoom = stage.room
+		var paper: Rect2 = room.note_area()
+		var low: float = -INF
+		for corner: Vector3 in tape:
+			low = maxf(low, GarageLayout.project_from(GarageLayout.view("computer"), GarageLayout.view_fov("computer"), GarageLayout.monitor_place() * corner, window).y)
+		for text: String in ["Goal: Four cool PCs. Now 1 of 4.", "Buy a second graphics card in the shop when you have the money for it."]:
+			for can_hide: bool in [false, true]:
+				stage.set_note(text, "Go to the workshop", can_hide)
+				var px: int = GarageRoom.note_letter(paper.size.x)
+				var lines: Array[Rect2] = room.note_ink(paper.size, px)
+				check(paper.position.y + lines[0].position.y > low, "the first line is below the tape at %s: %.1f, %.1f" % [window, paper.position.y + lines[0].position.y, low])
+				for index: int in range(1, lines.size()):
+					check(lines[index].position.y >= lines[index - 1].position.y + float(px) * 1.1, "the line %d has its own place at %s" % [index, window])
+				check(lines[-1].end.y <= paper.size.y, "the last line is on the paper at %s" % window)
+		stage.free()
+
+
+func _bounds(points: PackedVector3Array) -> AABB:
+	var out: AABB = AABB(points[0], Vector3.ZERO)
+	for point: Vector3 in points:
+		out = out.expand(point)
+	return out
+
+
 func test_the_paper_of_the_note_is_a_bent_shape_with_tape() -> void:
 	# The top of the paper is flat on the frame, and the lower edge lifts a few millimeters.
 	var flat: float = GarageLayout.note_local(0.5, 0.0).z

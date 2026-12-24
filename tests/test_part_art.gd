@@ -128,6 +128,18 @@ func test_each_font_of_the_new_style_loads() -> void:
 			check(Ink.width_of(fonts[name], "750 W", 14) > 10.0, "the font %s has letters" % name)
 	check(Ink.width_of(ArtFonts.head(), "RACK", 14) > Ink.width_of(ArtFonts.head_tight(), "RACK", 14),
 			"the head type has more space between its letters")
+	# The papers of the room use the height of the ink, so each real letter must be in it.
+	for pair: Array in [[ArtFonts.hand(), ArtFonts.HAND_INK], [ArtFonts.typed(), ArtFonts.TYPED_INK], [ArtFonts.typed_bold(), ArtFonts.TYPED_INK]]:
+		var ink: Vector2 = pair[1]
+		var line: TextLine = TextLine.new()
+		line.add_string("HTbdfhklBuyPC1,gpqyj", pair[0], 200)
+		var server: TextServer = TextServerManager.get_primary_interface()
+		for glyph: Dictionary in server.shaped_text_get_glyphs(line.get_rid()):
+			server.font_render_glyph(glyph["font_rid"], Vector2i(200, 0), glyph["index"])
+			var top: float = server.font_get_glyph_offset(glyph["font_rid"], Vector2i(200, 0), glyph["index"]).y
+			var low: float = top + server.font_get_glyph_size(glyph["font_rid"], Vector2i(200, 0), glyph["index"]).y
+			# The engine keeps an empty edge of some pixels around a letter.
+			check(-top <= ink.x * 200.0 + 4.0 and low <= ink.y * 200.0 + 4.0, "a letter is in the ink of its font: %.0f, %.0f" % [-top, low])
 
 
 func test_the_ink_counts_its_calls_with_no_canvas() -> void:

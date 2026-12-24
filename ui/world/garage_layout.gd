@@ -31,6 +31,9 @@ const NOTE_LIFT: float = 0.005
 const NOTE_CURL: float = 0.003
 ## The strip of tape that holds the top edge of the paper: its length and its width.
 const NOTE_TAPE: Vector2 = Vector2(0.044, 0.016)
+## The middle of the strip along the top edge of the paper, from 0 to 1, and its turn in degrees.
+const NOTE_TAPE_AT: float = 0.34
+const NOTE_TAPE_TURN: float = -4.0
 ## The window in the back wall: its left side, its low side, and its size.
 const WINDOW: Rect2 = Rect2(-1.5, 1.38, 0.74, 0.74)
 const BREAKER: AABB = AABB(Vector3(-2.05, 1.42, 0.0), Vector3(0.36, 0.5, 0.1))
@@ -166,6 +169,29 @@ static func note_local(u: float, v: float) -> Vector3:
 ## A point of the paper of the sticky note in the room. See `note_local`.
 static func note_point(u: float, v: float) -> Vector3:
 	return monitor_place() * note_local(u, v)
+
+
+## The place of the strip of tape of the sticky note, in the space of the monitor. Half of the strip is on
+## the paper, and half is on the frame.
+static func note_tape_place() -> Transform3D:
+	var middle: Vector3 = note_local(NOTE_TAPE_AT, 0.0) + Vector3(0.0, 0.001, 0.0005)
+	return Transform3D(Basis(Vector3.BACK, deg_to_rad(NOTE_TAPE_TURN)), middle)
+
+
+## The four corners of the strip of tape, in the space of the monitor.
+static func note_tape_corners() -> PackedVector3Array:
+	var half: Vector2 = NOTE_TAPE / 2.0
+	var base: Transform3D = note_tape_place()
+	return PackedVector3Array([base * Vector3(-half.x, half.y, 0.0), base * Vector3(half.x, half.y, 0.0),
+			base * Vector3(half.x, -half.y, 0.0), base * Vector3(-half.x, -half.y, 0.0)])
+
+
+## The part of the height of the paper of the sticky note that the tape covers, from 0 to 1.
+static func note_tape_part() -> float:
+	var low: float = INF
+	for corner: Vector3 in note_tape_corners():
+		low = minf(low, corner.y)
+	return (note_local(0.0, 0.0).y - low) / NOTE.y
 
 
 ## The four corners of the paper of the sticky note in the room: top left, top right,

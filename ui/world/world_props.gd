@@ -95,11 +95,9 @@ static func sticky_note(batch: WorldBatch, base: Transform3D) -> void:
 	st.generate_tangents()
 	batch.add(st.commit(), WorldMats.note_paper(), base)
 	# The tape: half on the paper and half on the plastic, and not exactly level.
-	var tape: Vector2 = GarageLayout.NOTE_TAPE
-	var middle: Vector3 = GarageLayout.note_local(0.34, 0.0) + Vector3(0.0, 0.001, 0.0005)
 	var strip: QuadMesh = QuadMesh.new()
-	strip.size = tape
-	batch.add(strip, WorldMats.masking_tape(), base * WorldBatch.place(middle, Vector3(0.0, 0.0, -4.0)))
+	strip.size = GarageLayout.NOTE_TAPE
+	batch.add(strip, WorldMats.masking_tape(), base * GarageLayout.note_tape_place())
 	# The shadow on the frame: thin at the tape, and wide below the edge that lifts. It
 	# ends at the edge of the monitor, because the rest of the paper hangs over the wall.
 	var top_left: Vector3 = GarageLayout.note_local(0.0, 0.0)

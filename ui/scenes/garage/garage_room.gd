@@ -1186,6 +1186,37 @@ static func note_lines(text: String, wide: float, px: int, first_less: float = 0
 	return lines
 
 
+## The text of the note, line by line. The action is not here.
+func _note_text_lines(wide: float, px: int) -> PackedStringArray:
+	return note_lines(_note_text, wide, px, hide_area().size.x if _note_can_hide else 0.0)
+
+
+## The height of the base line of one line of the text, on a paper of this height. The first line is
+## below the strip of tape.
+static func note_line(index: int, high: float, px: int) -> float:
+	return GarageLayout.note_tape_part() * high + float(px) * (0.12 + ArtFonts.HAND_INK.x + 1.16 * float(index))
+
+
+## The height of the base line of the action, on a paper of this height.
+static func note_action_line(high: float, px: int) -> float:
+	return high - float(px) * 0.75
+
+
+## The areas of the ink on a paper of this size: each line of the text, and then the action.
+func note_ink(paper: Vector2, px: int) -> Array[Rect2]:
+	var ink: Vector2 = ArtFonts.HAND_INK * float(px)
+	var out: Array[Rect2] = []
+	var lines: PackedStringArray = _note_text_lines(paper.x, px)
+	if not _note_action.is_empty():
+		lines.append(_note_action)
+	for index: int in lines.size():
+		var is_action: bool = index == lines.size() - 1 and not _note_action.is_empty()
+		var y: float = note_action_line(paper.y, px) if is_action else note_line(index, paper.y, px)
+		var wide: float = ArtFonts.hand().get_string_size(lines[index], HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x
+		out.append(Rect2(float(px) * 0.45, y - ink.x, wide, ink.x + ink.y))
+	return out
+
+
 func _place_note() -> void:
 	if _note_spot == null:
 		_note_spot = GarageSpot.new()
@@ -1235,16 +1266,15 @@ func paint_ink(item: CanvasItem) -> void:
 	var px: int = sign_px(note_letter(wide), _still.is_live())
 	var pad: float = float(px) * 0.45
 	var is_still: bool = not _still.is_live()
-	var lines: PackedStringArray = note_lines(_note_text, wide, px, hide_area().size.x if _note_can_hide else 0.0)
-	var y: float = pad + float(px) * 0.95
-	for line: String in lines:
+	var lines: PackedStringArray = _note_text_lines(wide, px)
+	for index: int in lines.size():
 		# The line starts on the paper at its height, so it moves with the bend.
-		var start: Vector2 = _see(GarageLayout.note_point(pad / wide, y / high))
+		var line: String = lines[index]
+		var start: Vector2 = _see(GarageLayout.note_point(pad / wide, note_line(index, high, px) / high))
 		item.draw_string(font, start.round() if is_still else start, line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px, NOTE_INK)
-		y += float(px) * 1.16
 	if not _note_action.is_empty():
 		# The action is the last line. A hand drew the line below it: it is not straight.
-		var base: Vector2 = _see(GarageLayout.note_point(pad / wide, 1.0 - (pad + float(px) * 0.3) / high))
+		var base: Vector2 = _see(GarageLayout.note_point(pad / wide, note_action_line(high, px) / high))
 		base = base.round() if is_still else base
 		var action_wide: float = font.get_string_size(_note_action, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x
 		item.draw_string(font, base, _note_action, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px, NOTE_ACTION)
