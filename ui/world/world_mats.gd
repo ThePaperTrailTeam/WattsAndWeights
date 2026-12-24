@@ -78,6 +78,33 @@ static func paint(color: Color, rough: float, metal: float = 0.0, grain: float =
 	return _made[key]
 
 
+## A paint whose grain can have a direction: `uv` has the repeats in a meter for each axis
+## of the grain, so brushed metal has few repeats along its lines. `gloss` is the light
+## that a surface that is no metal gives back, from 0 to 1.
+static func coat(color: Color, rough: float, metal: float, grain: float, bump: float, uv: Vector3,
+		gloss: float = 0.5) -> StandardMaterial3D:
+	var key: String = "coat %s %f %f %f %f %s %f" % [color.to_html(), rough, metal, grain, bump, uv, gloss]
+	if not _made.has(key):
+		var made: StandardMaterial3D = paint(color, rough, metal, grain, bump).duplicate()
+		made.uv1_scale = uv
+		made.metallic_specular = gloss
+		_made[key] = made
+	return _made[key]
+
+
+## The ink of a print on a part: flat color with no gloss.
+static func ink(color: Color) -> StandardMaterial3D:
+	var key: String = "ink %s" % color.to_html()
+	if not _made.has(key):
+		var made: StandardMaterial3D = StandardMaterial3D.new()
+		made.albedo_color = color
+		made.roughness = 1.0
+		# From a low angle, a gloss makes dark ink as light as the metal below it.
+		made.metallic_specular = 0.0
+		_made[key] = made
+	return _made[key]
+
+
 ## Glass. `alpha` is how much it hides.
 static func glass(color: Color, alpha: float, rough: float = 0.08) -> StandardMaterial3D:
 	var key: String = "glass %s %f %f" % [color.to_html(), alpha, rough]

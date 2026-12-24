@@ -283,6 +283,20 @@ func test_a_plate_between_two_openings_is_narrow_in_its_middle() -> void:
 	near(narrow, 0.1143 / 2.0 - 0.05, 0.0005, "in the middle, the plate is as wide as the gap between the openings")
 
 
+func test_a_paint_can_have_a_direction_and_ink_has_no_gloss() -> void:
+	var brushed: StandardMaterial3D = WorldMats.coat(Color(0.3, 0.3, 0.3), 0.4, 0.5, 20.0, 0.1, Vector3(6.0, 260.0, 6.0), 0.4)
+	check(WorldMats.coat(Color(0.3, 0.3, 0.3), 0.4, 0.5, 20.0, 0.1, Vector3(6.0, 260.0, 6.0), 0.4) == brushed, "a paint with a direction is made one time")
+	check(WorldMats.coat(Color(0.3, 0.3, 0.3), 0.4, 0.5, 20.0, 0.1, Vector3(6.0, 6.0, 6.0), 0.4) != brushed, "a different direction is a different paint")
+	equal(brushed.uv1_scale, Vector3(6.0, 260.0, 6.0), "its grain has a direction")
+	near(brushed.metallic_specular, 0.4, 0.0001, "and its gloss")
+	near(brushed.roughness, 0.4, 0.0001, "and the values of a paint")
+	check(brushed.normal_texture != null, "and its grain")
+	var ink: StandardMaterial3D = WorldMats.ink(Color(0.1, 0.2, 0.3))
+	check(WorldMats.ink(Color(0.1, 0.2, 0.3)) == ink, "an ink is made one time")
+	equal(ink.albedo_color, Color(0.1, 0.2, 0.3), "ink has its color")
+	equal(ink.metallic_specular, 0.0, "ink has no gloss, so it stays dark from a low angle")
+
+
 func test_a_body_of_turn_is_made_one_time() -> void:
 	var turn: ArrayMesh = WorldKit.lathe(PackedVector2Array([Vector2(0.01, 0.0), Vector2(0.006, 0.004)]), 12)
 	check(WorldKit.lathe(PackedVector2Array([Vector2(0.01, 0.0), Vector2(0.006, 0.004)]), 12) == turn, "a body of turn is made one time")
