@@ -167,6 +167,30 @@ func test_the_settings_follow_the_button_of_the_window() -> void:
 	DirAccess.remove_absolute(GameWindow.START_FILE)
 
 
+func test_control_command_f_changes_the_full_screen() -> void:
+	var event: InputEventKey = InputEventKey.new()
+	event.keycode = KEY_F
+	event.pressed = true
+	check(not GameWindow.is_swap_key(event), "the letter alone is a letter")
+	event.meta_pressed = true
+	check(not GameWindow.is_swap_key(event), "Command+F is a different key")
+	event.ctrl_pressed = true
+	check(GameWindow.is_swap_key(event), "Control+Command+F is the key of the system")
+	event.echo = true
+	check(not GameWindow.is_swap_key(event), "a key that stays down works one time")
+	event.echo = false
+	event.pressed = false
+	check(not GameWindow.is_swap_key(event), "and its end does nothing")
+	var window: Window = Window.new()
+	var game: GameWindow = GameWindow.new(window, GameSettings.new())
+	window.mode = Window.MODE_WINDOWED
+	game.swap()
+	equal(window.mode, Window.MODE_FULLSCREEN, "a window becomes a full screen")
+	game.swap()
+	equal(window.mode, Window.MODE_WINDOWED, "and a full screen becomes a window")
+	window.free()
+
+
 func test_the_next_start_knows_the_mode_before_the_window_opens() -> void:
 	var settings: GameSettings = GameSettings.new()
 	settings.window_mode = "window"

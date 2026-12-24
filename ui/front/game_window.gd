@@ -103,6 +103,18 @@ func remember() -> void:
 	file.save(START_FILE)
 
 
+## True for Control+Command+F, the key of macOS for the full screen. The engine has no menu line for it,
+## so the system does not know the key, and the game uses it.
+static func is_swap_key(event: InputEventKey) -> bool:
+	return event.pressed and not event.echo and event.keycode == KEY_F and event.ctrl_pressed and event.meta_pressed \
+			and not event.alt_pressed and not event.shift_pressed
+
+
+## Goes from a window to the full screen, or back to a window of a good size. The settings follow.
+func swap() -> void:
+	use("window" if is_full(_window.mode) else "full_screen", Vector2i.ZERO)
+
+
 static func is_full(mode: Window.Mode) -> bool:
 	return mode == Window.MODE_FULLSCREEN or mode == Window.MODE_EXCLUSIVE_FULLSCREEN
 

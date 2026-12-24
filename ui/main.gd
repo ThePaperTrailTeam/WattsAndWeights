@@ -554,6 +554,12 @@ func _input(event: InputEvent) -> void:
 		if event is InputEventKey:
 			get_viewport().set_input_as_handled()
 		return
+	if event is InputEventKey and GameWindow.is_swap_key(event):
+		get_viewport().set_input_as_handled()
+		# A new picture that waits for an answer stays until the answer comes.
+		if game_window != null and not display.is_waiting():
+			game_window.swap()
+		return
 	var focused: Control = get_viewport().gui_get_focus_owner()
 	var field: LineEdit = focused as LineEdit
 	if event is InputEventKey:
