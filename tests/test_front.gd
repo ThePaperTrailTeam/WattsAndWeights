@@ -258,3 +258,19 @@ func test_a_deleted_game_behind_the_door_is_gone() -> void:
 	main.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 	check(main.front.slots()[1].is_empty, "the exit does not bring it back")
 	_close(main)
+
+
+func test_the_button_of_the_window_saves_or_asks() -> void:
+	var main: Main = _open()
+	main.state.cash = 42.0
+	main.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	equal([main.front.slots()[0].cash, main.menu.is_open()], [42.0, false], "a good save, and no question")
+	DirAccess.make_dir_recursive_absolute(SAVES.path_join("slot_1/save.tmp"))
+	Engine.print_error_messages = false
+	main.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	Engine.print_error_messages = true
+	check(main.menu.is_open() and main.menu.page.is_asking(), "a failed save asks first")
+	check(not main.menu.status().contains("paused and saved"), "and the page does not say that it is saved")
+	main.press_escape()
+	check(main.menu.is_open() and not main.menu.page.is_asking(), "one step back stays in the game")
+	_close(main)

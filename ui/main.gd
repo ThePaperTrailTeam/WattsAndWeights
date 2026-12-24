@@ -106,6 +106,8 @@ var _note: Array = []
 
 func _ready() -> void:
 	get_tree().root.theme = ThemeBuilder.build()
+	# The button of the window must not end the program before the save is good.
+	get_tree().auto_accept_quit = false
 	if state == null:
 		start()
 	_use_display(settings.window_mode, settings.resolution)
@@ -521,9 +523,16 @@ func _process(delta: float) -> void:
 
 
 func _notification(what: int) -> void:
-	# The window closes. The engine stops the game after this.
-	if what == NOTIFICATION_WM_CLOSE_REQUEST and state != null and not front.is_at_door():
-		save_now()
+	# The player closes the window. With a save that fails, the same question comes as in the menu.
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and state != null:
+		var problem: String = front.quit()
+		if not problem.is_empty():
+			menu.use_light(PaperTheme.room_light(float(state.hour % 24), state.breaker_on))
+			menu.ask_quit(problem)
+
+
+func _exit_tree() -> void:
+	get_tree().auto_accept_quit = true
 
 
 ## The keys come here before a button gets them, because Space also pushes a button.
