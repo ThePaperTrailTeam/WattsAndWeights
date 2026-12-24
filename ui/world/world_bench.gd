@@ -376,7 +376,7 @@ func _tag_point(index: int) -> Vector3:
 ## The area of the paper at the right of the case. The owner writes the list of the
 ## parts and the result of the test on it.
 func list_rect() -> Rect2:
-	return BenchLayout.box_rect(BenchLayout.list_box(), size)
+	return BenchLayout.list_rect(size)
 
 
 ## The area of the wide sheet on the wall above the bench that the view shows. The owner

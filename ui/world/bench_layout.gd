@@ -31,6 +31,9 @@ const GAP: float = 0.035
 const LIST_GAP: float = 0.13
 ## The paper for the list of parts and the result of the test, and the box of the switch.
 const LIST: Vector2 = Vector2(0.2, 0.29)
+## The paper lies a little turned, in degrees. The clip at its top holds it on its board.
+const LIST_TURN: float = -2.0
+const LIST_CLIP: Vector3 = Vector3(0.018, 0.012, 0.07)
 const SWITCH: Vector3 = Vector3(0.12, 0.035, 0.12)
 ## The slip of paper between the case and the person, for the actions on the full PC.
 const SLIP: Vector2 = Vector2(0.52, 0.062)
@@ -115,6 +118,54 @@ static func list_box() -> AABB:
 	var bench: AABB = GarageLayout.BENCH
 	var left: float = case_z() + USUAL_CASE.x / 2.0 + LIST_GAP
 	return AABB(Vector3(bench.end.x - 0.07 - LIST.y, bench.end.y, left), Vector3(LIST.y, 0.001, LIST.x))
+
+
+## The place of that paper: its middle, with +X to its right side and +Y to its top.
+static func list_place() -> Transform3D:
+	var box: AABB = list_box()
+	var lies: Basis = Basis(Vector3(0.0, 0.0, 1.0), Vector3(1.0, 0.0, 0.0), Vector3(0.0, 1.0, 0.0)).rotated(Vector3.UP, deg_to_rad(LIST_TURN))
+	return Transform3D(lies, Vector3(box.get_center().x, top() + 0.0046, box.get_center().z))
+
+
+## The middle of the clip of that paper.
+static func list_clip() -> Vector3:
+	return Vector3(list_box().end.x - 0.004, top() + 0.01, list_box().get_center().z)
+
+
+## A point of that paper in the room. `at` is in millimeters from its top left corner, to the right and down.
+static func list_point(at: Vector2) -> Vector3:
+	return list_place() * Vector3(at.x / 1000.0 - LIST.x / 2.0, LIST.y / 2.0 - at.y / 1000.0, 0.0)
+
+
+## The area of that paper in the view.
+static func list_rect(size: Vector2) -> Rect2:
+	var out: Rect2 = Rect2(project(list_point(Vector2.ZERO), size), Vector2.ZERO)
+	for corner: Vector2 in [Vector2(LIST.x, 0.0), LIST, Vector2(0.0, LIST.y)]:
+		out = out.expand(project(list_point(corner * 1000.0), size))
+	return out
+
+
+## The way from the millimeters of that paper to the pixels of the view, near one point of the paper.
+## A word that draws with it lies in the plane of the paper.
+static func list_page(at: Vector2, size: Vector2) -> Transform2D:
+	var middle: Vector2 = project(list_point(at), size)
+	var right: Vector2 = (project(list_point(at + Vector2(1.0, 0.0)), size) - project(list_point(at - Vector2(1.0, 0.0)), size)) / 2.0
+	var down: Vector2 = (project(list_point(at + Vector2(0.0, 1.0)), size) - project(list_point(at - Vector2(0.0, 1.0)), size)) / 2.0
+	return Transform2D(right, down, middle - right * at.x - down * at.y)
+
+
+## The part of that paper that the clip hides, in millimeters from its top edge.
+static func list_clear() -> float:
+	var paper: Transform3D = list_place()
+	var eyes: Vector3 = eye_at()
+	var plane: Plane = Plane(paper.basis.z.normalized(), paper.origin)
+	var low: float = 0.0
+	for index: int in 8:
+		var corner: Vector3 = AABB(list_clip() - LIST_CLIP / 2.0, LIST_CLIP).get_endpoint(index)
+		var hit: Variant = plane.intersects_ray(eyes, corner - eyes)
+		if hit != null:
+			low = maxf(low, (LIST.y / 2.0 - (paper.affine_inverse() * (hit as Vector3)).y) * 1000.0)
+	return low
 
 
 ## The slip of paper in front of the case. Its left end is at the free parts.

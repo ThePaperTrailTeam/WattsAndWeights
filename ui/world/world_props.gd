@@ -280,13 +280,11 @@ static func bench(batch: WorldBatch) -> void:
 	# The paper for the list of the parts, on a board with a clip.
 	var list: AABB = BenchLayout.list_box()
 	batch.box(Vector3(list.size.x + 0.02, 0.004, list.size.z + 0.02), WorldMats.scan("plywood", "1k", 0.5, Color(0.6, 0.5, 0.4)),
-			Vector3(list.get_center().x, box.size.y + 0.002, list.get_center().z), 0.002, Vector3(0.0, -2.0, 0.0))
+			Vector3(list.get_center().x, box.size.y + 0.002, list.get_center().z), 0.002, Vector3(0.0, BenchLayout.LIST_TURN, 0.0))
 	# The sheet has the fibers, the creases, and the edge of each paper of the game. Its
 	# top is at the wall, so a person in front of the bench reads it.
-	var lies: Basis = Basis(Vector3(0.0, 0.0, 1.0), Vector3(1.0, 0.0, 0.0), Vector3(0.0, 1.0, 0.0)).rotated(Vector3.UP, deg_to_rad(-2.0))
-	batch.add(paper_sheet(Vector2(list.size.z, list.size.x)), WorldMats.sheet_paper(),
-			Transform3D(lies, Vector3(list.get_center().x, box.size.y + 0.0046, list.get_center().z)))
-	batch.box(Vector3(0.018, 0.012, 0.07), frame_steel(), Vector3(list.end.x - 0.004, box.size.y + 0.01, list.get_center().z), 0.003)
+	batch.add(paper_sheet(BenchLayout.LIST), WorldMats.sheet_paper(), BenchLayout.list_place())
+	batch.box(BenchLayout.LIST_CLIP, frame_steel(), BenchLayout.list_clip(), 0.003)
 	# The slip of paper in front of the case.
 	var slip: AABB = BenchLayout.slip_box()
 	batch.add(paper_sheet(Vector2(slip.size.z, slip.size.x)), WorldMats.sheet_paper(), Transform3D(

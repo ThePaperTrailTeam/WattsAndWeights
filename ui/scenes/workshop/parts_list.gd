@@ -2,25 +2,43 @@ class_name PartsList
 extends Control
 ## The list of the parts of the PC, on the paper that lies beside the case. A click on a type
 ## that the player does not have opens the shop. The stamps tell the owner and the test.
+##
+## The writing lies in the plane of the paper: each word has its place on the paper in millimeters, and
+## `BenchLayout` says where the view shows it. The ink makes the paper darker, so it has the light of
+## the room.
 
 signal shop_wanted(type: String)
 
-const TOP: float = 27.0
-const ROW: float = 19.0
-## The end of a row, as a share of the width. The paper is narrow at its top.
-const RIGHT: float = 0.68
+const INK: Shader = preload("res://ui/scenes/garage/note_ink.gdshader")
+## The empty edge at the left and at the right of the paper, and the gap below the clip, in millimeters.
+const MARGIN: float = 11.0
+const CLIP_GAP: float = 3.0
+## The height of the letters in millimeters: the name of the PC, a row, and a stamp. And a row with the
+## setting for large text.
+const TITLE: float = 21.0
+const LETTER: float = 17.0
+const LARGE_LETTER: float = 19.0
+const STAMP: float = 19.0
+## The step from one row to the next one, and the height of the space for the stamps.
+const ROW: float = 25.0
+const STAMPS: float = 38.0
 
-var rows: Dictionary[String, StatusBar.Item] = {}
+var rows: Dictionary[String, Row] = {}
 
 ## True while the garage has no power. The paper is dark then, so the pen is light.
 var is_dark: bool = false:
 	set(value):
 		if value != is_dark:
 			is_dark = value
+			# A dark paper takes light ink, and no ink can make a paper lighter.
+			material = null if is_dark else _ink
 			queue_redraw()
 			for type: String in rows:
 				rows[type].queue_redraw()
 
+var _ink: ShaderMaterial = ShaderMaterial.new()
+## The size of the view of the bench.
+var _view: Vector2 = Vector2.ZERO
 var _names: Dictionary[String, String] = {}
 var _states: Dictionary[String, String] = {}
 var _title: String = ""
@@ -32,11 +50,23 @@ var test_stamp: String = "":
 			queue_redraw()
 
 
+## One row. It takes the pointer only on its own strip of the paper.
+class Row:
+	extends StatusBar.Item
+	var strip: PackedVector2Array = PackedVector2Array()
+
+	func _has_point(point: Vector2) -> bool:
+		return Geometry2D.is_point_in_polygon(point, strip)
+
+
 func _init() -> void:
+	_ink.shader = INK
+	material = _ink
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for index: int in BuildDesk.ORDER.size():
 		var type: String = BuildDesk.ORDER[index]
-		var row: StatusBar.Item = StatusBar.Item.new()
+		var row: Row = Row.new()
+		row.use_parent_material = true
 		row.focus_mode = Control.FOCUS_NONE
 		row.paint = _paint_row.bind(type)
 		row.pressed.connect(func() -> void:
@@ -46,12 +76,56 @@ func _init() -> void:
 		_names[type] = ""
 		_states[type] = ""
 		add_child(row)
-	resized.connect(func() -> void:
-		for index: int in BuildDesk.ORDER.size():
-			var row: Control = rows[BuildDesk.ORDER[index]]
-			row.position = Vector2(0.0, TOP + float(index) * ROW)
-			row.size = Vector2(size.x, ROW)
-			row.queue_redraw())
+
+
+## Puts the list on its paper in a view of this size.
+func lay(view: Vector2) -> void:
+	_view = view
+	var paper: Rect2 = BenchLayout.list_rect(view)
+	position = paper.position
+	size = paper.size
+	for index: int in BuildDesk.ORDER.size():
+		var row: Row = rows[BuildDesk.ORDER[index]]
+		var strip: PackedVector2Array = _corners(row_area(index))
+		var area: Rect2 = _bounds(strip)
+		row.position = area.position - position
+		row.size = area.size
+		row.strip = Transform2D(0.0, -area.position) * strip
+		row.queue_redraw()
+	queue_redraw()
+
+
+## The height of the base line of the name of the PC, below the clip.
+static func title_line() -> float:
+	return BenchLayout.list_clear() + CLIP_GAP + ArtFonts.HAND_INK.x * TITLE
+
+
+## The strip of the paper for one row, in millimeters.
+static func row_area(index: int) -> Rect2:
+	return Rect2(MARGIN - 3.0, title_line() + 6.0 + float(index) * ROW, BenchLayout.LIST.x * 1000.0 - 2.0 * MARGIN + 6.0, ROW)
+
+
+static func letter() -> float:
+	return LARGE_LETTER if TextSize.is_large else LETTER
+
+
+## The width of a word in millimeters, with letters of this height.
+static func wide(font: Font, text: String, high: float) -> float:
+	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 100).x * high / 100.0
+
+
+func _corners(area: Rect2) -> PackedVector2Array:
+	var out: PackedVector2Array = PackedVector2Array()
+	for corner: Vector2 in Ink.corners(area):
+		out.append(BenchLayout.project(BenchLayout.list_point(corner), _view))
+	return out
+
+
+static func _bounds(points: PackedVector2Array) -> Rect2:
+	var out: Rect2 = Rect2(points[0], Vector2.ZERO)
+	for point: Vector2 in points:
+		out = out.expand(point)
+	return out
 
 
 ## The state of a type: `in place`, `in hand`, `free`, `on the way`,
@@ -112,48 +186,93 @@ func _join(parts: Array[Part], type: String) -> String:
 
 
 func _draw() -> void:
-	var ink: Ink = Ink.new(self)
-	ink.text(ArtFonts.hand(), Vector2(_left(20.0), 20.0),
-			Ink.cut(ArtFonts.hand(), _title, 20, size.x * 0.62), 20, _pen(PaperTheme.FOCUS))
+	if _view.x <= 0.0:
+		return
+	var blue: Color = _pen(PaperTheme.FOCUS)
+	var room: float = BenchLayout.LIST.x * 1000.0 - 2.0 * MARGIN
+	_write(self, ArtFonts.hand(), Vector2(MARGIN, title_line()), cut(_title, TITLE, room), TITLE, blue)
 	for text: String in [owner_stamp, test_stamp]:
 		if text.is_empty():
 			continue
 		var is_owner: bool = text == owner_stamp
 		var color: Color = _pen(PaperTheme.FOCUS if is_owner or text == "PASSED" else PaperTheme.BAD)
-		var wide: float = Ink.width_of(ArtFonts.head(), text, 16) + 14.0
-		var box: Rect2 = Rect2(_left(size.y - 22.0) + (0.0 if is_owner else size.x * 0.74 - wide),
-				size.y - 27.0, wide, 23.0)
-		ink.tilt(box.get_center(), -5.0 if is_owner else 4.0)
-		ink.frame(box, color, 2.0)
-		ink.text_center(ArtFonts.head(), box.get_center() + Vector2(0.0, 6.0), text, 16, color)
-		ink.upright()
+		var box: Rect2 = stamp_area(text, is_owner)
+		var middle: Vector2 = box.get_center()
+		var page: Transform2D = _page(self, middle) * Transform2D(deg_to_rad(-5.0 if is_owner else 4.0), middle)
+		draw_set_transform_matrix(page)
+		draw_rect(Rect2(-box.size / 2.0, box.size), color, false, 2.2)
+		_write_with(self, page, ArtFonts.head_tight(), Vector2(8.0 - box.size.x / 2.0, STAMP * 0.36), text, STAMP, color)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+## The area of a stamp at the low end of the paper, in millimeters, before its small turn.
+static func stamp_area(text: String, is_owner: bool) -> Rect2:
+	var paper: Vector2 = BenchLayout.LIST * 1000.0
+	var long: float = wide(ArtFonts.head_tight(), text, STAMP) + 16.0
+	return Rect2(MARGIN if is_owner else paper.x - MARGIN - long, paper.y - STAMPS + 6.0, long, 25.0)
+
+
+## The text with an end of three dots, if it is wider than `room` millimeters.
+static func cut(text: String, high: float, room: float) -> String:
+	if wide(ArtFonts.hand(), text, high) <= room:
+		return text
+	var short: String = text
+	while not short.is_empty() and wide(ArtFonts.hand(), short + "...", high) > room:
+		short = short.left(-1)
+	return short.strip_edges(false) + "..."
 
 
 func _pen(color: Color) -> Color:
 	return Color(Tone.BONE, 0.6 if color == PaperTheme.FAINT else 0.85) if is_dark else color
 
 
-## The paper lies on the bench and leans, so its left side goes to the right further down.
-func _left(y: float) -> float:
-	return 14.0 + 40.0 * y / 210.0
+## The way from the paper to a canvas item of this list, near a point of the paper.
+func _page(item: Control, at: Vector2) -> Transform2D:
+	var corner: Vector2 = position if item == self else position + item.position
+	return Transform2D(0.0, -corner) * BenchLayout.list_page(at, _view)
 
 
-func _paint_row(ink: Ink, me: Button, type: String) -> void:
-	var left: float = _left(me.position.y)
+## Writes a word with its base line on a point of the paper.
+func _write(item: Control, font: Font, at: Vector2, text: String, high: float, color: Color) -> void:
+	_write_with(item, _page(item, at), font, at, text, high, color)
+
+
+## The letters have their size in pixels, and only the lean of the paper changes them. So they are sharp.
+func _write_with(item: Control, page: Transform2D, font: Font, at: Vector2, text: String, high: float, color: Color) -> void:
+	var px: int = maxi(roundi(high * page.x.length()), 5)
+	var part: float = high / float(px)
+	item.draw_set_transform_matrix(page * Transform2D(Vector2(part, 0.0), Vector2(0.0, part), at))
+	item.draw_string(font, Vector2.ZERO, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px, color)
+
+
+## The word at the end of a row. An empty word is a tick.
+static func word_of(state: String) -> String:
+	return {"in hand": "in hand", "free": "here", "on the way": "ordered", "buy": "buy"}.get(state, "")
+
+
+func _paint_row(_ink_now: Ink, me: Button, type: String) -> void:
+	if _view.x <= 0.0:
+		return
 	var state: String = _states[type]
 	var color: Color = _pen(PaperTheme.INK if state != "keep" else PaperTheme.FAINT)
+	var area: Rect2 = row_area(BuildDesk.ORDER.find(type))
+	var high: float = letter()
+	var base: Vector2 = Vector2(MARGIN, area.position.y + ROW * 0.72)
+	var end: float = BenchLayout.LIST.x * 1000.0 - MARGIN
 	if me.is_hovered() and state == "buy":
-		ink.box(Rect2(left - 3.0, 1.0, size.x * 0.76, ROW - 1.0), PaperTheme.MARKER)
-	ink.text(ArtFonts.sans_medium(), Vector2(left, 14.5), PartFacts.NAMES[type], 13, color)
-	var end: float = left + size.x * RIGHT
-	if state == "in place" or state == "keep":
+		me.draw_set_transform_matrix(_page(me, area.get_center()))
+		me.draw_rect(area.grow_individual(0.0, -2.0, 0.0, -2.0), PaperTheme.MARKER)
+	_write(me, ArtFonts.hand(), base, PartFacts.NAMES[type], high, color)
+	var word: String = word_of(state)
+	if word.is_empty():
 		# A tick of the pen.
-		ink.edge(PackedVector2Array([Vector2(end - 13.0, 9.0), Vector2(end - 9.0, 14.0),
-			Vector2(end - 1.0, 3.0)]), color, 2.0, false)
+		var tick: Vector2 = Vector2(end, base.y)
+		me.draw_set_transform_matrix(_page(me, tick))
+		me.draw_polyline(PackedVector2Array([tick + Vector2(-17.0, -6.0), tick + Vector2(-11.0, 1.0), tick + Vector2(0.0, -14.0)]), color, 2.4, true)
 		return
-	var word: String = {"in hand": "in hand", "free": "here", "on the way": "ordered", "buy": "buy"}[state]
-	ink.text_right(ArtFonts.sans_bold(), Vector2(end, 14.5), word, 13,
-			_pen(PaperTheme.FOCUS if state == "buy" else PaperTheme.FAINT))
+	var long: float = wide(ArtFonts.hand(), word, high)
+	var tone: Color = _pen(PaperTheme.FOCUS if state == "buy" else PaperTheme.FAINT)
+	_write(me, ArtFonts.hand(), Vector2(end - long, base.y), word, high, tone)
 	if state == "buy":
-		ink.box(Rect2(end - Ink.width_of(ArtFonts.sans_bold(), word, 13), 16.5,
-				Ink.width_of(ArtFonts.sans_bold(), word, 13), 1.0), _pen(PaperTheme.FOCUS))
+		me.draw_set_transform_matrix(_page(me, Vector2(end, base.y)))
+		me.draw_line(Vector2(end - long, base.y + 3.0), Vector2(end, base.y + 2.0), tone, 1.4, true)

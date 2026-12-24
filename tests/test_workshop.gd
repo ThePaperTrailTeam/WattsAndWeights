@@ -612,3 +612,60 @@ func test_a_repair_that_ends_elsewhere_leaves_the_bench() -> void:
 	check(not _shop_floor(main).desk.is_repair, "the own PC is back")
 	equal(_shop_floor(main).desk.build.all_parts().size(), 2, "with its parts")
 	_close(main)
+
+
+# ---------------------------------------------------------------- the list on its paper
+
+func test_the_words_of_the_list_lie_in_the_plane_of_the_paper() -> void:
+	for view: Vector2 in [Vector2(1280.0, 720.0), Vector2(1280.0, 800.0), Vector2(1706.67, 720.0), Vector2(1470.0, 923.0)]:
+		for at: Vector2 in [Vector2(11.0, 40.0), Vector2(100.0, 145.0), Vector2(180.0, 280.0)]:
+			var page: Transform2D = BenchLayout.list_page(at, view)
+			for step: Vector2 in [Vector2.ZERO, Vector2(12.0, 0.0), Vector2(0.0, 12.0)]:
+				near((page * (at + step)).distance_to(BenchLayout.project(BenchLayout.list_point(at + step), view)), 0.0, 0.3,
+						"a word goes along the paper at %s" % view)
+			var side: Vector2 = BenchLayout.project(BenchLayout.list_point(Vector2(0.0, 290.0)), view) - BenchLayout.project(BenchLayout.list_point(Vector2.ZERO), view)
+			check(absf(page.y.angle_to(side)) < 0.12, "and it leans as the paper does: %.3f" % page.y.angle_to(side))
+		# The letters are readable, and smaller than the paper of the old list had them.
+		var size: float = PartsList.LETTER * BenchLayout.list_page(Vector2(100.0, 145.0), view).x.length() / minf(view.x / 1280.0, view.y / 720.0)
+		check(size >= 13.0 and size <= 16.0, "a letter has 13 pixels or more: %.1f" % size)
+
+
+func test_each_word_of_the_list_has_room_on_the_paper_and_is_below_the_clip() -> void:
+	var paper: Vector2 = BenchLayout.LIST * 1000.0
+	check(BenchLayout.list_clear() > 10.0, "the clip hides the top of the paper")
+	check(PartsList.title_line() - ArtFonts.HAND_INK.x * PartsList.TITLE > BenchLayout.list_clear(), "the name of the PC is below the clip")
+	for is_large: bool in [false, true]:
+		TextSize.is_large = is_large
+		var high: float = PartsList.letter()
+		check(ArtFonts.HAND_INK.x * high + ArtFonts.HAND_INK.y * high <= PartsList.ROW, "a row has room for its letters")
+		var words: Array = ["in hand", "free", "on the way", "buy"].map(PartsList.word_of)
+		for index: int in BuildDesk.ORDER.size():
+			var name: String = PartFacts.NAMES[BuildDesk.ORDER[index]]
+			for word: String in words:
+				var room: float = paper.x - 2.0 * PartsList.MARGIN - PartsList.wide(ArtFonts.hand(), name, high) - PartsList.wide(ArtFonts.hand(), word, high)
+				check(room >= 5.0, "'%s' and '%s' do not touch, large %s: %.1f" % [name, word, is_large, room])
+			check(Rect2(Vector2.ZERO, paper).encloses(PartsList.row_area(index)), "the row %d is on the paper" % index)
+	TextSize.is_large = false
+	for stamp: String in ["PASSED", "HOT", "TOO WEAK", "DEAD PART", "FAILED"]:
+		var left: Rect2 = PartsList.stamp_area("CUSTOMER", true)
+		var right: Rect2 = PartsList.stamp_area(stamp, false)
+		check(not left.intersects(right) and Rect2(Vector2.ZERO, paper).encloses(left) and Rect2(Vector2.ZERO, paper).encloses(right), "the stamp %s has its place" % stamp)
+		check(left.position.y > PartsList.row_area(BuildDesk.ORDER.size() - 1).end.y, "below the last row")
+	check(PartsList.wide(ArtFonts.hand(), PartsList.cut("WWWWWWWWWWWWWWWWWWWW", PartsList.TITLE, 178.0), PartsList.TITLE) <= 178.0, "a long name gets an end")
+
+
+func test_a_click_on_the_list_finds_the_row_below_the_pointer() -> void:
+	for view: Vector2 in [Vector2(1280.0, 720.0), Vector2(1470.0, 923.0)]:
+		var list: PartsList = PartsList.new()
+		list.lay(view)
+		for index: int in BuildDesk.ORDER.size():
+			var area: Rect2 = PartsList.row_area(index)
+			for part: Vector2 in [Vector2(0.03, 0.2), Vector2(0.5, 0.5), Vector2(0.97, 0.8)]:
+				var at: Vector2 = BenchLayout.project(BenchLayout.list_point(area.position + area.size * part), view)
+				var hit: Array[String] = []
+				for type: String in list.rows:
+					var row: Control = list.rows[type]
+					if row._has_point(at - list.position - row.position):
+						hit.append(type)
+				equal(hit, [BuildDesk.ORDER[index]] as Array[String], "one row is at the point %s of the row %d at %s" % [part, index, view])
+		list.free()

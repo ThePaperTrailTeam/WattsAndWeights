@@ -880,9 +880,7 @@ func _button(parent: Node, action: Callable, look: String = "") -> Button:
 func _layout() -> void:
 	if stage == null or stage.size.x <= 0.0:
 		return
-	var paper: Rect2 = stage.bench.list_rect()
-	list.position = paper.position
-	list.size = paper.size
+	list.lay(stage.bench.size)
 	var key: Rect2 = stage.bench.switch_rect()
 	switch.position = key.position
 	switch.size = key.size
