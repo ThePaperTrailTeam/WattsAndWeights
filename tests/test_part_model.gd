@@ -156,3 +156,46 @@ func test_the_picture_of_a_part_is_one_texture_for_each_part_and_size() -> void:
 	equal(PartPictures.waiting(), 3, "three pictures wait for their turn")
 	PartPictures.clear()
 	equal(PartPictures.waiting(), 0, "a test can forget all pictures")
+
+
+func test_a_batch_reads_the_points_of_a_shape_from_its_copy() -> void:
+	var path: PackedVector3Array = PackedVector3Array([Vector3.ZERO, Vector3(0.02, 0.01, 0.0), Vector3(0.04, 0.0, 0.01)])
+	var shapes: Dictionary[String, ArrayMesh] = {
+		"box": WorldKit.bevel_box(Vector3(0.03, 0.01, 0.02), 0.002),
+		"rod": WorldKit.rod(0.01, 0.02, 8),
+		"tube": WorldKit.tube(path, 0.002, 5),
+		"body": WorldKit.loft([Vector3(0.02, 0.01, 0.0), Vector3(0.03, 0.02, 0.01)] as Array[Vector3], PackedFloat32Array([0.002, 0.003])),
+		"body of turn": WorldKit.lathe(PackedVector2Array([Vector2(0.01, 0.0), Vector2(0.006, 0.004)]), 12),
+		"fan frame": WorldKit.fan_frame(0.12, 0.025, 0.056),
+		"fan blades": WorldKit.fan_blades(7, 0.018, 0.058, 0.004),
+		"round sheet": WorldKit.round_sheet(Vector2(0.3, 0.2), 0.01),
+	}
+	var at: Transform3D = WorldBatch.place(Vector3(0.1, 0.2, 0.3), Vector3(20.0, 40.0, 60.0))
+	for name: String in shapes:
+		var mesh: ArrayMesh = shapes[name]
+		check(WorldKit.source(mesh) != mesh, "the %s keeps a copy of its points" % name)
+		var batch: WorldBatch = WorldBatch.new()
+		batch.add(mesh, PartModel.alu(), at)
+		var joined: Array = batch.commit().surface_get_arrays(0)
+		# The same shape, as the graphics card gives it.
+		var direct: SurfaceTool = SurfaceTool.new()
+		direct.begin(Mesh.PRIMITIVE_TRIANGLES)
+		direct.append_from(mesh, 0, at)
+		var asked: Array = direct.commit().surface_get_arrays(0)
+		check((joined[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() > 0, "the %s has points" % name)
+		check(joined[Mesh.ARRAY_VERTEX] == asked[Mesh.ARRAY_VERTEX], "the copy of the %s has the points of the mesh" % name)
+		check(joined[Mesh.ARRAY_TEX_UV] == asked[Mesh.ARRAY_TEX_UV], "and its places in a material")
+		# The graphics card keeps a direction with less precision than the program.
+		var normals: PackedVector3Array = joined[Mesh.ARRAY_NORMAL]
+		var asked_normals: PackedVector3Array = asked[Mesh.ARRAY_NORMAL]
+		var tangents: PackedFloat32Array = joined[Mesh.ARRAY_TANGENT]
+		var asked_tangents: PackedFloat32Array = asked[Mesh.ARRAY_TANGENT]
+		var most: float = 0.0
+		for index: int in normals.size():
+			most = maxf(most, normals[index].distance_to(asked_normals[index]))
+		for index: int in tangents.size():
+			most = maxf(most, absf(tangents[index] - asked_tangents[index]))
+		equal(tangents.size(), normals.size() * 4, "the copy of the %s has a tangent for each point" % name)
+		check(most < 0.002, "the copy of the %s has the directions of the mesh: %f" % [name, most])
+	var plain: BoxMesh = BoxMesh.new()
+	check(WorldKit.source(plain) == plain, "a mesh with no copy gives its own points")

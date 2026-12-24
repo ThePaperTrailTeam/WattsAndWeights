@@ -13,8 +13,10 @@ func add(mesh: Mesh, material: Material, at: Transform3D = Transform3D.IDENTITY)
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		_tools[material] = st
 		_order.append(material)
-	for surface: int in mesh.get_surface_count():
-		_tools[material].append_from(mesh, surface, at)
+	# A shape of `WorldKit` has a copy of its points, so the graphics card gets no question.
+	var from: Mesh = WorldKit.source(mesh)
+	for surface: int in from.get_surface_count():
+		_tools[material].append_from(from, surface, at)
 
 
 static func place(at: Vector3, turn: Vector3 = Vector3.ZERO) -> Transform3D:

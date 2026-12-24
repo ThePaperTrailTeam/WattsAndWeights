@@ -4,8 +4,68 @@ extends RefCounted
 ## from sections, fan frames, and fan blades. All functions are static. A shape has its
 ## UV in meters, so one material has the same grain on each object.
 
+## The name of the data of a mesh that holds a copy of its points. See `finish`.
+const POINTS: StringName = &"points"
+
 static var _boxes: Dictionary[String, ArrayMesh] = {}
 static var _rods: Dictionary[String, ArrayMesh] = {}
+
+
+## A copy of the points of one shape, in the memory of the program. It is a mesh that
+## no scene draws: `SurfaceTool.append_from` reads it as it reads each mesh.
+class Points extends Mesh:
+	var arrays: Array = []
+
+
+	func _get_surface_count() -> int:
+		return 1
+
+
+	func _surface_get_array_len(_surface: int) -> int:
+		return (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+
+
+	func _surface_get_array_index_len(_surface: int) -> int:
+		return 0
+
+
+	func _surface_get_arrays(_surface: int) -> Array:
+		return arrays
+
+
+	func _surface_get_blend_shape_arrays(_surface: int) -> Array[Array]:
+		return []
+
+
+	func _surface_get_lods(_surface: int) -> Dictionary:
+		return {}
+
+
+	func _surface_get_format(_surface: int) -> int:
+		return Mesh.ARRAY_FORMAT_VERTEX | Mesh.ARRAY_FORMAT_NORMAL | Mesh.ARRAY_FORMAT_TANGENT | Mesh.ARRAY_FORMAT_TEX_UV
+
+
+	func _surface_get_primitive_type(_surface: int) -> int:
+		return Mesh.PRIMITIVE_TRIANGLES
+
+
+## Makes the mesh of a shape. The mesh keeps a copy of its points, and `source` gives it.
+## A batch joins many shapes. With no copy, it asks the graphics card for the points of
+## each shape again, and one answer needs 0.4 ms.
+static func finish(st: SurfaceTool, with_tangents: bool = true) -> ArrayMesh:
+	if with_tangents:
+		st.generate_tangents()
+	var copy: Points = Points.new()
+	copy.arrays = st.commit_to_arrays()
+	var made: ArrayMesh = ArrayMesh.new()
+	made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, copy.arrays)
+	made.set_meta(POINTS, copy)
+	return made
+
+
+## The mesh from which a batch reads the points of a shape: the copy, if the shape has one.
+static func source(mesh: Mesh) -> Mesh:
+	return mesh.get_meta(POINTS, mesh)
 
 
 ## Adds one triangle that faces the side of its normals.
@@ -87,8 +147,7 @@ static func bevel_box(size: Vector3, r: float = 0.002) -> ArrayMesh:
 					var s: Vector3 = Vector3(sx, sy, sz)
 					tri(st, _corner(h, r, 0, s), _corner(h, r, 1, s), _corner(h, r, 2, s),
 							axes[0] * sx, axes[1] * sy, axes[2] * sz)
-	st.generate_tangents()
-	var made: ArrayMesh = st.commit()
+	var made: ArrayMesh = finish(st)
 	_boxes[key] = made
 	return made
 
@@ -129,8 +188,7 @@ static func tube(points: PackedVector3Array, radius: float, sides: int = 8, step
 			var j: int = (k + 1) % sides
 			quad(st, rings[index][k], rings[index][j], rings[index + 1][j], rings[index + 1][k],
 					normals[index][k], normals[index][j], normals[index + 1][j], normals[index + 1][k])
-	st.generate_tangents()
-	return st.commit()
+	return finish(st)
 
 
 ## The points of a rectangle with round corners, around the Z axis.
@@ -182,8 +240,7 @@ static func loft(sections: Array[Vector3], radii: PackedFloat32Array, offsets: P
 			middle += point / float(count)
 		for k: int in count:
 			tri(st, middle, rings[end][k], rings[end][(k + 1) % count], n, n, n)
-	st.generate_tangents()
-	return st.commit()
+	return finish(st)
 
 
 ## A body of turn around the Y axis. Each point of the profile is a radius (x) and a height (y).
@@ -205,8 +262,7 @@ static func lathe(profile: PackedVector2Array, sides: int = 32) -> ArrayMesh:
 			var n1: Vector3 = d1 * slope.x + Vector3.UP * slope.y
 			quad(st, d0 * a.x + Vector3.UP * a.y, d1 * a.x + Vector3.UP * a.y,
 					d1 * b.x + Vector3.UP * b.y, d0 * b.x + Vector3.UP * b.y, n0, n1, n1, n0)
-	st.generate_tangents()
-	return st.commit()
+	return finish(st)
 
 
 ## The frame of a fan: a square plate with a round hole. The axis of the fan is Z.
@@ -234,8 +290,7 @@ static func fan_frame(side: float, depth: float, hole: float) -> ArrayMesh:
 		var mid: Vector3 = (s0 + s1) / 2.0
 		var out: Vector3 = Vector3(signf(mid.x), 0.0, 0.0) if absf(mid.x) > absf(mid.y) else Vector3(0.0, signf(mid.y), 0.0)
 		quad(st, s0 + back, s1 + back, s1 + front, s0 + front, out, out, out, out)
-	st.generate_tangents()
-	_boxes[key] = st.commit()
+	_boxes[key] = finish(st)
 	return _boxes[key]
 
 
@@ -263,8 +318,7 @@ static func fan_blades(count: int, inner: float, outer: float, pitch: float) -> 
 			if n.z < 0.0:
 				n = -n
 			quad(st, lead[row], trail[row], trail[row + 1], lead[row + 1], n, n, n, n)
-	st.generate_tangents()
-	_boxes[key] = st.commit()
+	_boxes[key] = finish(st)
 	return _boxes[key]
 
 
@@ -302,8 +356,7 @@ static func round_sheet(size: Vector2, bulge: float) -> ArrayMesh:
 				st.set_normal(Vector3(p.x * 0.3, p.y * 0.3, 1.0).normalized())
 				st.set_uv(Vector2(p.x / size.x + 0.5, 0.5 - p.y / size.y))
 				st.add_vertex(p)
-	st.generate_tangents()
-	return st.commit()
+	return finish(st)
 
 
 ## A rod along the Y axis. It has no index list, as all shapes of this file, so that a
@@ -320,5 +373,5 @@ static func rod(radius: float, height: float, sides: int = 16) -> ArrayMesh:
 		var st: SurfaceTool = SurfaceTool.new()
 		st.create_from(source, 0)
 		st.deindex()
-		_rods[key] = st.commit()
+		_rods[key] = finish(st, false)
 	return _rods[key]
