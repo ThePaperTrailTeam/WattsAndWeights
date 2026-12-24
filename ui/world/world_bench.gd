@@ -69,6 +69,9 @@ var _rim: OmniLight3D
 var _camera: Camera3D
 var _case_node: Node3D
 var _free_holder: Node3D
+## The bench draws above the room. The vise is nearer to the camera of a move than the case, so the bench
+## draws it too. A person at the bench does not see it.
+var _vise: Node3D
 var _hand_node: Node3D
 var _hand_part: Part
 var _slot_nodes: Dictionary[String, MeshInstance3D] = {}
@@ -591,6 +594,9 @@ func _set_up() -> void:
 	world.add_child(_case_node)
 	_free_holder = Node3D.new()
 	world.add_child(_free_holder)
+	_vise = make_vise()
+	_vise.visible = _is_followed
+	world.add_child(_vise)
 	var gradient: Gradient = Gradient.new()
 	gradient.set_color(0, Color(0.0, 0.0, 0.0, 0.55))
 	gradient.set_color(1, Color(0.0, 0.0, 0.0, 0.0))
@@ -604,6 +610,15 @@ func _set_up() -> void:
 	blob.height = 64
 	_blob = blob
 	_show.texture = _view.get_texture()
+
+
+## The vise at its place in the room, with no shadow on the parts.
+static func make_vise() -> Node3D:
+	var made: Node3D = (load(WorldMats.ROOT + "bench_vice_01/bench_vice_01_1k.gltf") as PackedScene).instantiate()
+	made.transform = BenchLayout.vise_place()
+	for node: Node in made.find_children("*", "MeshInstance3D", true, false):
+		(node as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return made
 
 
 ## A soft dark spot on the bench below a thing, so that the thing stands on the bench.
@@ -732,6 +747,7 @@ func _draw_scene() -> void:
 		_view.positional_shadow_atlas_size = 2048
 		_view.size = pixels
 		_is_dirty = true
+	_vise.visible = _is_followed
 	_camera.fov = _fov if _is_followed else BenchLayout.fov(size.x / size.y)
 	_camera.transform = _eye if _is_followed else BenchLayout.eye(size.x / size.y)
 	_use_light()

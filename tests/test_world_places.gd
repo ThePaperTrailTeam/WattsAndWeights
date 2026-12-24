@@ -284,6 +284,26 @@ func test_the_lamps_of_the_switch_show_the_test() -> void:
 	bench.free()
 
 
+## The bench draws above the room. A thing of the room between the camera of a move and the case must be in the
+## picture of the bench, or the case covers it.
+func test_the_vise_of_the_bench_is_at_the_place_of_the_vise_in_the_room() -> void:
+	var vise: Node3D = WorldBench.make_vise()
+	var world: GarageWorld = GarageWorld.new()
+	world.build()
+	var found: int = 0
+	for node: Node in world.get_children():
+		if node is Node3D and node.scene_file_path == vise.scene_file_path:
+			found += 1
+			check((node as Node3D).transform.is_equal_approx(vise.transform), "the two are at one place")
+	equal(found, 1, "the room has one vise")
+	# A person at the bench does not see it, so it can go when the move ends.
+	for window: Vector2 in WINDOWS:
+		var seen: Vector2 = BenchLayout.project(vise.transform.origin + Vector3(0.0, 0.1, -0.1), window)
+		check(seen.x > window.x, "it is outside of the view at %s: %s" % [window, seen])
+	world.free()
+	vise.free()
+
+
 ## A tag and a lamp are flat pictures at rest. During a move, they lie on the bench as the camera sees it.
 func test_a_tag_and_a_lamp_lie_on_the_bench_during_a_move() -> void:
 	var bench: WorldBench = _bench()

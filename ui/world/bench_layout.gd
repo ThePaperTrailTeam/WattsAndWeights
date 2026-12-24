@@ -183,6 +183,12 @@ static func first_case_place() -> Vector3:
 	return Vector3(bench.position.x + CASE_EDGE + USUAL_CASE.y / 2.0, bench.end.y, (left + case_z() + USUAL_CASE.x / 2.0) / 2.0)
 
 
+## The place of the vise on the near corner of the bench. During a move, it is between the camera and the case.
+static func vise_place() -> Transform3D:
+	var bench: AABB = GarageLayout.BENCH
+	return Transform3D(Basis(Vector3.UP, deg_to_rad(-90.0)), Vector3(bench.position.x + 0.13, bench.size.y, bench.end.z - 0.09))
+
+
 ## The box of the power switch of the test bench: at the right of the case, between the
 ## paper and the person.
 static func switch_box() -> AABB:

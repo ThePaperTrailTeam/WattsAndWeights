@@ -598,7 +598,7 @@ func _rack_and_bench() -> void:
 	_model("combination_wrench", board + Vector3(0.07, 0.0, 0.023), Vector3(90.0, 0.0, 4.0))
 	var x: float = bench.get_center().x
 	# The tools lie at the wall, so that the middle of the bench is free for a PC and its parts.
-	_model("bench_vice_01", Vector3(bench.position.x + 0.13, bench.size.y, bench.end.z - 0.09), Vector3(0.0, -90.0, 0.0))
+	_model("bench_vice_01", Vector3.ZERO).transform = BenchLayout.vise_place()
 	_model("flathead_screwdriver", Vector3(bench.end.x - 0.12, bench.size.y + 0.018, bench.end.z - 0.2), Vector3(90.0, 60.0, 0.0))
 	_model("ratchet_wrench", Vector3(bench.end.x - 0.3, bench.size.y + 0.012, bench.end.z - 0.22), Vector3(90.0, 120.0, 0.0))
 	# A work lamp above the bench lights the mat and the paper, where the player builds.
