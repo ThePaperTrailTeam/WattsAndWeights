@@ -89,6 +89,148 @@ func test_the_door_is_a_place_of_the_stage() -> void:
 	stage.free()
 
 
+func test_the_door_rolls_up_and_the_player_walks_in() -> void:
+	var stage: WorldStage = _stage(_state(3))
+	var still: StillView = stage.room.still()
+	stage.go_to("door", true)
+	var came: Array[String] = []
+	var starts: Array[bool] = []
+	stage.arrived.connect(func(place: String) -> void: came.append(place))
+	stage.door_started.connect(func(is_opening: bool) -> void: starts.append(is_opening))
+	stage.go_to("garage")
+	check(stage.is_moving() and stage.place == "garage" and still.is_live(), "the camera really moves through the door")
+	check(not stage.door_sheet.active, "the sheet takes no click during the move")
+	# The first frame makes the first picture of the camera. Then the time of the door starts.
+	stage.advance(FRAME)
+	equal(starts, [true] as Array[bool], "the stage tells the start of the opening one time")
+	var spent: float = 0.0
+	var last_open: float = 0.0
+	var last_z: float = still.eye().origin.z
+	var eye_at_start: Vector3 = still.eye().origin
+	var half_time: float = -1.0
+	var full_time: float = -1.0
+	while stage.is_moving() and spent < 6.0:
+		stage.advance(FRAME)
+		spent += FRAME
+		var open: float = stage.door_open()
+		if spent < WorldStage.OPEN_DOOR.x - FRAME:
+			equal(open, 0.0, "the door stays down during the latch, at %.2f s" % spent)
+		if spent < WorldStage.OPEN_WALK.x - FRAME:
+			check(still.eye().origin.distance_to(eye_at_start) < 0.0001, "the player stands still while the door starts, at %.2f s" % spent)
+		if stage.is_moving() and spent <= WorldStage.OPEN_WALK.y:
+			check(open >= last_open - 0.0001, "the door only goes up: %.3f after %.3f" % [open, last_open])
+			check(still.eye().origin.z <= last_z + 0.0001, "the player only goes forward")
+			last_open = open
+			last_z = still.eye().origin.z
+		if half_time < 0.0 and open >= 0.5:
+			half_time = spent
+		if full_time < 0.0 and open >= 1.0:
+			full_time = spent
+		if stage.is_moving() and still.eye().origin.z < WorldDoor.WALL_Z + 0.4 and still.eye().origin.z > WorldDoor.CREST_Z - 0.4:
+			check(open * WorldDoor.HIGH > still.eye().origin.y + 0.3, "the door is above the head when the player goes through it: %.2f m" % (open * WorldDoor.HIGH))
+	near(half_time, (WorldStage.OPEN_DOOR.x + WorldStage.OPEN_DOOR.y) / 2.0, 0.05, "the door is half open in the middle of its move")
+	near(full_time, WorldStage.OPEN_DOOR.y, 0.05, "the door stops at 1.58 s, as its sound")
+	near(spent, 2.5, 0.06, "the full opening takes 2.5 seconds")
+	equal(came, ["garage"] as Array[String], "the stage tells the place at the end")
+	equal(still.shown_place(), "garage", "the garage shows its still pictures")
+	check(not still.is_live(), "the camera that moves is off")
+	equal(stage.door_open(), 0.0, "the door is closed again for the next still picture")
+	check(stage.room.is_active(), "the things of the room take a click")
+	equal(stage.room.door_part(), 0.0, "the light is the light of the room")
+	equal(stage.room.window(), Rect2(Vector2.ZERO, stage.size), "the lights and the fans show in the full view")
+	stage.free()
+
+
+func test_the_wall_hides_the_room_until_the_door_shows_it() -> void:
+	var stage: WorldStage = _stage(_state(3))
+	stage.go_to("door", true)
+	stage.go_to("garage")
+	stage.advance(FRAME)
+	var spent: float = 0.0
+	var last_high: float = 0.0
+	while stage.is_moving() and spent < WorldStage.OPEN_WALK.x:
+		stage.advance(FRAME)
+		spent += FRAME
+		var part: Rect2 = stage.room.window()
+		if stage.door_open() < 0.02:
+			equal(part, Rect2(), "below the closed door, no light of the room shows")
+		else:
+			check(part.size.y >= last_high - 0.01, "the opening grows with the door: %.1f after %.1f" % [part.size.y, last_high])
+			check(part.size.x < stage.size.x * 0.9, "the wall at the sides of the door hides the room")
+			last_high = part.size.y
+	check(last_high > 100.0, "the open door shows the room: %.1f" % last_high)
+	stage.free()
+
+
+func test_the_light_changes_from_the_night_to_the_light_of_the_game() -> void:
+	# A game at 12 h: the title is at night, and the garage has the light of the day.
+	var stage: WorldStage = _stage(_state(2, 12))
+	var still: StillView = stage.room.still()
+	stage.set_door_save(true, 2)
+	stage.go_to("door", true)
+	stage.go_to("garage")
+	var days: Array[float] = []
+	var spent: float = 0.0
+	while stage.is_moving() and spent < 6.0:
+		stage.advance(FRAME)
+		spent += FRAME
+		days.append(still.weight("day").r)
+	var want: Dictionary[String, Color] = GarageLight.mix(12.0, true)
+	equal(days[0], 0.0, "the move starts in the night")
+	var largest_step: float = 0.0
+	for index: int in range(1, days.size()):
+		check(days[index] >= days[index - 1] - 0.0001, "the light of the day only grows")
+		largest_step = maxf(largest_step, days[index] - days[index - 1])
+	check(largest_step < 0.04 * want["day"].r + 0.001, "the light changes in small steps: %.3f" % largest_step)
+	for layer: String in GarageWorld.LAYERS:
+		check(still.weight(layer).is_equal_approx(want[layer]), "at the end, the layer %s has the light of the garage, so the last frame is its still picture" % layer)
+	stage.free()
+
+
+func test_the_player_walks_out_and_the_door_closes() -> void:
+	var stage: WorldStage = _stage(_state(2))
+	var still: StillView = stage.room.still()
+	var starts: Array[bool] = []
+	stage.door_started.connect(func(is_opening: bool) -> void: starts.append(is_opening))
+	stage.go_to("door")
+	check(stage.is_moving() and still.is_live(), "the camera really moves out")
+	stage.advance(FRAME)
+	equal(starts, [false] as Array[bool], "the stage tells the start of the closing")
+	equal(stage.door_open(), 1.0, "the door is up when the player starts")
+	var spent: float = 0.0
+	var down_time: float = -1.0
+	while stage.is_moving() and spent < 6.0:
+		stage.advance(FRAME)
+		spent += FRAME
+		if down_time < 0.0 and stage.door_open() <= 0.0:
+			down_time = spent
+		if still.is_live() and still.eye().origin.z < WorldDoor.WALL_Z + 0.4 and still.eye().origin.z > WorldDoor.CREST_Z - 0.4:
+			check(stage.door_open() * WorldDoor.HIGH > still.eye().origin.y + 0.15, "the door is above the head when the player goes out: %.2f m" % (stage.door_open() * WorldDoor.HIGH))
+	near(down_time, WorldStage.CLOSE_DOOR.y, 0.05, "the door is on the ground at 1.40 s, as its sound")
+	check(spent <= 1.72, "the player is at the door before the latch at 1.72 s: %.2f" % spent)
+	equal(stage.place, "door", "the stage is at the door")
+	equal(still.shown_place(), "door", "the door shows its still pictures")
+	check(stage.door_sheet.active, "the sheet takes the choice of the player again")
+	equal(stage.room.door_part(), 1.0, "the light is the light of the door")
+	stage.free()
+
+
+func test_the_door_gives_its_pictures_back_after_the_walk() -> void:
+	var stage: WorldStage = _stage(_state(2))
+	var still: StillView = stage.room.still()
+	check(GarageWorld.STILLS.has("door") and StillView.BRIEF.has("door"), "the door has still pictures for a short time only")
+	stage.go_to("door", true)
+	check(still.kept_places().has("door"), "the door keeps its pictures while it shows")
+	stage.go_to("garage")
+	_run(stage)
+	check(not still.kept_places().has("door"), "after the walk, the door gives its pictures back: %s" % [still.kept_places()])
+	stage.go_to("door", true)
+	stage.go_to("garage", true)
+	check(not still.kept_places().has("door"), "after a change at once, also")
+	check(still.kept_places().size() <= StillView.most_places(), "the view keeps five places at the most")
+	stage.free()
+
+
 # ------------------------------------------------------------------- the papers on the door
 
 func test_the_sheet_shows_only_the_choices_that_work() -> void:
@@ -190,4 +332,22 @@ func test_a_click_on_a_line_selects_its_choice() -> void:
 	push.position = sheet.choice_rect("quit").get_center()
 	sheet._gui_input(push)
 	equal(got.size(), 1, "below a page of the menu, a click selects nothing")
+	stage.free()
+
+
+func test_the_ink_goes_up_with_the_door() -> void:
+	var stage: WorldStage = _stage(_state(1))
+	stage.go_to("door", true)
+	var sheet: DoorSheet = stage.door_sheet
+	var closed: Rect2 = sheet.choice_rect("new")
+	stage.go_to("garage")
+	stage.advance(FRAME)
+	var spent: float = 0.0
+	while stage.door_open() < 0.2 and spent < 3.0:
+		stage.advance(FRAME)
+		spent += FRAME
+	var up: Rect2 = sheet.choice_rect("new")
+	check(up.position.y < closed.position.y - 20.0, "the text is higher when the door is up: %.0f after %.0f" % [up.position.y, closed.position.y])
+	near(up.position.x, closed.position.x, 4.0, "and not to the side")
+	near(sheet.open, stage.door_open(), 0.0001, "the sheet knows how far the door is up")
 	stage.free()

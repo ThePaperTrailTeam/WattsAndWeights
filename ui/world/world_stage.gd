@@ -10,7 +10,8 @@ extends Control
 ## rack have their own things: `bench` and `shelf`.
 ##
 ## The place `door` is the outside of the garage at night, in front of the closed roll-up
-## door. The sheet with the choices of the main menu is on the door.
+## door. From there, `go_to` opens the door and walks in. To the door, `go_to` walks out
+## and closes the door. Load the game before the door opens: see `go_to`.
 
 ## The view is at this place now. It comes at the end of each move, also of a move at once.
 signal arrived(place: String)
@@ -20,8 +21,21 @@ signal thing_pressed(path: String)
 ## The player clicked the paper of the sticky note, or its small cross.
 signal note_pressed
 signal note_hidden
+## The door starts to move now. It is the time 0 of the sound `door_open` (`is_opening`)
+## or `door_close`. With the setting for less motion, the door does not move, and this
+## signal does not come.
+signal door_started(is_opening: bool)
 
 const PLACES: Array[String] = ["garage", "computer", "rack", "workshop", "door"]
+## The seconds of the opening, from `door_started`: when the door moves, and when the
+## player walks in. They match the sound `door_open`: latch 0.00, motion from 0.18, stop
+## at 1.58. The still picture of the goal comes in `FADE_SECONDS` after the walk.
+const OPEN_DOOR: Vector2 = Vector2(0.18, 1.58)
+const OPEN_WALK: Vector2 = Vector2(0.8, 2.4)
+## The seconds of the closing. They match the sound `door_close`: pull 0.00, motion from
+## 0.10, ground at 1.40, latch at 1.72.
+const CLOSE_DOOR: Vector2 = Vector2(0.1, 1.4)
+const CLOSE_WALK: Vector2 = Vector2(0.0, 1.3)
 ## The seconds of a turn of the camera, and of the fades at its start and its end.
 const TURN_SECONDS: float = 0.48
 const FADE_SECONDS: float = 0.1
@@ -31,7 +45,8 @@ const FADE_IN_SECONDS: float = 0.06
 ## of a new place come.
 const WAIT_SECONDS: float = 2.0
 
-enum Move { NONE, TURN, WAIT, FADE, CUT }
+## READY: the door waits for the pictures of the goal. DOOR: the door and the player move.
+enum Move { NONE, TURN, WAIT, FADE, CUT, READY, DOOR }
 
 ## The place where the player is. During a move, it is the goal of the move.
 var place: String = "garage"
@@ -71,6 +86,9 @@ var _sway_from: float = 1.0
 ## that frame, and this picture can be slow. So the camera starts one frame later, and the
 ## slow frame has no motion in it.
 var _is_first_frame: bool = false
+var _opens: bool = false
+## The part of the door that is up now.
+var _open: float = 0.0
 ## The light below the door, from the last save.
 var _door_level: float = WorldDoor.LEVEL_NO_SAVE
 
@@ -138,7 +156,12 @@ func refresh() -> void:
 
 ## Goes to a place of `PLACES`. A call during a move changes the goal at once. With
 ## `at_once`, or with the setting for less motion, there is no move. A name that is not a
-## place does nothing. A change to the door or from it has no move.
+## place does nothing.
+##
+## From the door, the door rolls up and the player walks in. Give the stage the game
+## first (`bind`), and then call this: the door waits until the pictures of the goal show
+## this game, and then `door_started` comes. To the door, the player walks out, and the
+## door closes. With less motion or with `at_once`, the view changes with no move.
 func go_to(new_place: String, at_once: bool = false) -> void:
 	if not PLACES.has(new_place):
 		return
@@ -146,11 +169,16 @@ func go_to(new_place: String, at_once: bool = false) -> void:
 		arrived.emit(place)
 		return
 	var uses_door: bool = (new_place == "door") != (place == "door")
+	var opens: bool = place == "door"
 	place = new_place
-	if at_once or uses_door or not room.motion:
+	if at_once or (uses_door and not room.motion):
 		_finish()
-		return
-	_turn()
+	elif uses_door:
+		_start_door(opens)
+	elif not room.motion:
+		_finish()
+	else:
+		_turn()
 
 
 ## True while the view moves to `place`.
@@ -169,6 +197,11 @@ func set_door_save(has_save: bool, pc_count: int) -> void:
 ## The strength of the light below the door, from 0 to 1.
 func door_level() -> float:
 	return _door_level
+
+
+## The part of the door that is up now, from 0 to 1.
+func door_open() -> float:
+	return _open
 
 
 ## The still pictures that `place` shows: its own, or those of the near PC of the rack.
@@ -196,9 +229,107 @@ func _turn() -> void:
 	still.set_live(true)
 
 
+## Starts the move of the door. To open it, the pictures of the goal must show the game
+## as it is now: the still layers wait while the camera moves.
+func _start_door(opens: bool) -> void:
+	var still: StillView = room.still()
+	room.set_active(false)
+	room.set_note_active(false)
+	door_sheet.active = false
+	var is_turning: bool = still.is_live()
+	_opens = opens
+	_eye_from = _eye_now if is_turning else still.eye()
+	_fov_from = _fov_now if is_turning else still.fov()
+	_use_near()
+	_eye_to = room.world().view_eye(view_name())
+	_fov_to = room.world().view_fov(view_name())
+	_eye_now = _eye_from
+	_fov_now = _fov_from
+	_time = 0.0
+	still.want_view(view_name())
+	if opens and still.can_draw() and not still.has_view(view_name()):
+		_move = Move.READY
+	else:
+		_begin_door()
+
+
+## The door starts to move in the next frame.
+func _begin_door() -> void:
+	var still: StillView = room.still()
+	_move = Move.DOOR
+	_time = 0.0
+	_is_first_frame = true
+	_set_open(0.0 if _opens else 1.0)
+	door_sheet.visible = true
+	still.set_eye(_eye_now, _fov_now)
+	still.set_live(true)
+	_show_door_light()
+
+
+func _set_open(part: float) -> void:
+	_open = clampf(part, 0.0, 1.0)
+	door_sheet.open = _open
+	if room.world().door != null:
+		room.world().door.set_open(_open)
+
+
+## One frame of the move of the door.
+func _move_door(delta: float) -> void:
+	var still: StillView = room.still()
+	var door: Vector2 = OPEN_DOOR if _opens else CLOSE_DOOR
+	var walk: Vector2 = OPEN_WALK if _opens else CLOSE_WALK
+	var moved: float = smoothstep(door.x, door.y, _time)
+	_set_open(moved if _opens else 1.0 - moved)
+	var eased: float = smoothstep(0.0, 1.0, clampf((_time - walk.x) / (walk.y - walk.x), 0.0, 1.0))
+	_eye_now = Transform3D(Basis(_eye_from.basis.get_rotation_quaternion().slerp(_eye_to.basis.get_rotation_quaternion(), eased)),
+			_eye_from.origin.lerp(_eye_to.origin, eased))
+	_fov_now = lerpf(_fov_from, _fov_to, eased)
+	still.set_eye(_eye_now, _fov_now)
+	still.set_live_alpha(move_toward(still.live_alpha(), 1.0, delta / FADE_IN_SECONDS))
+	_show_door_light()
+	if _time >= maxf(door.y, walk.y):
+		# The same end as a turn: the still pictures of the goal come below the camera.
+		still.set_live_alpha(1.0)
+		still.want_view(view_name())
+		_time -= maxf(door.y, walk.y)
+		if still.can_draw() and not still.has_view(view_name()):
+			still.pause_live()
+			_move = Move.WAIT
+		else:
+			_show_place()
+			_move = Move.FADE
+			if _time >= FADE_SECONDS:
+				_finish()
+
+
+## The light of the night outside, and the light of the room inside: the light changes
+## while the player walks through the door. The wall hides the room from the outside.
+func _show_door_light() -> void:
+	var still: StillView = room.still()
+	var way: float = _eye_from.origin.z - _eye_to.origin.z
+	var done: float = clampf((_eye_from.origin.z - _eye_now.origin.z) / way, 0.0, 1.0) if not is_zero_approx(way) else 1.0
+	room.set_door_light(1.0 - done if _opens else done, _door_level)
+	room.set_window(_opening_rect(still.eye(), still.fov()))
+	door_sheet.repaint()
+
+
+## The part of the view that shows the room through the opening of the door. From the
+## inside, it is the full view.
+func _opening_rect(eye: Transform3D, fov: float) -> Rect2:
+	if eye.origin.z <= WorldDoor.WALL_Z:
+		return Rect2(Vector2.ZERO, size)
+	if _open < 0.02:
+		return Rect2()
+	var corners: PackedVector3Array = WorldDoor.opening_corners(_open)
+	var out: Rect2 = Rect2(GarageLayout.project_from(eye, fov, corners[0], size), Vector2.ZERO)
+	for index: int in range(1, 4):
+		out = out.expand(GarageLayout.project_from(eye, fov, corners[index], size))
+	return out
+
+
 ## Shows the things of the door as the still picture on the screen needs them.
 func _show_door_things() -> void:
-	if door_sheet == null:
+	if door_sheet == null or _move == Move.DOOR:
 		return
 	var is_at_door: bool = room.still().shown_place() == "door"
 	door_sheet.visible = is_at_door
@@ -224,11 +355,18 @@ func advance(delta: float) -> void:
 	if _move == Move.NONE:
 		return
 	var still: StillView = room.still()
-	if _move == Move.TURN and _is_first_frame:
+	if (_move == Move.TURN or _move == Move.DOOR) and _is_first_frame:
 		_is_first_frame = false
+		if _move == Move.DOOR:
+			door_started.emit(_opens)
 		return
 	_time += delta
 	match _move:
+		Move.READY:
+			if still.has_view(view_name()) or _time > WAIT_SECONDS:
+				_begin_door()
+		Move.DOOR:
+			_move_door(delta)
 		Move.TURN:
 			var part: float = clampf(_time / TURN_SECONDS, 0.0, 1.0)
 			var eased: float = smoothstep(0.0, 1.0, part)
@@ -304,6 +442,7 @@ func _finish() -> void:
 		room.set_active(false)
 		_move = Move.CUT
 		_time = 0.0
+		_set_open(0.0)
 		_show_door_things()
 		return
 	_end()
@@ -311,6 +450,8 @@ func _finish() -> void:
 
 func _end() -> void:
 	_move = Move.NONE
+	# Each still picture shows the door closed.
+	_set_open(0.0)
 	_show_place()
 	room.still().set_live(false)
 	# The first frame of the next move comes from this place.
