@@ -548,3 +548,32 @@ func test_a_triangle_faces_the_side_of_its_normals() -> void:
 			check((points[1] - points[0]).cross(points[2] - points[0]).dot(normal) < 0.0, "a triangle that looks along %s faces the side of its normals" % normal)
 			check(normals[0].is_equal_approx(normal), "and each normal has the length 1: %s" % normals[0])
 			check(places[0].is_equal_approx(face[3] as Vector2), "and its place in a material comes from the two other axes: %s" % places[0])
+
+
+## The number of points of all surfaces of a mesh.
+func _size_of(mesh: Mesh) -> int:
+	var points: int = 0
+	for surface: int in mesh.get_surface_count():
+		points += mesh.surface_get_array_len(surface)
+	return points
+
+
+func test_a_plug_has_a_place_for_each_pin() -> void:
+	PartModel.tally = {}
+	var at: Transform3D = Transform3D(Basis.IDENTITY, Vector3(0.1, 0.2, 0.3))
+	var near_batch: WorldBatch = WorldBatch.new()
+	PartModel.add_plug(near_batch, at, 12, 2, PartModel.bone())
+	var plug: ArrayMesh = near_batch.commit()
+	var box: AABB = plug.get_aabb()
+	near(box.size.x, 12.0 * 0.0042 + 0.0016, 0.0002, "a plug with 12 columns is 52 mm long")
+	near(box.position.y, 0.2, 0.0001, "the base of a plug is at its place")
+	near(box.size.y, 0.013, 0.0001, "and its open side is 13 mm above the base")
+	equal(_points(plug, PartModel.gold()).size(), 24 * WorldKit.bevel_box(Vector3(0.001, 0.003, 0.001), 0.0).surface_get_array_len(0),
+			"a plug of 12 by 2 has 24 pins")
+	check(_box(_points(plug, PartModel.gold())).end.y < box.end.y, "each pin is below the open side")
+	var far_batch: WorldBatch = WorldBatch.new()
+	PartModel.add_plug(far_batch, at, 12, 2, PartModel.bone(), false)
+	var plain: ArrayMesh = far_batch.commit()
+	equal(plain.get_surface_count(), 1, "a plug that is far has no pins")
+	check(plain.get_aabb().size.distance_to(Vector3(12.0 * 0.0042 + 0.0016, 0.013, 2.0 * 0.0042 + 0.0016)) < 0.0002, "and the same body: %s" % plain.get_aabb().size)
+	equal(PartModel.tally.get("plug", 0), 2, "the shape counts its plugs")

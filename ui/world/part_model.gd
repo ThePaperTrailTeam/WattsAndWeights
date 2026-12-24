@@ -520,6 +520,40 @@ static func add_print(out: WorldBatch, text: String, at: Transform3D, high: floa
 	out.add(_text_shape(text), print_ink() if ink == null else ink, at * Transform3D(Basis.from_scale(Vector3(high, high, high)), Vector3.ZERO))
 
 
+## The turn of a thing that lies on a face that looks to +Z: a person reads a print
+## along +X with its top at +Y, and the axis of a screw or of a plug is +Z.
+const ON_FACE: Basis = Basis(Vector3(1.0, 0.0, 0.0), Vector3(0.0, 0.0, 1.0), Vector3(0.0, -1.0, 0.0))
+
+
+## The pale plastic of a plug or of a clip. It is not white in the light of a lamp.
+static func bone() -> StandardMaterial3D:
+	return WorldMats.paint(Color(0.3, 0.285, 0.24), 0.55, 0.0, 30.0, 0.1, 20.0)
+
+
+## A plug for the power, with a place for each pin: `columns` by `rows` cells in a body.
+## Its base is at `at`, its open side looks to the Y axis of `at`, and the columns go
+## along X. A plug that is far from the eye is a plain body.
+static func add_plug(batch: WorldBatch, at: Transform3D, columns: int, rows: int, body: Material, is_near: bool = true) -> void:
+	_count("plug")
+	var cell: float = 0.0042
+	var size: Vector3 = Vector3(float(columns) * cell + 0.0016, 0.013, float(rows) * cell + 0.0016)
+	if not is_near:
+		batch.box(size, body, Vector3(0.0, size.y / 2.0, 0.0), 0.0008, Vector3.ZERO, at)
+		return
+	var deep: float = 0.004
+	batch.box(Vector3(size.x, size.y - deep, size.z), body, Vector3(0.0, (size.y - deep) / 2.0, 0.0), 0.0005, Vector3.ZERO, at)
+	# The walls between the cells, and one pin in each cell.
+	batch.add(WorldKit.box_row(Vector3(0.0008, deep, size.z), columns + 1, Vector3(cell, 0.0, 0.0)), body,
+			at * Transform3D(Basis.IDENTITY, Vector3(-float(columns) * cell / 2.0, size.y - deep / 2.0, 0.0)))
+	batch.add(WorldKit.box_row(Vector3(size.x, deep, 0.0008), rows + 1, Vector3(0.0, 0.0, cell)), body,
+			at * Transform3D(Basis.IDENTITY, Vector3(0.0, size.y - deep / 2.0, -float(rows) * cell / 2.0)))
+	for row: int in rows:
+		batch.add(WorldKit.box_row(Vector3(0.001, 0.003, 0.001), columns, Vector3(cell, 0.0, 0.0)), gold(),
+				at * Transform3D(Basis.IDENTITY, Vector3(-float(columns - 1) * cell / 2.0, size.y - deep + 0.0015, (float(row) - float(rows - 1) / 2.0) * cell)))
+	# The catch that holds the plug of the cable.
+	batch.box(Vector3(0.004, 0.006, 0.0012), body, Vector3(0.0, size.y - 0.004, size.z / 2.0 + 0.0006), 0.0003, Vector3.ZERO, at)
+
+
 # ------------------------------------------------------------------- the case
 
 static func add_case(batch: WorldBatch, pc: PcModel) -> void:
