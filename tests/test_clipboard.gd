@@ -8,6 +8,15 @@ func _page() -> ClipPage:
 	return page
 
 
+func _view(window: Vector2) -> ClipboardView:
+	var view: ClipboardView = ClipboardView.new()
+	# The view fills its owner. A test with no owner gives it a size.
+	view.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	view.size = window
+	view.fit()
+	return view
+
+
 func test_a_page_tells_what_the_player_does() -> void:
 	var page: ClipPage = _page()
 	var chosen: Array[String] = []
@@ -57,3 +66,32 @@ func test_a_page_asks_a_question() -> void:
 	page.ask("second", "Second question?", "Yes")
 	equal(page.get_children().filter(func(child: Node) -> bool: return child is PaperQuestion).size(), 1, "a page has one question at a time")
 	page.free()
+
+
+func test_the_top_sheet_is_in_the_view_and_has_room_for_a_page() -> void:
+	for window: Vector2 in [Vector2(1280.0, 720.0), Vector2(1280.0, 800.0), Vector2(1706.67, 720.0), Vector2(1024.0, 576.0)]:
+		var view: ClipboardView = _view(window)
+		var paper: Rect2 = view.sheet_rect()
+		check(Rect2(Vector2.ZERO, window).encloses(paper.grow(-2.0)), "the top sheet is in the view of %s: %s" % [window, paper])
+		near(paper.size.x / paper.size.y, WorldClipboard.SHEET.x / WorldClipboard.SHEET.y, 0.01, "the sheet has the shape of its paper")
+		check(paper.size.y >= window.y * 0.7, "the sheet fills most of the height: %.0f of %.0f" % [paper.size.y, window.y])
+		var area: Rect2 = view.page_rect()
+		check(area.size.x >= paper.size.x * 0.85 and area.size.y >= paper.size.y * 0.8, "the page uses most of the sheet")
+		check(area.position.y >= paper.size.y * WorldClipboard.CLIP_COVER / WorldClipboard.SHEET.y, "the page starts below the jaw of the clip")
+		check(view.scroll.size.is_equal_approx(area.size), "the page scrolls in its area")
+		view.free()
+	var corners: PackedVector3Array = WorldClipboard.sheet_corners()
+	check(absf(corners[0].y - corners[1].y) > 0.001, "the board is not exactly level, as a thing in a hand")
+	check(corners[0].z < -0.4 and corners[0].z > -0.8, "the board is at the length of an arm")
+
+
+func test_the_clipboard_opens_and_closes() -> void:
+	var view: ClipboardView = _view(Vector2(1280.0, 720.0))
+	check(not view.visible and not view.is_open(), "the clipboard does not show at first")
+	view.open(PaperTheme.LAMP_LIGHT)
+	check(view.visible and view.is_open(), "it shows after the call")
+	equal(view.mouse_filter, Control.MOUSE_FILTER_STOP, "no click goes to the game behind it")
+	check(view.page != null and view.scroll.is_ancestor_of(view.page), "the page is on the sheet, in the area that scrolls")
+	view.close()
+	check(not view.is_open(), "it goes away")
+	view.free()
