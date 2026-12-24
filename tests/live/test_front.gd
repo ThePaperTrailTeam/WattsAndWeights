@@ -127,7 +127,14 @@ func test_the_way_to_the_door_from_each_place() -> void:
 			await frames(2)
 			check((main.scenes["workshop"] as WorkshopScene).take("case"), "a part is in the hand")
 		equal(main.front.to_door(), "", "to the door from %s" % path)
-		await arrive(main)
+		var least: float = INF
+		while main.stage.place != "door" or main.stage.is_moving():
+			await tree.process_frame
+			# The eye goes below the lower edge of the door, and not through the door.
+			var eye: Vector3 = main.stage._eye_now.origin
+			if main.stage.is_moving() and absf(eye.z - WorldDoor.WALL_Z) < 0.4:
+				least = minf(least, main.stage.door_open() * WorldDoor.HIGH - eye.y)
+		check(is_finite(least) and least > 0.1, "the eye is %.2f below the door on the way from %s" % [least, path])
 		await _check_outside(main)
 		equal(main.front.continue_game(), "", "back in")
 		await arrive(main)

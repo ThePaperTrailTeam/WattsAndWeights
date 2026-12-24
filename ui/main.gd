@@ -251,7 +251,13 @@ func _go_outside(at_once: bool = false) -> void:
 	_show_door()
 	_show_signs()
 	if stage.size.x > 0.0:
-		stage.go_to("door", at_once or not settings.has_motion() or not is_inside_tree())
+		var walks: bool = not at_once and settings.has_motion() and is_inside_tree()
+		# The straight way from the computer or the workshop goes through the closing door. So the
+		# player first goes to the middle of the garage, and `_on_arrived` does the rest.
+		if walks and (stage.place != "garage" or stage.is_moving()):
+			stage.go_to("garage")
+		else:
+			stage.go_to("door", not walks)
 	_show_place()
 	_clear_old_messages()
 	_refresh()
@@ -416,6 +422,9 @@ func _show_place() -> void:
 
 
 func _on_arrived(place: String) -> void:
+	if place == "garage" and front.is_at_door():
+		stage.go_to("door", not settings.has_motion())
+		return
 	if place == "garage" and _is_walking_in:
 		_is_walking_in = false
 		_show_signs()
