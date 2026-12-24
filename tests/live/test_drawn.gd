@@ -239,3 +239,20 @@ func test_nothing_on_the_wall_sheet_touches_the_tape() -> void:
 					check(Geometry2D.intersect_polygons(seen, Ink.corners(area)).is_empty(), "%s is beside the tape at %s, large %s: %s, %s" % [thing, window, is_large, area, seen])
 	main.settings.choose("large_text", false)
 	await close(main)
+
+
+## The game starts at the door. The pictures of the garage, and its reflection, come after the door shows.
+func test_the_place_that_shows_gets_its_pictures_first() -> void:
+	var view: StillView = _view()
+	view.show_place("door")
+	equal(view._queue[0], "door/" + GarageWorld.LAYERS[0], "the door is the first one")
+	var turns: int = 0
+	while not view.has_view("door") and turns < 500:
+		view._draw_next()
+		_drawn += 1
+		turns += 1
+	check(view.world.has_mirror_work(), "the reflection of the room waits")
+	equal(view.layers_drawn, GarageWorld.LAYERS.size(), "nothing else drew before the door")
+	_draw_all(view)
+	check(not view.world.has_mirror_work() and view.has_view("garage"), "then the garage comes, with its reflection")
+	await _close_view(view)

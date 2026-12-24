@@ -210,6 +210,10 @@ func _fill_queue() -> void:
 		for layer: String in world.LAYERS:
 			if not _queue.has("%s/%s" % [place, layer]):
 				_queue.append("%s/%s" % [place, layer])
+	# The place that shows goes before a place that waited longer.
+	var first: Array[String] = _queue.filter(func(entry: String) -> bool: return entry.get_slice("/", 0) == _shown)
+	first.append_array(_queue.filter(func(entry: String) -> bool: return entry.get_slice("/", 0) != _shown))
+	_queue = first
 
 
 ## Asks for the pictures of a place. The owner calls this when the player goes there.
