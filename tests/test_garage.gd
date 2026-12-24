@@ -1200,6 +1200,28 @@ func test_the_camera_stands_until_its_picture_covers_the_still_one() -> void:
 		stage.free()
 
 
+## The still picture stays on the screen while the camera waits. A new near PC, or no near PC, changes the
+## world at once, but the 2D things must stay on the picture that shows.
+func test_the_2d_things_keep_the_eye_of_the_picture_that_shows() -> void:
+	var state: GameState = _state(3)
+	for goal: int in [2, -1]:
+		var stage: WorldStage = _stage(state)
+		var still: StillView = stage.room.still()
+		stage.go_to("rack", true)
+		stage.shelf.look_at(state.machines[0].id)
+		for step: int in 80:
+			stage.advance(0.02)
+		equal([stage.is_moving(), still.shown_place()], [false, "near"], "the PC is near")
+		var eye: Transform3D = still.eye()
+		var fov: float = still.fov()
+		stage.room.world().near_index = goal
+		check(still.eye().is_equal_approx(eye) and is_equal_approx(still.fov(), fov), "the picture that shows is still the one of the first PC")
+		still.set_eye(eye, fov)
+		still.set_live(true)
+		check(still.eye().is_equal_approx(eye) and is_equal_approx(still.fov(), fov), "also in the first frame of the camera")
+		stage.free()
+
+
 func test_a_door_that_starts_during_a_turn_has_its_sound() -> void:
 	var stage: WorldStage = _stage(_state(1))
 	var started: Array[bool] = []

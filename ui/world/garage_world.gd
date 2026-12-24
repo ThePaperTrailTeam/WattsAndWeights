@@ -213,14 +213,15 @@ func view_key(view: String) -> String:
 	return str(near_index) if view == "near" else ""
 
 
-## The camera of one view of `STILLS`.
-func view_eye(view: String) -> Transform3D:
-	if view == "near" and has_view(view):
+## The camera of one view of `STILLS`. `near` is the place of the PC of the view `near`. With no such
+## PC, that view is the full rack.
+func view_eye(view: String, near: int = near_index) -> Transform3D:
+	if view == "near" and near >= 0 and near < _builds.size():
 		var model: PcModel = PcModel.new()
-		model.set_build(_builds[near_index])
+		model.set_build(_builds[near])
 		var body: Vector3 = model.size_m()
 		model.free()
-		return GarageLayout.near_eye(near_index, body)
+		return GarageLayout.near_eye(near, body)
 	if view == "workshop":
 		return BenchLayout.eye(view_aspect)
 	if view == "door":
@@ -228,8 +229,8 @@ func view_eye(view: String) -> Transform3D:
 	return GarageLayout.view("rack" if view == "near" else view)
 
 
-func view_fov(view: String) -> float:
-	if view == "near" and has_view(view):
+func view_fov(view: String, near: int = near_index) -> float:
+	if view == "near" and near >= 0 and near < _builds.size():
 		return WorldShelf.NEAR_FOV
 	if view == "workshop":
 		return BenchLayout.fov(view_aspect)

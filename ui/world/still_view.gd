@@ -55,6 +55,8 @@ var _mix: ShaderMaterial
 var _queue: Array[String] = []
 ## The place whose still picture shows, and how much of the picture of the computer shows.
 var _shown: String = "garage"
+## The place of the PC that the picture `near` shows. The world can look at a different PC already.
+var _shown_near: int = -1
 ## The camera that moves: its viewport, its picture, and its place now.
 var _live_view: SubViewport
 var _live_camera: Camera3D
@@ -280,6 +282,8 @@ func show_place(place: String) -> void:
 	if place != _shown:
 		_last = _shown
 	_shown = place
+	if world != null:
+		_shown_near = world.near_index
 	for name: String in _pictures:
 		_pictures[name].visible = name == place
 	_drop_old()
@@ -377,23 +381,24 @@ func set_eye(eye: Transform3D, fov: float) -> void:
 
 
 ## The camera of the picture that shows now: the camera that moves, or the camera of the
-## still picture. The things that draw in 2D use it.
+## still picture. The things that draw in 2D use it. At the start of a move, the camera that
+## moves is at the place of the still picture.
 func eye() -> Transform3D:
-	if _live_alpha > 0.0:
+	if _is_live or _live_alpha > 0.0:
 		return _eye
-	return world.view_eye(_shown) if world != null else GarageLayout.view(_shown)
+	return world.view_eye(_shown, _shown_near) if world != null else GarageLayout.view(_shown)
 
 
 func fov() -> float:
-	if _live_alpha > 0.0:
+	if _is_live or _live_alpha > 0.0:
 		return _fov
-	return world.view_fov(_shown) if world != null else GarageLayout.view_fov(_shown)
+	return world.view_fov(_shown, _shown_near) if world != null else GarageLayout.view_fov(_shown)
 
 
 ## True if the 2D things must follow the part of the picture themselves:
 ## the still picture of the garage shows, and they are children of `live`.
 func is_flat() -> bool:
-	return _live_alpha <= 0.0 and _shown == "garage"
+	return not _is_live and _live_alpha <= 0.0 and _shown == "garage"
 
 
 ## True if the layers are complete and the cover is gone.
