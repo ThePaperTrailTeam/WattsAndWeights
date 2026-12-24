@@ -784,3 +784,47 @@ func test_each_card_and_each_drive_has_its_cable() -> void:
 	check(_size_of(far.commit()) < _size_of(near_mesh), "cables that are far have one thick wire for each bundle")
 	equal([PartModel.tally.get("card_cable", 0), PartModel.tally.get("drive_cable", 0)], [2, 1], "and the same cables")
 	pc.free()
+
+
+func test_a_case_has_thumb_screws_slats_and_folded_edges() -> void:
+	var pc: PcModel = _pc(TestParts.make("motherboard"), [] as Array[Part], [] as Array[Part])
+	PartModel.tally = {}
+	var near_mesh: ArrayMesh = PartModel.slot_mesh(pc, "case")
+	equal(PartModel.tally.get("thumb_screw", 0), 2, "a case has two thumb screws for its side panel")
+	equal(PartModel.tally.get("print", 0), 0, "and no print")
+	check(not _points(near_mesh, PartModel.card_blade()).is_empty(), "the fan at the rear of a case that is near has thick blades")
+	check(_box(_points(near_mesh, PartModel.bright())).position.x < -pc.depth / 2.0 - 0.005, "the thumb screws stand out at the rear")
+	PartModel.tally = {}
+	var far: WorldBatch = WorldBatch.new()
+	PartModel.add_case(far, pc, false)
+	var plain: ArrayMesh = far.commit()
+	check(_size_of(plain) * 2 < _size_of(near_mesh), "a case that is far has less than half of the triangles: %d and %d" % [_size_of(plain) / 3, _size_of(near_mesh) / 3])
+	check(plain.get_aabb().size.distance_to(near_mesh.get_aabb().size) < 0.012, "and the same size: %s and %s" % [plain.get_aabb().size, near_mesh.get_aabb().size])
+	equal(PartModel.tally.get("thumb_screw", 0), 2, "and its two thumb screws")
+	check(PartModel.zinc().albedo_color.v <= 0.2, "the plate of a case is gray, and not white below a lamp")
+	pc.free()
+
+
+func test_a_full_pc_that_is_far_has_fewer_triangles_and_no_print() -> void:
+	var board: Part = TestParts.make("motherboard", {"id": "far_board"})
+	var pc: PcModel = _pc(board, [TestParts.make("memory", {"id": "far_kit"})] as Array[Part], [TestParts.make("gpu", {"id": "far_card", "fans": 2})] as Array[Part])
+	var near_points: int = 0
+	var around: AABB = AABB()
+	PartModel.tally = {}
+	for slot: String in ["case", "motherboard", "cpu", "cooler", "memory", "psu", "cables", "gpu", "storage"]:
+		var mesh: ArrayMesh = PartModel.slot_mesh(pc, slot)
+		check(mesh != null, "the PC has a shape for %s" % slot)
+		near_points += _size_of(mesh)
+		around = mesh.get_aabb() if slot == "case" else around.merge(mesh.get_aabb())
+	var near_count: Dictionary[String, int] = PartModel.tally.duplicate()
+	check(near_count.get("print", 0) > 0, "the parts of a PC that is near have print")
+	var count: Dictionary[String, int] = _tally(pc)
+	var far: WorldBatch = WorldBatch.new()
+	PartModel.add_build(far, pc)
+	var whole: ArrayMesh = far.commit()
+	check(_size_of(whole) * 3 < near_points, "a full PC that is far has less than a third of the triangles: %d and %d" % [_size_of(whole) / 3, near_points / 3])
+	check(whole.get_aabb().size.distance_to(around.size) < 0.012, "and the same size: %s and %s" % [whole.get_aabb().size, around.size])
+	for name: String in ["memory_slot", "card_slot", "stick", "card", "card_fan", "drive", "supply", "plug", "sink", "thumb_screw"]:
+		equal(count.get(name, 0), near_count.get(name, 0), "and the same number of %s" % name)
+	equal(count.get("print", 0), 0, "and no print, which nobody can read from there")
+	pc.free()

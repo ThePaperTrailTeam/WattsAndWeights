@@ -100,7 +100,7 @@ static func gray() -> StandardMaterial3D:
 ## The bright metal of the inner plates of a case.
 static func zinc() -> StandardMaterial3D:
 	# It is not a mirror: a lamp above the open case must not make it white.
-	return WorldMats.paint(Color(0.2, 0.21, 0.23), 0.7, 0.4, 30.0, 0.15, 20.0, 0.3)
+	return WorldMats.paint(Color(0.13, 0.135, 0.15), 0.7, 0.4, 30.0, 0.15, 20.0, 0.3)
 
 
 static func alu() -> StandardMaterial3D:
@@ -297,7 +297,7 @@ static func add_step(batch: WorldBatch, pc: PcModel, step: int) -> void:
 	match step:
 		0:
 			if pc.part("case") != null:
-				add_case(batch, pc)
+				add_case(batch, pc, false)
 		1:
 			if board != null:
 				add_board(batch, pc, board, false)
@@ -615,7 +615,10 @@ static func add_sink(batch: WorldBatch, at: Vector3, size: Vector3, count: int, 
 
 # ------------------------------------------------------------------- the case
 
-static func add_case(batch: WorldBatch, pc: PcModel) -> void:
+## The case of a PC: panels of steel with folded edges at the open side, slats for the
+## air in the rear and in the cover of the power supply, thumb screws for the side
+## panel, and feet of rubber. A case that is far from the eye has plain panels.
+static func add_case(batch: WorldBatch, pc: PcModel, is_near: bool = true) -> void:
 	var d: float = pc.depth
 	var h: float = pc.height
 	var w: float = pc.width
@@ -624,52 +627,102 @@ static func add_case(batch: WorldBatch, pc: PcModel) -> void:
 	var mid: float = y0 + h / 2.0
 	batch.box(Vector3(d, t, w), steel(), Vector3(0.0, y0 + t / 2.0, 0.0), 0.001)
 	batch.box(Vector3(d, t, w), steel(), Vector3(0.0, y0 + h - t / 2.0, 0.0), 0.0015)
-	batch.box(Vector3(t, h, w), steel(), Vector3(-d / 2.0 + t / 2.0, mid, 0.0), 0.001)
 	batch.box(Vector3(d, h, t), steel(), Vector3(0.0, mid, -w / 2.0 + t / 2.0), 0.0015)
+	# The rear. A case that is near has an opening with slats in front of its fan.
+	var fan: Vector3 = pc.rear_fan()
+	var rear: float = -d / 2.0 + t / 2.0
+	if is_near:
+		var side: float = 0.112
+		var low: float = fan.y - side / 2.0
+		var high: float = fan.y + side / 2.0
+		batch.box(Vector3(t, low - y0, w), steel(), Vector3(rear, (y0 + low) / 2.0, 0.0), 0.001)
+		batch.box(Vector3(t, y0 + h - high, w), steel(), Vector3(rear, (high + y0 + h) / 2.0, 0.0), 0.001)
+		for end: float in [-1.0, 1.0]:
+			var edge: float = end * w / 2.0
+			var inner: float = fan.z + end * side / 2.0
+			batch.box(Vector3(t, side, absf(edge - inner)), steel(), Vector3(rear, fan.y, (edge + inner) / 2.0), 0.0)
+		batch.add(WorldKit.box_row(Vector3(t * 0.6, side, 0.0028), 9, Vector3(0.0, 0.0, side / 9.0), 0.0006), steel(),
+				Transform3D(Basis.IDENTITY, Vector3(rear, fan.y, fan.z - side / 2.0 + side / 18.0)))
+	else:
+		batch.box(Vector3(t, h, w), steel(), Vector3(rear, mid, 0.0), 0.001)
 	# The front: a frame with a sheet of fine mesh.
 	batch.box(Vector3(0.024, h, w), plastic(), Vector3(d / 2.0 - 0.012, mid, 0.0), 0.004)
 	batch.box(Vector3(0.003, h - 0.03, w - 0.03), mesh_sheet(), Vector3(d / 2.0 + 0.0008, mid, 0.0), 0.001)
-	# The lip of the open side.
+	# The folded edge of the open side: a lip, and its return to the inner side.
 	for y: float in [y0 + 0.005, y0 + h - 0.005]:
 		batch.box(Vector3(d - 0.02, 0.01, 0.006), steel(), Vector3(-0.008, y, w / 2.0 - 0.003), 0.001)
+		if is_near:
+			batch.box(Vector3(d - 0.03, 0.002, 0.012), steel(), Vector3(-0.008, y + signf(mid - y) * 0.006, w / 2.0 - 0.009), 0.0006)
 	batch.box(Vector3(0.01, h, 0.006), steel(), Vector3(-d / 2.0 + 0.005, mid, w / 2.0 - 0.003), 0.001)
+	if is_near:
+		batch.box(Vector3(0.002, h - 0.02, 0.012), steel(), Vector3(-d / 2.0 + 0.011, mid, w / 2.0 - 0.009), 0.0006)
+		batch.box(Vector3(0.002, h - 0.02, 0.012), steel(), Vector3(d / 2.0 - 0.025, mid, w / 2.0 - 0.009), 0.0006)
 	# The plate that holds the board, with two rubber rings for the cables.
 	var tray: float = pc.tray_z()
 	batch.box(Vector3(d - 0.03, h - 0.012, 0.002), zinc(), Vector3(-0.003, mid, tray), 0.0005)
 	# The two places for the drives: a frame of bright metal on the plate, at each place.
 	for drive: int in 2:
 		var bay: Vector3 = pc.slot_center("storage", drive)
-		for side: float in [-0.037, 0.037]:
-			batch.box(Vector3(0.003, 0.1, 0.004), alu(), Vector3(bay.x + side, bay.y, tray + 0.003), 0.0005)
+		for end: float in [-0.037, 0.037]:
+			batch.box(Vector3(0.003, 0.1, 0.004), alu(), Vector3(bay.x + end, bay.y, tray + 0.003), 0.0005)
 		batch.box(Vector3(0.074, 0.003, 0.004), alu(), Vector3(bay.x, bay.y - 0.051, tray + 0.003), 0.0005)
 	for y: float in [y0 + h - 0.1, y0 + h - 0.23]:
 		batch.box(Vector3(0.024, 0.075, 0.004), rubber(), Vector3(d / 2.0 - 0.115, y, tray + 0.002), 0.002)
+		if is_near:
+			# The slit of the ring, through which the cables go.
+			batch.box(Vector3(0.003, 0.062, 0.0006), soot(), Vector3(d / 2.0 - 0.115, y, tray + 0.0041), 0.0)
 	# The cover of the power supply, with a sheet of mesh and dust on it.
 	# The cover is open at the side, behind the cage of the drives, so that the supply shows.
 	var cover: float = pc.floor_y() - y0 - t
 	batch.box(Vector3(d - 0.03, 0.003, w - 0.03), steel(), Vector3(-0.003, pc.floor_y() - 0.0015, 0.004), 0.001)
 	# The floor of the place for the power supply is bright metal, so that the empty place shows.
 	batch.box(Vector3(0.17, 0.002, w - 0.04), zinc(), Vector3(-d / 2.0 + 0.1, y0 + t + 0.001, 0.0), 0.0005)
-	batch.box(Vector3(0.15, cover, w - 0.03), steel(), Vector3(d / 2.0 - 0.1, y0 + t + cover / 2.0, 0.004), 0.003)
+	if is_near:
+		# The block at the front has slats for the air in the side that a person sees.
+		batch.box(Vector3(0.15, cover, w - 0.036), steel(), Vector3(d / 2.0 - 0.1, y0 + t + cover / 2.0, 0.001), 0.003)
+		var slats: int = int((cover - 0.03) / 0.011)
+		batch.add(WorldKit.box_row(Vector3(0.118, 0.006, 0.004), slats, Vector3(0.0, 0.011, 0.0), 0.001), steel(),
+				Transform3D(Basis.IDENTITY, Vector3(d / 2.0 - 0.1, y0 + t + cover / 2.0 - float(slats - 1) * 0.0055, w / 2.0 - 0.013)))
+		for end: float in [-1.0, 1.0]:
+			batch.box(Vector3(0.012, cover - 0.012, 0.004), steel(), Vector3(d / 2.0 - 0.1 + end * 0.066, y0 + t + cover / 2.0, w / 2.0 - 0.013), 0.001)
+	else:
+		batch.box(Vector3(0.15, cover, w - 0.03), steel(), Vector3(d / 2.0 - 0.1, y0 + t + cover / 2.0, 0.004), 0.003)
 	batch.box(Vector3(0.16, 0.0015, 0.09), mesh_sheet(), Vector3(-0.07, pc.floor_y() + 0.0005, 0.02), 0.0005)
 	batch.box(Vector3(d - 0.04, 0.0005, w - 0.04), WorldMats.dust(), Vector3(-0.01, pc.floor_y() + 0.0015, 0.004), 0.0)
-	# The top: a filter, the button, the ports, and dust.
+	# The top: a filter, the button in its ring, the ports, and dust.
 	batch.box(Vector3(d * 0.65, 0.0016, w * 0.7), mesh_sheet(), Vector3(-0.03, y0 + h + 0.0004, 0.0), 0.0006)
+	batch.rod(0.011, 0.0016, plastic(), Vector3(d / 2.0 - 0.04, y0 + h + 0.0008, w * 0.28), Vector3.ZERO, 20)
 	batch.rod(0.009, 0.003, gray(), Vector3(d / 2.0 - 0.04, y0 + h + 0.0012, w * 0.28), Vector3.ZERO, 20)
 	for port: int in 2:
 		batch.box(Vector3(0.007, 0.0012, 0.014), WorldMats.paint(Color(0.02, 0.05, 0.2), 0.4),
 				Vector3(d / 2.0 - 0.04, y0 + h + 0.0004, 0.02 - float(port) * 0.024), 0.0003)
 	batch.box(Vector3(d - 0.01, 0.0005, w - 0.01), WorldMats.dust(), Vector3(0.0, y0 + h + 0.0013, 0.0), 0.0)
-	# The feet, and the screws of the open side.
+	# The feet: a ring of plastic with a pad of rubber below it.
+	var foot: PackedVector2Array = PackedVector2Array([Vector2(0.0, -0.007), Vector2(0.013, -0.007), Vector2(0.0155, -0.0045), Vector2(0.016, 0.0), Vector2(0.016, 0.004)])
 	for x: float in [-d / 2.0 + 0.05, d / 2.0 - 0.05]:
 		for z: float in [-w / 2.0 + 0.035, w / 2.0 - 0.035]:
-			batch.rod(0.016, 0.012, rubber(), Vector3(x, 0.007, z), Vector3.ZERO, 14)
-	for x: float in [-d / 2.0 + 0.012, d / 2.0 - 0.04]:
-		for y: float in [y0 + 0.02, y0 + h - 0.02]:
-			batch.rod(0.004, 0.002, gray(), Vector3(x, y, w / 2.0 - 0.0005), Vector3(90.0, 0.0, 0.0), 10)
+			if is_near:
+				batch.add(WorldKit.lathe(foot, 20), rubber(), Transform3D(Basis.IDENTITY, Vector3(x, 0.007, z)))
+				batch.rod(0.018, 0.003, plastic(), Vector3(x, 0.0125, z), Vector3.ZERO, 20)
+			else:
+				batch.rod(0.016, 0.012, rubber(), Vector3(x, 0.007, z), Vector3.ZERO, 14)
+	# The thumb screws of the side panel, at the rear of the open side.
+	var knob: PackedVector2Array = PackedVector2Array([Vector2(0.0025, 0.0), Vector2(0.0025, 0.002), Vector2(0.006, 0.002), Vector2(0.006, 0.0036),
+			Vector2(0.0054, 0.004), Vector2(0.006, 0.0044), Vector2(0.006, 0.006), Vector2(0.0054, 0.0064), Vector2(0.006, 0.0068), Vector2(0.006, 0.0082),
+			Vector2(0.005, 0.009), Vector2(0.0, 0.009)])
+	for y: float in [y0 + 0.02, y0 + h - 0.02]:
+		_count("thumb_screw")
+		if is_near:
+			# The axis of the knob looks to the rear.
+			batch.add(WorldKit.lathe(knob, 16), bright(), Transform3D(Basis(Vector3(0.0, 0.0, 1.0), Vector3(-1.0, 0.0, 0.0), Vector3(0.0, -1.0, 0.0)),
+					Vector3(-d / 2.0, y, w / 2.0 - 0.012)))
+		else:
+			batch.rod(0.005, 0.008, bright(), Vector3(-d / 2.0 - 0.004, y, w / 2.0 - 0.012), Vector3(0.0, 0.0, 90.0), 8)
+		batch.rod(0.004, 0.002, gray(), Vector3(d / 2.0 - 0.04, y, w / 2.0 - 0.0005), Vector3(90.0, 0.0, 0.0), 10)
 	# The fan at the rear.
-	add_fan(batch, WorldBatch.place(pc.rear_fan(), Vector3(0.0, 90.0, 0.0)), 0.12)
-	batch.add(WorldKit.fan_blades(7, 0.019, 0.0545, 0.006), blade(), WorldBatch.place(pc.rear_fan(), Vector3(0.0, 90.0, 25.0)))
+	add_fan(batch, WorldBatch.place(fan, Vector3(0.0, 90.0, 0.0)), 0.12, is_near)
+	if not is_near:
+		batch.add(WorldKit.fan_blades(7, 0.019, 0.0545, 0.006), blade(), WorldBatch.place(fan, Vector3(0.0, 90.0, 25.0)))
 
 
 ## One fan with its frame, its hub, and its arms. Its axis is Z. A fan that is near
