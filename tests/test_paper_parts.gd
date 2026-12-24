@@ -97,3 +97,35 @@ func test_a_ruler_moves_in_steps() -> void:
 	equal(ruler.value, 1.0, "the mark does not go past the end")
 	equal(got.size(), 3, "each change tells the new value, and no change tells nothing")
 	ruler.free()
+
+
+func test_the_marks_of_the_pages_fit_on_the_sheet() -> void:
+	var ids: PackedStringArray = PackedStringArray(["video", "game", "controls", "access", "sound", "privacy"])
+	var texts: PackedStringArray = PackedStringArray(["VIDEO", "GAME", "CONTROLS", "ACCESS", "SOUND", "PRIVACY"])
+	var was_large: bool = TextSize.is_large
+	for is_large: bool in [false, true]:
+		TextSize.is_large = is_large
+		var got: Array[String] = []
+		var marks: PaperMarks = PaperMarks.new()
+		marks.mark_chosen.connect(func(id: String) -> void: got.append(id))
+		marks.size = Vector2(WIDE, 60.0)
+		marks.set_marks(ids, texts, "sound")
+		var areas: Array[Rect2] = marks.rects()
+		equal(areas.size(), 6, "each page has a mark")
+		for index: int in areas.size():
+			check(areas[index].position.x >= 0.0 and areas[index].end.x <= WIDE, "the mark %s is on the sheet (large text %s): %s" % [texts[index], is_large, areas[index]])
+			for other: int in index:
+				check(not areas[index].intersects(areas[other]), "the mark %s does not cover the mark %s" % [texts[index], texts[other]])
+		check(marks.custom_minimum_size.y >= areas[areas.size() - 1].end.y, "the row is as high as its last line")
+		marks.step(1)
+		marks.step(1)
+		marks.step(-1)
+		equal(got, ["privacy", "sound"] as Array[String], "the keys go to the next page, and not past the last one")
+		var push: InputEventMouseButton = InputEventMouseButton.new()
+		push.button_index = MOUSE_BUTTON_LEFT
+		push.pressed = true
+		push.position = areas[0].get_center()
+		marks._gui_input(push)
+		equal(marks.selected, "video", "a click on a name opens its page")
+		marks.free()
+	TextSize.is_large = was_large
