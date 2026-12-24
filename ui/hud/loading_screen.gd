@@ -9,6 +9,7 @@ const FADE: float = 0.25
 const MOST_SECONDS: float = 20.0
 
 var _seconds: float = 0.0
+var _frame: DrawnFrame = DrawnFrame.new()
 
 
 func _init() -> void:
@@ -24,10 +25,12 @@ func open() -> void:
 	visible = true
 
 
-## Moves the screen by one frame. It fades when the room is ready.
+## Moves the screen by one frame. It fades when the room is ready. While the engine draws nothing,
+## the room makes no pictures, so the time stands.
 func advance(delta: float, is_ready: bool) -> void:
-	if not visible:
+	if not visible or not _frame.is_drawn():
 		return
+	_frame.ask()
 	_seconds += delta
 	if is_ready or _seconds > MOST_SECONDS:
 		modulate.a -= delta / FADE

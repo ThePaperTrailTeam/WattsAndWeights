@@ -56,3 +56,18 @@ func test_a_picture_of_a_part_waits_for_its_frame() -> void:
 	PartPictures.clear()
 	worker.free()
 	DrawnFrame.counter = Callable()
+
+
+func test_the_first_screen_waits_for_a_window_that_nobody_sees() -> void:
+	_count_here()
+	var screen: LoadingScreen = LoadingScreen.new()
+	screen.open()
+	for turn: int in 100:
+		screen.advance(1.0, false)
+	check(screen.is_waiting(), "the room had no time for its pictures")
+	for turn: int in 30:
+		_drawn += 1
+		screen.advance(1.0, false)
+	check(not screen.is_waiting(), "a very slow computer starts too")
+	screen.free()
+	DrawnFrame.counter = Callable()
