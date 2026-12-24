@@ -597,3 +597,20 @@ func test_a_heat_sink_has_plates_with_cuts() -> void:
 		PartModel.add_sink(far_batch, Vector3(0.1, 0.2, 0.3), Vector3(size.y, size.x, size.z) if axis == 0 else size, 14, axis, false)
 		equal(_size_of(far_batch.commit()), one * (1 + 14), "and one that is far has whole plates")
 	equal(PartModel.tally.get("sink", 0), 4, "the shape counts its heat sinks")
+
+
+func test_a_fan_that_is_near_has_thick_blades_and_print_on_its_hub() -> void:
+	PartModel.tally = {}
+	var near_batch: WorldBatch = WorldBatch.new()
+	PartModel.add_fan(near_batch, Transform3D.IDENTITY, 0.12, true, "158 mm")
+	var fan: ArrayMesh = near_batch.commit()
+	var blades: AABB = _box(_points(fan, PartModel.card_blade()))
+	check(blades.size.x > 0.1 and blades.size.x < 0.12 * 0.94, "the blades are in the opening of the frame: %s" % blades.size)
+	check(blades.size.z <= 0.025 and absf(blades.get_center().z) < 0.003, "and they are not thicker than the frame")
+	check(not _points(fan, PartModel.print_ink()).is_empty(), "the hub has print")
+	var far_batch: WorldBatch = WorldBatch.new()
+	PartModel.add_fan(far_batch, Transform3D.IDENTITY, 0.12)
+	var plain: ArrayMesh = far_batch.commit()
+	check(_points(plain, PartModel.card_blade()).is_empty() and _points(plain, PartModel.print_ink()).is_empty(), "a fan that is far has no blades and no print")
+	check(plain.get_aabb().size.is_equal_approx(Vector3(0.12, 0.12, 0.025)), "and the same frame: %s" % plain.get_aabb().size)
+	equal(PartModel.tally, {"fan": 2, "print": 1} as Dictionary[String, int], "the shape counts its fans and its print")

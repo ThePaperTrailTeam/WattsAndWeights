@@ -636,17 +636,24 @@ static func add_case(batch: WorldBatch, pc: PcModel) -> void:
 	batch.add(WorldKit.fan_blades(7, 0.019, 0.0545, 0.006), blade(), WorldBatch.place(pc.rear_fan(), Vector3(0.0, 90.0, 25.0)))
 
 
-## The frame of one fan with its hub and its arms. Its axis is Z. The blades are not here.
-static func add_fan(batch: WorldBatch, at: Transform3D, side: float) -> void:
+## One fan with its frame, its hub, and its arms. Its axis is Z. A fan that is near
+## has thick blades too, and `text` is print on its hub. A scene that turns the blades
+## adds blades of its own to a fan that is far.
+static func add_fan(batch: WorldBatch, at: Transform3D, side: float, is_near: bool = false, text: String = "") -> void:
 	_count("fan")
 	batch.add(WorldKit.fan_frame(side, 0.025, side * 0.47), plastic(), at)
 	batch.rod(side * 0.17, 0.02, plastic(), Vector3.ZERO, Vector3(90.0, 0.0, 0.0), 20, at)
-	batch.rod(side * 0.13, 0.0006, WorldMats.paint(Color(0.3, 0.31, 0.33), 0.35, 0.6), Vector3(0.0, 0.0, 0.0102),
-			Vector3(90.0, 0.0, 0.0), 20, at)
+	batch.rod(side * 0.13, 0.0006, brushed(), Vector3(0.0, 0.0, 0.0102), Vector3(90.0, 0.0, 0.0), 20, at)
 	for arm: int in 4:
 		var angle: float = TAU * float(arm) / 4.0 + 0.5
 		batch.box(Vector3(side * 0.5, 0.004, 0.003), plastic(),
 				Vector3(side * 0.25, 0.0, -0.011).rotated(Vector3.BACK, angle), 0.001, Vector3(0.0, 0.0, rad_to_deg(angle)), at)
+	if not is_near:
+		return
+	# The blades turn around Z: the Y of the rotor is the Z of the fan.
+	batch.add(WorldKit.rotor(9, side * 0.17, side * 0.455, 0.012), card_blade(), at * Transform3D(ON_FACE, Vector3.ZERO))
+	if not text.is_empty():
+		add_print(batch, text, at * Transform3D(ON_FACE, Vector3(0.0, 0.0, 0.0106)), side * 0.034)
 
 
 # ------------------------------------------------------------------- the board
