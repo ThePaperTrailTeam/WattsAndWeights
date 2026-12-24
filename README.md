@@ -40,7 +40,7 @@ world around it is not.
 ---
 
 > [!NOTE]
-> **Version 0.2.2 is the first demo.** Expect faults.
+> **Version 0.2.3 is an early demo.** Expect faults.
 > Only the **garage** stage exists, and saves of the demo can stop working in a later version.
 > The Windows and Linux files were made on a Mac and
 > have **never run** on Windows or Linux. Scripts tested the game on macOS,
@@ -126,6 +126,10 @@ time. The steps below are the official way, and they change only this game.
   `chmod +x` on it first if the system refuses.
 
 The long steps are in `FIRST-START.txt`.
+
+The first start can show no picture for about 15 seconds while the game prepares
+its graphics. Later starts are fast. The game starts in the full screen. The video
+options, or Control+Command+F on macOS, change it to a window.
 
 The game needs Vulkan 1.0, Metal 3, or Direct3D 12 (Forward+ in Godot 4.7).
 We did not measure the memory use or the speed on weak graphics. If the game
