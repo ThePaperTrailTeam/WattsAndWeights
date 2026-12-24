@@ -40,8 +40,9 @@ world around it is not.
 ---
 
 > [!NOTE]
-> **Version 0.2.1 is an early version.** Expect faults.
-> There is **one save**. Only the **garage** stage exists. The Windows and Linux files were made on a Mac and
+> **Version 0.2.2 is the first demo.** Expect faults.
+> Only the **garage** stage exists, and saves of the demo can stop working in a later version.
+> The Windows and Linux files were made on a Mac and
 > have **never run** on Windows or Linux. Scripts tested the game on macOS,
 > and nobody has finished a long play by hand yet.
 
@@ -63,6 +64,8 @@ The game is free, offline, and has no account. It sends nothing to anyone.
 
 ## Gallery
 
+![The closed garage door at night, with the name of the game on it, a sheet with the menu, a yellow demo note, and light below the door](docs/media/door.png)
+
 ![The lit garage: the PC on the left, the rack of 8 PCs ahead, and the workshop on the right, with the keys A, W, and D](docs/media/garage-night.png)
 
 | | |
@@ -74,14 +77,15 @@ The game is free, offline, and has no account. It sends nothing to anyone.
 
 ## How to play
 
-1. **Look at the sticky note** on the monitor. It holds the guide and your
+1. **Open the garage.** Select New game on the sheet on the door.
+2. **Look at the sticky note** on the monitor. It holds the guide and your
    next goal.
-2. **Buy parts** in the shop on the PC. It sells 12 real parts.
-3. **Build a PC** at the workshop, and test it on the bench.
-4. **Train a model** at the rack. A bigger model needs more memory and more
+3. **Buy parts** in the shop on the PC. It sells 12 real parts.
+4. **Build a PC** at the workshop, and test it on the bench.
+5. **Train a model** at the rack. A bigger model needs more memory and more
    time.
-5. **Set a price** at the PC and sell access, or rent a PC out.
-6. **Watch the power.** Reset the breaker in the garage if it trips.
+6. **Set a price** at the PC and sell access, or rent a PC out.
+7. **Watch the power.** Reset the breaker in the garage if it trips.
 
 The game saves by itself and when you quit.
 
@@ -96,7 +100,8 @@ The game saves by itself and when you quit.
 | 1 to 6 | Set the speed of time |
 | + and - | Make time faster or slower |
 
-You can also click each place. A key does not move you while you type.
+You can also click each place. A key does not move you while you type. The
+options can change each key of this table, but not Escape.
 
 ## Download
 
@@ -124,7 +129,7 @@ The long steps are in `FIRST-START.txt`.
 
 The game needs Vulkan 1.0, Metal 3, or Direct3D 12 (Forward+ in Godot 4.7).
 We did not measure the memory use or the speed on weak graphics. If the game
-is slow, lower the light quality in the menu.
+is slow, lower the light in the video options.
 
 ## Features
 
@@ -142,15 +147,16 @@ is slow, lower the light quality in the menu.
   and display settings
 - 27 things in the store, 92 news items, and 27 mails. Most jokes are dry
 - 7 speeds, from paused to 100 times
-- Autosave, a backup of the save, and a menu with Continue, New game, switches
-  for the motion, the light quality, and full screen, three volumes, and the
-  credits
+- A garage door as the main menu. It rolls up, and you walk in. The light below
+  it grows with the number of your PCs
+- Five save slots with names, autosave, and a backup of each save
+- A clipboard as the menu in the game, with options for the video, the game, the
+  keys, the sound, large text, and less motion
 - Original music that grows with your profit, a fan that hums for each PC, and
   silence when the breaker trips
 
 ## What is not there yet
 
-- More than one save
 - The full catalog of parts. This version has 12
 - The stages after the garage: the office and the data center
 - Rivals, research, and people
