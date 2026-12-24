@@ -39,3 +39,20 @@ func test_a_viewport_that_rests_has_no_wish() -> void:
 	DrawnFrame.rest(view)
 	equal([view.size, view.render_target_update_mode], [DrawnFrame.IDLE_SIZE, SubViewport.UPDATE_DISABLED], "small, and it does not draw")
 	view.free()
+
+
+func test_a_picture_of_a_part_waits_for_its_frame() -> void:
+	_count_here()
+	PartPictures.clear()
+	var worker: PartPictures = PartPictures.new()
+	worker._ready()
+	PartPictures.picture(TestParts.make("gpu", {}), Vector2i(64, 48))
+	for turn: int in 50:
+		worker._process(0.01)
+	equal([worker._job.size(), worker._view.size], [3, Vector2i(64, 48)], "nothing drew, so nobody reads the picture")
+	_drawn += 1
+	worker._process(0.01)
+	equal(worker._job.size(), 3, "one frame more, for the graphics card")
+	PartPictures.clear()
+	worker.free()
+	DrawnFrame.counter = Callable()

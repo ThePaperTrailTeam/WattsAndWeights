@@ -9,6 +9,9 @@ extends Node
 
 ## The size of a picture if the caller gives none.
 const USUAL_SIZE: Vector2i = Vector2i(256, 192)
+## A picture is read after this number of drawn frames. One more than necessary, so that the
+## graphics card has it ready.
+const FRAMES: int = 2
 
 static var _made: Dictionary[String, ImageTexture] = {}
 static var _queue: Array[Array] = []
@@ -19,7 +22,7 @@ var _holder: Node3D
 var _camera: Camera3D
 var _shadow: MeshInstance3D
 var _job: Array = []
-var _wait: int = 0
+var _frame: DrawnFrame = DrawnFrame.new()
 
 
 ## The picture of a free part, as it lies on a table, with a clear background.
@@ -126,8 +129,7 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	if not _job.is_empty():
-		_wait -= 1
-		if _wait > 0:
+		if not _frame.is_drawn(FRAMES):
 			return
 		# The picture of the last job is ready.
 		var texture: ImageTexture = _made.get(_job[2])
@@ -138,9 +140,9 @@ func _process(_delta: float) -> void:
 			_holder.remove_child(child)
 			child.queue_free()
 	if _queue.is_empty():
-		if _view.size != Vector2i(2, 2):
+		if _view.size != DrawnFrame.IDLE_SIZE:
 			# The viewport gives its video memory back while no picture waits.
-			_view.size = Vector2i(2, 2)
+			DrawnFrame.rest(_view)
 		return
 	_job = _queue.pop_front()
 	var part: Part = _job[0]
@@ -160,4 +162,4 @@ func _process(_delta: float) -> void:
 	var far: float = radius / sin(atan(tan(half) * minf(aspect, 1.0))) * 0.95
 	_camera.look_at_from_position(middle + Vector3(-0.62, 0.78, 0.0).normalized() * far, middle, Vector3.UP)
 	_view.render_target_update_mode = SubViewport.UPDATE_ONCE
-	_wait = 2
+	_frame.ask()
