@@ -324,6 +324,75 @@ static func add_step(batch: WorldBatch, pc: PcModel, step: int) -> void:
 						- Vector3((0.165 - PartSizes.supply_depth(supply) / 1000.0) / 2.0, 0.0, 0.0)))
 
 
+# ------------------------------------------------------------------- the things of each part
+
+## The metal of a screw and of a bracket.
+static func bright() -> StandardMaterial3D:
+	return WorldMats.paint(Color(0.46, 0.47, 0.49), 0.38, 0.8, 16.0, 0.08, 20.0)
+
+
+## A place with no light: a slit, a hole, or the cross of a screw.
+static func soot() -> StandardMaterial3D:
+	return WorldMats.paint(Color(0.008, 0.008, 0.009), 0.8, 0.0, 12.0, 0.1, 30.0)
+
+
+## A screw with a cross in its head. The head is at `at`, and its axis is the Y axis of
+## `at`. `turn` is the angle of the cross in degrees. A screw that is far from the eye
+## (`is_near` false) is a plain head.
+static func add_screw(batch: WorldBatch, at: Transform3D, turn: float, is_near: bool = true) -> void:
+	_count("screw")
+	if not is_near:
+		batch.rod(0.0027, 0.0014, bright(), Vector3(0.0, 0.0007, 0.0), Vector3.ZERO, 8, at)
+		return
+	batch.add(WorldKit.lathe(PackedVector2Array([Vector2(0.0036, 0.00015), Vector2(0.0029, 0.0002)]), 20), soot(), at)
+	batch.add(WorldKit.lathe(PackedVector2Array([Vector2(0.0027, 0.0), Vector2(0.0027, 0.0007), Vector2(0.0022, 0.0013),
+			Vector2(0.0012, 0.0016), Vector2(0.0, 0.0016)]), 20), bright(), at)
+	for bar: int in 2:
+		batch.box(Vector3(0.0026, 0.0002, 0.0006), soot(), Vector3(0.0, 0.00158, 0.0), 0.0, Vector3(0.0, turn + 90.0 * float(bar), 0.0), at)
+
+
+static func print_ink() -> StandardMaterial3D:
+	return WorldMats.ink(Color(0.02, 0.02, 0.024))
+
+
+## The shape of a text with letters that are one meter high, flat in the plane of X and
+## Z. The letters look to +Y, and a person reads them along +X.
+static func _text_shape(text: String) -> ArrayMesh:
+	if not _texts.has(text):
+		var source: TextMesh = TextMesh.new()
+		source.font = ThemeDB.fallback_font
+		source.font_size = 32
+		source.depth = 0.0
+		source.curve_step = 1.5
+		source.text = "H"
+		var letter: AABB = source.get_aabb()
+		source.text = text
+		var st: SurfaceTool = SurfaceTool.new()
+		st.create_from(source, 0)
+		st.deindex()
+		var raw: WorldKit.Points = WorldKit.Points.new()
+		raw.arrays = st.commit_to_arrays()
+		# The middle of a capital letter goes to the origin, and the text lies down.
+		var scale: float = 1.0 / letter.size.y
+		var lie: Transform3D = Transform3D(Basis(Vector3.RIGHT, -PI / 2.0).scaled(Vector3(scale, scale, scale)), Vector3.ZERO) \
+				* Transform3D(Basis.IDENTITY, Vector3(-source.get_aabb().get_center().x, -letter.get_center().y, 0.0))
+		var flat: SurfaceTool = SurfaceTool.new()
+		flat.begin(Mesh.PRIMITIVE_TRIANGLES)
+		flat.append_from(raw, 0, lie)
+		if _texts.size() > 200:
+			_texts.clear()
+		_texts[text] = WorldKit.finish(flat, false)
+	return _texts[text]
+
+
+## A print on a part: a text of flat ink. Its middle is at `at`, a person reads it along
+## the X axis of `at`, and it looks to the Y axis of `at`. `high` is the height of a
+## capital letter. The print is a part of the shape, so a part in a PC keeps it.
+static func add_print(out: WorldBatch, text: String, at: Transform3D, high: float, ink: Material = null) -> void:
+	_count("print")
+	out.add(_text_shape(text), print_ink() if ink == null else ink, at * Transform3D(Basis.from_scale(Vector3(high, high, high)), Vector3.ZERO))
+
+
 # ------------------------------------------------------------------- the case
 
 static func add_case(batch: WorldBatch, pc: PcModel) -> void:
@@ -525,76 +594,6 @@ static func add_memory(batch: WorldBatch, pc: PcModel, board: Part, kits: Array[
 		batch.box(Vector3(0.0015, long, 0.03), WorldMats.board(Vector2(0.03, long)), at + Vector3(0.0, 0.0, 0.02), 0.0003)
 		batch.box(Vector3(0.0058, long - 0.002, 0.027), cover, at + Vector3(0.0, 0.0, 0.0245), 0.0012)
 		batch.box(Vector3(0.0062, 0.04, 0.004), gray(), at + Vector3(0.0, 0.0, 0.0385), 0.001)
-
-
-# ------------------------------------------------------------------- the things of each part
-
-## The metal of a screw and of a bracket.
-static func bright() -> StandardMaterial3D:
-	return WorldMats.paint(Color(0.46, 0.47, 0.49), 0.38, 0.8, 16.0, 0.08, 20.0)
-
-
-## A place with no light: a slit, a hole, or the cross of a screw.
-static func soot() -> StandardMaterial3D:
-	return WorldMats.paint(Color(0.008, 0.008, 0.009), 0.8, 0.0, 12.0, 0.1, 30.0)
-
-
-## A screw with a cross in its head. The head is at `at`, and its axis is the Y axis of
-## `at`. `turn` is the angle of the cross in degrees. A screw that is far from the eye
-## (`is_near` false) is a plain head.
-static func add_screw(batch: WorldBatch, at: Transform3D, turn: float, is_near: bool = true) -> void:
-	_count("screw")
-	if not is_near:
-		batch.rod(0.0027, 0.0014, bright(), Vector3(0.0, 0.0007, 0.0), Vector3.ZERO, 8, at)
-		return
-	batch.add(WorldKit.lathe(PackedVector2Array([Vector2(0.0036, 0.00015), Vector2(0.0029, 0.0002)]), 20), soot(), at)
-	batch.add(WorldKit.lathe(PackedVector2Array([Vector2(0.0027, 0.0), Vector2(0.0027, 0.0007), Vector2(0.0022, 0.0013),
-			Vector2(0.0012, 0.0016), Vector2(0.0, 0.0016)]), 20), bright(), at)
-	for bar: int in 2:
-		batch.box(Vector3(0.0026, 0.0002, 0.0006), soot(), Vector3(0.0, 0.00158, 0.0), 0.0, Vector3(0.0, turn + 90.0 * float(bar), 0.0), at)
-
-
-static func print_ink() -> StandardMaterial3D:
-	return WorldMats.ink(Color(0.02, 0.02, 0.024))
-
-
-
-## The shape of a text with letters that are one meter high, flat in the plane of X and
-## Z. The letters look to +Y, and a person reads them along +X.
-static func _text_shape(text: String) -> ArrayMesh:
-	if not _texts.has(text):
-		var source: TextMesh = TextMesh.new()
-		source.font = ThemeDB.fallback_font
-		source.font_size = 32
-		source.depth = 0.0
-		source.curve_step = 1.5
-		source.text = "H"
-		var letter: AABB = source.get_aabb()
-		source.text = text
-		var st: SurfaceTool = SurfaceTool.new()
-		st.create_from(source, 0)
-		st.deindex()
-		var raw: WorldKit.Points = WorldKit.Points.new()
-		raw.arrays = st.commit_to_arrays()
-		# The middle of a capital letter goes to the origin, and the text lies down.
-		var scale: float = 1.0 / letter.size.y
-		var lie: Transform3D = Transform3D(Basis(Vector3.RIGHT, -PI / 2.0).scaled(Vector3(scale, scale, scale)), Vector3.ZERO) \
-				* Transform3D(Basis.IDENTITY, Vector3(-source.get_aabb().get_center().x, -letter.get_center().y, 0.0))
-		var flat: SurfaceTool = SurfaceTool.new()
-		flat.begin(Mesh.PRIMITIVE_TRIANGLES)
-		flat.append_from(raw, 0, lie)
-		if _texts.size() > 200:
-			_texts.clear()
-		_texts[text] = WorldKit.finish(flat, false)
-	return _texts[text]
-
-
-## A print on a part: a text of flat ink. Its middle is at `at`, a person reads it along
-## the X axis of `at`, and it looks to the Y axis of `at`. `high` is the height of a
-## capital letter. The print is a part of the shape, so a part in a PC keeps it.
-static func add_print(out: WorldBatch, text: String, at: Transform3D, high: float, ink: Material = null) -> void:
-	_count("print")
-	out.add(_text_shape(text), print_ink() if ink == null else ink, at * Transform3D(Basis.from_scale(Vector3(high, high, high)), Vector3.ZERO))
 
 
 # ------------------------------------------------------------------- the card
