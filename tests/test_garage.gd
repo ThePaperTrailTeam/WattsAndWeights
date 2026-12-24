@@ -1042,7 +1042,7 @@ func test_the_rack_and_the_workshop_have_their_own_view() -> void:
 		while stage.is_moving() and spent < 2.0:
 			stage.advance(0.02)
 			spent += 0.02
-		check(spent <= 0.64, "the move to the %s takes 0.6 seconds or less: %.2f" % [place, spent])
+		check(spent <= 0.7, "the move to the %s takes 0.7 seconds or less: %.2f" % [place, spent])
 		equal(came, [place] as Array[String], "the stage tells the place at the end")
 		equal(still.shown_place(), place, "the %s shows its own still pictures" % place)
 		check(still.eye().origin.distance_to(GarageLayout.view(place).origin) < 0.0001, "the 2D things use the camera of the %s" % place)
@@ -1081,10 +1081,10 @@ func test_the_camera_turns_to_the_computer_and_back() -> void:
 		before = still.eye().origin if still.live_alpha() > 0.0 else before
 	check(stage.is_moving() and still.live_alpha() == 1.0, "the picture of the moving camera shows during the turn")
 	check(way > 0.5, "the camera really moves through the room: %.2f m" % way)
-	for step: int in 30:
+	for step: int in 36:
 		stage.advance(0.01)
 	stage.advance(0.001)
-	check(not stage.is_moving(), "the turn takes 0.6 seconds or less")
+	check(not stage.is_moving(), "the turn takes 0.7 seconds or less")
 	equal(came, ["computer"] as Array[String], "the stage tells the computer at the end")
 	equal(still.shown_place(), "computer", "the still picture of the computer shows")
 	check(not still.is_live() and still.live_alpha() == 0.0, "the world does not draw in each frame any more")
@@ -1093,6 +1093,7 @@ func test_the_camera_turns_to_the_computer_and_back() -> void:
 	stage.go_to("rack")
 	check(still.is_live(), "the way from the computer to the rack is a turn too")
 	stage.advance(0.016)
+	stage.advance(0.1)
 	stage.advance(0.3)
 	stage.advance(0.3)
 	stage.advance(0.01)
@@ -1163,6 +1164,53 @@ func test_the_world_shows_all_lights_with_their_weights_for_the_moving_camera() 
 	world.use_view("garage")
 	near(world.camera.fov, GarageLayout.FOV, 0.0001, "the picture of the garage has the size of the view")
 	world.free()
+
+
+## The live picture comes above the still one with a short fade. If the camera moves in this time, the
+## player sees two monitors, and one of them comes late.
+func test_the_camera_stands_until_its_picture_covers_the_still_one() -> void:
+	for way: Array in [["garage", "computer"], ["computer", "garage"], ["garage", "rack"], ["door", "garage"], ["garage", "door"]]:
+		var stage: WorldStage = _stage(_state(2))
+		var still: StillView = stage.room.still()
+		stage.go_to(way[0], true)
+		var started: Array[float] = []
+		stage.door_started.connect(func(_opens: bool) -> void: started.append(still.live_alpha()))
+		var from: Transform3D = still.eye()
+		stage.go_to(way[1])
+		var waits: int = 0
+		while still.live_alpha() < 1.0 and waits < 50:
+			check(still.eye().is_equal_approx(from) and is_equal_approx(still.fov(), still.world.view_fov(way[0])), "%s: the eye is the one of the still picture" % [way])
+			stage.advance(0.016)
+			waits += 1
+		check(still.eye().is_equal_approx(from), "%s: also in the first full frame" % [way])
+		check(waits <= 5, "%s: the wait is short: %d frames" % [way, waits])
+		if way.has("door"):
+			equal(started, [1.0] as Array[float], "the sound of the door starts with the move")
+		while stage.is_moving() and still.eye().is_equal_approx(from) and waits < 200:
+			stage.advance(0.016)
+			waits += 1
+		check(not still.eye().is_equal_approx(from), "%s: then the camera goes" % [way])
+		var now: Transform3D = still.eye()
+		if stage.is_moving() and not way.has("door"):
+			# A new goal during the move: the live picture shows already.
+			stage.go_to("workshop")
+			stage.advance(0.016)
+			stage.advance(0.016)
+			check(not still.eye().is_equal_approx(now), "%s: a new goal has no wait" % [way])
+		stage.free()
+
+
+func test_a_door_that_starts_during_a_turn_has_its_sound() -> void:
+	var stage: WorldStage = _stage(_state(1))
+	var started: Array[bool] = []
+	stage.door_started.connect(func(opens: bool) -> void: started.append(opens))
+	stage.go_to("rack")
+	for step: int in 15:
+		stage.advance(0.016)
+	stage.go_to("door")
+	stage.advance(0.016)
+	equal(started, [false] as Array[bool], "the live picture shows already, so there is no wait")
+	stage.free()
 
 
 func test_the_stage_tells_each_thing_that_the_player_clicks() -> void:

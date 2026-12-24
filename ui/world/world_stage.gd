@@ -85,7 +85,7 @@ var _fov_from: float = GarageLayout.FOV
 var _fov_to: float = GarageLayout.FOV
 var _fov_now: float = GarageLayout.FOV
 ## True in the first frame of a turn. The world draws its first picture for the camera in
-## that frame, and this picture can be slow. So the camera starts one frame later, and the
+## that frame, and this picture can be slow. So its fade starts one frame later, and the
 ## slow frame has no motion in it.
 var _is_first_frame: bool = false
 ## The last step of a move. The next step waits until the engine drew it.
@@ -319,7 +319,7 @@ func _set_open(part: float) -> void:
 
 
 ## One frame of the move of the door.
-func _move_door(delta: float) -> void:
+func _move_door() -> void:
 	var still: StillView = room.still()
 	var door: Vector2 = OPEN_DOOR if _opens else CLOSE_DOOR
 	var walk: Vector2 = OPEN_WALK if _opens else CLOSE_WALK
@@ -330,11 +330,9 @@ func _move_door(delta: float) -> void:
 			_eye_from.origin.lerp(_eye_to.origin, eased))
 	_fov_now = lerpf(_fov_from, _fov_to, eased)
 	still.set_eye(_eye_now, _fov_now)
-	still.set_live_alpha(move_toward(still.live_alpha(), 1.0, delta / FADE_IN_SECONDS))
 	_show_door_light()
 	if _time >= maxf(door.y, walk.y):
 		# The same end as a turn: the still pictures of the goal come below the camera.
-		still.set_live_alpha(1.0)
 		still.want_view(view_name())
 		_time -= maxf(door.y, walk.y)
 		if still.can_draw() and not still.has_view(view_name()):
@@ -416,8 +414,16 @@ func advance(delta: float) -> void:
 	var still: StillView = room.still()
 	if (_move == Move.TURN or _move == Move.DOOR) and _is_first_frame:
 		_is_first_frame = false
-		if _move == Move.DOOR:
+		if _move == Move.DOOR and still.live_alpha() >= 1.0:
 			door_started.emit(_opens)
+		return
+	if (_move == Move.TURN or _move == Move.DOOR) and still.live_alpha() < 1.0:
+		# The camera and the 2D things stand until the live picture covers the still one. With a
+		# move in this time, the player sees each thing two times.
+		still.set_live_alpha(move_toward(still.live_alpha(), 1.0, delta / FADE_IN_SECONDS))
+		if _move == Move.DOOR and still.live_alpha() >= 1.0:
+			door_started.emit(_opens)
+		room.repaint()
 		return
 	_time += delta
 	match _move:
@@ -425,7 +431,7 @@ func advance(delta: float) -> void:
 			if still.has_view(view_name()) or _time > WAIT_SECONDS:
 				_begin_door()
 		Move.DOOR:
-			_move_door(delta)
+			_move_door()
 		Move.SOFT:
 			if _is_held and (still.has_view(view_name()) or not still.can_draw() or _time > WAIT_SECONDS):
 				# The copy of the old picture is on the screen. The goal comes below it.
@@ -445,10 +451,8 @@ func advance(delta: float) -> void:
 					_eye_from.origin.lerp(_eye_to.origin, eased))
 			_fov_now = lerpf(_fov_from, _fov_to, eased)
 			still.set_eye(_eye_now, _fov_now)
-			still.set_live_alpha(move_toward(still.live_alpha(), 1.0, delta / FADE_IN_SECONDS))
 			if part >= 1.0:
 				# The camera is at its goal. The still pictures of the goal come below it.
-				still.set_live_alpha(1.0)
 				still.want_view(view_name())
 				_time -= TURN_SECONDS
 				if still.can_draw() and not still.has_view(view_name()):

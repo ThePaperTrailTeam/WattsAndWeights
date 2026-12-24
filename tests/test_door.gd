@@ -88,6 +88,17 @@ func test_the_door_is_a_place_of_the_stage() -> void:
 	stage.free()
 
 
+## The first frame makes the first picture of the camera, and then a short fade shows it. Only then
+## the time of the door starts, with its sound.
+func _wait_for_door(stage: WorldStage) -> void:
+	var is_started: Array[bool] = []
+	stage.door_started.connect(func(_opens: bool) -> void: is_started.append(true))
+	for turn: int in 10:
+		if is_started.is_empty():
+			stage.advance(FRAME)
+	check(not is_started.is_empty(), "the door starts after a short wait")
+
+
 func test_the_door_rolls_up_and_the_player_walks_in() -> void:
 	var stage: WorldStage = _stage(_state(3))
 	var still: StillView = stage.room.still()
@@ -99,8 +110,7 @@ func test_the_door_rolls_up_and_the_player_walks_in() -> void:
 	stage.go_to("garage")
 	check(stage.is_moving() and stage.place == "garage" and still.is_live(), "the camera really moves through the door")
 	check(not stage.door_sheet.active, "the sheet takes no click during the move")
-	# The first frame makes the first picture of the camera. Then the time of the door starts.
-	stage.advance(FRAME)
+	_wait_for_door(stage)
 	equal(starts, [true] as Array[bool], "the stage tells the start of the opening one time")
 	var spent: float = 0.0
 	var last_open: float = 0.0
@@ -193,7 +203,7 @@ func test_the_player_walks_out_and_the_door_closes() -> void:
 	stage.door_started.connect(func(is_opening: bool) -> void: starts.append(is_opening))
 	stage.go_to("door")
 	check(stage.is_moving() and still.is_live(), "the camera really moves out")
-	stage.advance(FRAME)
+	_wait_for_door(stage)
 	equal(starts, [false] as Array[bool], "the stage tells the start of the closing")
 	equal(stage.door_open(), 1.0, "the door is up when the player starts")
 	var spent: float = 0.0
