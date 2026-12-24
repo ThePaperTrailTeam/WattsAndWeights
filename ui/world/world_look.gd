@@ -20,7 +20,11 @@ const CEILING: Color = Color(0.42, 0.42, 0.41)
 const WALLS: Color = Color(0.16, 0.17, 0.19)
 const FLOOR: Color = Color(0.05, 0.045, 0.04)
 
+## The reflection of the room does not show the bloom: things in it have this layer only.
+const BLOOM_LAYER: int = 4
+
 static var _sky: Sky
+static var _spot: Texture2D
 
 
 ## The environment of a small world with a clear background.
@@ -82,3 +86,54 @@ static func reflect(env: Environment, is_on: bool, strength: float) -> void:
 ## How strong the garage shows in metal for the weights of the light layers.
 static func reflection(power: float, day: float, dusk: float, night: float) -> float:
 	return 0.9 * power + 0.6 * day + 0.25 * dusk + 0.015 * night
+
+
+# ------------------------------------------------------------------- the bloom
+
+## The soft light around a thing that gives light. A camera sees it around a lamp, and not around
+## white paper in the sun. So each lamp has its own, and no filter goes over the picture: the text on
+## the monitor and on the papers stays sharp. It looks to the front of the room, where each camera is,
+## so all of them have one shader.
+static func bloom(color: Color, picture: Texture2D, size: Vector2) -> MeshInstance3D:
+	var face: QuadMesh = QuadMesh.new()
+	face.size = size
+	var light: StandardMaterial3D = StandardMaterial3D.new()
+	light.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	light.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	light.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	light.albedo_texture = picture
+	light.albedo_color = color
+	light.disable_fog = true
+	var made: MeshInstance3D = MeshInstance3D.new()
+	made.mesh = face
+	made.material_override = light
+	made.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	made.layers = BLOOM_LAYER
+	return made
+
+
+## A round, soft spot: strong in the middle, with a wide and weak edge.
+static func spot_picture() -> Texture2D:
+	if _spot == null:
+		_spot = ImageTexture.create_from_image(_light_picture(Vector2i(64, 64), func(at: Vector2) -> float:
+			var far: float = minf(at.length() * 2.0, 1.0)
+			return pow(1.0 - far, 2.0) * (0.35 + 0.65 * exp(-far * far * 14.0))))
+	return _spot
+
+
+## The light around a screen: none on the glass, strong at its edge, and none at the ends of the picture.
+static func frame_picture(size: Vector2, glass: Vector2) -> Image:
+	var margin: float = minf(size.x - glass.x, size.y - glass.y) / 2.0
+	return _light_picture(Vector2i(128, 96), func(at: Vector2) -> float:
+		var out: Vector2 = ((at * size).abs() - glass / 2.0).max(Vector2.ZERO)
+		return pow(maxf(1.0 - out.length() / margin, 0.0), 2.5) if out != Vector2.ZERO else 0.0)
+
+
+## A picture with the same value in each color. `level` gets a point from -0.5 to 0.5 in each direction.
+static func _light_picture(size: Vector2i, level: Callable) -> Image:
+	var image: Image = Image.create(size.x, size.y, false, Image.FORMAT_RGB8)
+	for y: int in size.y:
+		for x: int in size.x:
+			var value: float = level.call(Vector2(x, y) / Vector2(size - Vector2i.ONE) - Vector2(0.5, 0.5))
+			image.set_pixel(x, y, Color(value, value, value))
+	return image

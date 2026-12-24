@@ -203,3 +203,33 @@ func test_only_the_reflection_of_this_turn_draws() -> void:
 	_make_mirror(world)
 	equal([first.layers, second.layers], [1, 1], "both are complete")
 	world.free()
+
+
+func test_only_things_that_give_light_have_a_bloom() -> void:
+	var world: GarageWorld = _world()
+	for layer: String in GarageWorld.LAYERS:
+		world.show_layer(layer)
+		equal(world.blooms("power") > 0, layer == "power", "the lamps of the room in the light %s" % layer)
+	world.show_live(GarageLight.mix(23.0, true))
+	check(world.blooms("power") >= 6, "the two small lamps, the lamp at the rack, two strips, and the monitor")
+	world.show_live(GarageLight.mix(23.0, false))
+	equal(world.blooms("power"), 0, "with no power, nothing has a bloom")
+	world.is_low = true
+	world.apply_quality()
+	world.show_layer("power")
+	equal(world.blooms("power"), 0, "the low quality has no bloom")
+	world.free()
+
+
+## The light of the monitor is around the glass. It must not be on the glass, where the text is.
+func test_the_bloom_of_the_monitor_leaves_the_glass_free() -> void:
+	var size: Vector2 = GarageLayout.GLASS + Vector2(0.2, 0.2)
+	var picture: Image = WorldLook.frame_picture(size, GarageLayout.GLASS)
+	var half: Vector2 = GarageLayout.GLASS / size / 2.0 * 0.96
+	var last: Vector2i = picture.get_size() - Vector2i.ONE
+	for x: float in [0.5 - half.x, 0.5, 0.5 + half.x]:
+		for y: float in [0.5 - half.y, 0.5, 0.5 + half.y]:
+			equal(picture.get_pixelv(Vector2i(Vector2(last) * Vector2(x, y))).r, 0.0, "no light on the glass at %f, %f" % [x, y])
+	check(picture.get_pixel(last.x / 2, int(float(last.y) * (0.5 - half.y / 0.96) - 2.0)).r > 0.5, "light above the glass")
+	for x: int in picture.get_width():
+		near(picture.get_pixel(x, 0).r, 0.0, 0.01, "the picture ends in a soft way")

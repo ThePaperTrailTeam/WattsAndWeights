@@ -68,6 +68,8 @@ var _led: StandardMaterial3D
 var _pc_key: String = ""
 var _hand: Font
 var _gear_waits: bool = false
+## The blooms of the lamps of each light layer.
+var _blooms: Dictionary[String, Array] = {}
 ## The reflection of each light of `MIRRORS`, the number of complete ones, and the frames of the next one.
 var _mirrors: Dictionary[String, ReflectionProbe] = {}
 var _mirrors_done: int = 0
@@ -190,6 +192,7 @@ func build() -> void:
 	_clutter()
 	_make_lights()
 	_make_mirrors()
+	_make_blooms()
 	door = WorldDoor.new()
 	add_child(door)
 	door.build(self)
@@ -220,6 +223,45 @@ func apply_quality() -> void:
 				light.light_size = soft
 	for name: String in _mirrors:
 		_mirrors[name].visible = not is_low
+	if is_low:
+		for name: String in _blooms:
+			_show_blooms(name, 0.0)
+
+
+## Gives a lamp of one light layer its bloom. `color` is the light in its middle.
+func add_bloom(layer: String, at: Transform3D, color: Color, size: Vector2, picture: Texture2D = null) -> void:
+	var made: MeshInstance3D = WorldLook.bloom(color, picture if picture != null else WorldLook.spot_picture(), size)
+	made.transform = at
+	made.visible = false
+	made.set_meta("color", color)
+	add_child(made)
+	if not _blooms.has(layer):
+		_blooms[layer] = []
+	_blooms[layer].append(made)
+
+
+## The number of blooms of one light layer that show now. A test reads it.
+func blooms(layer: String) -> int:
+	return _blooms[layer].filter(func(made: MeshInstance3D) -> bool: return made.visible).size() if _blooms.has(layer) else 0
+
+
+func _show_blooms(layer: String, level: float) -> void:
+	for made: MeshInstance3D in _blooms[layer]:
+		made.visible = level > 0.0 and not is_low
+		(made.material_override as StandardMaterial3D).albedo_color = (made.get_meta("color") as Color) * level
+
+
+func _make_blooms() -> void:
+	for name: String in ["desk", "bench"]:
+		add_bloom("power", Transform3D(Basis.IDENTITY, _named[name].position - Vector3(0.0, 0.05, 0.0)), WARM * 1.3, Vector2(0.8, 0.8))
+	var rack: AABB = GarageLayout.RACK
+	add_bloom("power", Transform3D(Basis.IDENTITY, Vector3(rack.get_center().x, 2.27, 1.76)), Color(1.0, 0.94, 0.82) * 1.1, Vector2(1.9, 0.6))
+	for level: float in [GarageLayout.TOP_SHELF, GarageLayout.SHELVES[0]]:
+		add_bloom("power", Transform3D(Basis.IDENTITY, Vector3(rack.get_center().x, level - 0.07, rack.end.z)), Color(0.85, 0.92, 1.0) * 0.85, Vector2(rack.size.x + 0.3, 0.3))
+	# The light of the monitor is behind the glass and behind the paper of the note.
+	var size: Vector2 = GarageLayout.GLASS + Vector2(0.2, 0.2)
+	add_bloom("power", GarageLayout.monitor_place() * Transform3D(Basis.IDENTITY, GarageLayout.GLASS_AT - Vector3(0.0, 0.0, 0.0005)),
+			Color(0.62, 0.85, 0.88) * 0.35, size, ImageTexture.create_from_image(WorldLook.frame_picture(size, GarageLayout.GLASS)))
 
 
 ## True while the room has no complete reflection. The reflection shows the walls, the lamps, and the window. A
@@ -265,6 +307,7 @@ func _make_mirrors() -> void:
 		probe.interior = true
 		probe.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
 		probe.enable_shadows = true
+		probe.cull_mask = 0xFFFFF & ~WorldLook.BLOOM_LAYER
 		probe.blend_distance = 0.0
 		probe.layers = 0
 		add_child(probe)
@@ -342,6 +385,8 @@ func show_layer(layer: String) -> void:
 		_env.ambient_light_color = LAMP_AMBIENT
 		_env.ambient_light_energy = LAMP_AMBIENT_ENERGY
 	_show_mirror(layer, 1.0)
+	for name: String in _blooms:
+		_show_blooms(name, 1.0 if name == layer else 0.0)
 
 
 ## Shows the room in all lights at one time, each with its weight. A camera that moves
@@ -373,6 +418,8 @@ func show_live(weights: Dictionary[String, Color]) -> void:
 	_env.background_mode = Environment.BG_SKY
 	_env.sky = _skies["day"] if day + dusk > 0.05 else _skies["night"]
 	_env.background_energy_multiplier = 3.0 * day + 0.6 * dusk if day + dusk > 0.05 else 0.25 * night
+	for name: String in _blooms:
+		_show_blooms(name, (weights.get(name, Color.BLACK) as Color).r)
 	var sum: Color = LAMP_AMBIENT * (LAMP_AMBIENT_ENERGY * power)
 	for name: String in SKY_LIGHT:
 		var part: Color = weights.get(name, Color.BLACK)
