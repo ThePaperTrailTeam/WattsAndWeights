@@ -49,7 +49,8 @@ func test_a_picture_of_a_part_waits_for_its_frame() -> void:
 	PartPictures.picture(TestParts.make("gpu", {}), Vector2i(64, 48))
 	for turn: int in 50:
 		worker._process(0.01)
-	equal([worker._job.size(), worker._view.size], [3, Vector2i(64, 48)], "nothing drew, so nobody reads the picture")
+	# The view has four times the size of a small picture.
+	equal([worker._job.size(), worker._view.size], [3, Vector2i(256, 192)], "nothing drew, so nobody reads the picture")
 	_drawn += 1
 	worker._process(0.01)
 	equal(worker._job.size(), 3, "one frame more, for the graphics card")

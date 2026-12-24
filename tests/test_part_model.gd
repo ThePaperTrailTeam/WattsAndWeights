@@ -454,6 +454,12 @@ func test_a_card_in_a_pc_has_its_contacts_in_the_slot_and_its_fans_down() -> voi
 		pc.free()
 
 
+func test_a_part_picture_draws_at_a_larger_size() -> void:
+	equal(PartPictures.fine_steps(PartPictures.USUAL_SIZE), 2, "a small picture draws at four times its size")
+	equal(PartPictures.fine_steps(Vector2i(448, 320)), 1, "a picture of the page of a part draws at two times its size")
+	equal(PartPictures.fine_steps(Vector2i(1600, 1100)), 0, "a large picture draws at its size")
+
+
 func test_a_body_of_turn_is_made_one_time() -> void:
 	var turn: ArrayMesh = WorldKit.lathe(PackedVector2Array([Vector2(0.01, 0.0), Vector2(0.006, 0.004)]), 12)
 	check(WorldKit.lathe(PackedVector2Array([Vector2(0.01, 0.0), Vector2(0.006, 0.004)]), 12) == turn, "a body of turn is made one time")

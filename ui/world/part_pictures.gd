@@ -12,6 +12,12 @@ const USUAL_SIZE: Vector2i = Vector2i(256, 192)
 ## A picture is read after this number of drawn frames. One more than necessary, so that the
 ## graphics card has it ready.
 const FRAMES: int = 2
+## A picture draws at a larger size, and then it gets smaller: two times in each
+## direction for each step. The thin plates of a cooler are smaller than a pixel of a
+## small picture, and with no larger size they make a pattern that the part does not have.
+const FINE_STEPS: int = 2
+## The longest side of the larger size, in pixels.
+const FINE_LIMIT: int = 1280
 
 static var _made: Dictionary[String, ImageTexture] = {}
 static var _queue: Array[Array] = []
@@ -33,6 +39,14 @@ static func picture(part: Part, size: Vector2i = USUAL_SIZE) -> Texture2D:
 		_queue.append([part, size, key])
 		_start()
 	return _made[key]
+
+
+## The number of steps in which a picture of this size gets smaller after its draw.
+static func fine_steps(size: Vector2i) -> int:
+	var steps: int = FINE_STEPS
+	while steps > 0 and maxi(size.x, size.y) << steps > FINE_LIMIT:
+		steps -= 1
+	return steps
 
 
 ## The number of pictures that still wait. A picture that waits is clear.
@@ -134,7 +148,10 @@ func _process(_delta: float) -> void:
 		# The picture of the last job is ready.
 		var texture: ImageTexture = _made.get(_job[2])
 		if texture != null:
-			texture.set_image(_view.get_texture().get_image())
+			var image: Image = _view.get_texture().get_image()
+			for step: int in fine_steps(_job[1]):
+				image.shrink_x2()
+			texture.set_image(image)
 		_job = []
 		for child: Node in _holder.get_children():
 			_holder.remove_child(child)
@@ -149,7 +166,7 @@ func _process(_delta: float) -> void:
 	var model: Node3D = PartModel.make(part, false)
 	_holder.add_child(model)
 	var size: Vector3 = model.get_meta("size")
-	_view.size = _job[1]
+	_view.size = (_job[1] as Vector2i) * (1 << fine_steps(_job[1]))
 	# The camera looks from the side of the person at the table, and the part fills the picture.
 	# The shadow is a little larger than the part, and all of it is in the picture.
 	var edge: float = minf(size.x, size.z) * 0.22 + 0.004
