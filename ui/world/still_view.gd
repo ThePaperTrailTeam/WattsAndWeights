@@ -651,8 +651,11 @@ func _draw_next() -> void:
 				_live_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 		return
 	var next: String = (_queue[0] as String).get_slice("/", 0)
-	# Only new pictures of the place that shows need the cover.
-	if _stage != 1 and next == _shown and _live_alpha < 1.0:
+	# Only new pictures of the place that shows need the cover. A new size makes its pictures empty,
+	# also when a different place is the next one.
+	var is_shown: bool = next == _shown or (_view != null and _has_pictures
+			and _stores["%s/%s" % [_shown, world.LAYERS[0]]].size != picture_size())
+	if _stage != 1 and is_shown and _live_alpha < 1.0:
 		_cover_up()
 		if _has_pictures:
 			return

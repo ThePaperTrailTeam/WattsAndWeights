@@ -155,6 +155,28 @@ func test_a_new_size_makes_new_pictures_for_each_place() -> void:
 	await _close_view(view)
 
 
+func test_the_old_picture_covers_a_room_that_gets_a_new_size() -> void:
+	var view: StillView = _view()
+	_draw_all(view)
+	while not view.is_ready():
+		view.advance(0.1)
+	var store: SubViewport = view._stores["garage/day"]
+	var old: Vector2i = store.size
+	view.size = Vector2(1280.0, 720.0)
+	view.want_view("rack")
+	while store.size == old and view.is_busy():
+		view._draw_next()
+		_drawn += 1
+	check(view.is_covered() and view.cover_alpha() == 1.0, "nobody sees the empty pictures")
+	while not view.has_view("garage"):
+		equal(view.cover_alpha(), 1.0, "until the new ones are there")
+		view._draw_next()
+		_drawn += 1
+	view.advance(1.0)
+	check(not view.is_covered(), "and then the copy goes")
+	await _close_view(view)
+
+
 ## The full screen has a different shape. The areas of a place come from the stage, which gets the
 ## new size after the place.
 func test_the_things_of_a_place_follow_a_new_size_of_the_window() -> void:
