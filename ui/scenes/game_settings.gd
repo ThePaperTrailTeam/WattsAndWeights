@@ -67,8 +67,8 @@ var light_quality: String = "high"
 var interface_size: int = 100
 ## True if the note shows the first steps, and if the letters of the places show.
 var hints: bool = true
-## True if the picture moves from one scene to the next one. With false, the camera of a
-## 3D scene has no sway, and no fan turns.
+## True if the picture moves from one scene to the next one. With false, the
+## camera does not move, and no fan turns.
 var scene_move: bool = true
 ## The real seconds between two automatic saves.
 var save_seconds: int = 30

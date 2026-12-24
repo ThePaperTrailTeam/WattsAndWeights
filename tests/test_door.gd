@@ -69,7 +69,6 @@ func test_the_door_is_a_place_of_the_stage() -> void:
 	equal(still.shown_place(), "door", "the door shows its own still pictures")
 	check(still.eye().origin.distance_to(WorldDoor.EYE_AT) < 0.0001, "the eye is in front of the door")
 	near(still.eye().origin.y, 1.5, 0.0001, "at the height of the eyes of a person")
-	equal(still.sway_part, 0.0, "the view does not sway at the door")
 	check(not stage.room.is_active(), "the things of the room take no click from the outside")
 	equal(stage.room.window(), Rect2(), "the wall hides the lights and the fans of the room")
 	equal(stage.room.door_part(), 1.0, "the light is the light of the door")

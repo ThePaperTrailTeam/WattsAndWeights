@@ -84,7 +84,6 @@ var _eye_now: Transform3D
 var _fov_from: float = GarageLayout.FOV
 var _fov_to: float = GarageLayout.FOV
 var _fov_now: float = GarageLayout.FOV
-var _sway_from: float = 1.0
 ## True in the first frame of a turn. The world draws its first picture for the camera in
 ## that frame, and this picture can be slow. So the camera starts one frame later, and the
 ## slow frame has no motion in it.
@@ -487,16 +486,14 @@ func set_note(text: String, action: String = "", can_hide: bool = false) -> void
 
 
 ## The glass of the monitor at the place `computer`, in the units of the stage. It has the
-## shape 4:3, its sides are level, and it does not move with the sway. It changes only
-## with the size of the stage.
+## shape 4:3, and its sides are level. It changes only with the size of the stage.
 func glass_rect() -> Rect2:
 	return GarageLayout.glass_rect(size)
 
 
-## Shows the still pictures of `place`. Only the garage has a sway.
+## Shows the still pictures of `place`.
 func _show_place() -> void:
 	var still: StillView = room.still()
-	still.sway_part = 1.0 if place == "garage" else 0.0
 	still.show_place(view_name())
 	bench.visible = place == "workshop"
 	bench.light_source = still

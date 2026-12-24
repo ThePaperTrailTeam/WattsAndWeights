@@ -9,10 +9,8 @@ const CAMERA_AT: Vector3 = Vector3(0.55, 1.5, 4.6)
 const CAMERA_TO: Vector3 = Vector3(0.0, 1.17, 0.3)
 ## The angle of the camera from the top to the bottom of the picture.
 const FOV: float = 38.0
-## The picture is larger than the window by this part on each side, for the sway.
+## The picture is larger than the window by this part on each side.
 const MARGIN: float = 0.02
-## The largest turn of the camera in the sway, in degrees: to the side, and up.
-const SWAY: Vector2 = Vector2(0.18, 0.09)
 
 ## The desk stands along the left wall, and the monitor looks into the room.
 const DESK: AABB = AABB(Vector3(-2.13, 0.0, 0.16), Vector3(0.58, 0.832, 1.33))
@@ -131,11 +129,9 @@ static func push_window(place: String, size: Vector2) -> Rect2:
 
 
 ## The camera that sees a part of the picture of the garage: it stands where the camera
-## of the garage stands, and it looks at the middle of the part. `turn` is the sway.
-static func window_eye(window: Rect2, size: Vector2, turn: Vector2 = Vector2.ZERO) -> Transform3D:
+## of the garage stands, and it looks at the middle of the part.
+static func window_eye(window: Rect2, size: Vector2) -> Transform3D:
 	var eye: Transform3D = camera()
-	if turn != Vector2.ZERO:
-		eye.basis = eye.basis * Basis.from_euler(Vector3(deg_to_rad(turn.y), deg_to_rad(turn.x), 0.0))
 	var half: float = tan(deg_to_rad(FOV) / 2.0)
 	var middle: Vector2 = window.get_center() - Vector2(0.5, 0.5)
 	var way: Vector3 = eye.basis * Vector3(middle.x * 2.0 * half * size.x / maxf(size.y, 1.0), -middle.y * 2.0 * half, -1.0)
@@ -213,19 +209,9 @@ static func project_from(eye: Transform3D, fov: float, point: Vector3, size: Vec
 	return Vector2(size.x / 2.0 + local.x / deep * focal, size.y / 2.0 - local.y / deep * focal)
 
 
-## The place of a point of the room in a picture of this size, in pixels. `turn` is the
-## sway of the camera in degrees: to the side, and up.
-static func project(point: Vector3, size: Vector2, turn: Vector2 = Vector2.ZERO) -> Vector2:
-	var eye: Transform3D = camera()
-	if turn != Vector2.ZERO:
-		eye.basis = eye.basis * Basis.from_euler(Vector3(deg_to_rad(turn.y), deg_to_rad(turn.x), 0.0))
-	return project_from(eye, FOV, point, size)
-
-
-## The move of the still picture for a turn of the camera, in pixels.
-static func sway_shift(size: Vector2, turn: Vector2) -> Vector2:
-	var focal: float = size.y / 2.0 / tan(deg_to_rad(FOV) / 2.0)
-	return Vector2(tan(deg_to_rad(turn.x)) * focal, tan(deg_to_rad(turn.y)) * focal)
+## The place of a point of the room in a picture of the garage of this size, in pixels.
+static func project(point: Vector3, size: Vector2) -> Vector2:
+	return project_from(camera(), FOV, point, size)
 
 
 ## The rectangle around a box of the room in the picture.

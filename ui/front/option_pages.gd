@@ -150,7 +150,7 @@ func _controls() -> void:
 func _access() -> void:
 	_tick("large_text", "Large text")
 	_tick("less_motion", "Less motion")
-	_page.text("No walk, no moving door, no sway, and no screen saver. The fans stand still.", true)
+	_page.text("No walk, no moving door, and no screen saver. The fans stand still.", true)
 	var move: PaperChoice = _tick("scene_move", "Motion of the view")
 	if _settings.less_motion:
 		move.reason = "Less motion is on."

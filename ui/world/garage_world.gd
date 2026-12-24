@@ -239,7 +239,7 @@ func view_fov(view: String) -> float:
 
 
 ## Puts the camera at the place of one still picture. The picture of the garage is
-## larger than the view, for the sway.
+## larger than the view.
 func use_view(view: String) -> void:
 	if not _is_built:
 		return

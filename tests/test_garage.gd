@@ -300,15 +300,28 @@ func test_each_place_has_a_camera_that_looks_at_its_thing() -> void:
 	near(GarageLayout.glass_corners()[1].distance_to(GarageLayout.glass_corners()[2]), GarageLayout.GLASS.y, 0.0001, "and its height")
 
 
-func test_the_sway_moves_the_picture_as_the_camera_turns() -> void:
-	var size: Vector2 = Vector2(1280.0, 664.0)
-	check(GarageLayout.SWAY.x <= 0.25 and GarageLayout.SWAY.y <= 0.15, "the sway is small")
-	for turn: Vector2 in [GarageLayout.SWAY, -GarageLayout.SWAY]:
-		var shift: Vector2 = GarageLayout.sway_shift(size, turn)
-		check(shift.length() <= size.x * GarageLayout.MARGIN, "the picture has room for the sway")
-		for point: Vector3 in [GarageLayout.RACK.get_center(), GarageLayout.DESK.get_center(), GarageLayout.BENCH.get_center()]:
-			var real: Vector2 = GarageLayout.project(point, size, turn) - GarageLayout.project(point, size)
-			check(real.distance_to(shift) < 2.0, "a still picture that moves is the same as a camera that turns: %s and %s" % [real, shift])
+## The camera of the garage has no sway. A thing on the picture that moves alone looks loose.
+func test_the_picture_of_the_garage_stands_still_over_time() -> void:
+	for window: Vector2 in WINDOWS:
+		var state: GameState = _state(3)
+		var scene: GarageScene = _window_scene(state, window)
+		var still: StillView = scene.room.still()
+		check(scene.room.motion, "the setting for the motion is on")
+		var places: Callable = func() -> Array:
+			var out: Array = [still.eye(), still._picture.get_rect(), still._picture.scale, still.live.get_rect(), still.live.scale,
+					scene.room._see(GarageLayout.RACK.get_center())]
+			for name: String in GarageRoom.SPOT_NAMES:
+				out.append(Rect2(scene.room.spot(name).position, scene.room.spot(name).size))
+			return out
+		still.advance(0.02)
+		var before: Array = places.call()
+		for turn: int in 200:
+			still.advance(0.37)
+			scene.room.advance(0.37)
+			if places.call() != before:
+				check(false, "nothing moved after %.1f seconds at %s" % [0.37 * float(turn + 1), window])
+				break
+		scene.free()
 
 
 func test_day_evening_and_night_have_their_own_light() -> void:
@@ -460,16 +473,9 @@ func test_a_sign_draws_few_sizes_of_letters_while_the_camera_moves() -> void:
 	equal(GarageRoom.sign_px(3, true), GarageRoom.MOVE_SIZES[0], "very small letters take the smallest size")
 
 
-func test_the_setting_for_less_motion_stops_the_sway_of_a_still_view() -> void:
+func test_a_new_light_of_a_still_view_is_soft() -> void:
 	var view: StillView = StillView.new()
 	view.size = Vector2(1280.0, 664.0)
-	view.advance(1.0)
-	check(view.turn != Vector2.ZERO, "the camera sways")
-	check(view.shift().length() <= view.size.x * GarageLayout.MARGIN, "the picture stays behind the window")
-	view.motion = false
-	view.advance(1.0)
-	equal(view.turn, Vector2.ZERO, "the setting for less motion stops the sway")
-	equal(view.shift(), Vector2.ZERO, "and the picture is still")
 	view.set_mix({"day": Color.WHITE, "power": Color.WHITE}, 1.0, true)
 	view.set_mix({"day": Color.BLACK, "power": Color.BLACK}, 1.0)
 	check(view.weight("day").r > 0.9, "a new light comes in a soft way")
@@ -578,8 +584,7 @@ func _window_scene(state: GameState, window: Vector2) -> GarageScene:
 	return scene
 
 
-func test_each_click_area_is_on_its_object_in_each_window_and_with_the_sway() -> void:
-	var turns: Array[Vector2] = [Vector2.ZERO, GarageLayout.SWAY, -GarageLayout.SWAY, GarageLayout.SWAY * Vector2(1.0, -1.0)]
+func test_each_click_area_is_on_its_object_in_each_window() -> void:
 	for window: Vector2 in WINDOWS:
 		var state: GameState = _state(8)
 		var scene: GarageScene = _window_scene(state, window)
@@ -589,17 +594,15 @@ func test_each_click_area_is_on_its_object_in_each_window_and_with_the_sway() ->
 			var area: Rect2 = Rect2(room.spot(name).position, room.spot(name).size)
 			check(area.size.x >= 44.0 and area.size.y >= 44.0, "the %s is large enough to click at %s" % [name, window])
 			check(whole.grow(0.5).encloses(area), "the %s is in the picture at %s" % [name, window])
-			for turn: Vector2 in turns:
-				var middle: Vector2 = GarageLayout.project(GarageLayout.spot(name).get_center(), room.size, turn)
-				check(area.has_point(middle), "the %s is below its click area at %s with the sway %s" % [name, window, turn])
+			var middle: Vector2 = GarageLayout.project(GarageLayout.spot(name).get_center(), room.size)
+			check(area.has_point(middle), "the %s is below its click area at %s" % [name, window])
 		for index: int in state.machines.size():
 			var machine: Machine = state.machines[index]
 			var area: Rect2 = Rect2(room.machine_spot(machine.id).position, room.machine_spot(machine.id).size)
 			check(whole.encloses(area), "%s is in the picture at %s" % [machine.name, window])
 			var body: Vector3 = room.unit(machine.id).body
-			for turn: Vector2 in turns:
-				var middle: Vector2 = GarageLayout.project(GarageLayout.pc_place(index) * Vector3(0.0, body.y / 2.0, 0.0), room.size, turn)
-				check(area.has_point(middle), "%s is below its click area at %s with the sway %s" % [machine.name, window, turn])
+			var middle: Vector2 = GarageLayout.project(GarageLayout.pc_place(index) * Vector3(0.0, body.y / 2.0, 0.0), room.size)
+			check(area.has_point(middle), "%s is below its click area at %s" % [machine.name, window])
 			for other: int in index:
 				var far: Rect2 = Rect2(room.machine_spot(state.machines[other].id).position, room.machine_spot(state.machines[other].id).size)
 				check(not area.intersects(far), "the click areas of two machines do not overlap at %s" % window)
@@ -924,7 +927,6 @@ func test_the_blades_turn_only_with_power_and_with_the_setting_for_motion() -> v
 	room.motion = false
 	room.advance(0.1)
 	equal(room.gear_level(), 0.0, "the setting for less motion stops the fans of the equipment at once")
-	check(not room.still().motion, "and the sway of the camera")
 	scene.free()
 
 
@@ -1043,7 +1045,6 @@ func test_the_rack_and_the_workshop_have_their_own_view() -> void:
 		equal(came, [place] as Array[String], "the stage tells the place at the end")
 		equal(still.shown_place(), place, "the %s shows its own still pictures" % place)
 		check(still.eye().origin.distance_to(GarageLayout.view(place).origin) < 0.0001, "the 2D things use the camera of the %s" % place)
-		equal(still.sway_part, 0.0, "the view does not sway at the %s" % place)
 		equal(stage.bench.visible, place == "workshop", "the bench shows only at the workshop")
 	# The near view of one PC of the rack.
 	stage.go_to("rack", true)
@@ -1086,7 +1087,6 @@ func test_the_camera_turns_to_the_computer_and_back() -> void:
 	equal(came, ["computer"] as Array[String], "the stage tells the computer at the end")
 	equal(still.shown_place(), "computer", "the still picture of the computer shows")
 	check(not still.is_live() and still.live_alpha() == 0.0, "the world does not draw in each frame any more")
-	equal(still.sway_part, 0.0, "the view does not sway at the computer")
 	check(still.eye().origin.distance_to(GarageLayout.view("computer").origin) < 0.0001, "the 2D things use the camera of the computer")
 	check(not stage.room.is_active(), "the click areas of the room are off at the computer")
 	stage.go_to("rack")
@@ -1096,8 +1096,6 @@ func test_the_camera_turns_to_the_computer_and_back() -> void:
 	stage.advance(0.3)
 	stage.advance(0.01)
 	check(not stage.is_moving() and still.shown_place() == "rack", "then the pictures of the rack show")
-	stage.go_to("garage", true)
-	equal(still.sway_part, 1.0, "the sway is back in the garage")
 	stage.free()
 
 
@@ -1162,7 +1160,7 @@ func test_the_world_shows_all_lights_with_their_weights_for_the_moving_camera() 
 	check(world.camera.transform.origin.distance_to(GarageLayout.view("computer").origin) < 0.0001, "the still picture of the computer has its camera")
 	near(world.camera.fov, GarageLayout.view_fov("computer"), 0.0001, "and its angle")
 	world.use_view("garage")
-	check(world.camera.fov > GarageLayout.FOV, "the picture of the garage is larger than the view, for the sway")
+	check(world.camera.fov > GarageLayout.FOV, "the picture of the garage is larger than the view")
 	world.free()
 
 

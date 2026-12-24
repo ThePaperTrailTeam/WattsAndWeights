@@ -54,11 +54,10 @@ const DESK_ITEMS: Array[String] = GarageLayout.DESK_ITEMS
 const GEAR_TURNS: Dictionary[String, float] = {"garage_fan": 1.1, "garage_vent": 0.7, "garage_rackfans": 1.7}
 const PC_TURNS: float = 1.6
 
-## False with the setting for less motion: the camera has no sway, and no blade turns.
+## False with the setting for less motion: the view does not walk, and no blade turns.
 var motion: bool = true:
 	set(value):
 		motion = value
-		_still.motion = value
 		_redraw_live()
 
 ## True while a message waits on the computer: a light on the monitor pulses slowly, and
@@ -831,7 +830,7 @@ func _light_level() -> float:
 
 
 ## The place of a point of the room in the picture that shows now. With the still picture
-## of the garage, the still view moves the 2D things itself for the sway and for a push.
+## of the garage, the still view moves the 2D things itself for a push.
 func _see(point: Vector3) -> Vector2:
 	if _still.is_flat():
 		return GarageLayout.project(point, size)

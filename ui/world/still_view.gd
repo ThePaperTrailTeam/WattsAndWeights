@@ -2,8 +2,7 @@ class_name StillView
 extends Control
 ## Shows a 3D world as still pictures. The world draws one time for each light layer, and
 ## only after its shapes change. In each frame, a shader mixes the layers with their
-## weights, and the picture moves a little for the sway of the camera. So a frame costs
-## almost nothing, and a change of the light costs nothing at all.
+## weights. So a frame costs almost nothing, and a change of the light costs nothing at all.
 ##
 ## While the layers draw again, the view shows a copy of the last full picture. The new
 ## room comes with a short fade, and never in parts.
@@ -32,12 +31,8 @@ const BRIEF: Array[String] = ["door"]
 
 ## The world with `LAYERS`, `key()`, `build()` and `show_layer()`.
 var world: GarageWorld
-## False with the setting for less motion: the camera has no sway.
-var motion: bool = true
 ## True for the low light quality: the pictures have half the size.
 var is_low: bool = false
-## The turn of the camera now, in degrees.
-var turn: Vector2 = Vector2.ZERO
 ## The things that move with the picture are children of this control.
 var live: Control
 ## The number of times that the view asked for new pictures, and the number of layers
@@ -47,8 +42,6 @@ var layers_drawn: int = 0
 
 ## The part of the picture of the garage that fills the view, from 0 to 1.
 var window: Rect2 = Rect2(0.0, 0.0, 1.0, 1.0)
-## The sway has this part of its full size. It is 0 at a place with no sway.
-var sway_part: float = 1.0
 ## The number of frames that the world drew for a camera that moves. A test reads it.
 var live_frames: int = 0
 
@@ -86,7 +79,6 @@ var _goal: Dictionary[String, Color] = {}
 var _now: Dictionary[String, Color] = {}
 var _goal_exposure: float = 1.0
 var _exposure: float = 1.0
-var _clock: float = 0.0
 var _has_pictures: bool = false
 ## The copy of the last full picture, and the cover that shows it above the layers.
 var _hold: SubViewport
@@ -385,14 +377,11 @@ func set_eye(eye: Transform3D, fov: float) -> void:
 
 
 ## The camera of the picture that shows now: the camera that moves, or the camera of the
-## still picture with the sway. The things that draw in 2D use it.
+## still picture. The things that draw in 2D use it.
 func eye() -> Transform3D:
 	if _live_alpha > 0.0:
 		return _eye
-	var out: Transform3D = world.view_eye(_shown) if world != null else GarageLayout.view(_shown)
-	if _shown == "garage" and turn != Vector2.ZERO:
-		out.basis = out.basis * Basis.from_euler(Vector3(deg_to_rad(turn.y), deg_to_rad(turn.x), 0.0))
-	return out
+	return world.view_eye(_shown) if world != null else GarageLayout.view(_shown)
 
 
 func fov() -> float:
@@ -401,7 +390,7 @@ func fov() -> float:
 	return world.view_fov(_shown) if world != null else GarageLayout.view_fov(_shown)
 
 
-## True if the 2D things must follow the part of the picture and the sway themselves:
+## True if the 2D things must follow the part of the picture themselves:
 ## the still picture of the garage shows, and they are children of `live`.
 func is_flat() -> bool:
 	return _live_alpha <= 0.0 and _shown == "garage"
@@ -417,14 +406,10 @@ func is_covered() -> bool:
 	return _stage != 0
 
 
-## Moves the sway and the weights by some seconds.
+## Moves the weights and the fades by some seconds.
 func advance(delta: float) -> void:
-	_clock += delta
 	if world != null and size.y > 0.0:
 		world.view_aspect = size.x / size.y
-	turn = Vector2.ZERO
-	if motion:
-		turn = Vector2(sin(_clock * 0.5) * GarageLayout.SWAY.x, sin(_clock * 0.37 + 1.0) * GarageLayout.SWAY.y) * sway_part
 	if _is_live and _live_view != null and _live_view.render_target_update_mode == SubViewport.UPDATE_ALWAYS:
 		live_frames += 1
 	var step: float = clampf(delta * FADE, 0.0, 1.0)
@@ -459,11 +444,6 @@ func advance(delta: float) -> void:
 	_place()
 
 
-## The move of the picture now, in the units of this control.
-func shift() -> Vector2:
-	return GarageLayout.sway_shift(size, turn)
-
-
 ## The size of one picture in real pixels.
 func picture_size() -> Vector2i:
 	var scale_now: float = 1.0
@@ -487,12 +467,11 @@ func window_scale() -> float:
 
 func _place() -> void:
 	var more: Vector2 = size * GarageLayout.MARGIN
-	var move: Vector2 = shift()
 	# A push shows a part of the picture: the picture grows, and its part comes to the view.
 	var grow: float = window_scale()
 	var corner: Vector2 = -window.position * size * grow
 	_picture.scale = Vector2(grow, grow)
-	_picture.position = corner + (-more + move) * grow
+	_picture.position = corner - more * grow
 	_picture.size = size + more * 2.0
 	for place: String in _pictures:
 		if place != "garage":
@@ -505,7 +484,7 @@ func _place() -> void:
 	_live_picture.size = size
 	if is_flat():
 		live.scale = Vector2(grow, grow)
-		live.position = corner + move * grow
+		live.position = corner
 	else:
 		live.scale = Vector2.ONE
 		live.position = Vector2.ZERO
