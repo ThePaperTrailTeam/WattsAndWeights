@@ -75,3 +75,25 @@ func test_a_line_with_values_goes_around_its_list() -> void:
 	equal(one.value(), "window", "a list with one value does not change")
 	for made: PaperValue in [line, other, one]:
 		made.free()
+
+
+func test_a_ruler_moves_in_steps() -> void:
+	var got: Array[float] = []
+	var ruler: PaperRuler = PaperRuler.new("Music")
+	ruler.value_changed.connect(func(value: float) -> void: got.append(value))
+	ruler.set_value_no_signal(0.8)
+	ruler.size = Vector2(WIDE, PaperRuler.HIGH)
+	near(ruler.value, 0.8, 0.0001, "the ruler shows the value of now")
+	equal(got.size(), 0, "the first value tells nothing")
+	var line: Rect2 = ruler.ruler()
+	check(line.position.x > 90.0 and line.end.x < ruler.size.x - 30.0, "the ruler is between the name and the number")
+	ruler._put(line.position.x + line.size.x * 0.52)
+	near(ruler.value, 0.5, 0.0001, "a click puts the mark at the nearest step")
+	ruler._put(-50.0)
+	equal(ruler.value, 0.0, "a click at the left of the ruler is the smallest value")
+	ruler._put(9000.0)
+	equal(ruler.value, 1.0, "a click at the right is the largest value")
+	ruler.value += ruler.step
+	equal(ruler.value, 1.0, "the mark does not go past the end")
+	equal(got.size(), 3, "each change tells the new value, and no change tells nothing")
+	ruler.free()
