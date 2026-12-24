@@ -115,10 +115,6 @@ static func rubber() -> StandardMaterial3D:
 	return WorldMats.paint(Color(0.012, 0.012, 0.013), 0.85, 0.0, 12.0, 0.4, 60.0)
 
 
-static func cream() -> StandardMaterial3D:
-	return WorldMats.paint(Color(0.66, 0.62, 0.5), 0.5, 0.0, 30.0, 0.15, 20.0, 0.5)
-
-
 static func sleeve() -> StandardMaterial3D:
 	return WorldMats.paint(Color(0.016, 0.016, 0.018), 0.75, 0.0, 5.0, 0.6, 120.0)
 
@@ -303,7 +299,7 @@ static func add_step(batch: WorldBatch, pc: PcModel, step: int) -> void:
 				add_case(batch, pc)
 		1:
 			if board != null:
-				add_board(batch, pc, board)
+				add_board(batch, pc, board, false)
 		2:
 			if board != null and pc.part("cooler") != null:
 				add_cooler(batch, pc, board, pc.part("cooler"))
@@ -530,6 +526,21 @@ static func bone() -> StandardMaterial3D:
 	return WorldMats.paint(Color(0.3, 0.285, 0.24), 0.55, 0.0, 30.0, 0.1, 20.0)
 
 
+## The second color of the slots of a board, so that a person can count the slots.
+static func slot_gray() -> StandardMaterial3D:
+	return WorldMats.paint(Color(0.15, 0.155, 0.165), 0.55, 0.0, 30.0, 0.1, 20.0)
+
+
+## The pale print on a board.
+static func silk() -> StandardMaterial3D:
+	return WorldMats.ink(Color(0.55, 0.56, 0.53))
+
+
+## A field of holes for pins, or of pins, in gold.
+static func pins() -> StandardMaterial3D:
+	return WorldMats.holes(Color(0.5, 0.38, 0.16), 0.0013, 0.4, 0.7)
+
+
 ## A plug for the power, with a place for each pin: `columns` by `rows` cells in a body.
 ## Its base is at `at`, its open side looks to the Y axis of `at`, and the columns go
 ## along X. A plug that is far from the eye is a plain body.
@@ -552,6 +563,14 @@ static func add_plug(batch: WorldBatch, at: Transform3D, columns: int, rows: int
 				at * Transform3D(Basis.IDENTITY, Vector3(-float(columns - 1) * cell / 2.0, size.y - deep + 0.0015, (float(row) - float(rows - 1) / 2.0) * cell)))
 	# The catch that holds the plug of the cable.
 	batch.box(Vector3(0.004, 0.006, 0.0012), body, Vector3(0.0, size.y - 0.004, size.z / 2.0 + 0.0006), 0.0003, Vector3.ZERO, at)
+
+
+## A row of pins in a low body, for thin wires. `at` is its middle on the board.
+static func add_header(batch: WorldBatch, at: Vector3, count: int) -> void:
+	batch.box(Vector3(float(count) * 0.00254 + 0.001, 0.0056, 0.0025), plastic(), at + Vector3(0.0, 0.0, 0.00125), 0.0003)
+	for row: int in 2:
+		batch.add(WorldKit.box_row(Vector3(0.0006, 0.0006, 0.006), count, Vector3(0.00254, 0.0, 0.0)), gold(),
+				Transform3D(Basis.IDENTITY, at + Vector3(-float(count - 1) * 0.00127, (float(row) - 0.5) * 0.00254, 0.0055)))
 
 
 ## A cooler for a chip: a base, and plates with a cut between each two of them. `at`
@@ -658,58 +677,100 @@ static func add_fan(batch: WorldBatch, at: Transform3D, side: float, is_near: bo
 
 # ------------------------------------------------------------------- the board
 
-static func add_board(batch: WorldBatch, pc: PcModel, board: Part) -> void:
+## A board. The data gives its size, its memory slots, and its card slots. Each slot has
+## a groove for its part and a catch, the plugs have a place for each pin, and the form
+## and the number of the memory slots are print on the board.
+static func add_board(batch: WorldBatch, pc: PcModel, board: Part, is_near: bool = true) -> void:
 	var size: Vector2 = PartSizes.size_mm(board, PartSizes.View.FREE)
-	var zb: float = pc.board_z()
 	batch.box(Vector3(size.x / 1000.0, size.y / 1000.0, 0.0016), WorldMats.board(size / 1000.0),
 			pc.from_board(size.x / 2.0, size.y / 2.0, -0.0008), 0.0003)
 	var socket: Vector2 = PartSizes.socket(board)
-	# The ports at the rear, below a cover, and the two coolers of the power stage.
-	batch.box(Vector3(0.046, 0.15, 0.036), plastic(), pc.from_board(23.0, 78.0, 0.018), 0.005)
-	batch.box(Vector3(0.004, 0.11, 0.002), gray(), pc.from_board(30.0, 78.0, 0.0365), 0.0005)
-	_fins(batch, pc.from_board(58.0, socket.y + 4.0, 0.013), Vector3(0.018, 0.075, 0.026), 7, 1)
-	_fins(batch, pc.from_board(socket.x + 5.0, 24.0, 0.011), Vector3(0.07, 0.016, 0.022), 9, 0)
-	# The socket, below the cooler.
-	batch.box(Vector3(0.056, 0.056, 0.003), alu(), pc.from_board(socket.x, socket.y, 0.0015), 0.001)
-	batch.box(Vector3(0.044, 0.044, 0.005), cream(), pc.from_board(socket.x, socket.y, 0.0025), 0.001)
-	# The slots of the memory and of the cards, and the plugs of the power.
+	# The cover of the ports at the rear: a body with a step, and a line of metal.
+	batch.box(Vector3(0.046, 0.15, 0.028), plastic(), pc.from_board(23.0, 78.0, 0.014), 0.004)
+	batch.box(Vector3(0.03, 0.142, 0.009), plastic(), pc.from_board(17.0, 78.0, 0.0315), 0.003)
+	batch.box(Vector3(0.004, 0.11, 0.002), brushed(), pc.from_board(39.0, 78.0, 0.0285), 0.0005)
+	# The two coolers of the power stage.
+	add_sink(batch, pc.from_board(58.0, socket.y + 4.0, 0.013), Vector3(0.018, 0.075, 0.026), 14, 1, is_near)
+	add_sink(batch, pc.from_board(socket.x + 5.0, 24.0, 0.011), Vector3(0.07, 0.016, 0.022), 16, 0, is_near)
+	# The socket: a frame of metal, a body with a hole for each pin, a lever, and the two
+	# bars that hold the clip of a cooler.
+	batch.box(Vector3(0.056, 0.056, 0.0024), zinc(), pc.from_board(socket.x, socket.y, 0.0012), 0.001)
+	batch.box(Vector3(0.044, 0.044, 0.0036), bone(), pc.from_board(socket.x, socket.y, 0.0018), 0.001)
+	for end: float in [-1.0, 1.0]:
+		batch.box(Vector3(0.062, 0.008, 0.008), plastic(), pc.from_board(socket.x, socket.y + end * 34.0, 0.004), 0.001)
+	if is_near:
+		batch.box(Vector3(0.038, 0.038, 0.0003), pins(), pc.from_board(socket.x, socket.y, 0.00375), 0.0)
+		batch.box(Vector3(0.0018, 0.05, 0.0018), bright(), pc.from_board(socket.x + 25.0, socket.y + 2.0, 0.0034), 0.0006)
+		batch.box(Vector3(0.006, 0.0018, 0.0018), bright(), pc.from_board(socket.x + 28.0, socket.y + 27.0, 0.0034), 0.0006)
+	# The slots of the memory. They have two colors in turn, and a pale catch at each
+	# end, so that a person finds them at once, and counts them.
 	for slot: int in PartSizes.memory_count(board):
 		_count("memory_slot")
 		var place: Rect2 = PartSizes.memory_slot(board, slot)
-		# The slots have two pale colors in turn, with a white clip at each end, so that
-		# a person finds them at once, and counts them.
-		batch.box(Vector3(0.0065, place.size.y / 1000.0 + 0.008, 0.009), cream() if slot % 2 == 0 else WorldMats.paint(Color(0.55, 0.68, 0.8), 0.5),
-				pc.from_board(place.get_center().x, place.get_center().y, 0.0045), 0.0008)
+		var middle: Vector2 = place.get_center()
+		var tone: StandardMaterial3D = plastic() if slot % 2 == 0 else slot_gray()
+		var long: float = place.size.y / 1000.0 + 0.008
+		if is_near:
+			# Two walls with a groove for the stick between them.
+			for side: float in [-1.0, 1.0]:
+				batch.box(Vector3(0.0022, long, 0.009), tone, pc.from_board(middle.x + side * 2.15, middle.y, 0.0045), 0.0005)
+			batch.box(Vector3(0.0022, long, 0.004), soot(), pc.from_board(middle.x, middle.y, 0.002), 0.0)
+		else:
+			batch.box(Vector3(0.0065, long, 0.009), tone, pc.from_board(middle.x, middle.y, 0.0045), 0.0008)
 		for end: float in [-1.0, 1.0]:
-			batch.box(Vector3(0.0075, 0.006, 0.012), WorldMats.paint(Color(0.86, 0.86, 0.82), 0.5), pc.from_board(place.get_center().x, place.get_center().y + end * (place.size.y / 2.0 + 5.0), 0.006), 0.001)
+			batch.box(Vector3(0.0075, 0.006, 0.012), bone(), pc.from_board(middle.x, middle.y + end * (place.size.y / 2.0 + 5.0), 0.006), 0.001)
+	# The slots of the cards, each with a groove and a catch at its end.
 	for slot: int in PartSizes.card_count(board):
 		_count("card_slot")
 		var bar: Rect2 = PartSizes.card_slot_bar(board, slot)
-		batch.box(Vector3(bar.size.x / 1000.0, bar.size.y / 1000.0, 0.011), cream(),
-				pc.from_board(bar.get_center().x, bar.get_center().y, 0.0055), 0.0008)
-	batch.box(Vector3(0.011, 0.052, 0.013), cream(), pc.from_board(size.x - 8.0, socket.y + 12.0, 0.0065), 0.001)
-	batch.box(Vector3(0.02, 0.011, 0.013), cream(), pc.from_board(45.0, 7.0, 0.0065), 0.001)
-	# The cooler of the chipset, the battery, the ports of the drives, and small parts.
-	batch.box(Vector3(0.05, 0.046, 0.007), gray(), pc.from_board(size.x - 62.0, size.y - 62.0, 0.0035), 0.0015, Vector3(0.0, 0.0, 12.0))
-	batch.rod(0.01, 0.003, alu(), pc.from_board(socket.x + 20.0, size.y - 95.0, 0.0035), Vector3(90.0, 0.0, 0.0), 14)
+		var middle: Vector2 = bar.get_center()
+		if is_near:
+			for side: float in [-1.0, 1.0]:
+				batch.box(Vector3(bar.size.x / 1000.0, 0.0016, 0.011), plastic(), pc.from_board(middle.x, middle.y + side * 2.95, 0.0055), 0.0004)
+				batch.box(Vector3(0.0016, bar.size.y / 1000.0, 0.011), plastic(), pc.from_board(middle.x + side * (bar.size.x / 2.0 - 0.8), middle.y, 0.0055), 0.0004)
+			batch.box(Vector3(bar.size.x / 1000.0 - 0.002, 0.0043, 0.004), soot(), pc.from_board(middle.x, middle.y, 0.002), 0.0)
+		else:
+			batch.box(Vector3(bar.size.x / 1000.0, bar.size.y / 1000.0, 0.011), plastic(), pc.from_board(middle.x, middle.y, 0.0055), 0.0008)
+		batch.box(Vector3(0.007, 0.0085, 0.013), bone(), pc.from_board(bar.end.x + 3.5, middle.y, 0.0065), 0.001)
+	# The plugs of the power: 24 places for the board, and 8 for the processor.
+	add_plug(batch, Transform3D(Basis(Vector3(0.0, -1.0, 0.0), Vector3(0.0, 0.0, 1.0), Vector3(-1.0, 0.0, 0.0)),
+			pc.from_board(size.x - 8.0, socket.y + 12.0)), 12, 2, bone(), is_near)
+	add_plug(batch, Transform3D(ON_FACE, pc.from_board(45.0, 7.0)), 4, 2, bone(), is_near)
+	# The cooler of the chipset, with cuts in its top.
+	var chip: Vector3 = pc.from_board(size.x - 62.0, size.y - 62.0)
+	var turn: Basis = Basis(Vector3.BACK, deg_to_rad(12.0))
+	batch.box(Vector3(0.05, 0.046, 0.005), gray(), chip + Vector3(0.0, 0.0, 0.0025), 0.0012, Vector3(0.0, 0.0, 12.0))
+	if is_near:
+		batch.add(WorldKit.box_row(Vector3(0.046, 0.0026, 0.0022), 8, Vector3(0.0, 0.0052, 0.0), 0.0005), gray(),
+				Transform3D(turn, chip + Vector3(0.0, 0.0, 0.006)) * Transform3D(Basis.IDENTITY, Vector3(0.0, -0.0182, 0.0)))
+	else:
+		batch.box(Vector3(0.05, 0.046, 0.002), gray(), chip + Vector3(0.0, 0.0, 0.006), 0.0008, Vector3(0.0, 0.0, 12.0))
+	# The battery in its holder, the ports of the drives, and the small parts.
+	batch.rod(0.0115, 0.0024, plastic(), pc.from_board(150.0, size.y - 95.0, 0.0012), Vector3(90.0, 0.0, 0.0), 16)
+	batch.rod(0.01, 0.003, alu(), pc.from_board(150.0, size.y - 95.0, 0.0036), Vector3(90.0, 0.0, 0.0), 16)
 	for port: int in 3:
 		batch.box(Vector3(0.012, 0.016, 0.007), plastic(), pc.from_board(size.x - 8.0, size.y - 100.0 + float(port) * 21.0, 0.0035), 0.0008)
+		if is_near:
+			batch.box(Vector3(0.0012, 0.011, 0.0016), bone(), pc.from_board(size.x - 1.6, size.y - 100.0 + float(port) * 21.0, 0.0035), 0.0)
 	var can: StandardMaterial3D = WorldMats.paint(Color(0.05, 0.05, 0.055), 0.3, 0.6)
 	for spot: Vector2 in [Vector2(-35.0, -30.0), Vector2(-35.0, -12.0), Vector2(-35.0, 6.0), Vector2(-35.0, 24.0),
 			Vector2(-20.0, -43.0), Vector2(0.0, -44.0), Vector2(20.0, -43.0), Vector2(52.0, -60.0), Vector2(-50.0, 70.0)]:
-		batch.rod(0.004, 0.01, can, pc.from_board(socket.x + spot.x, socket.y + spot.y, 0.005), Vector3(90.0, 0.0, 0.0), 8)
-		batch.rod(0.0036, 0.0004, alu(), pc.from_board(socket.x + spot.x, socket.y + spot.y, 0.0102), Vector3(90.0, 0.0, 0.0), 8)
-
-
-## Some plates of metal with gaps between them.
-static func _fins(batch: WorldBatch, at: Vector3, size: Vector3, count: int, axis: int) -> void:
-	batch.box(Vector3(size.x, size.y, size.z * 0.35), gray(), at - Vector3(0.0, 0.0, size.z * 0.325), 0.001)
-	for index: int in count:
-		var fin: Vector3 = size
-		fin[axis] = size[axis] / float(count) * 0.55
-		var move: Vector3 = Vector3.ZERO
-		move[axis] = (float(index) + 0.5) / float(count) * size[axis] - size[axis] / 2.0
-		batch.box(fin, gray(), at + move, 0.0006)
+		batch.rod(0.004, 0.01, can, pc.from_board(socket.x + spot.x, socket.y + spot.y, 0.005), Vector3(90.0, 0.0, 0.0), 12 if is_near else 8)
+		batch.rod(0.0036, 0.0004, alu(), pc.from_board(socket.x + spot.x, socket.y + spot.y, 0.0102), Vector3(90.0, 0.0, 0.0), 12 if is_near else 8)
+	if not is_near:
+		return
+	# The pins for the wires of the front, of the ports, and of a fan.
+	add_header(batch, pc.from_board(size.x - 26.0, size.y - 12.0), 9)
+	add_header(batch, pc.from_board(62.0, size.y - 6.0), 5)
+	add_header(batch, pc.from_board(112.0, size.y - 6.0), 5)
+	add_header(batch, pc.from_board(socket.x + 44.0, 8.0), 2)
+	# Two rows of small parts below the socket, and two chips.
+	for row: int in 2:
+		batch.add(WorldKit.box_row(Vector3(0.002, 0.0012, 0.0008), 12, Vector3(0.0045, 0.0, 0.0)), plastic(),
+				Transform3D(Basis.IDENTITY, pc.from_board(socket.x - 25.0, socket.y + 42.0 + float(row) * 5.0, 0.0004)))
+	for spot: Vector2 in [Vector2(56.0, 140.0), Vector2(size.x - 60.0, 150.0)]:
+		batch.box(Vector3(0.009, 0.009, 0.0012), plastic(), pc.from_board(spot.x, spot.y, 0.0006), 0.0002)
+	add_print(batch, label_text(board), Transform3D(ON_FACE, pc.from_board(74.0, size.y - 24.0, 0.00012)), 0.0058, silk())
 
 
 ## A processor with no cooler: the lid shows. Its marks come from its values: one small

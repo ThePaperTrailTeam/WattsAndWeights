@@ -614,3 +614,41 @@ func test_a_fan_that_is_near_has_thick_blades_and_print_on_its_hub() -> void:
 	check(_points(plain, PartModel.card_blade()).is_empty() and _points(plain, PartModel.print_ink()).is_empty(), "a fan that is far has no blades and no print")
 	check(plain.get_aabb().size.is_equal_approx(Vector3(0.12, 0.12, 0.025)), "and the same frame: %s" % plain.get_aabb().size)
 	equal(PartModel.tally, {"fan": 2, "print": 1} as Dictionary[String, int], "the shape counts its fans and its print")
+
+
+## One free part and the same part in a PC: the number of its prints, and its mesh.
+func _prints(part: Part, want: int, name: String) -> void:
+	for is_installed: bool in [false, true]:
+		PartModel.tally = {}
+		var model: Node3D = PartModel.make(part, is_installed)
+		equal(PartModel.tally.get("print", 0), want, "the %s has %d prints" % [name, want])
+		var mesh: Mesh = (model.get_child(0).get_child(0) as MeshInstance3D).mesh
+		check(_points(mesh, PartModel.print_ink()).size() + _points(mesh, PartModel.silk()).size() > 0, "the print of the %s is a part of its mesh" % name)
+		model.free()
+
+
+func test_a_board_has_grooves_plugs_with_pins_and_its_form_as_print() -> void:
+	var board: Part = TestParts.make("motherboard", {"form": "ATX", "memory_slots": 4, "pcie_slots": 2})
+	_prints(board, 1, "board")
+	var pc: PcModel = _pc(board, [] as Array[Part], [] as Array[Part])
+	PartModel.tally = {}
+	var near_batch: WorldBatch = WorldBatch.new()
+	PartModel.add_board(near_batch, pc, board)
+	var mesh: ArrayMesh = near_batch.commit()
+	var near_count: Dictionary[String, int] = PartModel.tally.duplicate()
+	equal([near_count.get("plug", 0), near_count.get("sink", 0)], [2, 2], "a board has a plug for its power, one for the processor, and two heat sinks")
+	# The plug of the board has 24 pins, and the one of the processor has 8. The pins of the wires are gold too.
+	var pin: int = WorldKit.bevel_box(Vector3(0.001, 0.003, 0.001), 0.0).surface_get_array_len(0)
+	check(_points(mesh, PartModel.gold()).size() >= (24 + 8) * pin, "the plugs of a board have their pins")
+	check(not _points(mesh, PartModel.slot_gray()).is_empty(), "the memory slots have two colors in turn")
+	PartModel.tally = {}
+	var far_batch: WorldBatch = WorldBatch.new()
+	PartModel.add_board(far_batch, pc, board, false)
+	var plain: ArrayMesh = far_batch.commit()
+	check(_size_of(plain) * 2 < _size_of(mesh), "a board that is far has less than half of the triangles: %d and %d" % [_size_of(plain) / 3, _size_of(mesh) / 3])
+	check(plain.get_aabb().size.distance_to(mesh.get_aabb().size) < 0.002, "and the same size: %s and %s" % [plain.get_aabb().size, mesh.get_aabb().size])
+	for count: String in ["memory_slot", "card_slot", "plug", "sink"]:
+		equal(PartModel.tally.get(count, 0), near_count.get(count, 0), "and the same number of %s" % count)
+	equal(PartModel.tally.get("print", 0), 0, "but no print")
+	check(PartModel.bone().albedo_color.v <= 0.35 and PartModel.silk().albedo_color.v <= 0.6, "the pale things of a board are not white below a lamp")
+	pc.free()
