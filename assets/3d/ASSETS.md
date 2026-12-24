@@ -100,10 +100,13 @@ work: the code in `ui/world/` builds them.
 | painted_metal_shutter/painted_metal_shutter_nor_gl_1k.jpg | https://polyhaven.com/a/painted_metal_shutter | Dario Barresi, Rico Cilliers, Charlotte Baglioni | CC0 | 730726 |
 | painted_metal_shutter/painted_metal_shutter_arm_1k.jpg | https://polyhaven.com/a/painted_metal_shutter | Dario Barresi, Rico Cilliers, Charlotte Baglioni | CC0 | 606809 |
 | painted_metal_shutter/painted_metal_shutter_diff_1k.jpg | https://polyhaven.com/a/painted_metal_shutter | Dario Barresi, Rico Cilliers, Charlotte Baglioni | CC0 | 627333 |
+| asphalt_03/asphalt_03_diff_1k.jpg | https://polyhaven.com/a/asphalt_03 | Dario Barresi, Charlotte Baglioni | CC0 | 788840 |
+| asphalt_03/asphalt_03_nor_gl_1k.jpg | https://polyhaven.com/a/asphalt_03 | Dario Barresi, Charlotte Baglioni | CC0 | 974676 |
+| asphalt_03/asphalt_03_arm_1k.jpg | https://polyhaven.com/a/asphalt_03 | Dario Barresi, Charlotte Baglioni | CC0 | 1053867 |
 | wood_table_worn/wood_table_worn_arm_1k.jpg | https://polyhaven.com/a/wood_table_worn | Dimitrios Savva, Rico Cilliers | CC0 | 739348 |
 | wood_table_worn/wood_table_worn_diff_1k.jpg | https://polyhaven.com/a/wood_table_worn | Dimitrios Savva, Rico Cilliers | CC0 | 761543 |
 | wood_table_worn/wood_table_worn_nor_gl_1k.jpg | https://polyhaven.com/a/wood_table_worn | Dimitrios Savva, Rico Cilliers | CC0 | 747433 |
 | preller_drive/preller_drive_1k.hdr | https://polyhaven.com/a/preller_drive | Greg Zaal | CC0 | 1851723 |
 | urban_courtyard_02/urban_courtyard_02_1k.hdr | https://polyhaven.com/a/urban_courtyard_02 | Sergej Majboroda | CC0 | 1696269 |
 
-Total: 98 files, 62.6 MB.
+Total: 101 files, 65.4 MB.
