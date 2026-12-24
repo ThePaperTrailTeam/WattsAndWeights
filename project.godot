@@ -12,6 +12,7 @@ config_version=5
 
 config/name="Watts & Weights"
 config/version="0.2.2"
+config/project_settings_override="user://window.cfg"
 run/main_scene="res://ui/main.tscn"
 config/features=PackedStringArray("4.7")
 config/icon="res://assets/icon.png"
@@ -24,6 +25,9 @@ gdscript/warnings/untyped_declaration=2
 
 window/size/viewport_width=1280
 window/size/viewport_height=720
+window/size/mode.template=3
+window/size/window_width_override=1282
+window/size/window_height_override=722
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 

@@ -137,6 +137,51 @@ func test_a_file_of_an_older_version_gets_the_full_screen_one_time() -> void:
 	remove_folder(SAVES)
 
 
+# ---------------------------------------------------------------- the window
+
+func test_a_window_has_room_and_shows_its_bar() -> void:
+	for screen: Array in [[Rect2i(0, 66, 2940, 1846), 64, Vector2i(2560, 1440)], [Rect2i(0, 0, 1920, 1040), 32, Vector2i(1600, 900)],
+			[Rect2i(1920, 0, 1366, 728), 32, Vector2i(1229, 623)]]:
+		var room: Rect2i = screen[0]
+		equal(GameWindow.good_size(room.size, screen[1]), screen[2], "a good size in %s" % room)
+		for wanted: Vector2i in [screen[2], Vector2i(1280, 720), Vector2i(3840, 2160)]:
+			var area: Rect2i = GameWindow.place_in(room, wanted, screen[1])
+			check(room.encloses(area.grow_side(SIDE_TOP, screen[1])), "%s with its bar is in %s: %s" % [wanted, room, area])
+
+
+func test_the_settings_follow_the_button_of_the_window() -> void:
+	var settings: GameSettings = GameSettings.new()
+	var window: Window = Window.new()
+	var game: GameWindow = GameWindow.new(window, settings)
+	check(not game.follow(5.0, Window.MODE_FULLSCREEN, false), "the settings agree")
+	check(not game.follow(5.0, Window.MODE_MINIMIZED, false), "a minimized window says nothing")
+	check(not game.follow(5.0, Window.MODE_WINDOWED, true), "a new picture waits for its answer")
+	check(not game.follow(0.6, Window.MODE_WINDOWED, false), "a change of the mode takes a moment")
+	check(not game.follow(0.6, Window.MODE_FULLSCREEN, false) and not game.follow(0.6, Window.MODE_WINDOWED, false), "and the wait starts again")
+	check(game.follow(0.6, Window.MODE_WINDOWED, false), "the player used the button")
+	equal(settings.window_mode, "window", "the settings know it")
+	check(game.follow(1.1, Window.MODE_FULLSCREEN, false) and settings.window_mode == "full_screen", "and the way back")
+	settings.window_mode = "exclusive"
+	check(not game.follow(5.0, Window.MODE_FULLSCREEN, false), "both are a full screen")
+	window.free()
+	DirAccess.remove_absolute(GameWindow.START_FILE)
+
+
+func test_the_next_start_knows_the_mode_before_the_window_opens() -> void:
+	var settings: GameSettings = GameSettings.new()
+	settings.window_mode = "window"
+	var window: Window = Window.new()
+	GameWindow.new(window, settings).remember()
+	var file: ConfigFile = ConfigFile.new()
+	file.load(GameWindow.START_FILE)
+	equal(file.get_section_keys("display"), PackedStringArray(["window/size/mode.template"]), "only for a download")
+	equal(file.get_value("display", "window/size/mode.template"), Window.MODE_WINDOWED, "the mode")
+	equal(ProjectSettings.get_setting("application/config/project_settings_override"), GameWindow.START_FILE, "the engine reads this file")
+	equal(ProjectSettings.get_setting("display/window/size/mode.template"), Window.MODE_FULLSCREEN, "with no file, a download has the full screen")
+	window.free()
+	DirAccess.remove_absolute(GameWindow.START_FILE)
+
+
 func test_the_page_shows_only_sizes_that_the_screen_has() -> void:
 	equal(GameSettings.resolutions(Vector2i(1600, 900)),
 			[Vector2i(1280, 720), Vector2i(1366, 768), Vector2i(1600, 900)] as Array[Vector2i], "a small screen")
