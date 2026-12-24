@@ -108,7 +108,8 @@ static func alu() -> StandardMaterial3D:
 
 
 static func copper() -> StandardMaterial3D:
-	return WorldMats.paint(Color(0.7, 0.36, 0.2), 0.42, 1.0, 40.0, 0.15, 20.0)
+	# It is dull, so that a small end of a pipe is not a bright orange dot below a lamp.
+	return WorldMats.paint(Color(0.5, 0.26, 0.15), 0.55, 0.8, 40.0, 0.15, 20.0)
 
 
 static func rubber() -> StandardMaterial3D:
@@ -302,7 +303,7 @@ static func add_step(batch: WorldBatch, pc: PcModel, step: int) -> void:
 				add_board(batch, pc, board, false)
 		2:
 			if board != null and pc.part("cooler") != null:
-				add_cooler(batch, pc, board, pc.part("cooler"))
+				add_cooler(batch, pc, board, pc.part("cooler"), false)
 			elif board != null and pc.part("cpu") != null:
 				add_cpu(batch, pc, board, pc.part("cpu"), false)
 		_:
@@ -807,35 +808,50 @@ static func add_cpu(batch: WorldBatch, pc: PcModel, board: Part, cpu: Part = nul
 		add_print(batch, cpu.launch.left(4), Transform3D(ON_FACE, top + Vector3(0.0, -0.0048, 0.00012)), 0.0042)
 
 
-static func add_cooler(batch: WorldBatch, pc: PcModel, board: Part, cooler: Part) -> void:
+## A cooler of a processor. A high one is a tower: plates with a bent edge on copper
+## pipes that end in caps, and a fan that looks to the front of the case. A low one is
+## a round block of plates below a fan. A clip of steel holds it on the board, and its
+## height is print on the hub of its fan.
+static func add_cooler(batch: WorldBatch, pc: PcModel, board: Part, cooler: Part, is_near: bool = true) -> void:
 	var socket: Vector3 = pc.slot_center("cpu") if board != null else Vector3(0.0, 0.0, 0.02)
 	var zb: float = socket.z - 0.02
 	var full: float = clampf(cooler.num("height_mm"), 40.0, 190.0) / 1000.0
-	batch.box(Vector3(0.042, 0.042, 0.012), alu(), Vector3(socket.x, socket.y, zb + 0.014), 0.002)
-	batch.box(Vector3(0.06, 0.012, 0.004), gray(), Vector3(socket.x, socket.y, zb + 0.022), 0.001)
+	var text: String = "%d mm" % int(cooler.num("height_mm")) if is_near else ""
+	# The base of copper, a plate, and the clip: a bar with a hook at each end.
+	batch.box(Vector3(0.042, 0.042, 0.011), copper(), Vector3(socket.x, socket.y, zb + 0.0145), 0.0015)
+	batch.box(Vector3(0.046, 0.046, 0.003), alu(), Vector3(socket.x, socket.y, zb + 0.0215), 0.001)
+	batch.box(Vector3(0.008, 0.082, 0.0016), bright(), Vector3(socket.x, socket.y, zb + 0.0238), 0.0004)
+	for end: float in [-1.0, 1.0]:
+		batch.box(Vector3(0.008, 0.0016, 0.016), bright(), Vector3(socket.x, socket.y + end * 0.0402, zb + 0.0166), 0.0004)
+		batch.box(Vector3(0.008, 0.005, 0.0016), bright(), Vector3(socket.x, socket.y + end * 0.0385, zb + 0.0094), 0.0004)
 	if full < 0.1:
 		# A low cooler: a round block of plates, and a fan that looks out of the case.
 		for ring: int in 10:
-			batch.rod(0.044, 0.0012, alu(), Vector3(socket.x, socket.y, zb + 0.022 + float(ring) * (full - 0.05) / 10.0),
+			batch.rod(0.044, 0.0012, alu(), Vector3(socket.x, socket.y, zb + 0.026 + float(ring) * maxf(full - 0.054, 0.004) / 10.0),
 					Vector3(90.0, 0.0, 0.0), 24)
-		add_fan(batch, WorldBatch.place(Vector3(socket.x, socket.y, zb + full - 0.0125)), 0.095)
+		add_fan(batch, WorldBatch.place(Vector3(socket.x, socket.y, zb + full - 0.0125)), 0.095, is_near, text)
 		return
+	# The pipes go up through the plates, and each one ends in a cap above the top plate.
+	var cap: PackedVector2Array = PackedVector2Array([Vector2(0.0036, 0.0), Vector2(0.0036, 0.0012), Vector2(0.0028, 0.0022), Vector2(0.0014, 0.0027), Vector2(0.0, 0.0028)])
 	for x: float in [-0.014, 0.014]:
 		for y: float in [-0.03, -0.012, 0.012, 0.03]:
-			batch.rod(0.003, full - 0.017, copper(), Vector3(socket.x + x, socket.y + y, zb + 0.02 + (full - 0.017) / 2.0),
-					Vector3(90.0, 0.0, 0.0), 8)
-	# The plates. Two of them are bent, as on each cooler that a hand installed.
-	var count: int = int((full - 0.045) / 0.0039)
-	for index: int in count:
-		var lean: float = 0.0
-		if index == count - 4:
-			lean = 1.7
-		if index == 11:
-			lean = -1.2
-		batch.box(Vector3(0.05, 0.116, 0.0011), alu(), Vector3(socket.x, socket.y, zb + 0.042 + float(index) * 0.0039), 0.0,
-				Vector3(lean, 0.0, 0.0))
+			batch.rod(0.003, full - 0.02, copper(), Vector3(socket.x + x, socket.y + y, zb + 0.022 + (full - 0.02) / 2.0),
+					Vector3(90.0, 0.0, 0.0), 10 if is_near else 6)
+			if is_near:
+				batch.add(WorldKit.lathe(cap, 12), copper(), Transform3D(ON_FACE, Vector3(socket.x + x, socket.y + y, zb + full + 0.0014)))
+	# The plates. Each one has a bent edge at its two short sides, which closes the gap to the next one.
+	var gap: float = 0.003 if is_near else 0.006
+	var count: int = int((full - 0.045) / gap)
+	batch.add(WorldKit.box_row(Vector3(0.05, 0.116, 0.0007 if is_near else 0.0018), count, Vector3(0.0, 0.0, gap)), fin(),
+			Transform3D(Basis.IDENTITY, Vector3(socket.x, socket.y, zb + 0.042)))
+	if is_near:
+		for end: float in [-1.0, 1.0]:
+			batch.add(WorldKit.box_row(Vector3(0.05, 0.0006, gap * 0.55), count - 1, Vector3(0.0, 0.0, gap)), fin(),
+					Transform3D(Basis.IDENTITY, Vector3(socket.x, socket.y + end * 0.0577, zb + 0.042 + gap * 0.28)))
 	batch.box(Vector3(0.052, 0.118, 0.002), gray(), Vector3(socket.x, socket.y, zb + full + 0.0005), 0.0008)
-	add_fan(batch, WorldBatch.place(Vector3(socket.x + 0.039, socket.y, zb + full - 0.06), Vector3(0.0, 90.0, 0.0)), 0.12)
+	if is_near:
+		add_print(batch, text, Transform3D(ON_FACE, Vector3(socket.x, socket.y, zb + full + 0.00165)), 0.0038, silk())
+	add_fan(batch, WorldBatch.place(Vector3(socket.x + 0.039, socket.y, zb + full - 0.06), Vector3(0.0, 90.0, 0.0)), 0.12, is_near, text)
 	var wire: StandardMaterial3D = WorldMats.paint(Color(0.6, 0.6, 0.62), 0.3, 1.0)
 	for y: float in [-0.056, 0.056]:
 		batch.add(WorldKit.tube(PackedVector3Array([

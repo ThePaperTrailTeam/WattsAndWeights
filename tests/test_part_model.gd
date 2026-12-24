@@ -672,3 +672,31 @@ func test_a_processor_has_a_lid_with_print_and_gold_contacts() -> void:
 	PartModel.add_cpu(far, pc, null, TestParts.make("cpu", {"cores": 6, "launch": "2018-01-01"}), false)
 	equal([PartModel.tally.get("cpu_dot", 0), PartModel.tally.get("cpu_line", 0), PartModel.tally.get("print", 0)], [3, 3, 0], "a processor that is far has its dots and its lines")
 	pc.free()
+
+
+func test_a_cooler_has_a_fan_with_blades_a_clip_and_its_height_as_print() -> void:
+	_prints(TestParts.make("cooler", {"height_mm": 158}), 2, "tower cooler")
+	_prints(TestParts.make("cooler", {"id": "low", "height_mm": 60}), 1, "low cooler")
+	for high: int in [158, 60, 40]:
+		PartModel.tally = {}
+		var model: Node3D = PartModel.make(TestParts.make("cooler", {"id": "cooler_%d" % high, "height_mm": high}), true)
+		var mesh: Mesh = (model.get_child(0).get_child(0) as MeshInstance3D).mesh
+		equal(PartModel.tally.get("fan", 0), 1, "a cooler of %d mm has one fan" % high)
+		check(not _points(mesh, PartModel.card_blade()).is_empty(), "with blades")
+		check(not _points(mesh, PartModel.bright()).is_empty(), "and a clip of steel")
+		var size: Vector3 = model.get_meta("size")
+		check(size.z > float(high) / 1000.0 - 0.012 and size.z < float(high) / 1000.0 + 0.012, "a cooler of %d mm has its height: %s" % [high, size])
+		model.free()
+	var pc: PcModel = PcModel.new()
+	pc.set_build(PcBuild.new())
+	var tower: Part = TestParts.make("cooler", {"height_mm": 158})
+	var near_batch: WorldBatch = WorldBatch.new()
+	PartModel.add_cooler(near_batch, pc, null, tower)
+	PartModel.tally = {}
+	var far_batch: WorldBatch = WorldBatch.new()
+	PartModel.add_cooler(far_batch, pc, null, tower, false)
+	var plain: ArrayMesh = far_batch.commit()
+	check(_size_of(plain) * 2 < _size_of(near_batch.commit()), "a cooler that is far has less than half of the triangles")
+	check(_points(plain, PartModel.card_blade()).is_empty(), "and no blades: a scene that turns the blades adds its own")
+	equal([PartModel.tally.get("fan", 0), PartModel.tally.get("print", 0)], [1, 0], "and one fan with no print")
+	pc.free()
