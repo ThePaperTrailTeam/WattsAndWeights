@@ -9,7 +9,7 @@ extends RefCounted
 
 const LARGEST: Dictionary[String, int] = {
 	"computer": 100, "workshop": 100, "rack": 125, "garage": 200, "door": 100,
-	"clipboard": 125,
+	"clipboard": 110,
 }
 
 
