@@ -201,6 +201,46 @@ func test_a_batch_reads_the_points_of_a_shape_from_its_copy() -> void:
 	check(WorldKit.source(plain) == plain, "a mesh with no copy gives its own points")
 
 
+func test_a_cover_has_a_flat_top_with_round_openings() -> void:
+	var wide: float = 0.108
+	for values: Array in [[0.2286, 2, 0.0442, 0.0], [0.25, 1, 0.0442, 0.0], [0.2667, 1, 0.04, 0.0747], [0.3, 3, 0.043, 0.0], [0.2, 0, 0.0, 0.0]]:
+		var long: float = values[0]
+		var holes: int = values[1]
+		var hole: float = values[2]
+		var name: String = "a cover of %d mm with %d openings" % [int(long * 1000.0), holes]
+		var mesh: ArrayMesh = WorldKit.cover(Vector2(long, wide), 0.018, 0.038, holes, hole, values[3])
+		var box: AABB = mesh.get_aabb()
+		check(box.position.is_equal_approx(Vector3(-long / 2.0, 0.018, -wide / 2.0)) and box.end.is_equal_approx(Vector3(long / 2.0, 0.038, wide / 2.0)),
+				"%s has the asked size: %s" % [name, box])
+		check(WorldKit.cover(Vector2(long, wide), 0.018, 0.038, holes, hole, values[3]) == mesh, "%s is made one time" % name)
+		check(WorldKit.source(mesh) != mesh, "%s keeps a copy of its points" % name)
+		# The flat top is the full top with no round edge and no opening.
+		var arrays: Array = mesh.surface_get_arrays(0)
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var area: float = 0.0
+		var nearest: float = INF
+		for index: int in range(0, points.size(), 3):
+			var is_top: bool = true
+			for corner: int in 3:
+				is_top = is_top and is_equal_approx(points[index + corner].y, 0.038) and normals[index + corner].y > 0.999
+			if not is_top:
+				continue
+			area += (points[index + 1] - points[index]).cross(points[index + 2] - points[index]).length() / 2.0
+			var middle: Vector3 = (points[index] + points[index + 1] + points[index + 2]) / 3.0
+			for opening: int in holes:
+				var x: float = -long / 2.0 + WorldKit.COVER_EDGE + (long - WorldKit.COVER_EDGE * 2.0) / float(holes) * (float(opening) + 0.5) + (values[3] as float)
+				nearest = minf(nearest, Vector2(middle.x - x, middle.z).length())
+		var flat: Vector2 = Vector2(long, wide) - Vector2(WorldKit.COVER_EDGE, WorldKit.COVER_EDGE) * 2.0
+		var ring: float = hole + WorldKit.COVER_LIP[0].x
+		var want: float = flat.x * flat.y - (4.0 - PI) * WorldKit.COVER_CORNER * WorldKit.COVER_CORNER - float(holes) * PI * ring * ring
+		near(area, want, want * 0.01, "the flat top of %s has no gap and covers no opening" % name)
+		check(holes == 0 or nearest > ring * 0.99, "no triangle of the top of %s is in an opening: %f" % [name, nearest])
+	var fine: ArrayMesh = WorldKit.cover(Vector2(0.25, wide), 0.018, 0.038, 1, 0.044)
+	var plain: ArrayMesh = WorldKit.cover(Vector2(0.25, wide), 0.018, 0.038, 1, 0.044, 0.0, 24)
+	check(plain.surface_get_array_len(0) * 2 < fine.surface_get_array_len(0), "a cover with fewer steps has fewer triangles")
+
+
 func test_a_body_of_turn_is_made_one_time() -> void:
 	var turn: ArrayMesh = WorldKit.lathe(PackedVector2Array([Vector2(0.01, 0.0), Vector2(0.006, 0.004)]), 12)
 	check(WorldKit.lathe(PackedVector2Array([Vector2(0.01, 0.0), Vector2(0.006, 0.004)]), 12) == turn, "a body of turn is made one time")

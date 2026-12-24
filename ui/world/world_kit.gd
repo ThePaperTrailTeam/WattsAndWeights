@@ -396,3 +396,160 @@ static func rod(radius: float, height: float, sides: int = 16) -> ArrayMesh:
 		_rods[key] = finish(st, false)
 	return _rods[key]
 
+
+## The radius of the round edge of a cover, and of its corners as a person sees them from above.
+const COVER_EDGE: float = 0.005
+const COVER_CORNER: float = 0.007
+## The lip of an opening of a cover, from the flat top to the wall of the opening. Each
+## point is a distance from the wall and a depth below the top.
+const COVER_LIP: Array[Vector2] = [
+	Vector2(0.0042, 0.0), Vector2(0.0038, 0.0006), Vector2(0.0016, 0.0006), Vector2(0.0006, 0.0011), Vector2(0.0, 0.0024),
+]
+
+
+## The cover of a card: a flat top at the height `high` with a round edge, and sides that
+## go down to `low`. It has `holes` round openings of the radius `hole` in a row along X,
+## each in the middle of its part of the length. An opening has a lip and a wall. `shift`
+## moves the openings along X. `steps` is the number of sides of an opening, and a
+## cover that is far from the eye needs fewer. The cover has no bottom.
+static func cover(size: Vector2, low: float, high: float, holes: int, hole: float, shift: float = 0.0, steps: int = 64) -> ArrayMesh:
+	var key: String = "cover %.4f %.4f %.4f %.4f %d %.4f %.4f %d" % [size.x, size.y, low, high, holes, hole, shift, steps]
+	if _boxes.has(key):
+		return _boxes[key]
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# The flat part of the top ends where the round edge starts.
+	var flat: Vector2 = size / 2.0 - Vector2(COVER_EDGE, COVER_EDGE)
+	var turns: int = 8 if steps >= 48 else 4
+	var cells: int = maxi(holes, 1)
+	var cell: float = flat.x * 2.0 / float(cells)
+	for index: int in cells:
+		var from: float = -flat.x + cell * float(index)
+		var to: float = from + cell
+		var middle: Vector2 = Vector2(clampf((from + to) / 2.0 + shift, from + hole + 0.005, to - hole - 0.005), 0.0)
+		# The line around this part of the top: the corners of the cover, and the cuts to the next parts.
+		var line: PackedVector2Array = PackedVector2Array()
+		for corner: int in 4:
+			var side: Vector2 = [Vector2(1.0, 1.0), Vector2(-1.0, 1.0), Vector2(-1.0, -1.0), Vector2(1.0, -1.0)][corner]
+			var is_end: bool = (side.x > 0.0 and index == cells - 1) or (side.x < 0.0 and index == 0)
+			if not is_end:
+				line.append(Vector2(to if side.x > 0.0 else from, side.y * flat.y))
+				continue
+			for turn: int in turns + 1:
+				var angle: float = (float(corner) + float(turn) / float(turns)) * PI / 2.0
+				line.append(side * (flat - Vector2(COVER_CORNER, COVER_CORNER)) + Vector2.from_angle(angle) * COVER_CORNER)
+		# The ring at the start of the lip, or the middle point of a part with no opening.
+		var ring: PackedVector2Array = PackedVector2Array()
+		var count: int = steps if holes > 0 else 1
+		for step: int in count:
+			ring.append(middle + Vector2.from_angle(TAU * float(step) / float(count)) * (hole + COVER_LIP[0].x if holes > 0 else 0.0))
+		_fill_between(st, ring, line, middle, high)
+		for step: int in line.size():
+			var a: Vector2 = line[step]
+			var b: Vector2 = line[(step + 1) % line.size()]
+			# A cut between two parts of the top has no edge.
+			if is_equal_approx(a.x, b.x) and absf(a.x) < flat.x - COVER_CORNER:
+				continue
+			_cover_edge(st, a, b, flat, low, high)
+		if holes == 0:
+			continue
+		var rings: Array[Vector2] = []
+		for point: Vector2 in COVER_LIP:
+			rings.append(Vector2(hole + point.x, high - point.y))
+		rings.append(Vector2(hole, low))
+		for step: int in steps:
+			var d0: Vector2 = Vector2.from_angle(TAU * float(step) / float(steps))
+			var d1: Vector2 = Vector2.from_angle(TAU * float(step + 1) / float(steps))
+			for part: int in rings.size() - 1:
+				var a: Vector2 = rings[part]
+				var b: Vector2 = rings[part + 1]
+				# The normal looks up and to the middle of the opening.
+				var slope: Vector2 = Vector2(b.y - a.y, a.x - b.x).normalized()
+				var n0: Vector3 = Vector3(d0.x * slope.x, slope.y, d0.y * slope.x)
+				var n1: Vector3 = Vector3(d1.x * slope.x, slope.y, d1.y * slope.x)
+				quad(st, _flat(middle + d0 * a.x, a.y), _flat(middle + d1 * a.x, a.y), _flat(middle + d1 * b.x, b.y), _flat(middle + d0 * b.x, b.y), n0, n1, n1, n0)
+	_boxes[key] = finish(st)
+	return _boxes[key]
+
+
+static func _flat(point: Vector2, y: float) -> Vector3:
+	return Vector3(point.x, y, point.y)
+
+
+## Fills the flat area between an inner ring and an outer line around `middle`, at the
+## height `y`. The two go around `middle` in the same direction, the ring starts at the
+## angle 0, and the line has no hollow part. They have different numbers of points. A
+## ring of one point gives an area with no opening.
+static func _fill_between(st: SurfaceTool, ring: PackedVector2Array, line: PackedVector2Array, middle: Vector2, y: float) -> void:
+	var inner: int = ring.size()
+	var outer: int = line.size()
+	var up: Vector3 = Vector3.UP
+	if inner == 1:
+		for index: int in outer:
+			tri(st, _flat(ring[0], y), _flat(line[index], y), _flat(line[(index + 1) % outer], y), up, up, up)
+		return
+	# The fill starts at the first point of the line, and at the point of the ring that is nearest to it.
+	var step: float = TAU / float(inner)
+	var base: float = fposmod((line[0] - middle).angle(), TAU)
+	var start: int = roundi(base / step) % inner
+	var lead: float = float(roundi(base / step)) * step - base
+	var i: int = 0
+	var j: int = 0
+	while i < inner or j < outer:
+		var a: Vector2 = ring[(start + i) % inner]
+		var next: Vector2 = ring[(start + i + 1) % inner]
+		var b: Vector2 = line[j % outer]
+		var after: Vector2 = line[(j + 1) % outer]
+		# A triangle must not go through the opening. One with two points of the ring needs
+		# its point of the line at the outer side of that part of the ring. One with two
+		# points of the line needs the new point at the outer side of the ring at `a`.
+		var can_turn: bool = i < inner and _is_outside(a, next, b)
+		var can_follow: bool = j < outer and (_is_outside(a, next, after) or _is_outside(ring[(start + i + inner - 1) % inner], a, after))
+		# The side whose next point has the smaller angle goes on, if it can.
+		var after_angle: float = TAU if j + 1 >= outer else fposmod((after - middle).angle() - base, TAU)
+		var wants_turn: bool = lead + float(i + 1) * step <= after_angle
+		var turns: bool = j >= outer or (i < inner and ((wants_turn and can_turn) or not can_follow))
+		if turns:
+			tri(st, _flat(a, y), _flat(b, y), _flat(next, y), up, up, up)
+			i += 1
+		else:
+			tri(st, _flat(a, y), _flat(b, y), _flat(after, y), up, up, up)
+			j += 1
+
+
+## True if `point` is at the outer side of the part from `a` to `b` of a ring that goes
+## around its middle against the clock.
+static func _is_outside(a: Vector2, b: Vector2, point: Vector2) -> bool:
+	return (b - a).cross(point - a) < 0.0
+
+
+## The round edge and the side of a cover, between two points of the line around its top.
+static func _cover_edge(st: SurfaceTool, a: Vector2, b: Vector2, flat: Vector2, low: float, high: float) -> void:
+	var out: Array[Vector2] = []
+	for point: Vector2 in [a, b]:
+		# In a corner, the normal comes from the middle of the corner. On a side, it is the side.
+		var over: Vector2 = point.abs() - (flat - Vector2(COVER_CORNER, COVER_CORNER))
+		if over.x > 0.000001 and over.y > 0.000001:
+			out.append((over * point.sign()).normalized())
+		elif over.x > over.y:
+			out.append(Vector2(signf(point.x), 0.0))
+		else:
+			out.append(Vector2(0.0, signf(point.y)))
+	var parts: int = 5
+	for part: int in parts:
+		var a0: float = float(part) / float(parts) * PI / 2.0
+		var a1: float = float(part + 1) / float(parts) * PI / 2.0
+		var points: Array[Vector3] = []
+		var normals: Array[Vector3] = []
+		for corner: Array in [[0, a0], [1, a0], [1, a1], [0, a1]]:
+			var which: int = corner[0]
+			var angle: float = corner[1]
+			var base: Vector2 = a if which == 0 else b
+			points.append(_flat(base + out[which] * COVER_EDGE * sin(angle), high - COVER_EDGE + COVER_EDGE * cos(angle)))
+			normals.append(_flat(out[which] * sin(angle), cos(angle)))
+		quad(st, points[0], points[1], points[2], points[3], normals[0], normals[1], normals[2], normals[3])
+	var na: Vector3 = _flat(out[0], 0.0)
+	var nb: Vector3 = _flat(out[1], 0.0)
+	quad(st, _flat(a + out[0] * COVER_EDGE, high - COVER_EDGE), _flat(b + out[1] * COVER_EDGE, high - COVER_EDGE),
+			_flat(b + out[1] * COVER_EDGE, low), _flat(a + out[0] * COVER_EDGE, low), na, nb, nb, na)
+
