@@ -165,6 +165,11 @@ func weight(layer: String) -> Color:
 	return _now.get(layer, Color.BLACK)
 
 
+## The exposure as the picture shows it now.
+func exposure() -> float:
+	return _exposure
+
+
 ## Tells the view that the world can be different. The view makes new pictures only if
 ## the shapes of the world or the light quality are different.
 func refresh() -> void:

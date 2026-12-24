@@ -17,6 +17,9 @@ uniform float packed = 0.0;
 const float RANGE = 6.0;
 // A picture above another one fades with this value.
 uniform float alpha = 1.0;
+// 1.0 if the first layer has a clear background, as the picture of the workbench. Then its colors
+// are weaker at the edge of a thing, and the shader makes them full before the curve.
+uniform float cut = 0.0;
 
 vec3 tone(vec3 x) {
 	// A filmic curve: dark values keep their contrast, and bright values do not clip hard.
@@ -32,8 +35,13 @@ vec3 layer(sampler2D store, vec2 uv) {
 void fragment() {
 	vec3 light = layer(layer_a, UV) * weight_a + layer(layer_b, UV) * weight_b
 			+ layer(layer_c, UV) * weight_c + layer(layer_d, UV) * weight_d;
+	float solid = 1.0;
+	if (cut > 0.5) {
+		solid = clamp(texture(layer_a, UV).a, 0.0, 1.0);
+		light /= max(solid, 0.001);
+	}
 	vec3 color = pow(tone(light * exposure), vec3(1.0 / 2.2));
 	// A little noise hides the steps of the dark tones.
 	color += (fract(sin(dot(FRAGCOORD.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
-	COLOR = vec4(color, alpha);
+	COLOR = vec4(color, alpha * solid);
 }

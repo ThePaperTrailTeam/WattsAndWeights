@@ -551,15 +551,10 @@ func _set_up() -> void:
 	add_child(_view)
 	var world: Node3D = Node3D.new()
 	_view.add_child(world)
-	_env = Environment.new()
-	_env.background_mode = Environment.BG_CLEAR_COLOR
-	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	_env.ambient_light_color = Color(0.7, 0.76, 0.9)
-	_env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	_env = WorldLook.environment(Color(0.7, 0.76, 0.9))
 	_env.ssao_enabled = true
 	_env.ssao_radius = 0.2
 	_env.ssao_intensity = 2.0
-	_env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	var camera: Camera3D = Camera3D.new()
 	camera.environment = _env
 	camera.transform = BenchLayout.eye()
@@ -621,6 +616,7 @@ func _set_up() -> void:
 	blob.height = 64
 	_blob = blob
 	_show.texture = _view.get_texture()
+	_show.material = WorldLook.show_light(_view)
 
 
 ## A hole with the shape and the place of the vise. The vise of the room shows through it, with its own light.
@@ -665,6 +661,8 @@ func _use_light() -> void:
 		day = light_source.weight("day").r
 		dusk = light_source.weight("dusk").r
 		night = light_source.weight("night").r
+		# The eye at the bench is as open as the eye in the room. This needs no new picture.
+		(_show.material as ShaderMaterial).set_shader_parameter("exposure", light_source.exposure())
 	var light: PackedFloat32Array = PackedFloat32Array([power, day, dusk, night])
 	if not light_changes(_light, light, _seconds - _light_at):
 		return
@@ -672,9 +670,9 @@ func _use_light() -> void:
 	_light_at = _seconds
 	_lamp.light_energy = 7.0 * power
 	_rim.light_energy = 1.2 * power + 0.4 * day
-	_fill.light_energy = 2.0 * power + 1.0 * day + 0.25 * dusk + 0.03 * night
-	_sky.light_energy = 0.9 * day + 0.3 * dusk + 0.05 * night
-	_env.ambient_light_energy = 0.4 * power + 0.6 * day + 0.15 * dusk + 0.04 * night
+	_fill.light_energy = 3.0 * power + 1.8 * day + 0.4 * dusk + 0.03 * night
+	_sky.light_energy = 1.3 * day + 0.4 * dusk + 0.05 * night
+	_env.ambient_light_energy = 0.7 * power + 1.0 * day + 0.25 * dusk + 0.04 * night
 	_is_dirty = true
 
 
