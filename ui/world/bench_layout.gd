@@ -290,15 +290,6 @@ static func box_rect(box: AABB, size: Vector2, base: Transform3D = Transform3D.I
 	return out
 
 
-## The point of the top of the bench at a point of the view.
-static func bench_point(point: Vector2, size: Vector2) -> Vector3:
-	var aspect: float = size.x / maxf(size.y, 1.0)
-	var camera: Transform3D = eye(aspect)
-	var focal: float = size.y / 2.0 / tan(deg_to_rad(fov(aspect)) / 2.0)
-	var way: Vector3 = camera.basis * Vector3((point.x - size.x / 2.0) / focal, -(point.y - size.y / 2.0) / focal, -1.0)
-	return camera.origin + way * (top() - camera.origin.y) / minf(way.y, -0.05)
-
-
 ## The point above the bench that is below a point of the view, at a height above the
 ## top of the bench. The part in the hand of the player is near it.
 static func hand_place(point: Vector2, size: Vector2, height: float) -> Vector3:
