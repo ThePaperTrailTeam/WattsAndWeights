@@ -770,3 +770,17 @@ func test_a_power_supply_has_a_guard_a_label_with_a_table_and_plugs_with_places(
 	var plain: ArrayMesh = far.commit()
 	check(_size_of(plain) * 3 < _size_of(near_batch.commit()), "a supply that is far has less than a third of the triangles")
 	check(_points(plain, PartModel.print_ink()).is_empty() and not _points(plain, PartModel.label()).is_empty(), "and a label with no print")
+
+
+func test_each_card_and_each_drive_has_its_cable() -> void:
+	var board: Part = TestParts.make("motherboard")
+	var pc: PcModel = _pc(board, [] as Array[Part], [TestParts.make("gpu", {"id": "cable_card_a"}), TestParts.make("gpu", {"id": "cable_card_b"})] as Array[Part])
+	PartModel.tally = {}
+	var near_mesh: ArrayMesh = PartModel.slot_mesh(pc, "cables")
+	equal([PartModel.tally.get("card_cable", 0), PartModel.tally.get("drive_cable", 0)], [2, 1], "each card and each drive has its cable")
+	PartModel.tally = {}
+	var far: WorldBatch = WorldBatch.new()
+	PartModel.add_cables(far, pc, board, false)
+	check(_size_of(far.commit()) < _size_of(near_mesh), "cables that are far have one thick wire for each bundle")
+	equal([PartModel.tally.get("card_cable", 0), PartModel.tally.get("drive_cable", 0)], [2, 1], "and the same cables")
+	pc.free()
