@@ -339,6 +339,24 @@ func test_the_pictures_of_all_places_need_300_megabytes_or_less() -> void:
 	check(bytes * GarageWorld.STILLS.size() <= 300 * 1024 * 1024, "all places together also need 300 MB or less: %d MB" % (bytes * GarageWorld.STILLS.size() / 1048576))
 
 
+func test_each_side_of_a_3d_picture_is_a_multiple_of_four_pixels() -> void:
+	# With an odd height, the engine leaves the last rows of a 3D picture dark.
+	for size: Vector2 in [Vector2(1996.8, 1123.2), Vector2(1331.2, 748.8), Vector2(683.0, 384.0), Vector2(1249.0, 720.0), Vector2(3.0, 3.0)]:
+		var pixels: Vector2i = StillView.whole_size(size)
+		equal(pixels.x % StillView.SIZE_STEP, 0, "the width for %s is a multiple of four: %d" % [size, pixels.x])
+		equal(pixels.y % StillView.SIZE_STEP, 0, "the height for %s is a multiple of four: %d" % [size, pixels.y])
+		check(pixels.x >= 8 and pixels.y >= 8, "the picture is not empty")
+		if size.x > 100.0:
+			check(absf(float(pixels.x) - size.x) <= 2.0 and absf(float(pixels.y) - size.y) <= 2.0, "the size is 2 pixels or less from the exact size: %s for %s" % [pixels, size])
+	var stage: WorldStage = _stage(_state(1))
+	for window: Vector2 in WINDOWS:
+		stage.size = window
+		stage.fit()
+		var pixels: Vector2i = stage.room.still().picture_size()
+		check(pixels.x % 4 == 0 and pixels.y % 4 == 0, "the pictures of a window of %s have such a size: %s" % [window, pixels])
+	stage.free()
+
+
 func test_a_place_that_the_player_left_gives_its_pictures_back() -> void:
 	var state: GameState = _state(2)
 	var stage: WorldStage = _stage(state)

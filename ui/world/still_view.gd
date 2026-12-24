@@ -23,6 +23,8 @@ const COVER_SECONDS: float = 0.3
 const SIZE_WAIT: float = 0.2
 ## The size of the 3D viewport while it does not draw.
 const IDLE_SIZE: Vector2i = Vector2i(2, 2)
+## Each side of a 3D picture is a multiple of this number of pixels.
+const SIZE_STEP: int = 4
 ## The places whose pictures are always ready. The view makes the pictures of each other
 ## place when the player goes there, so that they use no video memory before.
 const EAGER: Array[String] = ["garage", "computer"]
@@ -398,7 +400,14 @@ func picture_size() -> Vector2i:
 	if is_inside_tree():
 		scale_now = get_viewport().get_stretch_transform().get_scale().y
 	var full: Vector2 = size * (1.0 + 2.0 * GarageLayout.MARGIN) * scale_now * (0.5 if is_low else 1.0)
-	return Vector2i(maxi(roundi(full.x), 8), maxi(roundi(full.y), 8))
+	return whole_size(full)
+
+
+## The size of a 3D picture in pixels for a size that can have a part of a pixel. Each
+## side is a multiple of `SIZE_STEP`: with an odd height, the engine leaves the last rows
+## of a 3D picture dark.
+static func whole_size(pixels: Vector2) -> Vector2i:
+	return Vector2i(maxi(roundi(pixels.x / float(SIZE_STEP)) * SIZE_STEP, 8), maxi(roundi(pixels.y / float(SIZE_STEP)) * SIZE_STEP, 8))
 
 
 ## The place of a point of the view of the garage on the screen, with the part that shows.
@@ -518,7 +527,7 @@ func _set_up() -> void:
 	_view.size = pixels
 	# The camera that moves draws at half the size of the view.
 	var scale_now: float = get_viewport().get_stretch_transform().get_scale().y
-	_live_view.size = Vector2i(maxi(roundi(size.x * scale_now * 0.5), 8), maxi(roundi(size.y * scale_now * 0.5), 8))
+	_live_view.size = whole_size(size * scale_now * 0.5)
 	# A place that the player did not see yet has no pictures, and its stores stay small.
 	for name: String in _stores:
 		var store: SubViewport = _stores[name]
