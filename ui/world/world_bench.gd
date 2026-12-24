@@ -41,8 +41,6 @@ var reads_mouse: bool = true
 ## part of the light changes by this much.
 const LIGHT_SECONDS: float = 0.5
 const LIGHT_STEP: float = 0.3
-## The size of the picture of the bench while the player is not at the bench.
-const IDLE_SIZE: Vector2i = Vector2i(2, 2)
 const TESTS: Array[String] = ["", "run", "good", "bad"]
 ## The color of the mark of a slot that takes the part in the hand.
 const FREE_TONE: Color = Color(0.45, 1.0, 0.6)
@@ -127,9 +125,9 @@ func _process(delta: float) -> void:
 	advance(delta)
 	if can_draw():
 		_draw_scene()
-	elif _view != null and _view.size != IDLE_SIZE:
+	elif _view != null and _view.size != DrawnFrame.IDLE_SIZE:
 		# The player is not at the bench: its picture gives the video memory back.
-		_view.size = IDLE_SIZE
+		DrawnFrame.rest(_view)
 		_view.positional_shadow_atlas_size = 0
 		_is_dirty = true
 

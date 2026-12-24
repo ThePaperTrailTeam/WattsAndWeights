@@ -97,3 +97,19 @@ func test_the_old_pictures_stay_until_the_copy_has_them() -> void:
 	view._draw_next()
 	equal(store.size, DrawnFrame.IDLE_SIZE, "now the memory goes back")
 	await _close_view(view)
+
+
+func test_the_bench_draws_nothing_after_the_player_left() -> void:
+	var bench: WorldBench = WorldBench.new()
+	bench.size = Vector2(640.0, 360.0)
+	tree.root.add_child(bench)
+	bench._draw_scene()
+	for mode: SubViewport.UpdateMode in [SubViewport.UPDATE_ONCE, SubViewport.UPDATE_ALWAYS]:
+		bench._view.size = Vector2i(640, 360)
+		bench._view.render_target_update_mode = mode
+		bench._process(0.01)
+		equal([bench._view.size, bench._view.render_target_update_mode], [DrawnFrame.IDLE_SIZE, SubViewport.UPDATE_DISABLED], "no picture in the small size")
+	bench._draw_scene()
+	equal([bench._view.size, bench._view.render_target_update_mode], [Vector2i(640, 360), SubViewport.UPDATE_ONCE], "and the picture comes back with the player")
+	bench.queue_free()
+	await frames(1)
