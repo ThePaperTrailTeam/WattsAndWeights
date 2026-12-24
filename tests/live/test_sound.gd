@@ -77,3 +77,21 @@ func test_a_volume_of_the_menu_is_in_the_settings() -> void:
 	file.load(SAVES.path_join(GameSettings.FILE))
 	equal(file.get_value("sound", "mute_in_background"), true, "the file has it")
 	await close(main)
+
+
+func test_the_sound_of_the_door_ends_softly_after_a_skip() -> void:
+	var main: Main = await start()
+	var sound: GameSound = main.sound
+	sound.play("door_open")
+	await frames(2)
+	var voice: AudioStreamPlayer = sound._voices.filter(func(each: AudioStreamPlayer) -> bool:
+		return each.playing and GameSound.EFFECTS["door_open"].has(each.stream))[0]
+	sound.cut_door()
+	sound.advance(GameSound.CUT_SECONDS / 2.0)
+	check(voice.playing and voice.volume_db < 0.0, "it fades")
+	await wait_until(func() -> bool: return not voice.playing, "it ends")
+	sound.start_outside()
+	await frames(3)
+	check(sound._night_player.playing and sound._music.stream_paused, "the night plays, and the music waits")
+	equal(sound.loop_count(), 0, "no fan")
+	await close(main)

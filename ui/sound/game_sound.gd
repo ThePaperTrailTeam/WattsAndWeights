@@ -16,6 +16,8 @@ const MUSIC: Array[AudioStream] = [
 	preload("res://assets/audio/music/garage_drums.ogg"),
 ]
 const FAN: AudioStream = preload("res://assets/audio/sfx/fan_loop.wav")
+## The quiet street in front of the garage door.
+const NIGHT: AudioStream = preload("res://assets/audio/sfx/night_loop.ogg")
 ## The files of each effect. With more than one file, each start takes a different one.
 const EFFECTS: Dictionary[String, Array] = {
 	"part_place": [
@@ -39,11 +41,14 @@ const EFFECTS: Dictionary[String, Array] = {
 		preload("res://assets/audio/sfx/money_2.wav"),
 		preload("res://assets/audio/sfx/money_3.wav"),
 	],
+	"door_open": [preload("res://assets/audio/sfx/door_open.wav")],
+	"door_close": [preload("res://assets/audio/sfx/door_close.wav")],
 }
 ## The shortest real time between two starts of an effect. The speed of the game changes nothing.
 const GAPS: Dictionary[String, float] = {
 	"part_place": 0.08, "part_refuse": 0.25, "button": 0.05, "purchase": 0.3, "pc_start": 1.0,
 	"breaker_trip": 0.0, "breaker_reset": 0.0, "training_done": 3.0, "money": 0.25,
+	"door_open": 0.0, "door_close": 0.0,
 }
 ## The income of each day makes one sound. At a high speed, these sounds have this space.
 const INCOME_GAP: float = 2.5
@@ -64,6 +69,10 @@ const NEAR: Dictionary[String, float] = {
 ## The gain of the music while the menu is open.
 const MENU_MUSIC: float = 0.4
 const MOVE_SECONDS: float = 0.8
+## The night comes and the garage goes, or back, in this time.
+const DOOR_SECONDS: float = 1.2
+## The end of the sound of the door after the player skips its move. A hard stop makes a click.
+const CUT_SECONDS: float = 0.08
 
 const BUSES: Dictionary[String, String] = {
 	"music": "Music", "effects": "Effects", "machines": "Machines",
@@ -74,6 +83,8 @@ var layers: MusicLayers = MusicLayers.new()
 ## The place of the player, a key of `NEAR`.
 var place: String = "computer"
 var is_menu_open: bool = false
+## True if the player stands in front of the garage door. The music and the fans are not there.
+var is_outside: bool = false
 
 var _state: GameState
 var _had_power: bool = true
@@ -89,6 +100,10 @@ var _delays: Dictionary[int, float] = {}
 var _fans: Dictionary[int, float] = {}
 var _near: float = 0.0
 var _menu: float = 1.0
+## 1 in front of the door, and 0 in the garage.
+var _night: float = 0.0
+## The real seconds until the sound of the door is quiet, or -1.
+var _cut_left: float = -1.0
 var _wait: float = 0.0
 var _seconds: float = 0.0
 ## The time of the last start of each effect, and the file that it had.
@@ -99,6 +114,7 @@ var _has_income: bool = false
 
 var _music: AudioStreamPlayer
 var _mix: AudioStreamSynchronized
+var _night_player: AudioStreamPlayer
 var _voices: Array[AudioStreamPlayer] = []
 var _started: Array[float] = []
 var _fan_players: Dictionary[int, AudioStreamPlayer] = {}
@@ -115,6 +131,8 @@ func _init() -> void:
 		_mix.set_sync_stream_volume(index, SILENT_DB)
 	_music = _make_player("Music")
 	_music.stream = _mix
+	_night_player = _make_player("Effects")
+	_night_player.stream = NIGHT
 	for index: int in VOICES:
 		_voices.append(_make_player("Effects"))
 		_started.append(-INF)
@@ -135,6 +153,7 @@ func _exit_tree() -> void:
 	get_tree().node_added.disconnect(_on_node)
 	_stop_all()
 	_music.stop()
+	_night_player.stop()
 
 
 func _process(delta: float) -> void:
@@ -196,9 +215,47 @@ func play(effect: String) -> bool:
 		var voice: int = _free_voice()
 		_started[voice] = _seconds
 		_voices[voice].stream = files[file]
+		_voices[voice].volume_db = 0.0
 		_voices[voice].play()
 	played.emit(effect)
 	return true
+
+
+## Ends the sound of the door in a very short time, after the player ended its move.
+func cut_door() -> void:
+	_cut_left = CUT_SECONDS
+
+
+## The program starts at the door, so the night is there from the first moment.
+func start_outside() -> void:
+	is_outside = true
+	_night = 1.0
+
+
+## The level of the night, from 0 to 1.
+func night_level() -> float:
+	return _night
+
+
+func _fade_door(delta: float) -> void:
+	if _cut_left < 0.0:
+		return
+	_cut_left -= delta
+	for voice: AudioStreamPlayer in _voices:
+		if voice.playing and (EFFECTS["door_open"].has(voice.stream) or EFFECTS["door_close"].has(voice.stream)):
+			voice.volume_db = _db(maxf(_cut_left, 0.0) / CUT_SECONDS)
+			if _cut_left <= 0.0:
+				voice.stop()
+
+
+func _mix_night() -> void:
+	if not is_inside_tree():
+		return
+	_night_player.volume_db = _db(_night)
+	if _night > 0.0 and not _night_player.playing:
+		_night_player.play()
+	elif _night <= 0.0 and _night_player.playing:
+		_night_player.stop()
 
 
 func _free_voice() -> int:
@@ -274,8 +331,15 @@ func _reset() -> void:
 	play("breaker_reset")
 
 
-## No loop and no effect goes on. The music keeps its place in the piece.
+## No loop and no effect goes on.
 func _stop_all() -> void:
+	_stop_loops()
+	for voice: AudioStreamPlayer in _voices:
+		voice.stop()
+
+
+## The music keeps its place in the piece.
+func _stop_loops() -> void:
 	layers.silence()
 	_mix_layers()
 	_music.stream_paused = true
@@ -285,8 +349,6 @@ func _stop_all() -> void:
 		_fan_players[id].stop()
 		_fan_players[id].queue_free()
 	_fan_players.clear()
-	for voice: AudioStreamPlayer in _voices:
-		voice.stop()
 
 
 # ---------------------------------------------------------------- each frame
@@ -294,7 +356,14 @@ func _stop_all() -> void:
 ## Moves the fades by real time. The speed of the game changes nothing here.
 func advance(delta: float) -> void:
 	_seconds += delta
+	_night = move_toward(_night, 1.0 if is_outside else 0.0, delta / DOOR_SECONDS)
+	_mix_night()
+	_fade_door(delta)
 	if _state == null:
+		return
+	if _night >= 1.0:
+		if has_music() or not _fans.is_empty():
+			_stop_loops()
 		return
 	_near = move_toward(_near, NEAR[place], delta / MOVE_SECONDS)
 	_menu = move_toward(_menu, MENU_MUSIC if is_menu_open else 1.0, delta / MOVE_SECONDS)
@@ -332,7 +401,7 @@ func pitch_of(id: int) -> float:
 ## The gain of one fan. More fans are louder together, but each one gets weaker, so that eight
 ## fans are 4.5 dB above one fan and not 9 dB.
 func fan_gain(id: int) -> float:
-	return _fans[id] * _near / pow(maxf(float(_fans.size()), 1.0), 0.25)
+	return _fans[id] * _near * (1.0 - _night) / pow(maxf(float(_fans.size()), 1.0), 0.25)
 
 
 ## The number of players that play a loop now, for a test.
@@ -344,7 +413,7 @@ func loop_count() -> int:
 func _mix_layers() -> void:
 	for index: int in layers.levels.size():
 		_mix.set_sync_stream_volume(index, _db(layers.levels[index]))
-	_music.volume_db = _db(_menu)
+	_music.volume_db = _db(_menu * (1.0 - _night))
 	if not is_inside_tree() or not has_music():
 		return
 	_music.stream_paused = false

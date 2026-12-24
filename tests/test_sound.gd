@@ -334,3 +334,31 @@ func test_the_window_in_the_background_can_be_quiet() -> void:
 	check(not AudioServer.is_bus_mute(0), "the player is back")
 	sound.free()
 	GameSettings.active = null
+
+
+# ---------------------------------------------------------------- the door
+
+func test_the_garage_is_quiet_in_front_of_the_door() -> void:
+	var sound: GameSound = _sound(_state(2))
+	_wait(sound, 6.0)
+	check(sound.has_music() and sound.fan_ids().size() == 2, "the garage has its sounds")
+	equal(sound.night_level(), 0.0, "and no night")
+	sound.is_outside = true
+	var gain: float = sound.fan_gain(sound.fan_ids()[0])
+	_wait(sound, 0.4)
+	check(sound.night_level() > 0.0 and sound.night_level() < 1.0, "the night fades in")
+	check(sound.fan_gain(sound.fan_ids()[0]) < gain, "while the fans go")
+	_wait(sound, 1.2)
+	equal([sound.night_level(), sound.has_music(), sound.fan_ids().size()], [1.0, false, 0], "only the night")
+	sound.is_outside = false
+	_wait(sound, 6.0)
+	equal([sound.night_level(), sound.has_music(), sound.fan_ids().size()], [0.0, true, 2], "the garage is back")
+	sound.free()
+
+
+func test_a_start_at_the_door_has_the_night_at_once() -> void:
+	var sound: GameSound = _sound(_state(1))
+	sound.start_outside()
+	sound.advance(STEP)
+	equal([sound.night_level(), sound.has_music(), sound.fan_ids().size()], [1.0, false, 0], "no part of the garage")
+	sound.free()
