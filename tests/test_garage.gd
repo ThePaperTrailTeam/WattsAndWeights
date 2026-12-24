@@ -315,6 +315,7 @@ func test_the_picture_of_the_garage_stands_still_over_time() -> void:
 			return out
 		still.advance(0.02)
 		var before: Array = places.call()
+		equal(before[1], Rect2(Vector2.ZERO, still.size), "the picture fills the view at %s" % window)
 		for turn: int in 200:
 			still.advance(0.37)
 			scene.room.advance(0.37)
@@ -1160,7 +1161,7 @@ func test_the_world_shows_all_lights_with_their_weights_for_the_moving_camera() 
 	check(world.camera.transform.origin.distance_to(GarageLayout.view("computer").origin) < 0.0001, "the still picture of the computer has its camera")
 	near(world.camera.fov, GarageLayout.view_fov("computer"), 0.0001, "and its angle")
 	world.use_view("garage")
-	check(world.camera.fov > GarageLayout.FOV, "the picture of the garage is larger than the view")
+	near(world.camera.fov, GarageLayout.FOV, 0.0001, "the picture of the garage has the size of the view")
 	world.free()
 
 

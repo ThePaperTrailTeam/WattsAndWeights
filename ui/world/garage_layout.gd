@@ -9,8 +9,6 @@ const CAMERA_AT: Vector3 = Vector3(0.55, 1.5, 4.6)
 const CAMERA_TO: Vector3 = Vector3(0.0, 1.17, 0.3)
 ## The angle of the camera from the top to the bottom of the picture.
 const FOV: float = 38.0
-## The picture is larger than the window by this part on each side.
-const MARGIN: float = 0.02
 
 ## The desk stands along the left wall, and the monitor looks into the room.
 const DESK: AABB = AABB(Vector3(-2.13, 0.0, 0.16), Vector3(0.58, 0.832, 1.33))

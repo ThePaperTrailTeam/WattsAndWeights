@@ -238,14 +238,12 @@ func view_fov(view: String) -> float:
 	return GarageLayout.view_fov("rack" if view == "near" else view)
 
 
-## Puts the camera at the place of one still picture. The picture of the garage is
-## larger than the view.
+## Puts the camera at the place of one still picture.
 func use_view(view: String) -> void:
 	if not _is_built:
 		return
 	camera.transform = view_eye(view)
-	var more: float = 1.0 + 2.0 * GarageLayout.MARGIN if view == "garage" else 1.0
-	camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(view_fov(view)) / 2.0) * more))
+	camera.fov = view_fov(view)
 
 
 ## Shows the room in one light only.

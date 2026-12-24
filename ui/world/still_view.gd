@@ -449,8 +449,7 @@ func picture_size() -> Vector2i:
 	var scale_now: float = 1.0
 	if is_inside_tree():
 		scale_now = get_viewport().get_stretch_transform().get_scale().y
-	var full: Vector2 = size * (1.0 + 2.0 * GarageLayout.MARGIN) * scale_now * (0.5 if is_low else 1.0)
-	return whole_size(full)
+	return whole_size(size * scale_now * (0.5 if is_low else 1.0))
 
 
 ## The size of a 3D picture in pixels for a size that can have a part of a pixel. Each
@@ -466,13 +465,12 @@ func window_scale() -> float:
 
 
 func _place() -> void:
-	var more: Vector2 = size * GarageLayout.MARGIN
 	# A push shows a part of the picture: the picture grows, and its part comes to the view.
 	var grow: float = window_scale()
 	var corner: Vector2 = -window.position * size * grow
 	_picture.scale = Vector2(grow, grow)
-	_picture.position = corner - more * grow
-	_picture.size = size + more * 2.0
+	_picture.position = corner
+	_picture.size = size
 	for place: String in _pictures:
 		if place != "garage":
 			_pictures[place].position = Vector2.ZERO
