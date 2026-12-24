@@ -99,14 +99,40 @@ func test_a_damaged_file_gives_the_usual_values() -> void:
 	remove_folder(SAVES)
 
 
-func test_the_full_screen_of_an_older_version_stays() -> void:
+## Writes a file with these values of the part `game`, and opens it.
+func _open_file(values: Dictionary) -> GameSettings:
 	var file: ConfigFile = ConfigFile.new()
-	file.set_value("game", "full_screen", true)
-	file.set_value("game", "scene_move", false)
+	for key: String in values:
+		file.set_value("game", key, values[key])
 	DirAccess.make_dir_recursive_absolute(SAVES)
 	file.save(SAVES.path_join(GameSettings.FILE))
-	var settings: GameSettings = GameSettings.open(SAVES)
-	equal([settings.window_mode, settings.full_screen, settings.scene_move], ["full_screen", true, false], "its values")
+	return GameSettings.open(SAVES)
+
+
+func test_a_new_player_starts_in_the_full_screen() -> void:
+	remove_folder(SAVES)
+	equal(GameSettings.open(SAVES).window_mode, "full_screen", "with no file")
+	GameSettings.active = null
+
+
+## The older versions wrote "window" also for a player who never selected it.
+func test_a_file_of_an_older_version_gets_the_full_screen_one_time() -> void:
+	var old: Dictionary = {"scene_move": false, "resolution": Vector2i(1600, 900), "frame_limit": 60, "used_keys": "aw"}
+	var others: Callable = func(settings: GameSettings) -> Array:
+		return [settings.scene_move, settings.resolution, settings.frame_limit, settings.used_keys]
+	for pair: Array in [["window", "full_screen"], ["full_screen", "full_screen"], ["exclusive", "exclusive"]]:
+		var settings: GameSettings = _open_file(old.merged({"window_mode": pair[0]}))
+		equal(settings.window_mode, pair[1], "an old file with " + pair[0])
+		equal(others.call(settings), [false, Vector2i(1600, 900), 60, "aw"], "the other values stay")
+	for was_full: bool in [false, true]:
+		equal(_open_file(old.merged({"full_screen": was_full})).window_mode, "full_screen", "a file with only the first setting")
+	var player: GameSettings = _open_file(old.merged({"window_mode": "window"}))
+	player.choose_display("window", Vector2i(1600, 900))
+	player = GameSettings.open(SAVES)
+	equal(player.window_mode, "window", "after that, the choice of the player stays")
+	equal(others.call(player), [false, Vector2i(1600, 900), 60, "aw"], "with the other values")
+	player.choose("hints", false)
+	equal(GameSettings.open(SAVES).window_mode, "window", "also after a different change")
 	GameSettings.active = null
 	remove_folder(SAVES)
 
@@ -123,6 +149,7 @@ func test_the_page_shows_only_sizes_that_the_screen_has() -> void:
 func test_a_new_picture_goes_back_with_no_answer() -> void:
 	var settings: GameSettings = GameSettings.new()
 	var shown: Array = []
+	settings.window_mode = "window"
 	var trial: DisplayTrial = DisplayTrial.new(settings,
 			func(mode: String, size: Vector2i) -> void: shown.append([mode, size]),
 			func() -> Vector2i: return Vector2i(1111, 777))

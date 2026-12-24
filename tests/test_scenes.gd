@@ -399,12 +399,11 @@ func test_setting_for_the_light_quality() -> void:
 
 func test_setting_for_the_full_screen() -> void:
 	var main: Main = _open()
-	check(not main.settings.full_screen, "a window at the start")
-	main.settings.choose("window_mode", "full_screen")
+	check(main.settings.full_screen, "the full screen at the start")
+	main.settings.choose("window_mode", "window")
 	main.free()
 	main = _open()
-	check(main.settings.full_screen, "the next start keeps it")
-	main.settings.choose("window_mode", "window")
+	check(not main.settings.full_screen, "the next start keeps it")
 	_close(main)
 
 

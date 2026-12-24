@@ -256,6 +256,8 @@ func test_quit_asks_only_after_a_failed_save() -> void:
 
 func test_each_setting_has_a_line() -> void:
 	_open()
+	# Only a window has a resolution.
+	_main.settings.window_mode = "window"
 	var ids: Array = []
 	_board.page.changed.connect(func(id: String, _value: Variant) -> void: ids.append(id))
 	for id: String in OptionPages.PAGES:
@@ -300,20 +302,20 @@ func test_a_new_picture_asks_and_goes_back_by_itself() -> void:
 	_board.advance(0.1)
 	check(_question().contains("in 12 seconds"), "the seconds go down: " + _question())
 	_main.display.advance(12.0)
-	equal([_question(), shown, _main.settings.window_mode], ["", ["full_screen", "window"] as Array[String], "window"], "the old one is back")
-	equal((_part("Window") as PaperValue).value(), "window", "the page shows it")
+	equal([_question(), shown, _main.settings.window_mode], ["", ["window", "full_screen"] as Array[String], "full_screen"], "the old one is back")
+	equal((_part("Window") as PaperValue).value(), "full_screen", "the page shows it")
 	(_part("Window") as PaperValue).step(1)
 	_select("Use this picture")
 	_board.go_back()
-	equal([_main.settings.window_mode, _main.display.is_waiting(), _board.page_id()], ["window", false, "video"], "one step back is the answer no")
+	equal([_main.settings.window_mode, _main.display.is_waiting(), _board.page_id()], ["full_screen", false, "video"], "one step back is the answer no")
 	(_part("Window") as PaperValue).step(1)
 	_select("Use this picture")
 	_select("Keep it")
-	equal(_main.settings.window_mode, "full_screen", "the answer yes keeps it")
+	equal(_main.settings.window_mode, "window", "the answer yes keeps it")
 	(_part("Window") as PaperValue).step(1)
 	_select("Use this picture")
 	_board.close()
-	equal([_main.display.is_waiting(), _main.settings.window_mode], [false, "full_screen"], "a closed page keeps nothing")
+	equal([_main.display.is_waiting(), _main.settings.window_mode], [false, "window"], "a closed page keeps nothing")
 	_close()
 
 

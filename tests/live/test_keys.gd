@@ -111,7 +111,7 @@ func test_a_double_press_selects_one_thing() -> void:
 		await press(KEY_DOWN)
 	await press(KEY_ENTER)
 	await press(KEY_ENTER)
-	equal([main.menu.page_id(), main.menu.options.mode], ["video", "window"], "the second press changed no setting")
+	equal([main.menu.page_id(), main.menu.options.mode], ["video", "full_screen"], "the second press changed no setting")
 	await close(main)
 
 
@@ -152,5 +152,5 @@ func test_a_new_picture_waits_in_real_time() -> void:
 	check(main.display.start("exclusive", Vector2i.ZERO), "a trial")
 	main.display._left = 0.05
 	await wait_until(func() -> bool: return not main.display.is_waiting(), "the wait ends")
-	equal(main.settings.window_mode, "window", "nobody kept it")
+	equal(main.settings.window_mode, "full_screen", "nobody kept it")
 	await close(main)

@@ -556,13 +556,13 @@ func test_the_settings_keep_the_light_quality() -> void:
 	equal(settings.light_quality, "high", "the light quality is high at the start")
 	settings.light_quality = "low"
 	settings.scene_move = false
-	check(not settings.full_screen, "a window at the start")
-	settings.window_mode = "full_screen"
+	check(settings.full_screen, "the full screen at the start")
+	settings.window_mode = "window"
 	settings.save()
 	var again: GameSettings = GameSettings.open(folder)
 	equal(again.light_quality, "low", "the light quality stays after a restart")
 	check(not again.scene_move, "the setting for motion stays too")
-	check(again.full_screen, "and the full screen")
+	check(not again.full_screen, "and the window")
 	check(GameSettings.active == again, "the scenes read the settings that the game opened last")
 	DirAccess.remove_absolute(folder.path_join(GameSettings.FILE))
 	DirAccess.remove_absolute(folder)

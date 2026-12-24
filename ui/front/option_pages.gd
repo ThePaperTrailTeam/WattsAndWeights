@@ -10,7 +10,7 @@ const PAGES: Dictionary[String, String] = {
 	"sound": "Sound", "privacy": "Privacy",
 }
 const MODES: Dictionary[String, String] = {
-	"window": "Window", "full_screen": "Full screen", "exclusive": "Exclusive",
+	"full_screen": "Full screen", "window": "Window", "exclusive": "Exclusive",
 }
 const SOUNDS: Dictionary[String, String] = {
 	"music": "Music", "effects": "Effects", "machines": "Machines",
@@ -20,7 +20,7 @@ const PAUSE: String = "pause:"
 const KEY: String = "key:"
 
 ## The window mode and the resolution on the page, before the player uses them.
-var mode: String = "window"
+var mode: String = "full_screen"
 var resolution: Vector2i = Vector2i.ZERO
 
 var _page: ClipPage

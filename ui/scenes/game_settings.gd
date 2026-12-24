@@ -12,11 +12,14 @@ extends RefCounted
 signal changed(key: String)
 
 const FILE: String = "settings.cfg"
+## This mark is in a file that knows the full screen as the usual mode. In a file with no mark,
+## the mode "window" is not a choice of the player: the older versions always wrote it.
+const FULL_SCREEN_MARK: String = "full_screen_is_usual"
 
 ## The values of each setting that has a list. The first one is the usual one.
 const CHOICES: Dictionary[String, Array] = {
 	# `exclusive` gives the full screen to the game alone, if the system knows this mode.
-	"window_mode": ["window", "full_screen", "exclusive"],
+	"window_mode": ["full_screen", "window", "exclusive"],
 	"vertical_sync": [true, false],
 	# Frames in a second. 0 is no limit.
 	"frame_limit": [0, 30, 60, 90, 120, 144, 165, 240],
@@ -52,7 +55,7 @@ const RESOLUTIONS: Array[Vector2i] = [
 ## its own values here.
 static var active: GameSettings
 
-var window_mode: String = "window"
+var window_mode: String = "full_screen"
 ## The size of the window in pixels. Zero is the size that the system gives. A full screen has the
 ## size of the screen.
 var resolution: Vector2i = Vector2i.ZERO
@@ -103,14 +106,12 @@ static func open(folder: String) -> GameSettings:
 
 
 func _read(file: ConfigFile) -> void:
-	var was_full: Variant = file.get_value("game", "full_screen", false)
-	if was_full is bool and was_full:
-		# An older version had only this one.
-		window_mode = "full_screen"
 	for key: String in CHOICES:
 		var value: Variant = file.get_value(PARTS.get(key, "game"), key, get(key))
 		if is_choice(key, value):
 			set(key, value)
+	if window_mode == "window" and not file.has_section_key("game", FULL_SCREEN_MARK):
+		window_mode = "full_screen"
 	var size: Variant = file.get_value("game", "resolution", Vector2i.ZERO)
 	if size is Vector2i and is_resolution(size):
 		resolution = size
@@ -236,6 +237,7 @@ func save() -> void:
 	var file: ConfigFile = ConfigFile.new()
 	for key: String in CHOICES:
 		file.set_value(PARTS.get(key, "game"), key, get(key))
+	file.set_value("game", FULL_SCREEN_MARK, true)
 	file.set_value("game", "resolution", resolution)
 	for kind: String in volumes:
 		file.set_value("sound", kind, volumes[kind])
