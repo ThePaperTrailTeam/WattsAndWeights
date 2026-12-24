@@ -30,11 +30,15 @@ var _display: DisplayTrial
 var _path: Array[Dictionary] = []
 var _status: String = ""
 var _is_bad: bool = false
+## What the page of the pause says about the save, and if the save failed.
+var _saved: Array = ["", false]
 var _quiet: float = 0.0
 ## The frames until the page scrolls to its question, or to its first line.
 var _to_end: int = 0
 var _to_top: int = 0
 var _asked: String = ""
+## Why the game cannot quit.
+var _problem: String = ""
 
 
 func _init(new_front: GameFront, new_settings: GameSettings, display: DisplayTrial) -> void:
@@ -73,8 +77,10 @@ func ask_quit(problem: String) -> void:
 	if not is_open() or page_id() != "pause":
 		_start("pause")
 	# The question has the reason, so the page does not say it two times.
+	_saved = ["", false]
 	_say("")
 	_again()
+	_problem = problem
 	_ask("quit", problem + " Quit without a save?", "Quit without a save", "Stay")
 
 
@@ -223,6 +229,8 @@ func _build() -> void:
 					["options", "Options"], ["door", "To the door"], ["quit", "Quit"]]:
 				page.choice(line[0], line[1])
 			page.space(14.0)
+			if _status.is_empty():
+				_say(_saved[0], _saved[1])
 			_show_status()
 		"load":
 			_load_page()
@@ -383,10 +391,9 @@ func _show_status() -> void:
 
 ## The result of a save, on the page of the pause.
 func _show_save(problem: String) -> void:
-	if problem.is_empty():
-		_say("The game is paused and saved.")
-	else:
-		_say("The game is paused, but it is not saved. " + problem, true)
+	_saved = ["The game is paused and saved.", false] if problem.is_empty() \
+			else ["The game is paused, but it is not saved. " + problem, true]
+	_say("")
 	_again()
 
 
@@ -467,6 +474,8 @@ func _on_answered(id: String, is_yes: bool) -> void:
 			_display.take_back()
 		return
 	if not is_yes:
+		if id == "quit":
+			_show_save(_problem)
 		return
 	match id:
 		"quit":
