@@ -331,13 +331,14 @@ func is_busy() -> bool:
 
 ## Starts or stops the camera that moves. While it is on, the world draws in each frame.
 func set_live(is_on: bool) -> void:
+	if not is_on:
+		# After `pause_live`, the last picture still shows.
+		set_live_alpha(0.0)
 	if _is_live == is_on:
 		return
 	_is_live = is_on
 	if is_on:
 		_take_back()
-	else:
-		set_live_alpha(0.0)
 	if _live_view != null:
 		_live_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if is_on and can_draw() else SubViewport.UPDATE_DISABLED
 		if is_on:
@@ -594,15 +595,23 @@ func _set_up() -> void:
 	_view.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
 	_view.positional_shadow_atlas_size = 2048
 	_view.size = pixels
-	# The camera that moves draws at half the size of the view.
-	var scale_now: float = get_viewport().get_stretch_transform().get_scale().y
-	_live_view.size = whole_size(size * scale_now * 0.5)
+	_size_live()
 	# A place that the player did not see yet has no pictures, and its stores stay small.
 	for name: String in _stores:
 		var store: SubViewport = _stores[name]
 		if store.size != pixels and (EAGER.has(name.get_slice("/", 0)) or store.size != DrawnFrame.IDLE_SIZE):
 			store.size = pixels
 			(store.get_child(0) as Control).size = Vector2(pixels)
+
+
+## The camera that moves draws at half the size of the view. A new size makes its picture black, so
+## a picture that shows keeps its size. True if the size is different now.
+func _size_live() -> bool:
+	var pixels: Vector2i = whole_size(size * get_viewport().get_stretch_transform().get_scale().y * 0.5)
+	if _live_alpha > 0.0 or _live_view.size == pixels:
+		return false
+	_live_view.size = pixels
+	return true
 
 
 ## Draws one layer in this frame, if a layer waits. Before the first layer, the cover
@@ -623,6 +632,9 @@ func _draw_next() -> void:
 		if _view != null and _view.size != DrawnFrame.IDLE_SIZE and _stage != 1:
 			DrawnFrame.rest(_view)
 			_view.positional_shadow_atlas_size = 0
+		elif _view != null and _size_live():
+			# The size changed during a move.
+			_is_warm = false
 		elif _view != null and not _is_warm and _has_pictures:
 			# The first frame of the camera that moves is slow, because it makes each shadow.
 			# So the view makes it now, and nobody sees it.

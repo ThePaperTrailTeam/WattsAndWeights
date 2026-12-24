@@ -113,3 +113,25 @@ func test_the_bench_draws_nothing_after_the_player_left() -> void:
 	equal([bench._view.size, bench._view.render_target_update_mode], [Vector2i(640, 360), SubViewport.UPDATE_ONCE], "and the picture comes back with the player")
 	bench.queue_free()
 	await frames(1)
+
+
+## A new size of the window during a move: the last picture of the camera shows until the still
+## pictures are there, and a new size would make it black.
+func test_the_last_picture_of_a_move_keeps_its_size() -> void:
+	var view: StillView = _view()
+	_draw_all(view)
+	var before: Vector2i = view._live_view.size
+	view.set_live(true)
+	view.set_live_alpha(1.0)
+	view.pause_live()
+	view.size = Vector2(1280.0, 720.0)
+	view.advance(1.0)
+	_draw_all(view)
+	equal([view._live_view.size, view._stores["garage/day"].size], [before, view.picture_size()], "only the still pictures are new")
+	view.set_live(false)
+	equal(view.live_alpha(), 0.0, "the end of the move takes the picture away, also after a pause")
+	for turn: int in 5:
+		_drawn += 1
+		view._draw_next()
+	equal(view._live_view.size, StillView.whole_size(Vector2(640.0, 360.0)), "the next move has the new size")
+	await _close_view(view)
