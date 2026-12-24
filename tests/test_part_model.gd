@@ -269,6 +269,20 @@ func test_a_rotor_has_thick_blades_around_its_axis() -> void:
 	check(WorldKit.source(rotor) != rotor, "the rotor keeps a copy of its points")
 
 
+func test_a_plate_between_two_openings_is_narrow_in_its_middle() -> void:
+	var plate: ArrayMesh = WorldKit.waist(0.1143, 0.05, 0.0012, -0.047, 0.047)
+	var box: AABB = plate.get_aabb()
+	near(box.size.x, 0.054, 0.0001, "the plate is wide at its two ends")
+	near(box.size.y, 0.0012, 0.00001, "it has its depth below Y = 0")
+	near(box.end.y, 0.0, 0.00001, "its top is at Y = 0")
+	near(box.size.z, 0.094, 0.0001, "and its length")
+	var narrow: float = 0.0
+	for point: Vector3 in plate.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		if absf(point.z) < 0.003:
+			narrow = maxf(narrow, absf(point.x))
+	near(narrow, 0.1143 / 2.0 - 0.05, 0.0005, "in the middle, the plate is as wide as the gap between the openings")
+
+
 func test_a_body_of_turn_is_made_one_time() -> void:
 	var turn: ArrayMesh = WorldKit.lathe(PackedVector2Array([Vector2(0.01, 0.0), Vector2(0.006, 0.004)]), 12)
 	check(WorldKit.lathe(PackedVector2Array([Vector2(0.01, 0.0), Vector2(0.006, 0.004)]), 12) == turn, "a body of turn is made one time")

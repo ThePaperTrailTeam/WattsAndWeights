@@ -612,3 +612,38 @@ static func rotor(count: int, inner: float, outer: float, rise: float, steps: in
 	_boxes[key] = finish(all, false)
 	return _boxes[key]
 
+
+## A plate between two round openings that are `gap` apart, from middle to middle. Its
+## two long sides are hollow, because each follows an opening of the radius `hole`. The
+## top of the plate is at Y = 0, the plate is `deep`, and it goes from `near` to `far`
+## along Z. Its long edges have a small slope.
+static func waist(gap: float, hole: float, deep: float, near: float, far: float, steps: int = 24) -> ArrayMesh:
+	var key: String = "waist %.4f %.4f %.4f %.4f %.4f %d" % [gap, hole, deep, near, far, steps]
+	if _boxes.has(key):
+		return _boxes[key]
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var slope: float = 0.0003
+	var up: Vector3 = Vector3.UP
+	var wide: PackedFloat32Array = PackedFloat32Array()
+	for step: int in steps + 1:
+		var z: float = lerpf(near, far, float(step) / float(steps))
+		wide.append(minf(gap / 2.0 - sqrt(maxf(hole * hole - z * z, 0.0)), 0.027))
+	for step: int in steps:
+		var a: float = lerpf(near, far, float(step) / float(steps))
+		var b: float = lerpf(near, far, float(step + 1) / float(steps))
+		var wa: float = wide[step]
+		var wb: float = wide[step + 1]
+		quad(st, Vector3(-wa + slope, 0.0, a), Vector3(wa - slope, 0.0, a), Vector3(wb - slope, 0.0, b), Vector3(-wb + slope, 0.0, b), up, up, up, up)
+		for side: float in [-1.0, 1.0]:
+			var tilt: Vector3 = Vector3(side, 1.0, 0.0).normalized()
+			quad(st, Vector3(side * (wa - slope), 0.0, a), Vector3(side * (wb - slope), 0.0, b), Vector3(side * wb, -slope, b), Vector3(side * wa, -slope, a), tilt, tilt, tilt, tilt)
+			var out: Vector3 = Vector3(side, 0.0, 0.0)
+			quad(st, Vector3(side * wa, -slope, a), Vector3(side * wb, -slope, b), Vector3(side * wb, -deep, b), Vector3(side * wa, -deep, a), out, out, out, out)
+	for end: Array in [[near, 0, -1.0], [far, steps, 1.0]]:
+		var z: float = end[0]
+		var w: float = wide[end[1]]
+		var out: Vector3 = Vector3(0.0, 0.0, end[2])
+		quad(st, Vector3(-w, 0.0, z), Vector3(w, 0.0, z), Vector3(w, -deep, z), Vector3(-w, -deep, z), out, out, out, out)
+	_boxes[key] = finish(st)
+	return _boxes[key]
