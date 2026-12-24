@@ -1270,6 +1270,58 @@ func test_the_2d_things_keep_the_eye_of_the_picture_that_shows() -> void:
 		stage.free()
 
 
+## The case, the free parts, and the lamps of the switch box are not in the pictures of the room. They must
+## turn with the room on the way to the bench and away from it.
+func test_the_things_on_the_bench_turn_with_the_room() -> void:
+	var window: Vector2 = Vector2(1280.0, 720.0)
+	var lamp: Vector3 = BenchLayout.lamp_point("good")
+	for way: Array in [["workshop", "garage"], ["garage", "workshop"], ["workshop", "rack"], ["computer", "workshop"]]:
+		var stage: WorldStage = _stage(_state(2))
+		var still: StillView = stage.room.still()
+		var bench: WorldBench = stage.bench
+		stage.go_to(way[0], true)
+		equal(bench.visible, way[0] == "workshop", "%s: at rest, the bench shows only at the workshop" % [way])
+		var rest: Vector2 = BenchLayout.project(lamp, window)
+		stage.go_to(way[1])
+		check(bench.visible, "%s: the bench draws from the start" % [way])
+		var most: float = 0.0
+		var last: float = bench.modulate.a
+		while stage.is_moving():
+			stage.advance(0.016)
+			if not stage.is_moving():
+				break
+			var seen: Vector2 = GarageLayout.project_from(still.eye(), still.fov(), lamp, window)
+			near(bench.see(lamp).distance_to(seen), 0.0, 0.001, "%s: the lamp is where the eye of the move sees it" % [way])
+			most = maxf(most, seen.distance_to(rest))
+			# The pictures of the other place do not have the things, so the things come and go with the fade.
+			var want: float = 1.0 if still.shown_place() == "workshop" else still.live_alpha()
+			near(bench.modulate.a, want, 0.0001, "%s: the things come with the picture that has them" % [way])
+			check(absf(bench.modulate.a - last) < 0.5, "%s: and not at once" % [way])
+			last = bench.modulate.a
+		check(most > 200.0, "%s: the lamp really moves on the screen: %.0f" % [way, most])
+		equal(bench.visible, way[1] == "workshop", "%s: at the end too, the bench shows only at the workshop" % [way])
+		if bench.visible:
+			equal([bench.modulate.a, bench.see(lamp)], [1.0, rest], "%s: and its things are at their places" % [way])
+		stage.free()
+
+
+func test_a_bench_that_the_player_does_not_see_does_not_draw_during_a_move() -> void:
+	var stage: WorldStage = _stage(_state(2))
+	stage.go_to("rack")
+	while stage.is_moving():
+		check(not stage.bench.visible, "a move from the garage to the rack has no bench")
+		stage.advance(0.016)
+	stage.go_to("workshop")
+	for step: int in 12:
+		stage.advance(0.016)
+	stage.go_to("rack")
+	check(stage.bench.visible and is_equal_approx(stage.bench.modulate.a, 1.0), "a new goal during the move does not take the things away")
+	while stage.is_moving():
+		stage.advance(0.016)
+	check(not stage.bench.visible, "but its end does")
+	stage.free()
+
+
 func test_a_door_that_starts_during_a_turn_has_its_sound() -> void:
 	var stage: WorldStage = _stage(_state(1))
 	var started: Array[bool] = []

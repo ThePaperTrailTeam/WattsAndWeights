@@ -82,6 +82,11 @@ var _seconds: float = 0.0
 var _test: String = ""
 ## For each free part: its first place, its rows, and its columns. Then the empty places.
 var _spans: Array[Vector3i] = []
+## True during a move of the camera. Then the bench draws for this eye, and not for a person at the bench.
+var _is_followed: bool = false
+var _eye: Transform3D
+var _fov: float = 0.0
+var _has_new_eye: bool = false
 
 
 ## The marks of the slots. They lie above the picture of the bench.
@@ -130,6 +135,53 @@ func _process(delta: float) -> void:
 		DrawnFrame.rest(_view)
 		_view.positional_shadow_atlas_size = 0
 		_is_dirty = true
+
+
+# ------------------------------------------------------------------- the eye
+
+## Draws the bench as the camera of a move sees it. The stage calls this in each frame of a move. The
+## areas for the pointer stay those of a person at the bench.
+func follow(eye: Transform3D, fov: float) -> void:
+	if _is_followed and _eye == eye and _fov == fov:
+		return
+	_is_followed = true
+	_eye = eye
+	_fov = fov
+	_has_new_eye = true
+	_over.queue_redraw()
+
+
+## Draws the bench for a person at the bench again.
+func stand() -> void:
+	if _is_followed:
+		_is_followed = false
+		_has_new_eye = true
+		_over.queue_redraw()
+
+
+## The place of a point of the room on the screen, as the bench draws it now.
+func see(point: Vector3) -> Vector2:
+	if _is_followed:
+		return GarageLayout.project_from(_eye, _fov, point, size)
+	return BenchLayout.project(point, size)
+
+
+## False for a point behind the camera of a move, or far outside of its picture.
+func shows(point: Vector3) -> bool:
+	return not _is_followed or GarageLayout.in_view(_eye, _fov, size.x / maxf(size.y, 1.0), point)
+
+
+## The change of a flat thing on the bench at a point, from its place at rest to its place in the view of
+## the camera now. The thing turns and gets smaller with the top of the bench.
+func lay(point: Vector3) -> Transform2D:
+	if not _is_followed:
+		return Transform2D.IDENTITY
+	var right: Vector3 = point + Vector3(0.0, 0.0, 0.01)
+	var back: Vector3 = point + Vector3(0.01, 0.0, 0.0)
+	var rest: Vector2 = BenchLayout.project(point, size)
+	var now: Vector2 = see(point)
+	var from: Transform2D = Transform2D(BenchLayout.project(right, size) - rest, BenchLayout.project(back, size) - rest, rest)
+	return Transform2D(see(right) - now, see(back) - now, now) * from.affine_inverse()
 
 
 # ------------------------------------------------------------------- the case and the parts
@@ -311,6 +363,14 @@ func tag_rect(index: int) -> Rect2:
 		return Rect2(area.get_center().x - 80.0, area.end.y - 40.0, 160.0, 20.0)
 	var span: Vector3i = _span(index)
 	return BenchLayout.span_tag(span.x, span.y, span.z, size) if span.y > 0 else Rect2()
+
+
+## The point of the bench where the tag of a free part lies.
+func _tag_point(index: int) -> Vector3:
+	if index == 0 and _is_first_case():
+		return BenchLayout.first_case_place() - Vector3(PartModel.free_size(_free[0]).x / 2.0, 0.0, 0.0)
+	var span: Vector3i = _span(index)
+	return BenchLayout.tag_point(span.x, span.y, span.z)
 
 
 ## The area of the paper at the right of the case. The owner writes the list of the
@@ -666,9 +726,9 @@ func _draw_scene() -> void:
 		_view.msaa_3d = Viewport.MSAA_2X if pixels.x * pixels.y > 2200000 else Viewport.MSAA_4X
 		_view.positional_shadow_atlas_size = 2048
 		_view.size = pixels
-		_camera.fov = BenchLayout.fov(size.x / size.y)
-		_camera.transform = BenchLayout.eye(size.x / size.y)
 		_is_dirty = true
+	_camera.fov = _fov if _is_followed else BenchLayout.fov(size.x / size.y)
+	_camera.transform = _eye if _is_followed else BenchLayout.eye(size.x / size.y)
 	_use_light()
 	if _is_dirty:
 		_sync()
@@ -677,12 +737,13 @@ func _draw_scene() -> void:
 		_hand_node.transform = hand_transform()
 	if _slot_nodes.has("cables/0"):
 		_slot_nodes["cables/0"].position.z = 0.07 * pow(_cable_left / CABLE_SECONDS, 2.0)
-	if is_moving or _is_dirty:
+	if is_moving or _is_dirty or _has_new_eye:
 		pictures += 1
 		_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if is_moving else SubViewport.UPDATE_ONCE
 	elif _view.render_target_update_mode == SubViewport.UPDATE_ALWAYS:
 		_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_is_dirty = false
+	_has_new_eye = false
 	if not _marks.is_empty() or _test == "run" or is_moving:
 		_over.queue_redraw()
 
@@ -694,8 +755,9 @@ func paint_marks(item: CanvasItem) -> void:
 	var px: int = maxi(roundi(13.0 * size.y / 720.0), 8)
 	for index: int in mini(_free.size(), FREE_PLACES):
 		var text: String = PartModel.label_text(_free[index]).replace("\n", "  ")
-		if text.is_empty() or _span(index).y <= 0 or index == _absent:
+		if text.is_empty() or _span(index).y <= 0 or index == _absent or not shows(_tag_point(index)):
 			continue
+		item.draw_set_transform_matrix(lay(_tag_point(index)))
 		var tag: Rect2 = tag_rect(index)
 		var wide: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x + float(px)
 		var paper: Rect2 = Rect2(roundf(tag.get_center().x - wide / 2.0), tag.position.y, roundf(wide), tag.size.y)
@@ -706,7 +768,11 @@ func paint_marks(item: CanvasItem) -> void:
 	# The lamps of the switch box: green at one place, red at the other place.
 	var scale: float = size.y / 720.0
 	for kind: String in ["good", "bad"]:
-		var at: Vector2 = BenchLayout.project(BenchLayout.lamp_point(kind) + Vector3(0.0, 0.004, 0.0), size)
+		var top: Vector3 = BenchLayout.lamp_point(kind) + Vector3(0.0, 0.004, 0.0)
+		if not shows(top):
+			continue
+		item.draw_set_transform_matrix(lay(top))
+		var at: Vector2 = BenchLayout.project(top, size)
 		var level: float = 0.0
 		if kind == "good" and _test == "good":
 			level = 1.0
@@ -720,12 +786,15 @@ func paint_marks(item: CanvasItem) -> void:
 			item.draw_circle(at, 17.0 * scale, Color(tone.r, tone.g, tone.b, 0.16 * level))
 			item.draw_circle(at, 10.0 * scale, Color(tone.r, tone.g, tone.b, 0.3 * level))
 			item.draw_circle(at, 5.5 * scale, Color(tone.r, tone.g, tone.b, 0.4 + 0.6 * level))
+	item.draw_set_transform_matrix(Transform2D.IDENTITY)
 	var base: Transform3D = BenchLayout.case_place(_model.size_m())
+	if not shows(base.origin):
+		return
 	for key: String in _marks:
 		var box: AABB = _model.slot_box(key.get_slice("/", 0), key.get_slice("/", 1).to_int())
 		var points: PackedVector2Array = PackedVector2Array()
 		for corner: Vector2 in [Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 1.0), Vector2(0.0, 1.0), Vector2(0.0, 0.0)]:
-			points.append(BenchLayout.project(base * (box.position + box.size * Vector3(corner.x, corner.y, 1.0)), size))
+			points.append(see(base * (box.position + box.size * Vector3(corner.x, corner.y, 1.0))))
 		# A dark line below each mark, because some slots are pale and some are dark.
 		item.draw_polyline(points, Color(0.0, 0.0, 0.0, 0.6), 4.6 * scale, true)
 		match _marks[key]:

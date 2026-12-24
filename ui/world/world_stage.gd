@@ -99,6 +99,8 @@ var _open: float = 0.0
 var _door_level: float = WorldDoor.LEVEL_NO_SAVE
 ## True from the time when the view takes a copy of the old picture until `_end` lets it go.
 var _is_held: bool = false
+## True if the things of the bench draw during this move.
+var _has_bench: bool = false
 ## While a short fade shows: 1 if the ink of the door comes with it, -1 if it goes, or 0.
 var _sheet_fade: int = 0
 
@@ -257,6 +259,13 @@ func _turn() -> void:
 	_move = Move.TURN
 	still.set_eye(_eye_now, _fov_now)
 	still.set_live(true)
+	_start_bench()
+
+
+## The bench draws during a move that starts or ends there, also after a new goal.
+func _start_bench() -> void:
+	_has_bench = _has_bench or place == "workshop" or room.still().shown_place() == "workshop"
+	_show_bench()
 
 
 ## Starts the move of the door. To open it, the pictures of the goal must show the game
@@ -294,6 +303,7 @@ func _begin_door() -> void:
 	still.set_eye(_eye_now, _fov_now)
 	still.set_live(true)
 	_show_door_light()
+	_start_bench()
 
 
 ## With less motion, the goal comes with a short fade, and the door does not move. With
@@ -411,6 +421,33 @@ func _use_near() -> void:
 
 ## Moves the view by some seconds.
 func advance(delta: float) -> void:
+	_move_view(delta)
+	_show_bench()
+
+
+## The case, the free parts, and the lamps of the bench are not in the pictures of the room. They draw
+## above them, so during a move they get the camera of the room. They come and go with the picture of the
+## workshop, because the pictures of the other places show an empty bench.
+func _show_bench() -> void:
+	var still: StillView = room.still()
+	var is_at_bench: bool = still.shown_place() == "workshop"
+	var alpha: float = 1.0 if is_at_bench else 0.0
+	if _has_bench and not is_at_bench:
+		alpha = still.live_alpha()
+	if still.cover_alpha() > 0.0 and still.live_alpha() <= 0.0:
+		alpha = lerpf(alpha, 1.0 if still.cover_place() == "workshop" else 0.0, still.cover_alpha())
+	bench.visible = alpha > 0.0 or _has_bench
+	bench.modulate.a = alpha
+	bench.light_source = still
+	bench.motion = room.motion
+	if still.is_live() or still.live_alpha() > 0.0:
+		bench.follow(still.eye(), still.fov())
+	else:
+		bench.stand()
+
+
+## One step of the move.
+func _move_view(delta: float) -> void:
 	if _move == Move.NONE:
 		return
 	var still: StillView = room.still()
@@ -501,9 +538,7 @@ func glass_rect() -> Rect2:
 func _show_place() -> void:
 	var still: StillView = room.still()
 	still.show_place(view_name())
-	bench.visible = place == "workshop"
-	bench.light_source = still
-	bench.motion = room.motion
+	_show_bench()
 
 
 ## Ends the move: the view is at `place`. With no move, the old picture stays for some
@@ -526,6 +561,7 @@ func _finish() -> void:
 func _end() -> void:
 	_move = Move.NONE
 	_is_door_move = false
+	_has_bench = place == "workshop"
 	# Each still picture shows the door closed.
 	_set_open(0.0)
 	_show_place()
@@ -535,6 +571,7 @@ func _end() -> void:
 		room.still().fade_in()
 	# The first frame of the next move comes from this place.
 	room.still().set_eye(room.world().view_eye(view_name()), room.world().view_fov(view_name()))
+	_show_bench()
 	room.set_note_active(place == "computer")
 	room.has_system = place == "computer"
 	room.set_active(place == "garage")

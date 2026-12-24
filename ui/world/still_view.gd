@@ -320,6 +320,11 @@ func cover_alpha() -> float:
 	return _cover.modulate.a if _stage != 0 else 0.0
 
 
+## The place whose old picture the copy shows.
+func cover_place() -> String:
+	return _cover_from
+
+
 ## True while layers wait for their pictures.
 func is_busy() -> bool:
 	return not _queue.is_empty()

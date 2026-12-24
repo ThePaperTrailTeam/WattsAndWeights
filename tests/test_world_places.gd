@@ -284,6 +284,25 @@ func test_the_lamps_of_the_switch_show_the_test() -> void:
 	bench.free()
 
 
+## A tag and a lamp are flat pictures at rest. During a move, they lie on the bench as the camera sees it.
+func test_a_tag_and_a_lamp_lie_on_the_bench_during_a_move() -> void:
+	var bench: WorldBench = _bench()
+	var lamp: Vector3 = BenchLayout.lamp_point("bad")
+	var rest: Vector2 = bench.see(lamp)
+	check(bench.lay(lamp).is_equal_approx(Transform2D.IDENTITY), "at rest, nothing changes")
+	bench.follow(GarageLayout.camera(), GarageLayout.FOV)
+	var far: Transform2D = bench.lay(lamp)
+	near((far * rest).distance_to(bench.see(lamp)), 0.0, 0.01, "the thing is at its place in the view of the camera")
+	check(far.get_scale().x < 0.6, "it is small from far away: %s" % far.get_scale())
+	# A short way along the bench goes the same way on the screen as the bench itself.
+	var side: Vector3 = lamp + Vector3(0.01, 0.0, 0.01)
+	near((far * BenchLayout.project(side, bench.size)).distance_to(bench.see(side)), 0.0, 0.5, "and it turns with the bench")
+	check(not bench.shows(GarageLayout.camera().origin + GarageLayout.camera().basis.z), "a thing behind the camera does not draw")
+	bench.stand()
+	equal(bench.see(lamp), rest, "at the end, it is at its place again")
+	bench.free()
+
+
 func test_a_slot_takes_a_mark() -> void:
 	var bench: WorldBench = _bench()
 	equal(bench.mark_of("gpu", 1), "", "at the start no slot has a mark")

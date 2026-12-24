@@ -226,10 +226,14 @@ static func span_rect(first: int, rows: int, columns: int, size: Vector2) -> Rec
 	return box_rect(AABB(middle - Vector3(deep / 2.0 - 0.012, 0.0, wide / 2.0 - 0.03), Vector3(deep - 0.024, 0.0, wide - 0.06)), size)
 
 
+## The point of the bench where the tag of a free part lies: at the edge of its places near the person.
+static func tag_point(first: int, rows: int, columns: int) -> Vector3:
+	return span_place(first, rows, columns) - Vector3(FREE_CELL.y * float(rows) / 2.0 - 0.012, 0.0, 0.0)
+
+
 ## The tag of the places that a free part takes, in the view.
 static func span_tag(first: int, rows: int, columns: int, size: Vector2) -> Rect2:
-	var middle: Vector3 = span_place(first, rows, columns)
-	var at: Vector2 = project(middle - Vector3(FREE_CELL.y * float(rows) / 2.0 - 0.012, 0.0, 0.0), size)
+	var at: Vector2 = project(tag_point(first, rows, columns), size)
 	var scale: float = size.y / 720.0
 	var tag: Vector2 = Vector2(118.0, 19.0) * scale
 	return Rect2((at - Vector2(tag.x / 2.0, tag.y * 0.6)).round(), tag.round())
