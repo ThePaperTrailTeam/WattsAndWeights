@@ -144,6 +144,29 @@ func test_a_game_with_no_slot_is_not_saved_and_says_so() -> void:
 	_close(main)
 
 
+## Puts a file where the folder of a slot must be, so that no save can go there.
+func _block(number: int) -> void:
+	DirAccess.make_dir_recursive_absolute(SAVES)
+	var out: FileAccess = FileAccess.open(SAVES.path_join("slot_%d" % number), FileAccess.WRITE)
+	out.store_string("no folder")
+	out.close()
+
+
+func test_a_new_game_that_cannot_write_leaves_the_door_closed() -> void:
+	_block(1)
+	var main: Main = _open(true)
+	var state: GameState = main.state
+	# The engine prints an error for the folder. This test expects it.
+	Engine.print_error_messages = false
+	var problem: String = main.front.new_game(1, "Shed")
+	Engine.print_error_messages = true
+	check(problem.contains("cannot write the save"), "it says why: " + problem)
+	equal([main.front.is_at_door(), main.front.current_slot(), main.state == state], [true, 0, true], "nothing changed")
+	equal(main.front.new_game(2, "Shed"), "", "a different slot works")
+	equal([main.front.current_slot(), main.front.slots()[1].is_good, main.front.slots()[1].name], [2, true, "Shed"], "with its first save")
+	_close(main)
+
+
 func test_the_door_stops_the_game_and_saves_it() -> void:
 	var main: Main = _open()
 	var seen: Array[bool] = []

@@ -83,13 +83,20 @@ func new_game(number: int, name: String = "") -> String:
 	var problem: String = _save_before_change()
 	if not problem.is_empty():
 		return problem
-	problem = _slots.rename(number, name)
+	# The first save comes before the player goes in, so a disk that is full changes nothing.
+	var store: SaveStore = _slots.store(number)
+	var state: GameState = _main.make_game()
+	problem = store.save(state)
 	if not problem.is_empty():
+		# A part of a file must not take the place of the empty slot.
+		_slots.delete(number)
 		return problem
-	_enter(number, _slots.store(number), _main.make_game())
-	problem = _main.save_now()
+	problem = _slots.rename(number, name)
+	_enter(number, store, state)
+	if not problem.is_empty():
+		_main.tell(problem, true)
 	slots_changed.emit()
-	return problem
+	return ""
 
 
 ## Loads a slot. A different game in play is saved first. For the slot in play, this goes back to
