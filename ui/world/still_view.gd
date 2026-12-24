@@ -602,6 +602,9 @@ func _set_up() -> void:
 		if store.size != pixels and (EAGER.has(name.get_slice("/", 0)) or store.size != DrawnFrame.IDLE_SIZE):
 			store.size = pixels
 			(store.get_child(0) as Control).size = Vector2(pixels)
+			# The new size makes the store empty, so its place needs all its pictures again.
+			_valid.erase(name.get_slice("/", 0))
+	_fill_queue()
 
 
 ## The camera that moves draws at half the size of the view. A new size makes its picture black, so

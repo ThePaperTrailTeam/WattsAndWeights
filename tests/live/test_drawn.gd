@@ -137,6 +137,24 @@ func test_the_last_picture_of_a_move_keeps_its_size() -> void:
 	await _close_view(view)
 
 
+## A store with a new size is empty. In 0.2 seconds after a new size, a different place can need its
+## pictures, and then the garage was black until the next change.
+func test_a_new_size_makes_new_pictures_for_each_place() -> void:
+	var view: StillView = _view()
+	_draw_all(view)
+	check(view.has_view("garage") and view.has_view("computer"), "both are ready")
+	view.size = Vector2(1280.0, 720.0)
+	view.want_view("rack")
+	view._draw_next()
+	_drawn += 1
+	view._draw_next()
+	check(not view.has_view("garage") and not view.has_view("computer"), "their stores are empty now")
+	var before: int = view.layers_drawn
+	_draw_all(view)
+	equal(view.layers_drawn - before, 3 * GarageWorld.LAYERS.size(), "all three places draw again")
+	await _close_view(view)
+
+
 ## The full screen has a different shape. The areas of a place come from the stage, which gets the
 ## new size after the place.
 func test_the_things_of_a_place_follow_a_new_size_of_the_window() -> void:
