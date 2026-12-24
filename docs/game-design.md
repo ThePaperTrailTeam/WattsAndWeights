@@ -556,6 +556,9 @@ each question: **if a person who stands there cannot see it, it is not on the sc
 - No bar, plate, tag, or key floats in the picture. The name of a PC is on real tape on the
   shelf. Its lights and its fans show its state, and hot air moves above a hot PC.
 - The time is on a clock on the wall. A hint is a handwritten note on the monitor.
+- The text on a paper looks written on that paper. It lies in the plane of the paper, it has the
+  light of the room, and no tape and no clip covers it.
+- The things on the workbench turn with the room when the player comes and goes.
 - A breaker trip has no card. The lights go out, and a red light shows on the breaker box.
 - Three exceptions keep the game playable. A small, plain label shows the name and the state
   of the thing under the pointer. A small sign shows a new speed and fades, and stays during
