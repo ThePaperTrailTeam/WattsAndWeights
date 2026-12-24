@@ -245,6 +245,9 @@ static func loft(sections: Array[Vector3], radii: PackedFloat32Array, offsets: P
 
 ## A body of turn around the Y axis. Each point of the profile is a radius (x) and a height (y).
 static func lathe(profile: PackedVector2Array, sides: int = 32) -> ArrayMesh:
+	var key: String = "lathe %d %s" % [sides, profile]
+	if _boxes.has(key):
+		return _boxes[key]
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for index: int in profile.size() - 1:
@@ -262,7 +265,8 @@ static func lathe(profile: PackedVector2Array, sides: int = 32) -> ArrayMesh:
 			var n1: Vector3 = d1 * slope.x + Vector3.UP * slope.y
 			quad(st, d0 * a.x + Vector3.UP * a.y, d1 * a.x + Vector3.UP * a.y,
 					d1 * b.x + Vector3.UP * b.y, d0 * b.x + Vector3.UP * b.y, n0, n1, n1, n0)
-	return finish(st)
+	_boxes[key] = finish(st)
+	return _boxes[key]
 
 
 ## The frame of a fan: a square plate with a round hole. The axis of the fan is Z.
@@ -375,3 +379,4 @@ static func rod(radius: float, height: float, sides: int = 16) -> ArrayMesh:
 		st.deindex()
 		_rods[key] = finish(st, false)
 	return _rods[key]
+

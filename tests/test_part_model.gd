@@ -199,3 +199,10 @@ func test_a_batch_reads_the_points_of_a_shape_from_its_copy() -> void:
 		check(most < 0.002, "the copy of the %s has the directions of the mesh: %f" % [name, most])
 	var plain: BoxMesh = BoxMesh.new()
 	check(WorldKit.source(plain) == plain, "a mesh with no copy gives its own points")
+
+
+func test_a_body_of_turn_is_made_one_time() -> void:
+	var turn: ArrayMesh = WorldKit.lathe(PackedVector2Array([Vector2(0.01, 0.0), Vector2(0.006, 0.004)]), 12)
+	check(WorldKit.lathe(PackedVector2Array([Vector2(0.01, 0.0), Vector2(0.006, 0.004)]), 12) == turn, "a body of turn is made one time")
+	check(WorldKit.lathe(PackedVector2Array([Vector2(0.01, 0.0), Vector2(0.006, 0.005)]), 12) != turn, "a different line is a different shape")
+	check(WorldKit.lathe(PackedVector2Array([Vector2(0.01, 0.0), Vector2(0.006, 0.004)]), 16) != turn, "and a different number of sides too")
