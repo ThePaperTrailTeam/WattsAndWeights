@@ -21,8 +21,6 @@ const FADE: float = 4.0
 ## The seconds in which a new room comes in, and the wait after the last change of the size.
 const COVER_SECONDS: float = 0.3
 const SIZE_WAIT: float = 0.2
-## The size of the 3D viewport while it does not draw.
-const IDLE_SIZE: Vector2i = Vector2i(2, 2)
 ## Each side of a 3D picture is a multiple of this number of pixels.
 const SIZE_STEP: int = 4
 ## The places whose pictures are always ready. The view makes the pictures of each other
@@ -100,6 +98,13 @@ var _black: ImageTexture
 var _stage: int = 0
 var _asked_size: Vector2i = Vector2i.ZERO
 var _size_wait: float = 0.0
+## The last step of the pictures, and the last copy in `_hold`. The next step waits for its frame.
+var _step: DrawnFrame = DrawnFrame.new()
+var _copy: DrawnFrame = DrawnFrame.new()
+## The layer of the last step, as `place/layer`, until the engine drew it.
+var _pending: String = ""
+## True if old pictures must go, and the copy in `_hold` still needs them.
+var _must_drop: bool = false
 
 
 func _init() -> void:
@@ -240,12 +245,15 @@ static func place_bytes(pixels: Vector2i) -> int:
 func _drop_old() -> void:
 	if world == null or _stores.is_empty():
 		return
+	_must_drop = not _copy.is_drawn()
+	if _must_drop:
+		return
 	var kept: Array[String] = kept_places()
 	for place: String in GarageWorld.STILLS:
-		if kept.has(place) or (_stores["%s/%s" % [place, world.LAYERS[0]]] as SubViewport).size == IDLE_SIZE:
+		if kept.has(place) or (_stores["%s/%s" % [place, world.LAYERS[0]]] as SubViewport).size == DrawnFrame.IDLE_SIZE:
 			continue
 		for layer: String in world.LAYERS:
-			(_stores["%s/%s" % [place, layer]] as SubViewport).size = IDLE_SIZE
+			DrawnFrame.rest(_stores["%s/%s" % [place, layer]])
 			_queue.erase("%s/%s" % [place, layer])
 		_valid.erase(place)
 
@@ -326,13 +334,28 @@ func set_live(is_on: bool) -> void:
 	if _is_live == is_on:
 		return
 	_is_live = is_on
-	if not is_on:
+	if is_on:
+		_take_back()
+	else:
 		set_live_alpha(0.0)
 	if _live_view != null:
 		_live_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if is_on and can_draw() else SubViewport.UPDATE_DISABLED
 		if is_on:
 			world.show_live(_goal)
 			_is_warm = true
+
+
+## The camera that moves changes the lights of the world. A layer that waits for its frame would
+## get the wrong light, so it goes back into the queue.
+func _take_back() -> void:
+	if _pending.is_empty() or _step.is_drawn():
+		return
+	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_stores[_pending].render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_valid.erase(_pending.get_slice("/", 0))
+	if not _queue.has(_pending):
+		_queue.push_front(_pending)
+	_pending = ""
 
 
 func is_live() -> bool:
@@ -520,7 +543,7 @@ func _set_up() -> void:
 			mix.shader = SHADER
 			for index: int in world.LAYERS.size():
 				var store: SubViewport = SubViewport.new()
-				store.size = IDLE_SIZE
+				store.size = DrawnFrame.IDLE_SIZE
 				store.disable_3d = true
 				store.render_target_update_mode = SubViewport.UPDATE_DISABLED
 				# The store has 8 bits for each color. The copy packs the light values into them.
@@ -577,22 +600,28 @@ func _set_up() -> void:
 	# A place that the player did not see yet has no pictures, and its stores stay small.
 	for name: String in _stores:
 		var store: SubViewport = _stores[name]
-		if store.size != pixels and (EAGER.has(name.get_slice("/", 0)) or store.size != IDLE_SIZE):
+		if store.size != pixels and (EAGER.has(name.get_slice("/", 0)) or store.size != DrawnFrame.IDLE_SIZE):
 			store.size = pixels
 			(store.get_child(0) as Control).size = Vector2(pixels)
 
 
 ## Draws one layer in this frame, if a layer waits. Before the first layer, the cover
-## takes a copy of the last full picture.
+## takes a copy of the last full picture. Each step waits until the engine drew the step before it.
 func _draw_next() -> void:
+	if not _step.is_drawn():
+		return
+	_step.ask()
+	_pending = ""
+	if _must_drop:
+		_drop_old()
 	if _is_live:
 		# The camera moves now. The still pictures wait.
 		return
 	if _queue.is_empty() or world == null:
 		# The 3D viewport needs much video memory only while it draws. One frame after the
 		# last layer, it gives the memory back.
-		if _view != null and _view.size != IDLE_SIZE and _stage != 1:
-			_view.size = IDLE_SIZE
+		if _view != null and _view.size != DrawnFrame.IDLE_SIZE and _stage != 1:
+			DrawnFrame.rest(_view)
 			_view.positional_shadow_atlas_size = 0
 		elif _view != null and not _is_warm and _has_pictures:
 			# The first frame of the camera that moves is slow, because it makes each shadow.
@@ -634,6 +663,7 @@ func _draw_next() -> void:
 	world.show_layer(entry.get_slice("/", 1))
 	_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_stores[entry].render_target_update_mode = SubViewport.UPDATE_ONCE
+	_pending = entry
 	layers_drawn += 1
 	_is_warm = false
 	var is_last: bool = true
@@ -672,4 +702,5 @@ func _cover_up() -> void:
 	_hold.size = pixels
 	(_hold.get_child(0) as Control).size = Vector2(pixels)
 	_hold.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_copy.ask()
 	_cover.texture = _hold.get_texture()

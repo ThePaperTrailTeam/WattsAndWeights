@@ -1,0 +1,99 @@
+extends LiveCase
+## The pictures of the room while the engine draws nothing, as in the change to the full screen.
+## The test counts the drawn frames itself, and it calls the steps itself.
+
+static var _drawn: int = 0
+
+
+func _view() -> StillView:
+	_drawn = 10
+	DrawnFrame.counter = func() -> int: return _drawn
+	var view: StillView = StillView.new()
+	view.size = Vector2(640.0, 360.0)
+	view.set_world(GarageWorld.new())
+	view.set_mix({"day": Color.WHITE}, 1.0, true)
+	tree.root.add_child(view)
+	view.refresh()
+	return view
+
+
+func _close_view(view: StillView) -> void:
+	DrawnFrame.counter = Callable()
+	view.queue_free()
+	await frames(1)
+
+
+## Draws frames until the queue is empty.
+func _draw_all(view: StillView) -> void:
+	for turn: int in 500:
+		if not view.is_busy():
+			return
+		view._draw_next()
+		_drawn += 1
+	check(false, "the pictures never end")
+
+
+func test_no_picture_goes_on_while_nothing_draws() -> void:
+	var view: StillView = _view()
+	while view.layers_drawn == 0:
+		view._draw_next()
+		_drawn += 1
+	var left: int = view._queue.size()
+	view._draw_next()
+	for turn: int in 400:
+		view._draw_next()
+	equal([view.layers_drawn, view._queue.size()], [2, left - 1], "one layer for one drawn frame")
+	_drawn += 1
+	await _close_view(view)
+
+
+func test_the_room_gets_small_only_after_its_last_frame() -> void:
+	var view: StillView = _view()
+	while view.is_busy():
+		view._draw_next()
+		if view.is_busy():
+			_drawn += 1
+	var full: Vector2i = view.picture_size()
+	for turn: int in 400:
+		view._draw_next()
+	equal([view._view.size, view._view.render_target_update_mode], [full, SubViewport.UPDATE_ONCE], "the last layer still waits")
+	_drawn += 1
+	view._draw_next()
+	equal([view._view.size, view._view.render_target_update_mode], [DrawnFrame.IDLE_SIZE, SubViewport.UPDATE_DISABLED], "and then the memory goes back")
+	await _close_view(view)
+
+
+func test_a_layer_that_did_not_draw_waits_for_the_end_of_a_move() -> void:
+	var view: StillView = _view()
+	_draw_all(view)
+	view.want_view("rack")
+	while not view._pending.begins_with("rack/"):
+		_drawn += 1
+		view._draw_next()
+	var layer: String = view._pending
+	view.set_live(true)
+	equal([view._queue[0], view._stores[layer].render_target_update_mode], [layer, SubViewport.UPDATE_DISABLED], "the lights are different now, so the layer goes back")
+	view.set_live(false)
+	_drawn += 1
+	_draw_all(view)
+	check(view.has_view("rack"), "all layers are there")
+	await _close_view(view)
+
+
+func test_the_old_pictures_stay_until_the_copy_has_them() -> void:
+	var view: StillView = _view()
+	view.show_place("rack")
+	_draw_all(view)
+	_drawn += 1
+	while not view.is_ready():
+		view.advance(0.1)
+	var store: SubViewport = view._stores["rack/day"]
+	view._cover_up()
+	view.show_place("garage")
+	view.show_place("computer")
+	equal(store.size, view.picture_size(), "the copy still needs the rack")
+	view._draw_next()
+	_drawn += 1
+	view._draw_next()
+	equal(store.size, DrawnFrame.IDLE_SIZE, "now the memory goes back")
+	await _close_view(view)
