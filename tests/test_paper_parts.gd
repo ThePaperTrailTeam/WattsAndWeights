@@ -129,3 +129,17 @@ func test_the_marks_of_the_pages_fit_on_the_sheet() -> void:
 		equal(marks.selected, "video", "a click on a name opens its page")
 		marks.free()
 	TextSize.is_large = was_large
+
+
+func test_a_question_has_the_answers_yes_and_no() -> void:
+	var got: Array[bool] = []
+	var question: PaperQuestion = PaperQuestion.new("Delete the game in slot 3? You cannot get it back.", "Delete slot 3", "Keep it")
+	question.answered.connect(func(is_yes: bool) -> void: got.append(is_yes))
+	equal(question.text_label.text, "Delete the game in slot 3? You cannot get it back.", "the question shows its text")
+	equal(question.get_child(1), question.no, "the answer no comes first, so that it has the keyboard")
+	equal(question.yes.caption, "Delete slot 3", "the answer yes says what it does")
+	equal(question.no.caption, "Keep it", "and the answer no also")
+	question.no.pressed.emit()
+	question.yes.pressed.emit()
+	equal(got, [false, true] as Array[bool], "each answer tells the owner")
+	question.free()
