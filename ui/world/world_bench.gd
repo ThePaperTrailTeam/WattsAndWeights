@@ -83,6 +83,8 @@ var _blob: Texture2D
 var _is_dirty: bool = true
 var _light: PackedFloat32Array = PackedFloat32Array()
 var _light_at: float = 0.0
+## The low light quality has no reflections.
+var _is_low: bool = false
 var _cable_left: float = 0.0
 var _seconds: float = 0.0
 var _test: String = ""
@@ -664,8 +666,10 @@ func _use_light() -> void:
 		# The eye at the bench is as open as the eye in the room. This needs no new picture.
 		(_show.material as ShaderMaterial).set_shader_parameter("exposure", light_source.exposure())
 	var light: PackedFloat32Array = PackedFloat32Array([power, day, dusk, night])
-	if not light_changes(_light, light, _seconds - _light_at):
+	var is_low: bool = light_source != null and light_source.is_low
+	if is_low == _is_low and not light_changes(_light, light, _seconds - _light_at):
 		return
+	_is_low = is_low
 	_light = light
 	_light_at = _seconds
 	_lamp.light_energy = 7.0 * power
@@ -673,6 +677,7 @@ func _use_light() -> void:
 	_fill.light_energy = 3.0 * power + 1.8 * day + 0.4 * dusk + 0.03 * night
 	_sky.light_energy = 1.3 * day + 0.4 * dusk + 0.05 * night
 	_env.ambient_light_energy = 0.7 * power + 1.0 * day + 0.25 * dusk + 0.04 * night
+	WorldLook.reflect(_env, not is_low, WorldLook.reflection(power, day, dusk, night))
 	_is_dirty = true
 
 

@@ -63,3 +63,35 @@ func test_the_clipboard_has_the_curve_of_the_room() -> void:
 	clipboard._set_up()
 	_check_tone("clipboard", clipboard._view, clipboard._env, clipboard._picture)
 	clipboard.free()
+
+
+func test_the_small_picture_of_the_garage_has_light_things_and_a_dark_floor() -> void:
+	var picture: Image = WorldLook.garage_picture()
+	var brightest: float = 0.0
+	for x: int in picture.get_width():
+		brightest = maxf(brightest, picture.get_pixel(x, picture.get_height() / 4).get_luminance())
+		check(picture.get_pixel(x, picture.get_height() - 1).get_luminance() < 0.1, "the floor is dark")
+	check(brightest > 1.0, "a lamp or a window is brighter than white paper")
+	check(WorldLook.garage_sky() == WorldLook.garage_sky(), "the program makes the picture one time")
+
+
+func test_the_metal_on_the_bench_follows_the_light_of_the_room() -> void:
+	var noon: float = WorldLook.reflection(1.0, 1.0, 0.0, 0.0)
+	var night: float = WorldLook.reflection(1.0, 0.0, 0.0, 1.0)
+	var dark: float = WorldLook.reflection(0.0, 0.0, 0.0, 1.0)
+	check(noon > night, "the day adds its light: %f and %f" % [noon, night])
+	check(dark < night * 0.05, "with no lamp at night, the metal is dark: %f and %f" % [dark, night])
+	var bench: WorldBench = _bench()
+	var still: StillView = StillView.new()
+	bench.light_source = still
+	for power: Color in [Color.WHITE, Color.BLACK]:
+		still.set_mix({"power": power, "night": Color.WHITE}, 1.0, true)
+		bench._light.clear()
+		bench._use_light()
+		equal(bench._env.reflected_light_source, Environment.REFLECTION_SOURCE_SKY, "the bench reflects the garage")
+		near(bench._env.background_energy_multiplier, WorldLook.reflection(power.r, 0.0, 0.0, 1.0), 0.0001, "its strength")
+	still.is_low = true
+	bench._use_light()
+	equal(bench._env.reflected_light_source, Environment.REFLECTION_SOURCE_DISABLED, "the low light quality has no reflections, also with the same light")
+	bench.free()
+	still.free()
