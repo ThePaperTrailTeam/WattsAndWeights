@@ -119,7 +119,8 @@ func test_twelve_parts_of_a_first_garage_are_different_to_the_eye() -> void:
 				if ["gpu", "psu", "memory"].has(part.type):
 					check(size.z > size.x, "the long side of the free %s is along the table: %s" % [part.id, size])
 				check(size.x <= 0.47 and size.z <= 0.47, "the free %s has room on the bench: %s" % [part.id, size])
-				equal(model.get_child_count() > 1, not ["case", "motherboard", "cooler"].has(part.type), "the free %s has a label if it has a flat top" % part.id)
+				# A card has its values as a print on its metal, so it needs no paper.
+				equal(model.get_child_count() > 1, not ["case", "motherboard", "cooler", "gpu"].has(part.type), "the free %s has a label if it has a flat top and no print" % part.id)
 				var plain: Node3D = PartModel.make(part, false, false)
 				equal(plain.get_child_count(), 1, "a caller can ask for the free %s with no label" % part.id)
 				plain.free()
@@ -199,6 +200,21 @@ func test_a_batch_reads_the_points_of_a_shape_from_its_copy() -> void:
 		check(most < 0.002, "the copy of the %s has the directions of the mesh: %f" % [name, most])
 	var plain: BoxMesh = BoxMesh.new()
 	check(WorldKit.source(plain) == plain, "a mesh with no copy gives its own points")
+
+
+## The triangles of one surface of a mesh as points, and the box around them.
+func _points(mesh: Mesh, material: Material) -> PackedVector3Array:
+	for surface: int in mesh.get_surface_count():
+		if mesh.surface_get_material(surface) == material:
+			return mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+	return PackedVector3Array()
+
+
+func _box(points: PackedVector3Array) -> AABB:
+	var box: AABB = AABB(points[0], Vector3.ZERO) if not points.is_empty() else AABB()
+	for point: Vector3 in points:
+		box = box.expand(point)
+	return box
 
 
 func test_a_cover_has_a_flat_top_with_round_openings() -> void:
@@ -342,6 +358,100 @@ func test_a_print_is_flat_ink_in_the_shape() -> void:
 	near(stands.get_aabb().size.z, 0.0, 0.00001, "and it is flat on the wall")
 	check(stands.surface_get_material(0) == paint, "a caller can give the ink")
 	equal(PartModel.tally.get("print", 0), 3, "the shape counts its prints")
+
+
+func test_each_card_has_its_fans_below_the_top_of_its_cover() -> void:
+	for values: Array in [[120.0, 1, 249.5, 2], [160.0, 2, 228.6, 2], [250.0, 1, 266.7, 2], [300.0, 3, 305.0, 3], [30.0, 0, 170.0, 1], [60.0, 1, 170.0, 1]]:
+		var watts: float = values[0]
+		var fans: int = values[1]
+		var name: String = "a card of %d W with %d fans" % [int(watts), fans]
+		var card: Part = TestParts.make("gpu", {"watts": watts, "fans": fans, "length_mm": values[2], "slots": values[3]})
+		for is_installed: bool in [true, false]:
+			PartModel.tally = {}
+			var model: Node3D = PartModel.make(card, is_installed)
+			equal(PartModel.tally.get("card_fan", 0), fans, "%s shows its fans" % name)
+			equal(PartModel.tally.get("card_screw", 0), 4, "%s has four screws in its cover" % name)
+			equal(PartModel.tally.get("print", 0), 2, "%s has its memory and its watts as print" % name)
+			equal(model.get_child_count(), 1, "%s has no paper on it" % name)
+			var mesh: MeshInstance3D = model.get_child(0).get_child(0)
+			var place: Transform3D = (model.get_child(0) as Node3D).transform * mesh.transform
+			var cover: AABB = place * _box(_points(mesh.mesh, PartModel.card_metal() if watts >= 200.0 else PartModel.card_shell()))
+			check(cover.size.y > 0.005, "%s has a cover" % name)
+			var size: Vector3 = model.get_meta("size")
+			if not is_installed:
+				# The free card of the last version was 122 mm wide and 2 mm longer than its data.
+				check(size.x <= 0.1225 and size.z <= (values[2] as float) / 1000.0 + 0.005, "%s is not larger than its place on the bench: %s" % [name, size])
+				check(size.y <= PartSizes.card_thick(card) / 1000.0 + 0.003, "and not higher than its slots: %s" % size)
+			if fans > 0:
+				var blades: AABB = place * _box(_points(mesh.mesh, PartModel.card_blade()))
+				# The fans of a free card look up, and the fans of a card in a PC look down.
+				if is_installed:
+					check(blades.position.y > cover.position.y + 0.001, "no blade of %s is lower than its cover in a PC: %f and %f" % [name, blades.position.y, cover.position.y])
+				else:
+					check(blades.end.y < cover.end.y - 0.001, "no blade of %s is higher than its cover: %f and %f" % [name, blades.end.y, cover.end.y])
+			model.free()
+
+
+func test_the_first_three_cards_of_the_shop_are_different_to_the_eye() -> void:
+	var covers: Array[AABB] = []
+	var blades: Array[AABB] = []
+	var lengths: Array[float] = [0.2495, 0.2286, 0.2667]
+	for values: Array in [[120.0, 1], [160.0, 2], [250.0, 1]]:
+		var watts: float = values[0]
+		var card: Part = TestParts.make("gpu", {"watts": watts, "fans": values[1], "length_mm": lengths[covers.size()] * 1000.0})
+		var model: Node3D = PartModel.make(card, true)
+		var mesh: Mesh = (model.get_child(0).get_child(0) as MeshInstance3D).mesh
+		covers.append(_box(_points(mesh, PartModel.card_metal() if watts >= 200.0 else PartModel.card_shell())))
+		blades.append(_box(_points(mesh, PartModel.card_blade())))
+		model.free()
+	check(covers[0].size.x < lengths[0] - 0.08, "a weak card with one fan shows the plates of its cooler at the two sides of a short cover: %f" % covers[0].size.x)
+	near(covers[0].get_center().x, blades[0].get_center().x, 0.002, "and its fan is in the middle")
+	near(covers[1].size.x, lengths[1], 0.001, "a card with two fans has a cover along its full length")
+	check(blades[1].size.x > 0.15, "and its two fans are side by side: %f" % blades[1].size.x)
+	near(covers[2].size.x, lengths[2], 0.001, "a strong card with one fan has a cover of metal along its full length")
+	check(blades[2].get_center().x - covers[2].get_center().x > 0.05, "and its fan is at the end that is far from the bracket")
+	check(PartModel.card_metal() != PartModel.card_shell(), "the cover of a strong card is a different material")
+
+
+func test_a_card_in_a_pc_has_its_contacts_in_the_slot_and_its_fans_down() -> void:
+	var board: Part = TestParts.make("motherboard")
+	for values: Array in [[120.0, 1], [160.0, 2], [250.0, 1]]:
+		var card: Part = TestParts.make("gpu", {"id": "card_%d" % int(values[0]), "watts": values[0], "fans": values[1]})
+		var pc: PcModel = _pc(board, [] as Array[Part], [card] as Array[Part])
+		PartModel.tally = {}
+		var mesh: ArrayMesh = PartModel.slot_mesh(pc, "gpu")
+		var counts: Dictionary[String, int] = PartModel.tally.duplicate()
+		var gold: AABB = _box(_points(mesh, PartModel.gold()))
+		var bar: Rect2 = PartSizes.card_slot_bar(board, 0)
+		var from: Vector3 = pc.from_board(bar.position.x, bar.position.y)
+		var to: Vector3 = pc.from_board(bar.end.x, bar.end.y)
+		check(gold.position.x >= from.x and gold.end.x <= to.x, "the contacts are in the length of the slot: %s" % gold)
+		check(gold.end.y <= from.y and gold.position.y >= to.y, "in its width")
+		check(gold.position.z >= pc.board_z() and gold.end.z <= pc.board_z() + 0.011, "and in its depth")
+		var cover: AABB = _box(_points(mesh, PartModel.card_metal() if card.watts >= 200.0 else PartModel.card_shell()))
+		check(cover.position.z > pc.board_z() + 0.011, "the cover of the card is above the slot")
+		check(_box(_points(mesh, PartModel.card_blade())).get_center().y < _box(_points(mesh, PartModel.card_board())).get_center().y,
+				"the fans of the card look down")
+		var all: AABB = mesh.get_aabb()
+		var case: AABB = pc.slot_box("case")
+		check(case.grow(0.001).encloses(all), "the card is in the case: %s in %s" % [all, case])
+		check(all.end.y <= from.y + 0.002 and all.position.y >= from.y - PartSizes.CARD_PITCH / 1000.0, "the card has the room of two slots: %s" % all)
+		# The same card in the shape of a full PC, which a scene shows from far.
+		PartModel.tally = {}
+		var far: WorldBatch = WorldBatch.new()
+		PartModel.add_card(far, pc, board, card, 0, false)
+		var plain: ArrayMesh = far.commit()
+		var triangles: Array[int] = [0, 0]
+		for surface: int in mesh.get_surface_count():
+			triangles[0] += mesh.surface_get_array_len(surface)
+		for surface: int in plain.get_surface_count():
+			triangles[1] += plain.surface_get_array_len(surface)
+		check(triangles[1] * 4 < triangles[0], "a card that is far has less than a quarter of the triangles: %d and %d" % [triangles[1], triangles[0]])
+		check(plain.get_aabb().position.distance_to(all.position) < 0.001 and plain.get_aabb().size.distance_to(all.size) < 0.001, "and the same size")
+		for count: String in ["card", "card_fan", "card_plug", "card_screw"]:
+			equal(PartModel.tally.get(count, 0), counts.get(count, 0), "and the same number of %s" % count)
+		equal(PartModel.tally.get("print", 0), 0, "but no print, which nobody can read from far")
+		pc.free()
 
 
 func test_a_body_of_turn_is_made_one_time() -> void:

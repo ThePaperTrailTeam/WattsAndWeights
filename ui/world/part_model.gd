@@ -179,8 +179,9 @@ static func make(part: Part, is_installed: bool, with_label: bool = true) -> Nod
 ## A small label of paper on the top of a free part, with its values.
 static func _add_label(out: Node3D, part: Part, size: Vector3) -> void:
 	var text: String = label_text(part)
-	# A case, a board, and a cooler have no flat place for a label on their top.
-	if text.is_empty() or ["case", "motherboard", "cooler"].has(part.type):
+	# A case, a board, and a cooler have no flat place for a label on their top. A card
+	# has its values as a print on its metal.
+	if text.is_empty() or ["case", "motherboard", "cooler", "gpu"].has(part.type):
 		return
 	# The place on the top, as parts of the size, and the width of the label.
 	var at: Vector2 = Vector2.ZERO
@@ -310,7 +311,8 @@ static func add_step(batch: WorldBatch, pc: PcModel, step: int) -> void:
 				add_memory(batch, pc, board, pc.build.parts_in("memory"))
 				var cards: Array[Part] = pc.build.parts_in("gpu")
 				for index: int in cards.size():
-					add_card(batch, pc, board, cards[index], index)
+					# A scene that shows a full PC is far from it.
+					add_card(batch, pc, board, cards[index], index, false)
 				add_cables(batch, pc, board)
 			var drives: Array[Part] = pc.build.parts_in("storage")
 			for index: int in mini(drives.size(), 2):
@@ -595,64 +597,280 @@ static func add_print(out: WorldBatch, text: String, at: Transform3D, high: floa
 	out.add(_text_shape(text), print_ink() if ink == null else ink, at * Transform3D(Basis.from_scale(Vector3(high, high, high)), Vector3.ZERO))
 
 
+# ------------------------------------------------------------------- the card
+
+## The width of the cover of a card, and the height of the sides of the cover.
+const CARD_WIDE: float = 0.108
+const CARD_SKIRT: float = 0.02
+## The first gold contact of a card is this far from the end with the bracket. The slot
+## of the board is there.
+const CARD_CONTACTS: float = 0.061
+## The two groups of contacts: their widths, with a small gap between them.
+const CARD_TABS: Array[float] = [0.0118, 0.0716]
+## An installed card stands this far above the board, from the board to the middle of
+## its cover. Its contacts are then in the slot.
+const CARD_LIFT: float = 0.0695
+
+
+static func card_shell() -> StandardMaterial3D:
+	return WorldMats.coat(Color(0.028, 0.029, 0.032), 0.52, 0.0, 6.0, 0.14, Vector3(60.0, 60.0, 60.0), 0.35)
+
+
+## The cover of a strong card is metal with paint.
+static func card_metal() -> StandardMaterial3D:
+	return WorldMats.coat(Color(0.2, 0.205, 0.22), 0.46, 0.55, 16.0, 0.1, Vector3(8.0, 220.0, 8.0))
+
+
+## Metal with fine lines from a brush. It is not a mirror, so that a dark print on it is
+## clear from each angle, also with no reflection of a room.
+static func brushed() -> StandardMaterial3D:
+	return WorldMats.coat(Color(0.3, 0.305, 0.32), 0.42, 0.45, 16.0, 0.14, Vector3(6.0, 260.0, 6.0))
+
+
+static func card_blade() -> StandardMaterial3D:
+	return WorldMats.coat(Color(0.02, 0.02, 0.023), 0.52, 0.0, 6.0, 0.05, Vector3(90.0, 90.0, 90.0), 0.35)
+
+
+static func fin() -> StandardMaterial3D:
+	return WorldMats.paint(Color(0.36, 0.37, 0.39), 0.5, 0.75, 16.0, 0.06, 20.0)
+
+
+## The plates of a cooler below a cover. They are dull and dark, because thin bright
+## plates below a fan become bright dots in a small picture.
+static func fin_shade() -> StandardMaterial3D:
+	return WorldMats.paint(Color(0.17, 0.175, 0.185), 0.62, 0.5, 16.0, 0.06, 20.0)
+
+
+static func pipe() -> StandardMaterial3D:
+	return WorldMats.paint(Color(0.78, 0.4, 0.24), 0.3, 0.85, 16.0, 0.06, 20.0)
+
+
+static func gold() -> StandardMaterial3D:
+	return WorldMats.paint(Color(0.95, 0.68, 0.28), 0.28, 0.85, 16.0, 0.03, 20.0)
+
+
+static func card_board() -> StandardMaterial3D:
+	return WorldMats.paint(Color(0.012, 0.03, 0.026), 0.4, 0.0, 16.0, 0.08, 40.0)
+
+
 ## One card. Its fans look down, to the cover of the power supply, as in a real tower.
-## The watts give the cover, the plate on the back, and the plugs. The data gives the
-## length and the fans. A strong card with one fan has the fan at its end.
-static func add_card(batch: WorldBatch, pc: PcModel, board: Part, card: Part, index: int) -> void:
+## The data gives the length, the thickness, and the fans. The watts give the cover, the
+## plate on the back, the slits, and the plugs. The memory and the watts are print on
+## metal. A weak card with one fan shows the plates of its cooler at the two sides of
+## the fan. A strong card with one fan has the fan at its end. A card that is far from
+## the eye (`is_near` false) has the same parts with less detail.
+static func add_card(batch: WorldBatch, pc: PcModel, board: Part, card: Part, index: int, is_near: bool = true) -> void:
 	_count("card")
 	var length: float = PartSizes.size_mm(card, PartSizes.View.INSTALLED).x / 1000.0
-	var thick: float = PartSizes.card_thick(card) / 1000.0
-	var top_left: Vector3 = Vector3(-length / 2.0, thick / 2.0, 0.0)
+	# The space of the card: X along its length with the bracket at -X, Y from its back to
+	# the top of its cover, and Z to the edge with the gold contacts. In a PC, the fans look down.
+	var top: float = PartSizes.card_thick(card) / 1000.0
+	var origin: Vector3 = Vector3.ZERO
 	if board != null:
-		var at: Vector2 = PartSizes.card_slot(board, index)
-		top_left = pc.from_board(at.x, at.y, 0.008)
-	var mid: Vector3 = top_left + Vector3(length / 2.0, -thick / 2.0, 0.054)
-	var is_strong: bool = card.watts >= 200.0
-	var shell: StandardMaterial3D = alu() if is_strong else (gray() if card.watts >= 150.0 else plastic())
+		var slot: Vector2 = PartSizes.card_slot(board, index)
+		origin = pc.from_board(slot.x, slot.y, CARD_LIFT) + Vector3(length / 2.0, 0.0, 0.0)
+	var at: Transform3D = Transform3D(Basis(Vector3.RIGHT, PI), origin)
 	var fans: int = clampi(int(card.num("fans")), 0, 3)
-	batch.box(Vector3(length, 0.0016, 0.106), WorldMats.board(Vector2(length, 0.106)), Vector3(mid.x, top_left.y - 0.0008, mid.z), 0.0005)
-	if is_strong:
-		batch.box(Vector3(length - 0.004, 0.0016, 0.1), steel(), Vector3(mid.x, top_left.y + 0.0012, mid.z), 0.001)
-	batch.box(Vector3(length - 0.002, thick - 0.006, 0.108), shell, Vector3(mid.x, mid.y - 0.003, mid.z + 0.001), 0.006)
-	# The stripes on the edge that a person sees in an open case: one, two, or a dark band.
-	var stripe: StandardMaterial3D = plastic() if is_strong else alu()
-	for line: int in (1 if card.watts < 150.0 or is_strong else 2):
-		batch.box(Vector3(length * (0.7 if is_strong else 0.45), 0.012 if is_strong else 0.004, 0.0015), stripe,
-				Vector3(mid.x + length * 0.08, mid.y + 0.004 - float(line) * 0.009, mid.z + 0.0552), 0.0005)
-	batch.box(Vector3(0.0015, thick + 0.004, 0.12), alu(), Vector3(top_left.x - 0.001, mid.y, mid.z), 0.0004)
-	for screw: Vector2 in [Vector2(0.1, -0.04), Vector2(0.1, 0.04), Vector2(0.5, -0.03), Vector2(0.5, 0.03), Vector2(0.92, -0.04), Vector2(0.92, 0.04)]:
-		batch.rod(0.0025, 0.001, steel(), Vector3(top_left.x + length * screw.x, top_left.y + 0.0035, mid.z + screw.y), Vector3.ZERO, 8)
-	# The fans, on the lower side.
-	var low: float = mid.y - thick / 2.0
+	var is_strong: bool = card.watts >= 200.0
 	var is_blower: bool = fans == 1 and is_strong
+	var hole: float = 0.04 if is_blower else minf(0.0442, length / float(maxi(fans, 1)) * 0.43)
+	# A weak card with one fan has a short cover, if its cooler then has room at the two sides.
+	var has_sides: bool = fans == 1 and not is_strong and length - (hole * 2.0 + 0.034) >= 0.09
+	var shell: StandardMaterial3D = card_metal() if is_strong else card_shell()
+	_card_board(batch, at, length, card.watts, is_near)
+	var cover_long: float = hole * 2.0 + 0.034 if has_sides else length
+	var shift: float = length * 0.28 if is_blower else 0.0
+	# A thin card has lower sides.
+	var skirt: float = minf(CARD_SKIRT, top - 0.0085)
+	batch.add(WorldKit.cover(Vector2(cover_long, CARD_WIDE), top - skirt, top, fans, hole, shift, 64 if is_near else 24), shell, at)
+	_card_cooler(batch, at, length, top, cover_long, is_near)
+	# The slits in the flat part of the two long sides of the cover: more watts need more air.
+	var slits: int = clampi(int(card.watts / 6.0), 8, int((cover_long - 0.03) / 0.0042))
+	var wall: float = skirt - WorldKit.COVER_EDGE
+	for side: float in ([-1.0, 1.0] if is_near else []):
+		# Each slit leans, and the row goes along the card.
+		var lean: Basis = Basis(Vector3.BACK, deg_to_rad(-28.0 * side))
+		batch.add(WorldKit.box_row(Vector3(0.0016, minf(0.0075, wall - 0.003), 0.0004), slits, lean.inverse() * Vector3(0.0042, 0.0, 0.0)), soot(),
+				at * Transform3D(lean, Vector3(-float(slits - 1) / 2.0 * 0.0042, top - WorldKit.COVER_EDGE - wall / 2.0, side * (CARD_WIDE / 2.0 + 0.00005))))
 	for fan: int in fans:
 		_count("card_fan")
-		var x: float = top_left.x + length * (0.78 if is_blower else (float(fan) + 0.5) / float(fans))
-		var radius: float = minf(0.046, length / float(fans) * 0.42)
-		batch.rod(radius, 0.003, rubber(), Vector3(x, low + 0.0008, mid.z), Vector3.ZERO, 24)
-		batch.rod(radius * 0.32, 0.006, gray() if shell != gray() else plastic(), Vector3(x, low - 0.001, mid.z), Vector3.ZERO, 16)
-		batch.add(WorldKit.fan_blades(9, radius * 0.3, radius * 0.95, 0.004), blade(),
-				WorldBatch.place(Vector3(x, low - 0.0012, mid.z), Vector3(90.0, 0.0, float(fan) * 20.0)))
-	if is_blower:
-		# A card with a fan at its end has slits for the air along its cover.
-		for slit: int in 8:
-			batch.box(Vector3(0.004, 0.0012, 0.07), plastic(), Vector3(top_left.x + length * (0.1 + float(slit) * 0.06), low - 0.0003, mid.z), 0.0003)
-	elif fans == 1:
-		# A weak card with one fan shows the plates of its cooler at the two sides of the fan.
-		for side: float in [0.14, 0.86]:
-			for plate: int in 6:
-				batch.box(Vector3(0.0012, 0.004, 0.08), alu(), Vector3(top_left.x + length * side + (float(plate) - 2.5) * 0.006, low + 0.0005, mid.z), 0.0)
-	# The plugs for the power: more watts need more of them.
-	var plugs: Array[float] = []
+		var x: float = shift if fans == 1 else -length / 2.0 + length / float(fans) * (float(fan) + 0.5)
+		_card_fan(batch, at * Transform3D(Basis(Vector3.UP, deg_to_rad(float(fan) * 17.0)), Vector3(x, top - 0.0078, 0.0)), hole, is_blower, shell, is_near)
+	# The metal with the print: between two fans, at the two sides of one fan, or on the
+	# closed part of the cover. Each plate has room for its text.
+	var memory: String = "%d GB" % int(card.num("vram_gb"))
+	var power: String = "%d W" % int(card.watts)
+	var plates: Array[Transform3D] = []
+	var letter: float = 0.0085
+	if fans >= 2:
+		for gap: int in fans - 1:
+			var x: float = -length / 2.0 + length / float(fans) * float(gap + 1)
+			batch.add(WorldKit.waist(length / float(fans), hole + 0.0058, 0.0012, -CARD_WIDE / 2.0 + 0.0065, CARD_WIDE / 2.0 - 0.0065,
+					24 if is_near else 8), brushed(), at * Transform3D(Basis.IDENTITY, Vector3(x, top + 0.0006, 0.0)))
+			# Two fans have one plate with the two texts. Three fans have a text on each plate.
+			if gap == 0:
+				plates.append(Transform3D(Basis.IDENTITY, Vector3(x, top + 0.0006, -0.0395)))
+			if gap == fans - 2:
+				plates.append(Transform3D(Basis.IDENTITY, Vector3(x, top + 0.0006, 0.04)))
+	elif fans == 1 and not is_blower:
+		# The plates lie on the cooler, or on the cover if the card is short.
+		var from: float = cover_long / 2.0 + 0.008 if has_sides else hole + 0.0072
+		var to: float = length / 2.0 - (0.013 if has_sides else 0.008)
+		var wide: float = minf(to - from, 0.046)
+		var y: float = top - 0.003 if has_sides else top
+		letter = minf(0.0075, wide / 5.2)
+		for side: float in [-1.0, 1.0]:
+			batch.box(Vector3(wide, 0.0012, 0.03), brushed(), Vector3(side * (from + to) / 2.0, y + 0.0006, 0.0), 0.0003, Vector3.ZERO, at)
+			plates.append(Transform3D(Basis.IDENTITY, Vector3(side * (from + to) / 2.0, y + 0.0012, 0.0)))
+	else:
+		# The closed part of the cover: all of it, or the part between the bracket and the fan.
+		var free: float = length if fans == 0 else length / 2.0 + shift - hole - 0.012
+		var middle: float = -length / 2.0 + free / 2.0
+		var wide: float = minf(free - 0.03, 0.112)
+		letter = minf(0.0075, (wide / 2.0 - 0.004) / 5.2)
+		batch.box(Vector3(wide, 0.0012, 0.03), brushed(), Vector3(middle, top + 0.0006, 0.0), 0.0003, Vector3.ZERO, at)
+		for side: float in [-1.0, 1.0]:
+			plates.append(Transform3D(Basis.IDENTITY, Vector3(middle + side * wide / 4.0, top + 0.0012, 0.0)))
+	if is_near:
+		for plate: int in plates.size():
+			# The text is 0.15 mm above the metal, so that the two do not fight for a pixel.
+			add_print(batch, memory if plate % 2 == 0 else power, at * plates[plate].translated(Vector3(0.0, 0.00015, 0.0)), letter)
+	# The screws of the cover.
+	for x: float in [-1.0, 1.0]:
+		for z: float in [-1.0, 1.0]:
+			_count("card_screw")
+			add_screw(batch, at * Transform3D(Basis.IDENTITY, Vector3(x * (cover_long / 2.0 - 0.0105), top, z * (CARD_WIDE / 2.0 - 0.0105))),
+					20.0 + 31.0 * x + 17.0 * z, is_near)
+	_card_bracket(batch, at, length, top, is_near)
+	# The plugs for the power, in the long side that a person sees in an open case: more
+	# watts need more of them. A plug has eight places, or six.
+	var plugs: Array[int] = []
 	if card.watts > 225.0:
-		plugs = [0.019, 0.014]
+		plugs = [4, 3]
 	elif card.watts > 150.0:
-		plugs = [0.019]
+		plugs = [4]
 	elif card.watts > 75.0:
-		plugs = [0.014]
+		plugs = [3]
 	for plug: int in plugs.size():
 		_count("card_plug")
-		batch.box(Vector3(plugs[plug], 0.011, 0.009), cream(), Vector3(top_left.x + length * 0.84 - float(plug) * 0.025, top_left.y - 0.008, mid.z + 0.0575), 0.001)
+		var columns: int = plugs[plug]
+		var middle: Vector3 = Vector3(length * 0.3 - float(plug) * 0.023, 0.0098, -CARD_WIDE / 2.0 + 0.0045)
+		batch.box(Vector3(float(columns) * 0.0043 + 0.0023, 0.0105, 0.012), soot(), middle, 0.0006, Vector3.ZERO, at)
+		for row: int in (2 if is_near else 0):
+			batch.add(WorldKit.box_row(Vector3(0.0034, 0.0034, 0.0004), columns, Vector3(0.0043, 0.0, 0.0)), fin(),
+					at * Transform3D(Basis.IDENTITY, middle + Vector3(-float(columns - 1) / 2.0 * 0.0043, -0.0021 + 0.0043 * float(row), -0.0061)))
+
+
+## The board of a card, its small parts, its gold contacts, and the plate on its back.
+static func _card_board(batch: WorldBatch, at: Transform3D, length: float, watts: float, is_near: bool) -> void:
+	batch.box(Vector3(length, 0.0016, CARD_WIDE), card_board(), Vector3(0.0, 0.0028, 0.003), 0.0003, Vector3.ZERO, at)
+	if watts >= 150.0:
+		# A card with more watts has a plate on its back.
+		batch.box(Vector3(length - 0.004, 0.0016, CARD_WIDE - 0.006), brushed() if watts >= 200.0 else steel(), Vector3(0.0, 0.0008, 0.0), 0.0005, Vector3.ZERO, at)
+	var left: float = -length / 2.0 + CARD_CONTACTS
+	for wide: float in CARD_TABS:
+		var middle: float = left + wide / 2.0
+		left += wide + 0.0018
+		batch.box(Vector3(wide, 0.0016, 0.0085), card_board(), Vector3(middle, 0.0028, 0.0607), 0.0003, Vector3.ZERO, at)
+		var count: int = int(wide / 0.001) - 1 if is_near else 1
+		for face: float in [-1.0, 1.0]:
+			batch.add(WorldKit.box_row(Vector3(0.0007 if is_near else wide - 0.002, 0.0001, 0.0052), count, Vector3(0.001, 0.0, 0.0)), gold(),
+					at * Transform3D(Basis.IDENTITY, Vector3(middle - float(count - 1) / 2.0 * 0.001, 0.0028 + face * 0.00083, 0.0615)))
+	if not is_near:
+		return
+	# The small parts along the edge of the board. Their places are the same on each card.
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 5
+	var count: int = int((length - 0.016) / 0.0046)
+	for small: int in count:
+		var x: float = -length / 2.0 + 0.008 + float(small) * (length - 0.016) / float(count)
+		var size: Vector3 = Vector3(0.0022, 0.0011, 0.0013) if rng.randf() > 0.7 else Vector3(0.0011, 0.0006, 0.0007)
+		var middle: Vector3 = Vector3(x, 0.0036 + size.y / 2.0, 0.0552 if rng.randf() > 0.4 else 0.0538)
+		batch.box(size * Vector3(1.0, 0.98, 0.98), fin(), middle, 0.0, Vector3.ZERO, at)
+		batch.box(size * Vector3(0.55, 1.03, 1.03), soot(), middle, 0.0, Vector3.ZERO, at)
+
+
+## The cooler of a card: thin plates with a gap between them, and copper pipes that
+## come out of the plates at the far end. The plates are higher where no cover is.
+static func _card_cooler(batch: WorldBatch, at: Transform3D, length: float, top: float, cover_long: float, is_near: bool) -> void:
+	var low: float = 0.0062
+	var high: float = top - 0.0145
+	var deep: float = CARD_WIDE - 0.007
+	# A thin card has no room for plates below its fan.
+	var has_room: bool = high - low >= 0.004
+	if not is_near:
+		# From far, the plates are one block.
+		if has_room:
+			batch.box(Vector3(cover_long - 0.012, high - low, deep), fin_shade(), Vector3(0.0, (low + high) / 2.0, 0.0), 0.0, Vector3.ZERO, at)
+		for side: float in ([-1.0, 1.0] if cover_long < length else []):
+			var long: float = (length - cover_long) / 2.0 - 0.004
+			batch.box(Vector3(long, top - 0.003 - low, deep), fin(), Vector3(side * (cover_long / 2.0 + long / 2.0 - 0.002), (low + top - 0.003) / 2.0, 0.0), 0.0, Vector3.ZERO, at)
+		return
+	# The plates stand on a base, so that the gap between two plates is not black.
+	if has_room:
+		batch.box(Vector3(length - 0.014, 0.003, deep), fin_shade(), Vector3(0.0, low + 0.0015, 0.0), 0.0, Vector3.ZERO, at)
+	var gap: float = 0.0019
+	var count: int = int((length - 0.014) / gap)
+	# The plates below the cover, and then the higher plates at each side of a short cover.
+	var covered: int = mini(count, int((cover_long + 0.002) / gap))
+	covered -= (count - covered) % 2
+	if has_room:
+		batch.add(WorldKit.box_row(Vector3(0.0004, high - low, deep), covered, Vector3(gap, 0.0, 0.0)), fin_shade(),
+				at * Transform3D(Basis.IDENTITY, Vector3(-float(covered - 1) / 2.0 * gap, (low + high) / 2.0, 0.0)))
+	@warning_ignore("integer_division")
+	var open: int = (count - covered) / 2
+	for side: float in ([-1.0, 1.0] if open > 0 else []):
+		var first: float = -float(count - 1) / 2.0 * gap if side < 0.0 else (float(count - 1) / 2.0 - float(open - 1)) * gap
+		batch.add(WorldKit.box_row(Vector3(0.0004, top - 0.003 - low, deep), open, Vector3(gap, 0.0, 0.0)), fin(),
+				at * Transform3D(Basis.IDENTITY, Vector3(first, (low + top - 0.003) / 2.0, 0.0)))
+	if top < 0.03:
+		# The pipes need the height of a card of two slots.
+		return
+	# One pipe goes out of the plates, makes a half circle, and goes back in.
+	var path: PackedVector3Array = PackedVector3Array([Vector3(-0.014, 0.0105, 0.0)])
+	for step: int in 7:
+		var angle: float = -PI / 2.0 + PI * float(step) / 6.0
+		path.append(Vector3(-0.001 + cos(angle) * 0.006, 0.0165 + sin(angle) * 0.006, 0.0))
+	path.append(Vector3(-0.014, 0.0225, 0.0))
+	var bend: ArrayMesh = WorldKit.tube(path, 0.003, 10, 0.003)
+	for z: float in [-0.034, -0.02, 0.006, 0.03]:
+		batch.add(bend, pipe(), at * Transform3D(Basis.IDENTITY, Vector3(length / 2.0 - 0.008, 0.0, z)))
+
+
+## One fan of a card, in an opening of the radius `hole`. `at` is the middle of the
+## fan, and its axis is Y. The fan of a strong card with one fan has many short blades,
+## because it pushes the air along the card.
+static func _card_fan(batch: WorldBatch, at: Transform3D, hole: float, is_blower: bool, shell: Material, is_near: bool) -> void:
+	var hub: float = hole * 0.55 if is_blower else 0.0155
+	var sides: int = 40 if is_near else 14
+	for arm: int in 3:
+		var angle: float = TAU * float(arm) / 3.0 + 0.4
+		batch.box(Vector3(hole, 0.0022, 0.0045), shell, Vector3(hole / 2.0, -0.0059, 0.0).rotated(Vector3.UP, angle), 0.0006,
+				Vector3(0.0, rad_to_deg(angle), 0.0), at)
+	batch.add(WorldKit.rotor(23 if is_blower else 11, hub, hole - 0.0014, 0.0085, 8 if is_near else 3), card_blade(), at)
+	# The hub, its cap of metal, and a dark ring on the cap.
+	var scale: float = (hub + 0.0011) / 0.0166
+	batch.add(WorldKit.lathe(PackedVector2Array([Vector2(0.0166 * scale, -0.0055), Vector2(0.0166 * scale, 0.0032), Vector2(0.0161 * scale, 0.0043),
+			Vector2(0.015 * scale, 0.0049), Vector2(0.0136 * scale, 0.005)]), sides), card_blade(), at)
+	batch.add(WorldKit.lathe(PackedVector2Array([Vector2(0.0136 * scale, 0.005), Vector2(0.0133 * scale, 0.0046), Vector2(0.0, 0.0046)]), sides), brushed(), at)
+	if is_near:
+		batch.add(WorldKit.lathe(PackedVector2Array([Vector2(0.0112 * scale, 0.00468), Vector2(0.0104 * scale, 0.00468)]), sides), soot(), at)
+
+
+## The bracket of a card: a plate with a bent edge, two tongues for the slot of the case,
+## slits for the air, and the ports for the monitors.
+static func _card_bracket(batch: WorldBatch, at: Transform3D, length: float, top: float, is_near: bool) -> void:
+	var x: float = -length / 2.0 - 0.0012
+	batch.box(Vector3(0.001, top + 0.002, 0.112), bright(), Vector3(x, top / 2.0, 0.0), 0.0003, Vector3.ZERO, at)
+	# The bent edge is short: in a PC, it is in the wall of the case.
+	batch.box(Vector3(0.004, top + 0.002, 0.001), bright(), Vector3(x - 0.0015, top / 2.0, -0.056), 0.0003, Vector3.ZERO, at)
+	for y: float in [0.009, top - 0.011]:
+		batch.box(Vector3(0.001, 0.011, 0.01), bright(), Vector3(x, y, 0.0605), 0.0003, Vector3.ZERO, at)
+	if not is_near:
+		return
+	batch.add(WorldKit.box_row(Vector3(0.0012, 0.0125, 0.0028), 11, Vector3(0.0, 0.0, 0.0088)), soot(), at * Transform3D(Basis.IDENTITY, Vector3(x, top - 0.0115, -0.044)))
+	for port: int in 3:
+		batch.box(Vector3(0.0014, 0.0062, 0.017), soot(), Vector3(x, 0.0115, -0.032 + float(port) * 0.026), 0.0005, Vector3.ZERO, at)
 
 
 ## A drive of the small kind: a case of metal with a label, a band, a plug, and four
