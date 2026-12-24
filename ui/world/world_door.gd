@@ -36,6 +36,11 @@ const SHEET_TURN: float = 1.2
 const NOTE_AT: Vector2 = Vector2(1.13, 0.98)
 const NOTE: Vector2 = Vector2(0.48, 0.37)
 const NOTE_TURN: float = -4.0
+## The strips of tape on the two papers: the place on the paper from its middle, as a part of its size,
+## and the turn in degrees. And the size of a strip.
+const SHEET_TAPES: Array[Vector3] = [Vector3(-0.42, 0.47, 38.0), Vector3(0.43, 0.46, -44.0)]
+const NOTE_TAPES: Array[Vector3] = [Vector3(-0.02, 0.47, 3.0)]
+const TAPE: Vector2 = Vector2(0.11, 0.038)
 ## The lamp on the wall at the right of the door.
 const LAMP_AT: Vector3 = Vector3(2.3, 1.7, 5.6)
 const LAMP_COLOR: Color = Color(0.8, 0.9, 1.0)
@@ -383,9 +388,19 @@ static func paper(face: Color) -> StandardMaterial3D:
 
 func _papers() -> void:
 	_paper(SHEET_AT, SHEET, SHEET_TURN, 5, 0.006, 0.012, Color(0.9, 0.89, 0.83),
-			[Vector3(-0.42, 0.47, 38.0), Vector3(0.43, 0.46, -44.0)])
+			SHEET_TAPES)
 	_paper(NOTE_AT, NOTE, NOTE_TURN, 9, 0.004, 0.016, Color(0.93, 0.87, 0.6),
-			[Vector3(-0.02, 0.47, 3.0)])
+			NOTE_TAPES)
+
+
+## The four corners of a strip of tape on a paper of this size, in meters from the top left corner of the
+## paper to the right and down.
+static func tape_corners(tape: Vector3, size: Vector2) -> PackedVector2Array:
+	var middle: Vector2 = Vector2((0.5 + tape.x) * size.x, (0.5 - tape.y) * size.y)
+	var out: PackedVector2Array = PackedVector2Array()
+	for corner: Vector2 in [Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(0.5, 0.5), Vector2(-0.5, 0.5)]:
+		out.append(middle + (corner * TAPE).rotated(deg_to_rad(-tape.z)))
+	return out
 
 
 ## One paper on the door, with its tape and its shadow. Each tape is its place on the
@@ -400,7 +415,7 @@ func _paper(at: Vector2, size: Vector2, turn: float, seed_value: int, lift: floa
 	var batch: WorldBatch = WorldBatch.new()
 	for tape: Vector3 in tapes:
 		var strip: QuadMesh = QuadMesh.new()
-		strip.size = Vector2(0.11, 0.038)
+		strip.size = TAPE
 		batch.add(strip, WorldMats.masking_tape(), base * WorldBatch.place(Vector3(tape.x * size.x, tape.y * size.y, 0.006), Vector3(0.0, 0.0, tape.z)))
 	batch.node(curtain, false)
 	# The shadow of the paper on the slats: thin at the tape, and wide below the edge that lifts.

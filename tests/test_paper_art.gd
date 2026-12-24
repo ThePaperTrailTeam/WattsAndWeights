@@ -74,6 +74,13 @@ func test_the_style_boxes_of_the_paper_are_worn_paper_and_pen() -> void:
 	panel.free()
 
 
+func test_the_text_of_a_paper_sheet_is_below_its_tape() -> void:
+	for turn: float in [PaperSheet.TAPE_TURNS.x, PaperSheet.TAPE_TURNS.y]:
+		var lean: float = deg_to_rad(absf(turn))
+		var low: float = PaperSheet.TAPE.x / 2.0 * sin(lean) + PaperSheet.TAPE.y / 2.0 * cos(lean)
+		check(PaperSheet.MARGIN > low + 2.0, "the margin is larger than the part of the tape on the paper: %.1f" % low)
+
+
 func test_the_light_of_the_room_is_on_each_paper() -> void:
 	equal(PaperTheme.room_light(13.0, true), Color.WHITE, "by day the paper has white light")
 	equal(PaperTheme.room_light(23.0, true), PaperTheme.LAMP_LIGHT, "at night it has the warm light of the lamps")

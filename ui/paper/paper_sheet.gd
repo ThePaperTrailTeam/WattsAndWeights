@@ -7,6 +7,9 @@ signal close_pressed
 
 const WIDTH: float = 356.0
 const MARGIN: float = 18.0
+## The strips of tape at the top edge, and their turns in degrees.
+const TAPE: Vector2 = Vector2(62.0, 22.0)
+const TAPE_TURNS: Vector2 = Vector2(-4.0, 3.0)
 
 var title_label: Label
 var detail_label: Label
@@ -42,4 +45,4 @@ func _init() -> void:
 func _draw() -> void:
 	# Two strips of old tape hold the sheet: half of each strip is on the thing behind it.
 	for side: float in [30.0, size.x - 88.0]:
-		PaperArt.tape(get_canvas_item(), Vector2(side + 29.0, 0.0), Vector2(62.0, 22.0), -4.0 if side < 100.0 else 3.0)
+		PaperArt.tape(get_canvas_item(), Vector2(side + 29.0, 0.0), TAPE, TAPE_TURNS.x if side < 100.0 else TAPE_TURNS.y)

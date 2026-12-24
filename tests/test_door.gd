@@ -307,6 +307,20 @@ func test_the_sheet_shows_only_the_choices_that_work() -> void:
 	sheet.free()
 
 
+func test_no_ink_on_the_papers_of_the_door_touches_the_tape() -> void:
+	for pair: Array in [[WorldDoor.SHEET_TAPES, WorldDoor.SHEET, DoorSheet.sheet_ink(DoorSheet.usual_choices(true))],
+			[WorldDoor.NOTE_TAPES, WorldDoor.NOTE, DoorSheet.note_ink()]]:
+		var ink: Array[Rect2] = pair[2]
+		check(ink.size() >= 3, "the paper has ink")
+		for tape: Vector3 in pair[0]:
+			# One unit of the ink is one millimeter from the top left corner of the paper.
+			var strip: PackedVector2Array = PackedVector2Array()
+			for corner: Vector2 in WorldDoor.tape_corners(tape, pair[1]):
+				strip.append(corner * 1000.0)
+			for area: Rect2 in ink:
+				check(Geometry2D.intersect_polygons(strip, Ink.corners(area)).is_empty(), "the ink %s is beside the tape %s" % [area, strip])
+
+
 func test_the_note_about_the_demo_says_the_version() -> void:
 	equal(DoorSheet.version(), str(ProjectSettings.get_setting("application/config/version")), "the version comes from the project")
 	check(not DoorSheet.version().is_empty(), "the project has a version")

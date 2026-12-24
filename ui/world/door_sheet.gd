@@ -32,6 +32,9 @@ const NOTE: Vector2 = Vector2(480.0, 370.0)
 const NOTE_MARGIN: float = 34.0
 const NOTE_HEAD: float = 70.0
 const NOTE_LETTER: float = 44.0
+const NOTE_HEAD_LINE: float = 92.0
+const VERSION_LINE: float = 88.0
+const VERSION_LETTER: float = 50.0
 const NOTE_WORD: String = "DEMO"
 const NOTE_TEXT: String = "Only the garage stage. Saves of the demo can stop working in a later version."
 const INK_COLOR: Color = Color(0.09, 0.09, 0.13)
@@ -334,6 +337,31 @@ static func _wide(font: Font, text: String, letter: float) -> float:
 	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 100).x * letter / 100.0
 
 
+## The stroke of the marker behind one line of the sheet, in units of the sheet.
+static func _stroke(index: int, text: String) -> Rect2:
+	return Rect2(LINE_X - 22.0, LINE_FIRST + float(index) * LINE_STEP - 56.0, 46.0 + _wide(ArtFonts.typed_bold(), text, LETTER), 74.0)
+
+
+## The areas of the ink of a list of choices on the sheet, in units of the sheet.
+static func sheet_ink(choices: Array[Array]) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for index: int in choices.size():
+		out.append(_stroke(index, choices[index][1]))
+	return out
+
+
+## The areas of the ink on the note about the demo, in units of the note.
+static func note_ink() -> Array[Rect2]:
+	var hand: Vector2 = ArtFonts.HAND_INK * NOTE_HEAD
+	var typed: Vector2 = ArtFonts.TYPED_INK * VERSION_LETTER
+	var word_wide: float = _wide(ArtFonts.hand(), NOTE_WORD, NOTE_HEAD)
+	return [
+		Rect2(NOTE_MARGIN, NOTE_HEAD_LINE - hand.x, word_wide, hand.x + hand.y),
+		Rect2(NOTE_MARGIN + word_wide + 26.0, VERSION_LINE - typed.x, _wide(ArtFonts.typed_bold(), version(), VERSION_LETTER), typed.x + typed.y),
+		Rect2(NOTE_MARGIN, 154.0 - note_letter(), NOTE.x - 2.0 * NOTE_MARGIN, NOTE.y - 154.0),
+	]
+
+
 func paint(item: CanvasItem) -> void:
 	if not _is_outside():
 		return
@@ -350,16 +378,16 @@ func _paint_sheet(item: CanvasItem) -> void:
 		var y: float = LINE_FIRST + float(index) * LINE_STEP
 		var text: String = _choices[index][1]
 		if index == _marked:
-			PaperArt.marker(item.get_canvas_item(), Rect2(Vector2(LINE_X - 22.0, y - 56.0) * unit,
-					Vector2(46.0 + _wide(ArtFonts.typed_bold(), text, LETTER), 74.0) * unit), PaperTheme.MARKER)
+			var stroke: Rect2 = _stroke(index, text)
+			PaperArt.marker(item.get_canvas_item(), Rect2(stroke.position * unit, stroke.size * unit), PaperTheme.MARKER)
 		_text(item, ArtFonts.typed_bold(), Vector2(LINE_X, y), text, LETTER, unit, INK_COLOR)
 
 
 func _paint_note(item: CanvasItem) -> void:
 	var unit: float = _put_pen(item, _page(_note_corners(), NOTE.x))
-	_text(item, ArtFonts.hand(), Vector2(NOTE_MARGIN, 92.0), NOTE_WORD, NOTE_HEAD, unit, RED_PEN)
-	_text(item, ArtFonts.typed_bold(), Vector2(NOTE_MARGIN + _wide(ArtFonts.hand(), NOTE_WORD, NOTE_HEAD) + 26.0, 88.0),
-			version(), 50.0, unit, INK_COLOR)
+	_text(item, ArtFonts.hand(), Vector2(NOTE_MARGIN, NOTE_HEAD_LINE), NOTE_WORD, NOTE_HEAD, unit, RED_PEN)
+	_text(item, ArtFonts.typed_bold(), Vector2(NOTE_MARGIN + _wide(ArtFonts.hand(), NOTE_WORD, NOTE_HEAD) + 26.0, VERSION_LINE),
+			version(), VERSION_LETTER, unit, INK_COLOR)
 	var letter: float = note_letter()
 	var lines: PackedStringArray = note_lines(letter)
 	for index: int in lines.size():
