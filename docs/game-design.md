@@ -536,8 +536,8 @@ The human wants a realistic look, because the 2D look of the garage still looks 
 test with one corner of the garage showed that 3D gives it, and the human approved the
 change. This part replaces the 2D art of the garage, the rack, and the workshop.
 
-- The garage, the rack, and the workshop are 3D scenes with a static camera. The camera can
-  sway a little, and a setting turns this off.
+- The garage, the rack, and the workshop are 3D scenes with a static camera. The camera has no
+  sway: it moves only when the player goes to a different place.
 - The gameplay stays 2D. The player clicks things, and does not walk or turn the camera.
 - Shutters 99 stays 2D. In the garage it shows on the screen of a 3D monitor.
 - The labels, the plates, and the bar stay 2D, so that text is always sharp.
