@@ -4,8 +4,8 @@ extends RefCounted
 ## a command. It never reads a file itself.
 ##
 ## Each command returns an empty text on success, or a sentence that says why not. A refused
-## command changes nothing. A command that a person cannot take back is `delete_slot`, and
-## `quit` with `without_save`. The screen asks before them.
+## command changes nothing. The commands that a person cannot take back are `delete_slot`,
+## `replace_game`, and `load_game` and `quit` with `without_save`. The screen asks before them.
 ##
 ## The player is at the door or in a game. At the door, the time of the game does not run, and
 ## the game does not save itself. The last game stands behind the door.
@@ -17,6 +17,7 @@ signal door_changed(is_at_door: bool)
 
 const NO_SAVE: String = "There is no save that the game can read."
 const NO_SLOT: String = "All five slots are full, so the game does not save this garage. Delete a slot first."
+const IN_PLAY: String = "This game is in play. Go to the door first."
 
 var _main: Main
 var _slots: SaveSlots
@@ -80,6 +81,21 @@ func new_game(number: int, name: String = "") -> String:
 		return "There is no slot %d." % number
 	if not _slots.look(number).is_empty:
 		return "Slot %d has a game. Delete it first." % number
+	return _start_new(number, name)
+
+
+## Starts a new game in the place of a game. The old game goes away for ever, so the screen asks
+## first. If the new game cannot save itself, the old one stays.
+func replace_game(number: int, name: String = "") -> String:
+	if not SaveSlots.is_slot(number):
+		return "There is no slot %d." % number
+	if number == _slot and not _is_at_door:
+		return IN_PLAY
+	return _start_new(number, name)
+
+
+func _start_new(number: int, name: String) -> String:
+	var was_empty: bool = _slots.look(number).is_empty
 	var problem: String = _save_before_change()
 	if not problem.is_empty():
 		return problem
@@ -88,8 +104,9 @@ func new_game(number: int, name: String = "") -> String:
 	var state: GameState = _main.make_game()
 	problem = store.save(state)
 	if not problem.is_empty():
-		# A part of a file must not take the place of the empty slot.
-		_slots.delete(number)
+		if was_empty:
+			# A part of a file must not take the place of the empty slot.
+			_slots.delete(number)
 		return problem
 	problem = _slots.rename(number, name)
 	_enter(number, store, state)
@@ -136,7 +153,7 @@ func rename_slot(number: int, name: String) -> String:
 ## Deletes a slot for ever. The screen asks first.
 func delete_slot(number: int) -> String:
 	if number == _slot and _slot > 0 and not _is_at_door:
-		return "This game is in play. Go to the door first."
+		return IN_PLAY
 	var problem: String = _slots.delete(number)
 	if not problem.is_empty():
 		return problem

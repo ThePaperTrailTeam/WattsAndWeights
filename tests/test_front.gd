@@ -167,6 +167,38 @@ func test_a_new_game_that_cannot_write_leaves_the_door_closed() -> void:
 	_close(main)
 
 
+func test_a_new_game_takes_the_place_of_an_old_one() -> void:
+	var main: Main = _open()
+	for number: int in range(2, 6):
+		main.front.new_game(number, "Number %d" % number)
+	equal(main.front.first_empty_slot(), 0, "five full slots")
+	check(not main.front.new_game(2).is_empty(), "a new game does not take a full slot")
+	equal(main.front.replace_game(5), GameFront.IN_PLAY, "the game in play stays")
+	_add_pc(main)
+	main.front.to_door()
+	equal(main.front.replace_game(5, "Fresh"), "", "behind the door, it can go")
+	equal([main.front.current_slot(), main.state.machines.size(), main.front.slots()[4].name, main.front.slots()[4].pcs],
+			[5, 0, "Fresh", 0], "a new garage with a new name")
+	main.front.replace_game(2, "")
+	equal([main.front.slots()[1].name, main.front.slots()[2].name], ["Garage 2", "Number 3"], "the others stay")
+	_close(main)
+
+
+func test_a_replace_that_cannot_write_keeps_the_old_game() -> void:
+	var main: Main = _open()
+	_add_pc(main)
+	main.front.to_door()
+	# A folder with the name of the temporary file stops the write.
+	DirAccess.make_dir_recursive_absolute(SAVES.path_join("slot_1/save.tmp"))
+	Engine.print_error_messages = false
+	var problem: String = main.front.replace_game(1, "Fresh")
+	Engine.print_error_messages = true
+	check(not problem.is_empty(), "it says why")
+	var info: SaveSlots.Info = main.front.slots()[0]
+	equal([info.name, info.pcs, info.is_good, main.front.is_at_door()], ["Garage 1", 1, true, true], "the old game is there")
+	_close(main)
+
+
 func test_the_door_stops_the_game_and_saves_it() -> void:
 	var main: Main = _open()
 	var seen: Array[bool] = []
