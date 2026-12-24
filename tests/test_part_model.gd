@@ -360,6 +360,15 @@ func test_a_print_is_flat_ink_in_the_shape() -> void:
 	var long: AABB = words.commit().get_aabb()
 	check(long.size.x > letter.get_aabb().size.x * 3.0, "a longer text is wider")
 	near(long.get_center().x, at.origin.x, 0.0005, "and its middle is at its place")
+	# Each letter of a print is the letter that the font draws alone.
+	for sign: String in ["G", "B", "W", "V", "5", "0", "m", "!", "~", "é"]:
+		var alone: PackedVector3Array = PartModel._text_arrays(sign)[Mesh.ARRAY_VERTEX]
+		var kept: Array = PartModel._letter(sign.unicode_at(0))
+		var points: PackedVector3Array = (kept[0] as WorldKit.Points).arrays[Mesh.ARRAY_VERTEX]
+		equal(points.size(), alone.size(), "the letter %s of a print has the points of the letter of the font" % sign)
+		near(_box(points).size.x, _box(alone).size.x, 0.01, "and its width")
+		near(_box(points).position.y, _box(alone).position.y, 0.01, "and its place on the line")
+		check((kept[2] as float) >= -0.01 and (kept[3] as float) <= (kept[1] as float) + 0.01, "the ink of %s is in its own width: %s" % [sign, kept.slice(1)])
 	# A print on a wall: the text looks along -Z, and a person reads it along +X.
 	var wall: WorldBatch = WorldBatch.new()
 	var paint: StandardMaterial3D = WorldMats.ink(Color.WHITE)

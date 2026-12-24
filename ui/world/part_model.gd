@@ -11,6 +11,9 @@ extends RefCounted
 static var tally: Dictionary[String, int] = {}
 static var _slot_meshes: Dictionary[String, ArrayMesh] = {}
 static var _texts: Dictionary[String, ArrayMesh] = {}
+static var _letters: Dictionary[int, Array] = {}
+## The middle and the height of a capital letter, in the pixels of `LETTER_SIZE`.
+static var _capital: Vector2 = Vector2.ZERO
 
 
 static func _count(name: String) -> void:
@@ -355,30 +358,154 @@ static func print_ink() -> StandardMaterial3D:
 	return WorldMats.ink(Color(0.02, 0.02, 0.024))
 
 
+## The size of the font from which the letters of a print come, in pixels.
+const LETTER_SIZE: int = 32
+
+
+## The flat shapes of some letters as one text, in the pixels of `LETTER_SIZE`. One
+## text of many letters needs the time of one letter, so the usual letters come together.
+static func _text_arrays(text: String) -> Array:
+	var source: TextMesh = TextMesh.new()
+	source.font = ThemeDB.fallback_font
+	source.font_size = LETTER_SIZE
+	source.pixel_size = 1.0
+	source.depth = 0.0
+	source.curve_step = 1.5
+	source.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	source.text = text
+	# The arrays come from the text itself, with no way through the graphics card.
+	var st: SurfaceTool = SurfaceTool.new()
+	st.create_from_arrays(source.get_mesh_arrays())
+	st.deindex()
+	return st.commit_to_arrays()
+
+
+## Makes the letters from `!` to `~` from one text with a wide gap after each letter.
+## The ink of the text is then one group for each letter, in the order of the letters.
+static func _make_letters() -> void:
+	var gap: float = ThemeDB.fallback_font.get_char_size(32, LETTER_SIZE).x * 3.0
+	var text: String = ""
+	for code: int in range(33, 127):
+		text += String.chr(code) + "   "
+	var arrays: Array = _text_arrays(text)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var tangents: PackedFloat32Array = arrays[Mesh.ARRAY_TANGENT]
+	var places: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	# The left end and the right end of each triangle, from left to right.
+	var spans: Array[Vector2] = []
+	for index: int in range(0, points.size(), 3):
+		spans.append(Vector2(minf(points[index].x, minf(points[index + 1].x, points[index + 2].x)),
+				maxf(points[index].x, maxf(points[index + 1].x, points[index + 2].x))))
+	var sorted: Array[Vector2] = spans.duplicate()
+	sorted.sort()
+	# A group ends where the next ink is more than a part of the gap away.
+	var borders: PackedFloat32Array = PackedFloat32Array()
+	var end: float = -INF
+	for span: Vector2 in sorted:
+		if span.x > end + gap * 0.4:
+			borders.append(span.x - gap * 0.2)
+		end = maxf(end, span.y)
+	if borders.size() != 127 - 33:
+		# The text did not give one group for each letter. Each letter is then made alone.
+		return
+	var shapes: Array[WorldKit.Points] = []
+	for code: int in range(33, 127):
+		var shape: WorldKit.Points = WorldKit.Points.new()
+		shape.arrays = []
+		shape.arrays.resize(Mesh.ARRAY_MAX)
+		shape.arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array()
+		shape.arrays[Mesh.ARRAY_NORMAL] = PackedVector3Array()
+		shape.arrays[Mesh.ARRAY_TANGENT] = PackedFloat32Array()
+		shape.arrays[Mesh.ARRAY_TEX_UV] = PackedVector2Array()
+		shapes.append(shape)
+	# The triangles of one letter follow each other in most cases, so a letter gets them in runs.
+	var from: int = 0
+	var letter: int = borders.bsearch(spans[0].x, false) - 1
+	for index: int in spans.size() + 1:
+		var now: int = borders.bsearch(spans[index].x, false) - 1 if index < spans.size() else -1
+		if now == letter:
+			continue
+		# A packed array in an array is a copy, so each one goes back after its change.
+		var into: Array = shapes[letter].arrays
+		var run_points: PackedVector3Array = into[Mesh.ARRAY_VERTEX]
+		run_points.append_array(points.slice(from * 3, index * 3))
+		into[Mesh.ARRAY_VERTEX] = run_points
+		var run_normals: PackedVector3Array = into[Mesh.ARRAY_NORMAL]
+		run_normals.append_array(normals.slice(from * 3, index * 3))
+		into[Mesh.ARRAY_NORMAL] = run_normals
+		var run_tangents: PackedFloat32Array = into[Mesh.ARRAY_TANGENT]
+		run_tangents.append_array(tangents.slice(from * 12, index * 12))
+		into[Mesh.ARRAY_TANGENT] = run_tangents
+		var run_places: PackedVector2Array = into[Mesh.ARRAY_TEX_UV]
+		run_places.append_array(places.slice(from * 3, index * 3))
+		into[Mesh.ARRAY_TEX_UV] = run_places
+		from = index
+		letter = now
+	for index: int in shapes.size():
+		_keep_letter(33 + index, shapes[index])
+	_keep_letter(32, null)
+
+
+## Keeps one letter: its shape, the way to the next letter, and the left end and the
+## right end of its ink. The ink is in the middle of the way to the next letter.
+static func _keep_letter(code: int, shape: WorldKit.Points) -> void:
+	var wide: float = ThemeDB.fallback_font.get_char_size(code, LETTER_SIZE).x
+	var ink: Vector2 = Vector2.ZERO
+	if shape != null:
+		var points: PackedVector3Array = shape.arrays[Mesh.ARRAY_VERTEX]
+		ink = Vector2(points[0].x, points[0].x)
+		for point: Vector3 in points:
+			ink = Vector2(minf(ink.x, point.x), maxf(ink.y, point.x))
+		# The shape comes from a place in a text. Its ink goes to the middle of its own width.
+		var move: float = (wide - (ink.y - ink.x)) / 2.0 - ink.x
+		shape.arrays[Mesh.ARRAY_VERTEX] = Transform3D(Basis.IDENTITY, Vector3(move, 0.0, 0.0)) * points
+		ink += Vector2(move, move)
+	_letters[code] = [shape, wide, ink.x, ink.y]
+
+
+## One letter: see `_keep_letter`. A letter that is not from `!` to `~` is made alone.
+static func _letter(code: int) -> Array:
+	if _letters.is_empty():
+		_make_letters()
+	if not _letters.has(code):
+		var shape: WorldKit.Points = null
+		if not String.chr(code).strip_edges().is_empty():
+			shape = WorldKit.Points.new()
+			shape.arrays = _text_arrays(String.chr(code))
+		_keep_letter(code, shape)
+	return _letters[code]
+
+
 ## The shape of a text with letters that are one meter high, flat in the plane of X and
-## Z. The letters look to +Y, and a person reads them along +X.
+## Z. The letters look to +Y, and a person reads them along +X. The middle of the text,
+## and of its capital letters, is at the origin.
 static func _text_shape(text: String) -> ArrayMesh:
 	if not _texts.has(text):
-		var source: TextMesh = TextMesh.new()
-		source.font = ThemeDB.fallback_font
-		source.font_size = 32
-		source.depth = 0.0
-		source.curve_step = 1.5
-		source.text = "H"
-		var letter: AABB = source.get_aabb()
-		source.text = text
-		var st: SurfaceTool = SurfaceTool.new()
-		st.create_from(source, 0)
-		st.deindex()
-		var raw: WorldKit.Points = WorldKit.Points.new()
-		raw.arrays = st.commit_to_arrays()
-		# The middle of a capital letter goes to the origin, and the text lies down.
-		var scale: float = 1.0 / letter.size.y
-		var lie: Transform3D = Transform3D(Basis(Vector3.RIGHT, -PI / 2.0).scaled(Vector3(scale, scale, scale)), Vector3.ZERO) \
-				* Transform3D(Basis.IDENTITY, Vector3(-source.get_aabb().get_center().x, -letter.get_center().y, 0.0))
+		if _capital.is_zero_approx():
+			var capital: AABB = AABB()
+			var points: PackedVector3Array = (_letter("H".unicode_at(0))[0] as WorldKit.Points).arrays[Mesh.ARRAY_VERTEX]
+			for index: int in points.size():
+				capital = AABB(points[index], Vector3.ZERO) if index == 0 else capital.expand(points[index])
+			_capital = Vector2(capital.get_center().y, capital.size.y)
+		# The middle of the ink of the text goes to the origin.
+		var ink: Vector2 = Vector2(INF, -INF)
+		var wide: float = 0.0
+		for index: int in text.length():
+			var letter: Array = _letter(text.unicode_at(index))
+			if letter[0] != null:
+				ink = Vector2(minf(ink.x, wide + (letter[2] as float)), maxf(ink.y, wide + (letter[3] as float)))
+			wide += letter[1]
+		# The text lies down, and it gets the height of one meter.
+		var lie: Basis = Basis(Vector3.RIGHT, -PI / 2.0).scaled(Vector3.ONE / _capital.y)
 		var flat: SurfaceTool = SurfaceTool.new()
 		flat.begin(Mesh.PRIMITIVE_TRIANGLES)
-		flat.append_from(raw, 0, lie)
+		var at: float = -(ink.x + ink.y) / 2.0 if ink.x <= ink.y else 0.0
+		for index: int in text.length():
+			var letter: Array = _letter(text.unicode_at(index))
+			if letter[0] != null:
+				flat.append_from(letter[0], 0, Transform3D(lie, Vector3.ZERO) * Transform3D(Basis.IDENTITY, Vector3(at, -_capital.x, 0.0)))
+			at += letter[1]
 		if _texts.size() > 200:
 			_texts.clear()
 		_texts[text] = WorldKit.finish(flat, false)
