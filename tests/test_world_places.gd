@@ -112,6 +112,26 @@ func test_the_free_parts_have_places_at_the_left_of_the_case() -> void:
 	bench.free()
 
 
+func test_two_long_cards_lie_side_by_side_on_the_bench() -> void:
+	var pitch: float = BenchLayout.free_place(1).z - BenchLayout.free_place(0).z
+	var case_left: float = BenchLayout.case_z() - BenchLayout.USUAL_CASE.x / 2.0
+	var lengths: Array[float] = []
+	for long: float in [228.6, 249.5, 257.0, 266.7]:
+		var model: Node3D = PartModel.make(TestParts.make("gpu", {"id": "card_%d" % int(long), "length_mm": long, "fans": 2}), false, false)
+		lengths.append((model.get_meta("size") as Vector3).z)
+		model.free()
+		# The card lies with its middle at the middle of its place.
+		check(BenchLayout.free_place(1).z + lengths[-1] / 2.0 < case_left, "a card of %d mm at the case does not touch the case" % int(long))
+		check(BenchLayout.project(BenchLayout.free_place(0) - Vector3(0.0, 0.0, lengths[-1] / 2.0), Vector2(1280.0, 720.0)).x >= 0.0,
+				"a card of %d mm in the left place is in a view of 16:9" % int(long))
+	for left: int in 3:
+		for right: int in 3:
+			check((lengths[left] + lengths[right]) / 2.0 < pitch, "cards of %d mm and %d mm side by side do not touch: %.1f mm for each, in places of %.1f mm" % [
+					int(lengths[left] * 1000.0), int(lengths[right] * 1000.0), (lengths[left] + lengths[right]) * 500.0, pitch * 1000.0])
+	# The longest card of the shop, with each card that is shorter than 250 mm.
+	check((lengths[3] + lengths[0]) / 2.0 < pitch, "a card of 267 mm and a card of 229 mm side by side do not touch")
+
+
 func test_the_mat_of_the_bench_has_no_pattern_that_repeats() -> void:
 	var mat: StandardMaterial3D = WorldMats.bench_mat()
 	# One picture is larger than the area of the mat that the view shows.

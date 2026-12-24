@@ -18,7 +18,9 @@ const EYE_SHIFT: float = 0.03
 ## The number of places for free parts on the bench: two columns of four, at the left of the case.
 const FREE_PLACES: int = 8
 ## The size of one place for a free part: along the bench, and from the person to the wall.
-const FREE_CELL: Vector2 = Vector2(0.235, 0.17)
+## A place is as long as the view permits: the left end of the left place is at the left
+## edge of a view of 16:9. Two cards of 257 mm lie side by side and do not touch.
+const FREE_CELL: Vector2 = Vector2(0.262, 0.17)
 ## The size of a usual case: from the back to the front, the height, and the width.
 const USUAL_CASE: Vector3 = Vector3(0.411, 0.465, 0.212)
 ## The case lies this far to the right of the middle of the bench, and this far from the
@@ -27,7 +29,8 @@ const CASE_SHIFT: float = 0.12
 const CASE_EDGE: float = 0.08
 ## The gap between the case and the free parts, and between the case and the paper. The
 ## top of the case is nearer to the eyes than the bench, so it hides more at the right.
-const GAP: float = 0.035
+## At the left, the wall of the case hides this much of the bench, so no part lies there.
+const GAP: float = 0.02
 const LIST_GAP: float = 0.13
 ## The paper for the list of parts and the result of the test, and the box of the switch.
 const LIST: Vector2 = Vector2(0.2, 0.29)
