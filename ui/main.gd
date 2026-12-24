@@ -55,7 +55,7 @@ var store: SaveStore
 ## The commands of the title and of the menu.
 var front: GameFront
 ## True if the program starts at the door of the garage and not in the last game.
-var starts_at_door: bool = false
+var starts_at_door: bool = true
 ## A new window mode or resolution that waits for the answer of the player.
 var display: DisplayTrial
 var settings: GameSettings
@@ -91,6 +91,8 @@ var _save_failed: bool = false
 var is_unsaved: bool = false
 ## True if the state changed after the text of the save that waits.
 var _is_newer: bool = false
+## True while the door opens and the player walks in. The game goes on when the player is there.
+var _is_walking_in: bool = false
 ## The breaker at the last look, and true after its reset until the time runs again.
 var _had_power: bool = true
 var _is_back: bool = false
@@ -123,6 +125,8 @@ func start() -> void:
 	var slots: SaveSlots = SaveSlots.new(save_folder)
 	slots.open()
 	front = GameFront.new(self, slots)
+	front.door_changed.connect(_on_door_changed)
+	front.slots_changed.connect(_show_door)
 	settings = GameSettings.open(save_folder)
 	settings.changed.connect(_use_setting)
 	display = DisplayTrial.new(settings, _use_display, _window_size)
@@ -141,8 +145,9 @@ func make_game() -> GameState:
 	return GameState.create(catalog, randi())
 
 
-## Shows a game, a new one or one from a save.
-func play(new_state: GameState) -> void:
+## Shows a game, a new one or one from a save. The player is at `place`, or still in front of the
+## door. `GameFront` opens the door after this, because the room must show the new game first.
+func play(new_state: GameState, place: String = FIRST_SCENE) -> void:
 	if state != null:
 		state.changed.disconnect(_on_changed)
 		state.happened.disconnect(_on_happened)
@@ -162,14 +167,19 @@ func play(new_state: GameState) -> void:
 		scene.bind(state)
 	(scenes["computer"] as ComputerScene).goals.line_box.set_pressed_no_signal(
 			not _guide_memory.has("no_goals"))
-	_open_scene(FIRST_SCENE, false)
+	if not front.is_at_door():
+		if not scene_name.is_empty():
+			scenes[scene_name].leave()
+		_open_scene(place, false)
+	elif scene_name.is_empty():
+		_go_outside(true)
 	_sync_clock()
 
 
 ## Moves the game by one frame of real time. `_process` calls it.
 func advance(delta: float) -> void:
 	var speed: int = clock.index
-	for hour: int in (0 if menu.is_open() or loading.is_waiting() or front.is_at_door()
+	for hour: int in (0 if menu.is_open() or loading.is_waiting() or is_outside()
 			else clock.advance(delta)):
 		state.step_hour()
 		if clock.index != speed:
@@ -212,6 +222,86 @@ func _end_save(problem: String) -> String:
 	if problem.is_empty():
 		is_unsaved = _is_newer
 	return problem
+
+
+# ---------------------------------------------------------------- the door
+
+## True until the player is in the garage. Then the time does not run, no key of the game works,
+## and no sign of the game shows.
+func is_outside() -> bool:
+	return front.is_at_door() or _is_walking_in
+
+
+## False if a question of the open scene needs an answer first.
+func can_leave() -> bool:
+	return scenes[scene_name].leave()
+
+
+## The player goes out of the garage, and the door closes. With `at_once`, the program starts.
+func _go_outside(at_once: bool = false) -> void:
+	scene_name = "garage"
+	_is_walking_in = false
+	if at_once:
+		sound.start_outside()
+	sound.is_outside = true
+	sound.place = scene_name
+	_use_size()
+	_show_door()
+	_show_signs()
+	if stage.size.x > 0.0:
+		stage.go_to("door", at_once or not settings.has_motion() or not is_inside_tree())
+	_show_place()
+	_clear_old_messages()
+	_refresh()
+
+
+## The save is in the game, so the door opens.
+func _on_door_changed(is_at_door: bool) -> void:
+	menu.close()
+	if is_at_door:
+		_go_outside()
+		return
+	sound.is_outside = false
+	# In a test with no tree, nobody walks.
+	_is_walking_in = stage.size.x > 0.0
+	_open_scene("garage", settings.has_motion())
+	_show_signs()
+
+
+## The light below the door and its choices follow the saves.
+func _show_door() -> void:
+	var has_save: bool = front.has_save()
+	stage.set_door_save(has_save, front.last_pc_count())
+	var choices: Array[Array] = DoorSheet.usual_choices(has_save)
+	if stage.door_sheet.choice_ids().size() != choices.size():
+		stage.door_sheet.set_choices(choices)
+
+
+func _on_door_choice(id: String) -> void:
+	if not front.is_at_door() or menu.is_open():
+		return
+	sound.play("button")
+	menu.use_light(PaperTheme.LAMP_LIGHT)
+	match id:
+		"continue":
+			var problem: String = front.continue_game()
+			if not problem.is_empty():
+				menu.open_text("The door stays closed", problem)
+		"new":
+			menu.open_new_game()
+		"load", "credits":
+			menu.open_page(id)
+		"options":
+			_see_window()
+			menu.open_page("video")
+		"quit":
+			front.quit()
+
+
+## The letters and the speed are for the garage.
+func _show_signs() -> void:
+	key_hints.visible = not is_outside()
+	speed_sign.visible = not is_outside()
 
 
 # ---------------------------------------------------------------- the scenes
@@ -260,6 +350,10 @@ func is_at(path: String) -> bool:
 ## also waits on the computer.
 func tell(text: String, is_important: bool = false, action: String = "",
 		path: String = "") -> void:
+	if front.is_at_door():
+		menu.use_light(PaperTheme.LAMP_LIGHT)
+		menu.open_text("Your saves", text)
+		return
 	if not _is_at_screen():
 		speed_sign.say(text)
 	if _is_at_screen() or is_important:
@@ -320,6 +414,9 @@ func _show_place() -> void:
 
 
 func _on_arrived(place: String) -> void:
+	if place == "garage" and _is_walking_in:
+		_is_walking_in = false
+		_show_signs()
 	if place == scene_name and not stage.is_moving():
 		_show_place()
 		_refresh()
@@ -340,7 +437,7 @@ func set_speed(index: int) -> void:
 
 ## Does the action of a key. False if the game does not use the key now.
 func handle_key(event: InputEventKey, is_writing: bool) -> bool:
-	if is_writing or not event.pressed or event.echo:
+	if is_outside() or is_writing or not event.pressed or event.echo:
 		return false
 	if event.ctrl_pressed or event.alt_pressed or event.meta_pressed:
 		return false
@@ -389,10 +486,12 @@ func _is_busy() -> bool:
 
 
 ## Esc goes back one step: it closes the thing on top, then it goes from a place to the garage,
-## and in the garage it opens the menu.
+## and in the garage it opens the menu. In front of the door, there is nothing behind the player.
 func press_escape() -> void:
 	if menu.is_open():
 		menu.go_back()
+	elif is_outside():
+		return
 	elif scenes[scene_name].go_back():
 		return
 	elif scene_name == "garage":
@@ -402,13 +501,17 @@ func press_escape() -> void:
 
 
 func open_menu() -> void:
+	_see_window()
+	menu.use_light(PaperTheme.room_light(float(state.hour % 24), state.breaker_on))
+	menu.open_pause(front.save_now())
+
+
+## The system can also change the window, for example with its own key.
+func _see_window() -> void:
 	if is_inside_tree() and DisplayServer.get_name() != "headless":
-		# The system can also change the window, for example with its own key.
 		var is_full: bool = get_window().mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
 		if is_full != settings.full_screen:
 			settings.window_mode = "full_screen" if is_full else "window"
-	menu.use_light(PaperTheme.room_light(float(state.hour % 24), state.breaker_on))
-	menu.open_pause(front.save_now())
 
 
 func _process(delta: float) -> void:
@@ -495,6 +598,10 @@ func _make_screens() -> void:
 	_place.move_child(garage, 0)
 	stage = garage.stage
 	stage.arrived.connect(_on_arrived)
+	stage.door_sheet.chosen.connect(_on_door_choice)
+	stage.door_started.connect(func(is_opening: bool) -> void:
+		sound.play("door_open" if is_opening else "door_close"))
+	stage.door_cut.connect(sound.cut_door)
 	(scenes["rack"] as RackScene).stage = stage
 	workshop.stage = stage
 	workshop.part_placed.connect(sound.play.bind("part_place"))
@@ -521,6 +628,7 @@ func _make_screens() -> void:
 	menu.clicked.connect(sound.play.bind("button"))
 	menu.opened_changed.connect(func() -> void:
 		sound.is_menu_open = menu.is_open()
+		stage.door_choices_on = not menu.is_open()
 		_use_size())
 	add_child(menu)
 	loading = LoadingScreen.new()
@@ -583,8 +691,9 @@ func _use_display(mode: String, window_size: Vector2i) -> void:
 ## The size of the interface at the open place.
 func _use_size() -> void:
 	if is_inside_tree():
+		var place: String = "door" if front.is_at_door() else scene_name
 		get_window().content_scale_factor = InterfaceSize.factor(
-				settings.interface_size, "clipboard" if menu.is_open() else scene_name)
+				settings.interface_size, "clipboard" if menu.is_open() else place)
 
 
 func _use_text() -> void:

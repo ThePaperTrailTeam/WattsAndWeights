@@ -14,7 +14,7 @@ var tree: SceneTree
 
 
 ## Starts the game in the tree with these parts.
-func open(parts: Array[Part]) -> Main:
+func open(parts: Array[Part], at_door: bool = false) -> Main:
 	var catalog: Catalog = Catalog.new()
 	for part: Part in parts:
 		catalog.add(part)
@@ -23,10 +23,31 @@ func open(parts: Array[Part]) -> Main:
 	main.catalog = catalog
 	main.deck = TextDeck.from_text(TEXTS)
 	main.save_folder = SAVES
+	main.starts_at_door = at_door
 	tree.root.size = Vector2i(1280, 720)
 	tree.root.add_child(main)
 	await frames(3)
 	return main
+
+
+## Starts the game in front of the door, with the saves that are there.
+func start_at_door() -> Main:
+	var parts: Array[Part] = []
+	for type: String in PcBuild.SLOTS:
+		parts.append(TestParts.make(type, {"launch": PAST}))
+	var main: Main = await open(parts, true)
+	await arrive(main)
+	return main
+
+
+## Writes a game with some money into a slot.
+func write_slot(number: int, cash: float) -> void:
+	var catalog: Catalog = Catalog.new()
+	for type: String in PcBuild.SLOTS:
+		catalog.add(TestParts.make(type, {"launch": PAST}))
+	var state: GameState = GameState.create(catalog, number)
+	state.cash = cash
+	equal(SaveStore.new(SAVES.path_join("slot_%d" % number)).save(state), "", "a save in slot %d" % number)
 
 
 ## A game with a model on sale, and with two PCs that are too much for the breaker at work.
@@ -93,9 +114,14 @@ func arrive(main: Main) -> void:
 
 
 func close(main: Main) -> void:
+	await stop(main)
+	remove_folder(SAVES)
+
+
+## Ends the game. The saves stay for the next start.
+func stop(main: Main) -> void:
 	tree.root.remove_child(main)
 	main.free()
-	remove_folder(SAVES)
 	await frames(1)
 
 

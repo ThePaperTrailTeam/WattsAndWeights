@@ -19,6 +19,7 @@ func _open() -> Main:
 	main.catalog = catalog
 	main.deck = TextDeck.from_text(TEXTS)
 	main.save_folder = SAVES
+	main.starts_at_door = false
 	main.start()
 	main.advance(0.0)
 	return main

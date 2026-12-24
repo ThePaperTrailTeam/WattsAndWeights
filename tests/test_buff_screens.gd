@@ -24,6 +24,7 @@ func _open(card: Dictionary = {}) -> Main:
 	main.catalog = catalog
 	main.deck = TextDeck.from_text(TEXTS)
 	main.save_folder = SAVES
+	main.starts_at_door = false
 	main.start()
 	_own_all(main.state)
 	return main

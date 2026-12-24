@@ -115,6 +115,7 @@ func _start_new(number: int, name: String) -> String:
 		return problem
 	problem = _slots.rename(number, name)
 	_enter(number, store, state)
+	_main.set_speed(Main.NORMAL_SPEED)
 	if not problem.is_empty():
 		_main.tell(problem, true)
 	slots_changed.emit()
@@ -182,6 +183,8 @@ func save_now() -> String:
 func to_door() -> String:
 	if _is_at_door:
 		return ""
+	if not _main.can_leave():
+		return "Answer the question first."
 	var problem: String = save_now()
 	if problem.is_empty():
 		_set_door(true)
@@ -210,16 +213,23 @@ func start(is_at_door: bool) -> void:
 		var state: GameState = store.load_latest(_main.catalog)
 		if state != null:
 			_take(info.number, store, state)
-			_tell([_slots.notice, store.notice])
+			# At the door, the player can go on with an older game and not know why.
+			_tell([_slots.notice, store.notice] + (_reasons(bad) if is_at_door else []))
 			return
 		bad.append(info)
 	var number: int = 0 if is_at_door else _slots.first_empty()
 	_take(number, _slots.store(maxi(number, 1)), _main.make_game())
-	var reason: String = ""
-	if not bad.is_empty():
-		reason = "Slot %d: %s A new game starts." % [bad[0].number,
-				bad[0].reason if not bad[0].reason.is_empty() else "The game cannot use this save."]
-	_tell([_slots.notice, reason])
+	var reasons: Array = _reasons(bad)
+	if not is_at_door and not reasons.is_empty():
+		reasons = [reasons[0], "A new game starts."]
+	_tell([_slots.notice] + reasons)
+
+
+## One sentence for each slot with a save that the game cannot use.
+func _reasons(bad: Array[SaveSlots.Info]) -> Array:
+	return bad.map(func(info: SaveSlots.Info) -> String:
+		return "Slot %d: %s" % [info.number,
+				info.reason if not info.reason.is_empty() else "The game cannot use this save."])
 
 
 func _tell(texts: Array) -> void:
@@ -234,14 +244,14 @@ func _save_before_change() -> String:
 
 
 func _enter(number: int, store: SaveStore, state: GameState) -> void:
-	_take(number, store, state)
+	_take(number, store, state, "garage")
 	_set_door(false)
 
 
-func _take(number: int, store: SaveStore, state: GameState) -> void:
+func _take(number: int, store: SaveStore, state: GameState, place: String = Main.FIRST_SCENE) -> void:
 	_slot = number
 	_main.store = store
-	_main.play(state)
+	_main.play(state, place)
 
 
 func _set_door(is_on: bool) -> void:

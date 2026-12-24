@@ -32,6 +32,7 @@ func _start(extra: Array[Part] = [], folder: String = "") -> Main:
 	main.catalog = catalog
 	main.deck = TextDeck.from_text(TEXTS)
 	main.save_folder = SAVES if folder.is_empty() else folder
+	main.starts_at_door = false
 	main.start()
 	return main
 
@@ -229,6 +230,7 @@ func test_main_does_not_write_a_save_at_the_start() -> void:
 func test_shipped_parts_open() -> void:
 	var main: Main = (load(SCENE) as PackedScene).instantiate() as Main
 	main.save_folder = SAVES
+	main.starts_at_door = false
 	main.start()
 	equal(main.catalog.errors.size(), 0, "the part files are good")
 	equal(main.deck.errors.size(), 0, "the text file is good")
