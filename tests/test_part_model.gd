@@ -241,6 +241,34 @@ func test_a_cover_has_a_flat_top_with_round_openings() -> void:
 	check(plain.surface_get_array_len(0) * 2 < fine.surface_get_array_len(0), "a cover with fewer steps has fewer triangles")
 
 
+func test_a_rotor_has_thick_blades_around_its_axis() -> void:
+	var rotor: ArrayMesh = WorldKit.rotor(11, 0.0155, 0.0428, 0.0085)
+	var points: PackedVector3Array = rotor.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = rotor.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
+	equal(points.size() % 11, 0, "each of the 11 blades has the same number of points")
+	var up: int = 0
+	var down: int = 0
+	var far: float = 0.0
+	var close: float = INF
+	var high: float = 0.0
+	for index: int in points.size():
+		var radius: float = Vector2(points[index].x, points[index].z).length()
+		far = maxf(far, radius)
+		close = minf(close, radius)
+		high = maxf(high, absf(points[index].y))
+		up += 1 if normals[index].y > 0.5 else 0
+		down += 1 if normals[index].y < -0.5 else 0
+	near(far, 0.0428, 0.001, "the tips of the blades are at the outer radius")
+	near(close, 0.0155, 0.001, "and the blades start at the hub")
+	check(high < 0.0085 / 2.0 + 0.002, "a blade is not higher than its rise: %f" % high)
+	check(up > 0 and down > 0, "a blade has a top and a bottom: %d and %d" % [up, down])
+	# A blade has 8 x 8 parts on its top and on its bottom, and 8 parts on each of three thin sides.
+	equal(points.size(), 11 * (8 * 8 * 2 + 8 * 3) * 6, "and thin sides at its two long edges and at its tip")
+	check(WorldKit.rotor(11, 0.0155, 0.0428, 0.0085, 3).surface_get_array_len(0) * 3 < points.size(), "a rotor with fewer steps has fewer triangles")
+	equal(WorldKit.rotor(22, 0.0155, 0.0428, 0.0085).surface_get_array_len(0), points.size() * 2, "a rotor with 22 blades has two times the points")
+	check(WorldKit.source(rotor) != rotor, "the rotor keeps a copy of its points")
+
+
 func test_a_body_of_turn_is_made_one_time() -> void:
 	var turn: ArrayMesh = WorldKit.lathe(PackedVector2Array([Vector2(0.01, 0.0), Vector2(0.006, 0.004)]), 12)
 	check(WorldKit.lathe(PackedVector2Array([Vector2(0.01, 0.0), Vector2(0.006, 0.004)]), 12) == turn, "a body of turn is made one time")

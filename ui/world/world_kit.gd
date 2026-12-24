@@ -553,3 +553,62 @@ static func _cover_edge(st: SurfaceTool, a: Vector2, b: Vector2, flat: Vector2, 
 	quad(st, _flat(a + out[0] * COVER_EDGE, high - COVER_EDGE), _flat(b + out[1] * COVER_EDGE, high - COVER_EDGE),
 			_flat(b + out[1] * COVER_EDGE, low), _flat(a + out[0] * COVER_EDGE, low), na, nb, nb, na)
 
+
+## A point of the middle sheet of one blade of a rotor. `across` goes from the edge that
+## leads (0) to the edge that follows (1), and `along` from the hub (0) to the tip (1).
+static func _blade_point(count: int, inner: float, outer: float, rise: float, across: float, along: float) -> Vector3:
+	var radius: float = lerpf(inner, outer, along)
+	var angle: float = 0.62 * along * along + 0.1 * along + (across - 0.5) * lerpf(0.62, 0.66, along) * TAU / float(count) * 1.3
+	# The blade is high at the edge that leads, and it has a small bulge in its middle.
+	var height: float = (0.5 - across) * rise * lerpf(1.0, 0.72, along) + 0.0044 * across * (1.0 - across)
+	return Vector3(cos(angle) * radius, height, sin(angle) * radius)
+
+
+## The blades of a fan around the Y axis. Each blade is a bent sheet with a thickness.
+## `rise` is the height from the low edge to the high edge of a blade. `steps` is the
+## number of parts of a blade in each direction.
+static func rotor(count: int, inner: float, outer: float, rise: float, steps: int = 8) -> ArrayMesh:
+	var key: String = "rotor %d %.4f %.4f %.4f %d" % [count, inner, outer, rise, steps]
+	if _boxes.has(key):
+		return _boxes[key]
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var half: float = 0.0005
+	var points: Array[Vector3] = []
+	var normals: Array[Vector3] = []
+	for i: int in steps + 1:
+		for j: int in steps + 1:
+			var across: float = float(i) / float(steps)
+			var along: float = float(j) / float(steps)
+			points.append(_blade_point(count, inner, outer, rise, across, along))
+			var n: Vector3 = (_blade_point(count, inner, outer, rise, across + 0.01, along) - _blade_point(count, inner, outer, rise, across - 0.01, along)).cross(
+					_blade_point(count, inner, outer, rise, across, along + 0.01) - _blade_point(count, inner, outer, rise, across, along - 0.01)).normalized()
+			normals.append(n if n.y > 0.0 else -n)
+	for i: int in steps:
+		for j: int in steps:
+			var at: Array[int] = [i * (steps + 1) + j, (i + 1) * (steps + 1) + j, (i + 1) * (steps + 1) + j + 1, i * (steps + 1) + j + 1]
+			var p: Array[Vector3] = []
+			var n: Array[Vector3] = []
+			for corner: int in at:
+				p.append(points[corner])
+				n.append(normals[corner])
+			quad(st, p[0] + n[0] * half, p[1] + n[1] * half, p[2] + n[2] * half, p[3] + n[3] * half, n[0], n[1], n[2], n[3])
+			quad(st, p[0] - n[0] * half, p[1] - n[1] * half, p[2] - n[2] * half, p[3] - n[3] * half, -n[0], -n[1], -n[2], -n[3])
+			# The thin faces at the two long edges and at the tip.
+			for side: Array in [[i == 0, 0, 3, p[0] - p[1]], [i == steps - 1, 1, 2, p[1] - p[0]], [j == steps - 1, 3, 2, p[3] - p[0]]]:
+				if side[0]:
+					var out: Vector3 = (side[3] as Vector3).normalized()
+					var a: int = side[1]
+					var b: int = side[2]
+					quad(st, p[a] + n[a] * half, p[b] + n[b] * half, p[b] - n[b] * half, p[a] - n[a] * half, out, out, out, out)
+	# All blades are copies of the first one.
+	st.generate_tangents()
+	var blade: Points = Points.new()
+	blade.arrays = st.commit_to_arrays()
+	var all: SurfaceTool = SurfaceTool.new()
+	all.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for index: int in count:
+		all.append_from(blade, 0, Transform3D(Basis(Vector3.UP, TAU * float(index) / float(count)), Vector3.ZERO))
+	_boxes[key] = finish(all, false)
+	return _boxes[key]
+
