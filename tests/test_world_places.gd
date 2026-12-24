@@ -304,6 +304,29 @@ func test_the_vise_of_the_bench_is_at_the_place_of_the_vise_in_the_room() -> voi
 	vise.free()
 
 
+## At rest, a tag draws above its part. During a move, the camera sees the bench from the side, and a part can stand
+## in front of a tag. So the tag is then a paper in the world of the bench, at the same place and with the same size.
+func test_a_tag_has_the_same_size_as_a_paper_on_the_bench() -> void:
+	for window: Vector2 in WINDOWS:
+		var bench: WorldBench = _bench(window)
+		var parts: Array[Part] = [TestParts.make("psu"), TestParts.make("gpu")]
+		bench.show_free(parts)
+		for index: int in parts.size():
+			var tag: Node3D = bench.make_tag(index)
+			check(tag != null, "the part %d has a tag" % index)
+			if tag == null:
+				continue
+			var half: Vector2 = ((tag.get_child(0) as MeshInstance3D).mesh as QuadMesh).size / 2.0
+			var paper: Rect2 = bench.tag_paper(index)
+			for corner: Vector2 in [Vector2(-1.0, 1.0), Vector2(1.0, 1.0), Vector2(1.0, -1.0), Vector2(-1.0, -1.0)]:
+				var seen: Vector2 = BenchLayout.project(tag.transform * Vector3(half.x * corner.x, half.y * corner.y, 0.0), window)
+				var want: Vector2 = paper.get_center() + paper.size / 2.0 * corner * Vector2(1.0, -1.0)
+				check(seen.distance_to(want) < 4.0 * window.y / 720.0, "the corner of the tag %d stays where it was at %s: %s, %s" % [index, window, seen, want])
+			equal((tag.get_child(1) as Label3D).text, bench.tag_text(index), "with the same text")
+			tag.free()
+		bench.free()
+
+
 ## A tag and a lamp are flat pictures at rest. During a move, they lie on the bench as the camera sees it.
 func test_a_tag_and_a_lamp_lie_on_the_bench_during_a_move() -> void:
 	var bench: WorldBench = _bench()

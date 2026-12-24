@@ -44,6 +44,9 @@ const LIGHT_STEP: float = 0.3
 const TESTS: Array[String] = ["", "run", "good", "bad"]
 ## The color of the mark of a slot that takes the part in the hand.
 const FREE_TONE: Color = Color(0.45, 1.0, 0.6)
+## The paper and the ink of the tags.
+const TAG_FACE: Color = Color(0.93, 0.91, 0.82)
+const TAG_INK: Color = Color(0.07, 0.07, 0.1)
 ## The number of pictures that the bench drew. A probe reads it.
 var pictures: int = 0
 
@@ -72,6 +75,8 @@ var _free_holder: Node3D
 ## The bench draws above the room. The vise is nearer to the camera of a move than the case, so the bench
 ## draws it too. A person at the bench does not see it.
 var _vise: Node3D
+## The tags of the free parts for a move of the camera.
+var _tags: Array[Node3D] = []
 var _hand_node: Node3D
 var _hand_part: Part
 var _slot_nodes: Dictionary[String, MeshInstance3D] = {}
@@ -368,12 +373,62 @@ func tag_rect(index: int) -> Rect2:
 	return BenchLayout.span_tag(span.x, span.y, span.z, size) if span.y > 0 else Rect2()
 
 
-## The point of the bench where the tag of a free part lies.
-func _tag_point(index: int) -> Vector3:
-	if index == 0 and _is_first_case():
-		return BenchLayout.first_case_place() - Vector3(PartModel.free_size(_free[0]).x / 2.0, 0.0, 0.0)
-	var span: Vector3i = _span(index)
-	return BenchLayout.tag_point(span.x, span.y, span.z)
+## The text on the tag of a free part, or an empty text for a part with no tag.
+func tag_text(index: int) -> String:
+	if index >= _free.size() or index == _absent or _span(index).y <= 0:
+		return ""
+	return PartModel.label_text(_free[index]).replace("\n", "  ")
+
+
+## The size of the letters on a tag, in pixels.
+func _tag_px() -> int:
+	return maxi(roundi(13.0 * size.y / 720.0), 8)
+
+
+## The paper of a tag at rest: as wide as its text.
+func tag_paper(index: int) -> Rect2:
+	var tag: Rect2 = tag_rect(index)
+	var px: int = _tag_px()
+	var wide: float = ArtFonts.typed_bold().get_string_size(tag_text(index), HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x + float(px)
+	return Rect2(roundf(tag.get_center().x - wide / 2.0), tag.position.y, roundf(wide), tag.size.y)
+
+
+## The tag of a free part as a paper on the bench, for a move of the camera. Null for a part with no tag.
+func make_tag(index: int) -> Node3D:
+	var text: String = tag_text(index)
+	if text.is_empty():
+		return null
+	var paper: Rect2 = tag_paper(index)
+	# The point of the top of the bench below the middle of the tag, and the pixels of one meter there.
+	var at: Vector3 = BenchLayout.bench_point(paper.get_center(), size)
+	var middle: Vector2 = BenchLayout.project(at, size)
+	var scale: Vector2 = Vector2(BenchLayout.project(at + Vector3(0.0, 0.0, 0.01), size).distance_to(middle),
+			BenchLayout.project(at + Vector3(0.01, 0.0, 0.0), size).distance_to(middle)) * 100.0
+	var made: Node3D = Node3D.new()
+	made.transform = Transform3D(Basis(Vector3(0.0, 0.0, 1.0), Vector3(1.0, 0.0, 0.0), Vector3(0.0, 1.0, 0.0)), at)
+	var sheet: MeshInstance3D = MeshInstance3D.new()
+	var quad: QuadMesh = QuadMesh.new()
+	quad.size = paper.size / scale
+	sheet.mesh = quad
+	var face: StandardMaterial3D = StandardMaterial3D.new()
+	face.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	face.albedo_color = TAG_FACE
+	sheet.material_override = face
+	sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sheet.position.z = 0.005
+	made.add_child(sheet)
+	var label: Label3D = Label3D.new()
+	label.text = text
+	label.font = ArtFonts.typed_bold()
+	label.font_size = 64
+	label.outline_size = 0
+	label.modulate = TAG_INK
+	label.pixel_size = float(_tag_px()) / 64.0 / scale.x
+	label.scale.y = scale.x / scale.y
+	label.position.z = 0.0055
+	label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	made.add_child(label)
+	return made
 
 
 ## The area of the paper at the right of the case. The owner writes the list of the
@@ -703,7 +758,12 @@ func _sync() -> void:
 		child.queue_free()
 	if _slot_nodes.has("case/0"):
 		_shadow(_free_holder, BenchLayout.case_middle(body) + Vector3(0.0, 0.005, 0.0), Vector2(body.y + 0.14, body.x + 0.14))
+	_tags.clear()
 	for index: int in mini(_free.size(), FREE_PLACES):
+		var tag: Node3D = make_tag(index)
+		if tag != null:
+			_tags.append(tag)
+			_free_holder.add_child(tag)
 		var span: Vector3i = _span(index)
 		if span.y <= 0 or index == _absent:
 			continue
@@ -747,12 +807,14 @@ func _draw_scene() -> void:
 		_view.positional_shadow_atlas_size = 2048
 		_view.size = pixels
 		_is_dirty = true
-	_vise.visible = _is_followed
 	_camera.fov = _fov if _is_followed else BenchLayout.fov(size.x / size.y)
 	_camera.transform = _eye if _is_followed else BenchLayout.eye(size.x / size.y)
 	_use_light()
 	if _is_dirty:
 		_sync()
+	_vise.visible = _is_followed
+	for tag: Node3D in _tags:
+		tag.visible = _is_followed
 	var is_moving: bool = _held != null or _snap_left > 0.0 or _cable_left > 0.0
 	if _hand_node != null:
 		_hand_node.transform = hand_transform()
@@ -772,20 +834,17 @@ func _draw_scene() -> void:
 ## Draws the things that lie above the picture of the bench: the tag of each free part,
 ## the two lamps of the switch box, and the mark of each slot that has one.
 func paint_marks(item: CanvasItem) -> void:
-	var font: Font = ArtFonts.typed_bold()
-	var px: int = maxi(roundi(13.0 * size.y / 720.0), 8)
-	for index: int in mini(_free.size(), FREE_PLACES):
-		var text: String = PartModel.label_text(_free[index]).replace("\n", "  ")
-		if text.is_empty() or _span(index).y <= 0 or index == _absent or not shows(_tag_point(index)):
+	var px: int = _tag_px()
+	# During a move, the tags are papers in the world of the bench.
+	for index: int in (0 if _is_followed else mini(_free.size(), FREE_PLACES)):
+		var text: String = tag_text(index)
+		if text.is_empty():
 			continue
-		item.draw_set_transform_matrix(lay(_tag_point(index)))
-		var tag: Rect2 = tag_rect(index)
-		var wide: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x + float(px)
-		var paper: Rect2 = Rect2(roundf(tag.get_center().x - wide / 2.0), tag.position.y, roundf(wide), tag.size.y)
+		var paper: Rect2 = tag_paper(index)
 		item.draw_rect(Rect2(paper.position + Vector2(1.0, 2.0), paper.size), Color(0.0, 0.0, 0.0, 0.3))
-		item.draw_rect(paper, Color(0.93, 0.91, 0.82))
-		item.draw_string(font, Vector2(paper.position.x + float(px) * 0.5, roundf(paper.position.y + paper.size.y * 0.5 + float(px) * 0.36)), text,
-				HORIZONTAL_ALIGNMENT_LEFT, -1.0, px, Color(0.07, 0.07, 0.1))
+		item.draw_rect(paper, TAG_FACE)
+		item.draw_string(ArtFonts.typed_bold(), Vector2(paper.position.x + float(px) * 0.5, roundf(paper.position.y + paper.size.y * 0.5 + float(px) * 0.36)), text,
+				HORIZONTAL_ALIGNMENT_LEFT, -1.0, px, TAG_INK)
 	# The lamps of the switch box: green at one place, red at the other place.
 	var scale: float = size.y / 720.0
 	for kind: String in ["good", "bad"]:
