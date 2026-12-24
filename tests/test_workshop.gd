@@ -649,6 +649,11 @@ func test_each_word_of_the_list_has_room_on_the_paper_and_is_below_the_clip() ->
 	for stamp: String in ["PASSED", "HOT", "TOO WEAK", "DEAD PART", "FAILED"]:
 		var left: Rect2 = PartsList.stamp_area("CUSTOMER", true)
 		var right: Rect2 = PartsList.stamp_area(stamp, false)
+		var turned: Array[PackedVector2Array] = []
+		for pair: Array in [[left, PartsList.STAMP_TURNS.x], [right, PartsList.STAMP_TURNS.y]]:
+			var area: Rect2 = pair[0]
+			turned.append(Transform2D(deg_to_rad(pair[1]), area.get_center()) * Ink.corners(Rect2(-area.size / 2.0, area.size).grow(3.0)))
+		check(Geometry2D.intersect_polygons(turned[0], turned[1]).is_empty(), "the turned stamps CUSTOMER and %s do not touch" % stamp)
 		check(not left.intersects(right) and Rect2(Vector2.ZERO, paper).encloses(left) and Rect2(Vector2.ZERO, paper).encloses(right), "the stamp %s has its place" % stamp)
 		check(left.position.y > PartsList.row_area(BuildDesk.ORDER.size() - 1).end.y, "below the last row")
 	check(PartsList.wide(ArtFonts.hand(), PartsList.cut("WWWWWWWWWWWWWWWWWWWW", PartsList.TITLE, 178.0), PartsList.TITLE) <= 178.0, "a long name gets an end")

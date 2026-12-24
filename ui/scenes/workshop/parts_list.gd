@@ -18,7 +18,10 @@ const CLIP_GAP: float = 3.0
 const TITLE: float = 21.0
 const LETTER: float = 17.0
 const LARGE_LETTER: float = 19.0
-const STAMP: float = 19.0
+const STAMP: float = 17.0
+## The empty space at the left and at the right of the word in a stamp, and the turns of the two stamps.
+const STAMP_EDGE: float = 6.0
+const STAMP_TURNS: Vector2 = Vector2(-5.0, 4.0)
 ## The step from one row to the next one, and the height of the space for the stamps.
 const ROW: float = 25.0
 const STAMPS: float = 38.0
@@ -198,18 +201,18 @@ func _draw() -> void:
 		var color: Color = _pen(PaperTheme.FOCUS if is_owner or text == "PASSED" else PaperTheme.BAD)
 		var box: Rect2 = stamp_area(text, is_owner)
 		var middle: Vector2 = box.get_center()
-		var page: Transform2D = _page(self, middle) * Transform2D(deg_to_rad(-5.0 if is_owner else 4.0), middle)
+		var page: Transform2D = _page(self, middle) * Transform2D(deg_to_rad(STAMP_TURNS.x if is_owner else STAMP_TURNS.y), middle)
 		draw_set_transform_matrix(page)
 		draw_rect(Rect2(-box.size / 2.0, box.size), color, false, 2.2)
-		_write_with(self, page, ArtFonts.head_tight(), Vector2(8.0 - box.size.x / 2.0, STAMP * 0.36), text, STAMP, color)
+		_write_with(self, page, ArtFonts.head_tight(), Vector2(STAMP_EDGE - box.size.x / 2.0, STAMP * 0.36), text, STAMP, color)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
 ## The area of a stamp at the low end of the paper, in millimeters, before its small turn.
 static func stamp_area(text: String, is_owner: bool) -> Rect2:
 	var paper: Vector2 = BenchLayout.LIST * 1000.0
-	var long: float = wide(ArtFonts.head_tight(), text, STAMP) + 16.0
-	return Rect2(MARGIN if is_owner else paper.x - MARGIN - long, paper.y - STAMPS + 6.0, long, 25.0)
+	var long: float = wide(ArtFonts.head_tight(), text, STAMP) + 2.0 * STAMP_EDGE
+	return Rect2(MARGIN if is_owner else paper.x - MARGIN - long, paper.y - STAMPS + 7.0, long, 23.0)
 
 
 ## The text with an end of three dots, if it is wider than `room` millimeters.
