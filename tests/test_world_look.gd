@@ -95,3 +95,22 @@ func test_the_metal_on_the_bench_follows_the_light_of_the_room() -> void:
 	equal(bench._env.reflected_light_source, Environment.REFLECTION_SOURCE_DISABLED, "the low light quality has no reflections, also with the same light")
 	bench.free()
 	still.free()
+
+
+func test_the_part_pictures_reflect_the_garage() -> void:
+	var before: GameSettings = GameSettings.active
+	var settings: GameSettings = GameSettings.new()
+	GameSettings.active = settings
+	PartPictures.clear()
+	var maker: PartPictures = PartPictures.new()
+	maker._ready()
+	for quality: String in ["high", "low"]:
+		settings.light_quality = quality
+		maker._job = []
+		PartPictures.picture(TestParts.make("gpu", {"id": "reflect_" + quality}), Vector2i(64, 48))
+		maker._process(0.01)
+		var want: Environment.ReflectionSource = Environment.REFLECTION_SOURCE_SKY if quality == "high" else Environment.REFLECTION_SOURCE_DISABLED
+		equal(maker._camera.environment.reflected_light_source, want, "the light quality " + quality)
+	PartPictures.clear()
+	maker.free()
+	GameSettings.active = before

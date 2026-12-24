@@ -82,7 +82,7 @@ func _ready() -> void:
 	var world: Node3D = Node3D.new()
 	_view.add_child(world)
 	var env: Environment = WorldLook.environment(Color(0.75, 0.8, 0.9))
-	env.ambient_light_energy = 1.4
+	env.ambient_light_energy = 1.0
 	env.ssao_enabled = true
 	env.ssao_radius = 0.15
 	_camera = Camera3D.new()
@@ -172,6 +172,9 @@ func _process(_delta: float) -> void:
 	var model: Node3D = PartModel.make(part, false)
 	_holder.add_child(model)
 	var size: Vector3 = model.get_meta("size")
+	# The low light quality has no reflections. A picture that is ready stays as it is.
+	var is_low: bool = GameSettings.active != null and GameSettings.active.light_quality == "low"
+	WorldLook.reflect(_camera.environment, not is_low, 1.25)
 	_view.size = (_job[1] as Vector2i) * (1 << fine_steps(_job[1]))
 	_print.size = _view.size
 	(_print.get_child(0) as Control).size = Vector2(_view.size)
