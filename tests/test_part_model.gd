@@ -577,3 +577,23 @@ func test_a_plug_has_a_place_for_each_pin() -> void:
 	equal(plain.get_surface_count(), 1, "a plug that is far has no pins")
 	check(plain.get_aabb().size.distance_to(Vector3(12.0 * 0.0042 + 0.0016, 0.013, 2.0 * 0.0042 + 0.0016)) < 0.0002, "and the same body: %s" % plain.get_aabb().size)
 	equal(PartModel.tally.get("plug", 0), 2, "the shape counts its plugs")
+
+
+func test_a_heat_sink_has_plates_with_cuts() -> void:
+	PartModel.tally = {}
+	var size: Vector3 = Vector3(0.018, 0.075, 0.026)
+	var one: int = WorldKit.bevel_box(Vector3(0.01, 0.01, 0.01), 0.0005).surface_get_array_len(0)
+	for axis: int in 2:
+		var near_batch: WorldBatch = WorldBatch.new()
+		PartModel.add_sink(near_batch, Vector3(0.1, 0.2, 0.3), Vector3(size.y, size.x, size.z) if axis == 0 else size, 14, axis)
+		var sink: ArrayMesh = near_batch.commit()
+		var box: AABB = sink.get_aabb()
+		check(box.get_center().distance_to(Vector3(0.1, 0.2, 0.3)) < 0.0005, "the middle of the heat sink is at its place: %s" % box.get_center())
+		near(box.size[axis], 0.075, 0.0003, "the plates follow each other along the axis %d, on a base of the full size" % axis)
+		near(box.size.z, size.z, 0.0002, "the heat sink has its height")
+		# The base, and 14 plates in two halves.
+		equal(_size_of(sink), one * (1 + 14 * 2), "a heat sink that is near has a cut across its plates")
+		var far_batch: WorldBatch = WorldBatch.new()
+		PartModel.add_sink(far_batch, Vector3(0.1, 0.2, 0.3), Vector3(size.y, size.x, size.z) if axis == 0 else size, 14, axis, false)
+		equal(_size_of(far_batch.commit()), one * (1 + 14), "and one that is far has whole plates")
+	equal(PartModel.tally.get("sink", 0), 4, "the shape counts its heat sinks")

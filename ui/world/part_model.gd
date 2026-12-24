@@ -554,6 +554,29 @@ static func add_plug(batch: WorldBatch, at: Transform3D, columns: int, rows: int
 	batch.box(Vector3(0.004, 0.006, 0.0012), body, Vector3(0.0, size.y - 0.004, size.z / 2.0 + 0.0006), 0.0003, Vector3.ZERO, at)
 
 
+## A cooler for a chip: a base, and plates with a cut between each two of them. `at`
+## is its middle and `size` its full size. The plates follow each other along `axis`:
+## 0 is X, and 1 is Y. A cooler that is near has one cut across its plates too.
+static func add_sink(batch: WorldBatch, at: Vector3, size: Vector3, count: int, axis: int, is_near: bool = true) -> void:
+	_count("sink")
+	batch.box(Vector3(size.x, size.y, size.z * 0.3), gray(), at - Vector3(0.0, 0.0, size.z * 0.35), 0.001)
+	var across: int = 1 - axis
+	var pitch: float = size[axis] / float(count)
+	var parts: int = 2 if is_near else 1
+	var cut: float = 0.0025 if is_near else 0.0
+	var plate: Vector3 = size
+	plate[axis] = pitch * 0.5
+	plate[across] = (size[across] - cut) / float(parts)
+	plate.z = size.z * 0.7
+	var step: Vector3 = Vector3.ZERO
+	step[axis] = pitch
+	for part: int in parts:
+		var first: Vector3 = at + Vector3(0.0, 0.0, size.z * 0.15)
+		first[axis] -= size[axis] / 2.0 - pitch / 2.0
+		first[across] += (float(part) - float(parts - 1) / 2.0) * (plate[across] + cut)
+		batch.add(WorldKit.box_row(plate, count, step, 0.0005), gray(), Transform3D(Basis.IDENTITY, first))
+
+
 # ------------------------------------------------------------------- the case
 
 static func add_case(batch: WorldBatch, pc: PcModel) -> void:
