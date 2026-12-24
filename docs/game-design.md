@@ -608,6 +608,10 @@ The human approved this idea.
 - **Nothing goes away without a question.** A question comes before a delete, before a new game in
   the place of an old one, before a load that loses progress, and before an end with no save. The
   answer no has the keyboard first. The button of the window asks the same question as Quit.
+- **A picture is ready only after the engine drew a frame.** The engine draws nothing while the
+  window changes to the full screen, while it is minimized, and while a different window covers
+  it. Each owner of a viewport uses `ui/world/drawn_frame.gd` for its steps, and it does not count
+  the turns of `_process`. A move of the camera or of the door also stands in this time.
 - **The interface has three materials:** paper, Shutters 99, and the small plain label under
   the pointer. Nothing else.
 - There are five save slots. Each one is a folder, and the list reads it with no full load. The
@@ -713,6 +717,11 @@ flat, simple rows, so that they are fast to read.
 
 - **Video:** window mode, resolution, vertical sync, frame limit, interface scale from
   75 to 200 percent, effects, light quality.
+- **The usual mode is a borderless full screen.** The settings file of an older version gets it one
+  time. `ui/front/game_window.gd` gives a window a good size and place, and the settings follow
+  the button and the key of the system. A download opens in the right mode at once: the game writes
+  the mode to `user://window.cfg`, and the engine reads this file before it makes the window. A
+  start from the source opens a window first, and `--resolution` keeps it.
 - **Sound:** master, music, machines, interface, and mute when in the background.
 - **The size of the interface** has a largest value at each place, because some texts stand on
   things of the room. The rack has 125 percent, the clipboard has 110, and the PC and the workshop have 100.
