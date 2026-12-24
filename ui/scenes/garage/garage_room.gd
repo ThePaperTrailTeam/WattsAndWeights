@@ -67,6 +67,12 @@ var is_waiting: bool = false:
 		is_waiting = value
 		_redraw_live()
 
+## True while the system itself fills the glass of the monitor. The stage sets it.
+var has_system: bool = false:
+	set(value):
+		has_system = value
+		_redraw_live()
+
 var _state: GameState
 var _still: StillView
 var _world: GarageWorld
@@ -636,6 +642,11 @@ func screen_on() -> bool:
 	return _has_power
 
 
+## True if the room draws the screen of the monitor: it has power, and the system does not fill it.
+func draws_screen() -> bool:
+	return _has_power and not has_system
+
+
 ## True after a trip: the lamps are off.
 func is_dark() -> bool:
 	return not _has_power
@@ -876,8 +887,7 @@ func paint_live(item: CanvasItem) -> void:
 				continue
 			var angle: float = _gear_angle * GEAR_TURNS.get(id, 1.0) + float(index) * 0.9
 			item.draw_mesh(_blades, null, _disc(fans[index]) * Transform2D(angle, Vector2.ZERO), blade)
-	if _has_power and screen_shows() and (_still.shown_place() != "computer" or _still.live_alpha() > 0.0):
-		# At the computer, the glass is empty: the system itself shows there.
+	if draws_screen() and screen_shows():
 		_paint_screen(item)
 	if _has_power and _shows(GarageLayout.monitor_lamp()):
 		_lamp(item, GarageLayout.monitor_lamp(), Tone.SPOT, rhythm("wait", _seconds, not motion) if is_waiting else 0.0, 0.009)

@@ -461,6 +461,27 @@ func test_the_room_draws_no_screen_of_a_monitor_that_is_behind_the_camera() -> v
 	stage.free()
 
 
+## The system fills the glass only while the player is at the computer. It goes when a move starts, and the
+## room must draw its screen in the same frame, or the glass is dark for a moment.
+func test_the_glass_is_never_empty_during_a_move() -> void:
+	var stage: WorldStage = _stage(_state(1))
+	var room: GarageRoom = stage.room
+	check(room.draws_screen(), "in the garage, the room draws the screen")
+	stage.go_to("computer")
+	while stage.is_moving():
+		check(room.draws_screen(), "on the way to the computer too")
+		stage.advance(0.016)
+	check(not room.draws_screen(), "at the computer, the system shows there")
+	for goal: String in ["garage", "rack", "door"]:
+		stage.go_to("computer", true)
+		check(not room.draws_screen(), "at the computer, the system shows there")
+		stage.go_to(goal)
+		check(room.draws_screen(), "the first frame of the way to the %s has the screen" % goal)
+		stage.go_to("computer")
+		check(stage.is_moving() and room.draws_screen(), "and a player who turns back sees it until the end")
+	stage.free()
+
+
 func test_a_sign_draws_few_sizes_of_letters_while_the_camera_moves() -> void:
 	# A font keeps each size that it draws in the video memory. A turn of the camera
 	# must not ask for a new size in each frame.

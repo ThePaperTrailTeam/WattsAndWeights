@@ -184,6 +184,8 @@ func go_to(new_place: String, at_once: bool = false) -> void:
 	if new_place == place and _move == Move.NONE:
 		arrived.emit(place)
 		return
+	# The scene of the place goes now, and the system on the monitor with it.
+	room.has_system = false
 	var uses_door: bool = (new_place == "door") != (place == "door")
 	var opens: bool = place == "door"
 	place = new_place
@@ -534,6 +536,7 @@ func _end() -> void:
 	# The first frame of the next move comes from this place.
 	room.still().set_eye(room.world().view_eye(view_name()), room.world().view_fov(view_name()))
 	room.set_note_active(place == "computer")
+	room.has_system = place == "computer"
 	room.set_active(place == "garage")
 	_show_door_things()
 	room.repaint()
