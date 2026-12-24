@@ -71,22 +71,27 @@ static func source(mesh: Mesh) -> Mesh:
 ## Adds one triangle that faces the side of its normals.
 static func tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, na: Vector3, nb: Vector3, nc: Vector3) -> void:
 	var face: Vector3 = na + nb + nc
-	var points: Array[Vector3] = [a, b, c]
-	var normals: Array[Vector3] = [na, nb, nc]
-	if (b - a).cross(c - a).dot(face) > 0.0:
-		points = [a, c, b]
-		normals = [na, nc, nb]
 	var axis: Vector3 = face.normalized().abs()
-	for index: int in 3:
-		var p: Vector3 = points[index]
-		var uv: Vector2 = Vector2(p.x, -p.y)
-		if axis.x > axis.y and axis.x > axis.z:
-			uv = Vector2(p.z, -p.y)
-		elif axis.y > axis.z:
-			uv = Vector2(p.x, p.z)
-		st.set_normal(normals[index].normalized())
-		st.set_uv(uv)
-		st.add_vertex(p)
+	# The place in a material comes from the two axes that the face does not look along.
+	var plane: int = 0 if axis.x > axis.y and axis.x > axis.z else (1 if axis.y > axis.z else 2)
+	_point(st, a, na, plane)
+	if (b - a).cross(c - a).dot(face) > 0.0:
+		_point(st, c, nc, plane)
+		_point(st, b, nb, plane)
+	else:
+		_point(st, b, nb, plane)
+		_point(st, c, nc, plane)
+
+
+static func _point(st: SurfaceTool, point: Vector3, normal: Vector3, plane: int) -> void:
+	st.set_normal(normal.normalized())
+	if plane == 0:
+		st.set_uv(Vector2(point.z, -point.y))
+	elif plane == 1:
+		st.set_uv(Vector2(point.x, point.z))
+	else:
+		st.set_uv(Vector2(point.x, -point.y))
+	st.add_vertex(point)
 
 
 static func quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3,

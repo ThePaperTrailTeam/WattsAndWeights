@@ -513,3 +513,29 @@ func test_a_rod_is_a_round_bar_with_two_flat_ends() -> void:
 	check(is_out, "each normal of a rod points away from its middle")
 	check(is_front, "each triangle of a rod faces the side of its normals")
 	check(is_in_square, "the places of a rod in a material are in one square")
+
+
+func test_a_triangle_faces_the_side_of_its_normals() -> void:
+	var a: Vector3 = Vector3(0.01, 0.1, 0.02)
+	# One triangle for each axis that a face can look along, and the two axes of its places in a material.
+	var faces: Array[Array] = [
+		[Vector3.RIGHT, Vector3(0.0, 0.03, 0.0), Vector3(0.0, 0.0, 0.05), Vector2(a.z, -a.y)],
+		[Vector3.UP, Vector3(0.03, 0.0, 0.0), Vector3(0.0, 0.0, 0.05), Vector2(a.x, a.z)],
+		[Vector3.BACK, Vector3(0.03, 0.0, 0.0), Vector3(0.0, 0.05, 0.0), Vector2(a.x, -a.y)],
+	]
+	for face: Array in faces:
+		var normal: Vector3 = face[0]
+		var b: Vector3 = a + (face[1] as Vector3)
+		var c: Vector3 = a + (face[2] as Vector3)
+		for corners: Array in [[a, b, c], [a, c, b]]:
+			var st: SurfaceTool = SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			WorldKit.tri(st, corners[0], corners[1], corners[2], normal * 2.0, normal, normal)
+			var arrays: Array = st.commit_to_arrays()
+			var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+			var places: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+			equal(points.size(), 3, "a triangle has three points")
+			check((points[1] - points[0]).cross(points[2] - points[0]).dot(normal) < 0.0, "a triangle that looks along %s faces the side of its normals" % normal)
+			check(normals[0].is_equal_approx(normal), "and each normal has the length 1: %s" % normals[0])
+			check(places[0].is_equal_approx(face[3] as Vector2), "and its place in a material comes from the two other axes: %s" % places[0])
