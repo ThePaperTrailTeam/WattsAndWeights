@@ -316,7 +316,7 @@ static func add_step(batch: WorldBatch, pc: PcModel, step: int) -> void:
 				add_cables(batch, pc, board)
 			var drives: Array[Part] = pc.build.parts_in("storage")
 			for index: int in mini(drives.size(), 2):
-				add_drive(batch, pc, index, drives[index])
+				add_drive(batch, pc, index, drives[index], false)
 			var supply: Part = pc.part("psu")
 			if supply != null:
 				# In a case, the fan of the supply looks down.
@@ -530,6 +530,12 @@ static func bone() -> StandardMaterial3D:
 ## The second color of the slots of a board, so that a person can count the slots.
 static func slot_gray() -> StandardMaterial3D:
 	return WorldMats.paint(Color(0.15, 0.155, 0.165), 0.55, 0.0, 30.0, 0.1, 20.0)
+
+
+## The paper of a label that the maker of a part puts on it. It is gray, so that a
+## lamp does not make it white.
+static func label() -> StandardMaterial3D:
+	return WorldMats.paint(Color(0.17, 0.17, 0.16), 0.8, 0.0, 8.0, 0.15, 30.0)
 
 
 ## The pale print on a board.
@@ -1181,19 +1187,28 @@ static func _card_bracket(batch: WorldBatch, at: Transform3D, length: float, top
 		batch.box(Vector3(0.0014, 0.0062, 0.017), soot(), Vector3(x, 0.0115, -0.032 + float(port) * 0.026), 0.0005, Vector3.ZERO, at)
 
 
-## A drive of the small kind: a case of metal with a label, a band, a plug, and four
-## screws. A drive of 1,000 GB or more has a red band.
-static func add_drive(batch: WorldBatch, pc: PcModel, index: int, drive: Part = null) -> void:
+## A drive of the small kind: a dark case with a label, a band, a plug with gold
+## contacts, and four screws in holes. Its size is print on the label. A drive of
+## 1,000 GB or more has a red band.
+static func add_drive(batch: WorldBatch, pc: PcModel, index: int, drive: Part = null, is_near: bool = true) -> void:
 	_count("drive")
 	var at: Vector3 = pc.slot_center("storage", index)
-	batch.box(Vector3(0.07, 0.1, 0.007), alu(), at, 0.002)
-	batch.box(Vector3(0.056, 0.05, 0.0004), WorldMats.paint(Color(0.8, 0.8, 0.76), 0.6, 0.0, 8.0, 0.2, 30.0), at + Vector3(0.0, 0.006, 0.0037), 0.0)
+	batch.box(Vector3(0.07, 0.1, 0.007), steel(), at, 0.0015)
+	batch.box(Vector3(0.058, 0.066, 0.0003), label(), at + Vector3(0.0, 0.004, 0.00365), 0.0)
 	var is_large: bool = drive != null and drive.num("size_gb") >= 1000.0
-	batch.box(Vector3(0.056, 0.009, 0.0005), WorldMats.paint(Color(0.72, 0.16, 0.1) if is_large else Color(0.14, 0.3, 0.6), 0.6), at + Vector3(0.0, 0.036, 0.0038), 0.0)
+	batch.box(Vector3(0.058, 0.009, 0.0004), WorldMats.paint(Color(0.5, 0.11, 0.07) if is_large else Color(0.1, 0.21, 0.42), 0.6), at + Vector3(0.0, 0.0325, 0.0037), 0.0)
 	batch.box(Vector3(0.042, 0.006, 0.004), plastic(), at + Vector3(0.008, -0.0485, -0.001), 0.0005)
-	for x: float in [-0.03, 0.03]:
-		for y: float in [-0.04, 0.043]:
-			batch.rod(0.0018, 0.0006, steel(), at + Vector3(x, y, 0.0037), Vector3(90.0, 0.0, 0.0), 8)
+	for x: float in [-0.0305, 0.0305]:
+		for y: float in [-0.0445, 0.0445]:
+			# A screw in a hole: its head is almost level with the case.
+			batch.rod(0.0034, 0.0003, soot(), at + Vector3(x, y, 0.00352), Vector3(90.0, 0.0, 0.0), 12)
+			add_screw(batch, Transform3D(ON_FACE, at + Vector3(x, y, 0.0023)), 15.0 + 900.0 * x + 700.0 * y, is_near)
+	if not is_near:
+		return
+	batch.add(WorldKit.box_row(Vector3(0.0009, 0.0026, 0.0003), 14, Vector3(0.0026, 0.0, 0.0)), gold(),
+			Transform3D(Basis.IDENTITY, at + Vector3(-0.0089, -0.0497, 0.0011)))
+	if drive != null:
+		add_print(batch, label_text(drive), Transform3D(ON_FACE, at + Vector3(0.0, 0.002, 0.00392)), 0.0085)
 
 
 ## A power supply, with its middle at `at`. Its fan looks to +Y. A supply with more

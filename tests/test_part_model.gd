@@ -722,3 +722,28 @@ func test_a_stick_of_memory_has_chips_a_plate_with_print_and_gold_contacts() -> 
 	check(_size_of(far.commit()) * 3 < _size_of(sticks), "sticks that are far have less than a third of the triangles")
 	equal([PartModel.tally.get("stick", 0), PartModel.tally.get("print", 0)], [4, 0], "and no print")
 	pc.free()
+
+
+func test_a_drive_has_a_label_with_print_and_screws_in_holes() -> void:
+	_prints(TestParts.make("storage", {"size_gb": 500}), 1, "drive")
+	for size: int in [500, 2000]:
+		PartModel.tally = {}
+		var drive: Node3D = PartModel.make(TestParts.make("storage", {"id": "drive_%d" % size, "size_gb": size}), false)
+		equal(PartModel.tally.get("screw", 0), 4, "a drive has four screws")
+		var red: bool = false
+		var mesh: Mesh = (drive.get_child(0).get_child(0) as MeshInstance3D).mesh
+		for surface: int in mesh.get_surface_count():
+			var color: Color = (mesh.surface_get_material(surface) as StandardMaterial3D).albedo_color
+			red = red or (color.r > color.g * 3.0 and color.r > 0.3)
+		equal(red, size >= 1000, "a drive of %d GB has a red band only if it is large" % size)
+		check(not _points(mesh, PartModel.label()).is_empty(), "a drive has a label")
+		drive.free()
+	# The head of a screw is in a hole: it is not higher than 1 mm above the case.
+	var pc: PcModel = PcModel.new()
+	pc.set_build(PcBuild.new())
+	var batch: WorldBatch = WorldBatch.new()
+	PartModel.add_drive(batch, pc, 0, TestParts.make("storage"))
+	var shape: ArrayMesh = batch.commit()
+	check(_box(_points(shape, PartModel.bright())).end.z < _box(_points(shape, PartModel.steel())).end.z + 0.001, "the screws of a drive are in holes")
+	check(PartModel.label().albedo_color.v <= 0.2, "a label is gray, and not white below a lamp")
+	pc.free()
