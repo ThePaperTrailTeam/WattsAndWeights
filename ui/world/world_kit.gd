@@ -411,15 +411,17 @@ const COVER_LIP: Array[Vector2] = [
 ## go down to `low`. It has `holes` round openings of the radius `hole` in a row along X,
 ## each in the middle of its part of the length. An opening has a lip and a wall. `shift`
 ## moves the openings along X. `steps` is the number of sides of an opening, and a
-## cover that is far from the eye needs fewer. The cover has no bottom.
-static func cover(size: Vector2, low: float, high: float, holes: int, hole: float, shift: float = 0.0, steps: int = 64) -> ArrayMesh:
-	var key: String = "cover %.4f %.4f %.4f %.4f %d %.4f %.4f %d" % [size.x, size.y, low, high, holes, hole, shift, steps]
+## cover that is far from the eye needs fewer. `edge` is the radius of the round edge
+## of the top, and `corner` the radius of the corners of the flat top. The cover has no bottom.
+static func cover(size: Vector2, low: float, high: float, holes: int, hole: float, shift: float = 0.0, steps: int = 64,
+		edge: float = COVER_EDGE, corner: float = COVER_CORNER) -> ArrayMesh:
+	var key: String = "cover %.4f %.4f %.4f %.4f %d %.4f %.4f %d %.4f %.4f" % [size.x, size.y, low, high, holes, hole, shift, steps, edge, corner]
 	if _boxes.has(key):
 		return _boxes[key]
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	# The flat part of the top ends where the round edge starts.
-	var flat: Vector2 = size / 2.0 - Vector2(COVER_EDGE, COVER_EDGE)
+	var flat: Vector2 = size / 2.0 - Vector2(edge, edge)
 	var turns: int = 8 if steps >= 48 else 4
 	var cells: int = maxi(holes, 1)
 	var cell: float = flat.x * 2.0 / float(cells)
@@ -429,15 +431,15 @@ static func cover(size: Vector2, low: float, high: float, holes: int, hole: floa
 		var middle: Vector2 = Vector2(clampf((from + to) / 2.0 + shift, from + hole + 0.005, to - hole - 0.005), 0.0)
 		# The line around this part of the top: the corners of the cover, and the cuts to the next parts.
 		var line: PackedVector2Array = PackedVector2Array()
-		for corner: int in 4:
-			var side: Vector2 = [Vector2(1.0, 1.0), Vector2(-1.0, 1.0), Vector2(-1.0, -1.0), Vector2(1.0, -1.0)][corner]
+		for quarter: int in 4:
+			var side: Vector2 = [Vector2(1.0, 1.0), Vector2(-1.0, 1.0), Vector2(-1.0, -1.0), Vector2(1.0, -1.0)][quarter]
 			var is_end: bool = (side.x > 0.0 and index == cells - 1) or (side.x < 0.0 and index == 0)
 			if not is_end:
 				line.append(Vector2(to if side.x > 0.0 else from, side.y * flat.y))
 				continue
 			for turn: int in turns + 1:
-				var angle: float = (float(corner) + float(turn) / float(turns)) * PI / 2.0
-				line.append(side * (flat - Vector2(COVER_CORNER, COVER_CORNER)) + Vector2.from_angle(angle) * COVER_CORNER)
+				var angle: float = (float(quarter) + float(turn) / float(turns)) * PI / 2.0
+				line.append(side * (flat - Vector2(corner, corner)) + Vector2.from_angle(angle) * corner)
 		# The ring at the start of the lip, or the middle point of a part with no opening.
 		var ring: PackedVector2Array = PackedVector2Array()
 		var count: int = steps if holes > 0 else 1
@@ -448,9 +450,9 @@ static func cover(size: Vector2, low: float, high: float, holes: int, hole: floa
 			var a: Vector2 = line[step]
 			var b: Vector2 = line[(step + 1) % line.size()]
 			# A cut between two parts of the top has no edge.
-			if is_equal_approx(a.x, b.x) and absf(a.x) < flat.x - COVER_CORNER:
+			if is_equal_approx(a.x, b.x) and absf(a.x) < flat.x - corner:
 				continue
-			_cover_edge(st, a, b, flat, low, high)
+			_cover_edge(st, a, b, flat, low, high, edge, corner)
 		if holes == 0:
 			continue
 		var rings: Array[Vector2] = []
@@ -524,11 +526,11 @@ static func _is_outside(a: Vector2, b: Vector2, point: Vector2) -> bool:
 
 
 ## The round edge and the side of a cover, between two points of the line around its top.
-static func _cover_edge(st: SurfaceTool, a: Vector2, b: Vector2, flat: Vector2, low: float, high: float) -> void:
+static func _cover_edge(st: SurfaceTool, a: Vector2, b: Vector2, flat: Vector2, low: float, high: float, edge: float, corner: float) -> void:
 	var out: Array[Vector2] = []
 	for point: Vector2 in [a, b]:
 		# In a corner, the normal comes from the middle of the corner. On a side, it is the side.
-		var over: Vector2 = point.abs() - (flat - Vector2(COVER_CORNER, COVER_CORNER))
+		var over: Vector2 = point.abs() - (flat - Vector2(corner, corner))
 		if over.x > 0.000001 and over.y > 0.000001:
 			out.append((over * point.sign()).normalized())
 		elif over.x > over.y:
@@ -541,17 +543,17 @@ static func _cover_edge(st: SurfaceTool, a: Vector2, b: Vector2, flat: Vector2, 
 		var a1: float = float(part + 1) / float(parts) * PI / 2.0
 		var points: Array[Vector3] = []
 		var normals: Array[Vector3] = []
-		for corner: Array in [[0, a0], [1, a0], [1, a1], [0, a1]]:
-			var which: int = corner[0]
-			var angle: float = corner[1]
+		for end: Array in [[0, a0], [1, a0], [1, a1], [0, a1]]:
+			var which: int = end[0]
+			var angle: float = end[1]
 			var base: Vector2 = a if which == 0 else b
-			points.append(_flat(base + out[which] * COVER_EDGE * sin(angle), high - COVER_EDGE + COVER_EDGE * cos(angle)))
+			points.append(_flat(base + out[which] * edge * sin(angle), high - edge + edge * cos(angle)))
 			normals.append(_flat(out[which] * sin(angle), cos(angle)))
 		quad(st, points[0], points[1], points[2], points[3], normals[0], normals[1], normals[2], normals[3])
 	var na: Vector3 = _flat(out[0], 0.0)
 	var nb: Vector3 = _flat(out[1], 0.0)
-	quad(st, _flat(a + out[0] * COVER_EDGE, high - COVER_EDGE), _flat(b + out[1] * COVER_EDGE, high - COVER_EDGE),
-			_flat(b + out[1] * COVER_EDGE, low), _flat(a + out[0] * COVER_EDGE, low), na, nb, nb, na)
+	quad(st, _flat(a + out[0] * edge, high - edge), _flat(b + out[1] * edge, high - edge),
+			_flat(b + out[1] * edge, low), _flat(a + out[0] * edge, low), na, nb, nb, na)
 
 
 ## A point of the middle sheet of one blade of a rotor. `across` goes from the edge that

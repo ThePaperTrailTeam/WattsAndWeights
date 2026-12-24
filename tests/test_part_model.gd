@@ -252,6 +252,17 @@ func test_a_cover_has_a_flat_top_with_round_openings() -> void:
 		var want: float = flat.x * flat.y - (4.0 - PI) * WorldKit.COVER_CORNER * WorldKit.COVER_CORNER - float(holes) * PI * ring * ring
 		near(area, want, want * 0.01, "the flat top of %s has no gap and covers no opening" % name)
 		check(holes == 0 or nearest > ring * 0.99, "no triangle of the top of %s is in an opening: %f" % [name, nearest])
+	# A cover with a sharp edge: the body of a power supply.
+	var sharp: ArrayMesh = WorldKit.cover(Vector2(0.16, 0.15), -0.043, 0.043, 1, 0.057, 0.0, 64, 0.0025, 0.002)
+	var sharp_top: float = 0.0
+	var sharp_points: PackedVector3Array = sharp.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var sharp_normals: PackedVector3Array = sharp.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
+	for index: int in range(0, sharp_points.size(), 3):
+		if sharp_normals[index].y > 0.999 and sharp_normals[index + 1].y > 0.999 and sharp_normals[index + 2].y > 0.999 and is_equal_approx(sharp_points[index].y, 0.043):
+			sharp_top += (sharp_points[index + 1] - sharp_points[index]).cross(sharp_points[index + 2] - sharp_points[index]).length() / 2.0
+	var sharp_want: float = 0.155 * 0.145 - (4.0 - PI) * 0.002 * 0.002 - PI * pow(0.057 + WorldKit.COVER_LIP[0].x, 2.0)
+	near(sharp_top, sharp_want, sharp_want * 0.01, "a cover with an edge of 2.5 mm has a larger flat top")
+	check(sharp.get_aabb().size.is_equal_approx(Vector3(0.16, 0.086, 0.15)), "and the asked size: %s" % sharp.get_aabb().size)
 	var fine: ArrayMesh = WorldKit.cover(Vector2(0.25, wide), 0.018, 0.038, 1, 0.044)
 	var plain: ArrayMesh = WorldKit.cover(Vector2(0.25, wide), 0.018, 0.038, 1, 0.044, 0.0, 24)
 	check(plain.surface_get_array_len(0) * 2 < fine.surface_get_array_len(0), "a cover with fewer steps has fewer triangles")
