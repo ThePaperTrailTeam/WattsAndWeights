@@ -9,7 +9,7 @@ extends Node3D
 const LAYERS: Array[String] = ["day", "dusk", "night", "power"]
 const WARM: Color = Color(1.0, 0.8, 0.6)
 ## The places that have their own still pictures. Each other place uses the picture of the garage.
-const STILLS: Array[String] = ["garage", "computer", "rack", "workshop", "near"]
+const STILLS: Array[String] = ["garage", "computer", "rack", "workshop", "near", "door"]
 ## The light of the sky in each layer: the sky, its energy, and the color and the energy
 ## of the light from all sides.
 const SKY_LIGHT: Dictionary[String, Array] = {
@@ -223,6 +223,8 @@ func view_eye(view: String) -> Transform3D:
 		return GarageLayout.near_eye(near_index, body)
 	if view == "workshop":
 		return BenchLayout.eye(view_aspect)
+	if view == "door":
+		return WorldDoor.eye()
 	return GarageLayout.view("rack" if view == "near" else view)
 
 
@@ -231,6 +233,8 @@ func view_fov(view: String) -> float:
 		return WorldShelf.NEAR_FOV
 	if view == "workshop":
 		return BenchLayout.fov(view_aspect)
+	if view == "door":
+		return WorldDoor.FOV
 	return GarageLayout.view_fov("rack" if view == "near" else view)
 
 

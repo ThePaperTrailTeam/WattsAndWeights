@@ -336,7 +336,11 @@ func test_the_pictures_of_all_places_need_300_megabytes_or_less() -> void:
 	# The memory of the pictures at 2560 x 1440: 8 bits for each color, and four layers.
 	var bytes: int = StillView.place_bytes(Vector2i(2560, 1440))
 	equal(bytes, 2560 * 1440 * 4 * 4, "a place keeps four layers of 4 bytes for each point")
-	check(bytes * GarageWorld.STILLS.size() <= 300 * 1024 * 1024, "all places together also need 300 MB or less: %d MB" % (bytes * GarageWorld.STILLS.size() / 1048576))
+	# The view keeps the places that are always ready, the place that shows, the place before
+	# it, and the place that comes. Each other place gives its pictures back.
+	var most: int = StillView.most_places()
+	equal(most, StillView.EAGER.size() + 3, "the view keeps five places at the most")
+	check(bytes * most <= 300 * 1024 * 1024, "the pictures that the view keeps at one time need 300 MB or less: %d MB" % (bytes * most / 1048576))
 
 
 func test_each_side_of_a_3d_picture_is_a_multiple_of_four_pixels() -> void:

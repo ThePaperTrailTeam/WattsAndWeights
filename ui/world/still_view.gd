@@ -28,6 +28,9 @@ const SIZE_STEP: int = 4
 ## The places whose pictures are always ready. The view makes the pictures of each other
 ## place when the player goes there, so that they use no video memory before.
 const EAGER: Array[String] = ["garage", "computer"]
+## The places that the player sees only for a short time. Such a place gives its pictures
+## back when a different place shows, and not one place later.
+const BRIEF: Array[String] = ["door"]
 
 ## The world with `LAYERS`, `key()`, `build()` and `show_layer()`.
 var world: GarageWorld
@@ -213,9 +216,15 @@ func want_view(place: String) -> void:
 func kept_places() -> Array[String]:
 	var out: Array[String] = []
 	for place: String in GarageWorld.STILLS:
-		if EAGER.has(place) or place == _shown or place == _last or place == _wanted:
+		if EAGER.has(place) or place == _shown or place == _wanted or (place == _last and not BRIEF.has(place)):
 			out.append(place)
 	return out
+
+
+## The largest number of places that keep their pictures at one time: the places that are
+## always ready, the place that shows, the place before it, and the place that comes.
+static func most_places() -> int:
+	return EAGER.size() + 3
 
 
 ## The video memory that the pictures of one place need at a size, in bytes.
