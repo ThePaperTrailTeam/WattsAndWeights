@@ -40,3 +40,38 @@ func test_a_choice_has_large_letters_a_second_line_and_a_reason() -> void:
 	check(box.letter() < first.letter(), "a box with a cross is a small line")
 	for made: PaperChoice in [first, second, small, box]:
 		made.free()
+
+
+func test_a_line_with_values_goes_around_its_list() -> void:
+	var got: Array = []
+	var line: PaperValue = PaperValue.new("Frame limit")
+	line.value_chosen.connect(func(value: Variant) -> void: got.append(value))
+	line.set_values([0, 60, 120], PackedStringArray(["None", "60", "120"]), 60)
+	line.size = Vector2(WIDE, PaperValue.HIGH)
+	equal(line.value(), 60, "the line shows the value of now")
+	equal(got.size(), 0, "the first value tells nothing")
+	line.step(1)
+	line.step(1)
+	line.step(-1)
+	equal(got, [120, 0, 120], "after the last value, the first one comes")
+	var arrows: Array[Rect2] = line.arrow_rects()
+	check(arrows[0].end.x < arrows[1].position.x and arrows[1].end.x <= line.size.x + 0.01, "the two arrows are at the two sides of the value")
+	var push: InputEventMouseButton = InputEventMouseButton.new()
+	push.button_index = MOUSE_BUTTON_LEFT
+	push.pressed = true
+	push.position = arrows[0].get_center()
+	line._gui_input(push)
+	equal(line.value(), 60, "a click on the left arrow goes one value back")
+	push.position = arrows[1].get_center()
+	line._gui_input(push)
+	equal(line.value(), 120, "a click on the right arrow goes to the next value")
+	var other: PaperValue = PaperValue.new("Light")
+	other.set_values(["high", "low"], PackedStringArray(["High", "Low"]), "low")
+	other.size = line.size
+	equal(other.arrow_rects()[0].position.x, arrows[0].position.x, "the arrows of two lines are in one column")
+	var one: PaperValue = PaperValue.new("Window")
+	one.set_values(["window"], PackedStringArray(["Window"]), "window")
+	one.step(1)
+	equal(one.value(), "window", "a list with one value does not change")
+	for made: PaperValue in [line, other, one]:
+		made.free()
