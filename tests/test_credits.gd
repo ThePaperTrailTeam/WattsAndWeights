@@ -5,7 +5,6 @@ extends TestCase
 const CREDITS: String = "res://data/text/credits.json"
 const ASSETS: String = "res://assets/3d/ASSETS.md"
 const FONT_FOLDERS: Array[String] = ["res://ui/art/fonts", "res://ui/theme/fonts"]
-const LINE_MAX: int = 100
 ## The first Unicode character that is a symbol or an emoji, and not a letter.
 const SYMBOLS_FROM: int = 0x2190
 const EM_DASH: int = 0x2014
@@ -27,13 +26,22 @@ func test_the_file_has_sections_with_a_title_and_lines() -> void:
 				check(line is String and line != "", "%s has a bad line" % title)
 
 
-func test_each_line_is_short_and_plain() -> void:
+func test_each_line_is_plain() -> void:
 	for line: String in _lines():
-		check(line.length() <= LINE_MAX, "line is too long: " + line)
 		for index: int in line.length():
 			var code: int = line.unicode_at(index)
 			check(code != EM_DASH and code < SYMBOLS_FROM,
 					"line has an em-dash or a symbol: " + line)
+
+
+## The page breaks a long line itself. A paragraph of a license is one line.
+func test_no_line_ends_in_the_middle_of_a_sentence() -> void:
+	for section: Variant in _sections():
+		var lines: Array = section["lines"]
+		for index: int in range(1, lines.size()):
+			var last: String = lines[index - 1]
+			var is_end: bool = last.right(1) in [".", ":"] or not last.contains(" ") or last.contains(": ")
+			check(is_end, "the line stops too early: " + last)
 
 
 func test_each_author_of_an_asset_is_named() -> void:
