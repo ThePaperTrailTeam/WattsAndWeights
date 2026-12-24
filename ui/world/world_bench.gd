@@ -15,6 +15,7 @@ extends Control
 ## The part from the hand is in its slot now. The owner then puts it into the build.
 signal snapped(slot: String, index: int)
 
+const HOLE: Shader = preload("res://ui/world/bench_hole.gdshader")
 const FREE_PLACES: int = BenchLayout.FREE_PLACES
 ## The marks of a slot: no mark, a free place for the part in the hand, the place below
 ## the pointer, and a place that refuses the part.
@@ -71,8 +72,8 @@ var _rim: OmniLight3D
 var _camera: Camera3D
 var _case_node: Node3D
 var _free_holder: Node3D
-## The bench draws above the room. The vise is nearer to the camera of a move than the case, so the bench
-## draws it too. A person at the bench does not see it.
+## The bench draws above the room. The vise is nearer to the camera of a move than the case, so the picture
+## of the bench has a hole there. A person at the bench does not see it.
 var _vise: Node3D
 var _hand_node: Node3D
 var _hand_part: Part
@@ -622,12 +623,17 @@ func _set_up() -> void:
 	_show.texture = _view.get_texture()
 
 
-## The vise at its place in the room, with no shadow on the parts.
+## A hole with the shape and the place of the vise. The vise of the room shows through it, with its own light.
 static func make_vise() -> Node3D:
 	var made: Node3D = (load(WorldMats.ROOT + "bench_vice_01/bench_vice_01_1k.gltf") as PackedScene).instantiate()
 	made.transform = BenchLayout.vise_place()
+	var hole: ShaderMaterial = ShaderMaterial.new()
+	hole.shader = HOLE
+	# The hole comes after each other thing that is not solid, such as the soft shadows.
+	hole.render_priority = Material.RENDER_PRIORITY_MAX
 	for node: Node in made.find_children("*", "MeshInstance3D", true, false):
 		(node as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		(node as MeshInstance3D).material_override = hole
 	return made
 
 

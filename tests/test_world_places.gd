@@ -296,6 +296,12 @@ func test_the_vise_of_the_bench_is_at_the_place_of_the_vise_in_the_room() -> voi
 			found += 1
 			check((node as Node3D).transform.is_equal_approx(vise.transform), "the two are at one place")
 	equal(found, 1, "the room has one vise")
+	# The bench has its own light. A second vise in it looks different, so it is only a hole.
+	var parts: Array[Node] = vise.find_children("*", "MeshInstance3D", true, false)
+	check(not parts.is_empty(), "the vise has a shape")
+	for part: Node in parts:
+		var look: ShaderMaterial = (part as MeshInstance3D).material_override as ShaderMaterial
+		check(look != null and look.shader == WorldBench.HOLE, "the vise of the room shows through it")
 	# A person at the bench does not see it, so it can go when the move ends.
 	for window: Vector2 in WINDOWS:
 		var seen: Vector2 = BenchLayout.project(vise.transform.origin + Vector3(0.0, 0.1, -0.1), window)
