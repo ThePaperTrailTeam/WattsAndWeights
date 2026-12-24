@@ -23,7 +23,9 @@ static var _made: Dictionary[String, ImageTexture] = {}
 static var _queue: Array[Array] = []
 static var _worker: PartPictures
 
+## The 3D world gives light values, and `_print` changes them into the colors of the picture.
 var _view: SubViewport
+var _print: SubViewport
 var _holder: Node3D
 var _camera: Camera3D
 var _shadow: MeshInstance3D
@@ -79,15 +81,10 @@ func _ready() -> void:
 	add_child(_view)
 	var world: Node3D = Node3D.new()
 	_view.add_child(world)
-	var env: Environment = Environment.new()
-	env.background_mode = Environment.BG_CLEAR_COLOR
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.75, 0.8, 0.9)
-	env.ambient_light_energy = 1.0
-	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	var env: Environment = WorldLook.environment(Color(0.75, 0.8, 0.9))
+	env.ambient_light_energy = 1.4
 	env.ssao_enabled = true
 	env.ssao_radius = 0.15
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	_camera = Camera3D.new()
 	_camera.environment = env
 	_camera.fov = 26.0
@@ -97,14 +94,14 @@ func _ready() -> void:
 	_camera.current = true
 	var key: DirectionalLight3D = DirectionalLight3D.new()
 	key.light_color = Color(1.0, 0.95, 0.88)
-	key.light_energy = 3.6
+	key.light_energy = 4.6
 	key.shadow_enabled = true
 	key.shadow_blur = 2.5
 	world.add_child(key)
 	key.look_at_from_position(Vector3.ZERO, Vector3(0.5, -1.0, -0.45), Vector3.UP)
 	var fill: DirectionalLight3D = DirectionalLight3D.new()
 	fill.light_color = Color(0.7, 0.8, 1.0)
-	fill.light_energy = 1.5
+	fill.light_energy = 1.9
 	world.add_child(fill)
 	fill.look_at_from_position(Vector3.ZERO, Vector3(0.6, -0.4, 0.7), Vector3.UP)
 	# A light from behind gives a black part light edges.
@@ -139,6 +136,14 @@ func _ready() -> void:
 	world.add_child(_shadow)
 	_holder = Node3D.new()
 	world.add_child(_holder)
+	_print = SubViewport.new()
+	_print.disable_3d = true
+	_print.transparent_bg = true
+	_print.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	var sheet: ColorRect = ColorRect.new()
+	sheet.material = WorldLook.show_light(_view)
+	_print.add_child(sheet)
+	add_child(_print)
 
 
 func _process(_delta: float) -> void:
@@ -148,7 +153,7 @@ func _process(_delta: float) -> void:
 		# The picture of the last job is ready.
 		var texture: ImageTexture = _made.get(_job[2])
 		if texture != null:
-			var image: Image = _view.get_texture().get_image()
+			var image: Image = _print.get_texture().get_image()
 			for step: int in fine_steps(_job[1]):
 				image.shrink_x2()
 			texture.set_image(image)
@@ -160,6 +165,7 @@ func _process(_delta: float) -> void:
 		if _view.size != DrawnFrame.IDLE_SIZE:
 			# The viewport gives its video memory back while no picture waits.
 			DrawnFrame.rest(_view)
+			DrawnFrame.rest(_print)
 		return
 	_job = _queue.pop_front()
 	var part: Part = _job[0]
@@ -167,6 +173,8 @@ func _process(_delta: float) -> void:
 	_holder.add_child(model)
 	var size: Vector3 = model.get_meta("size")
 	_view.size = (_job[1] as Vector2i) * (1 << fine_steps(_job[1]))
+	_print.size = _view.size
+	(_print.get_child(0) as Control).size = Vector2(_view.size)
 	# The camera looks from the side of the person at the table, and the part fills the picture.
 	# The shadow is a little larger than the part, and all of it is in the picture.
 	var edge: float = minf(size.x, size.z) * 0.22 + 0.004
@@ -179,4 +187,5 @@ func _process(_delta: float) -> void:
 	var far: float = radius / sin(atan(tan(half) * minf(aspect, 1.0))) * 0.95
 	_camera.look_at_from_position(middle + Vector3(-0.62, 0.78, 0.0).normalized() * far, middle, Vector3.UP)
 	_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_print.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_frame.ask()

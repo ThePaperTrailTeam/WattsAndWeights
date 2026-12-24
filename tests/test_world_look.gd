@@ -36,3 +36,23 @@ func test_the_eye_at_the_bench_is_the_eye_in_the_room() -> void:
 		near((bench._show.material as ShaderMaterial).get_shader_parameter("exposure"), exposure, 0.0001, "the exposure of the room")
 	bench.free()
 	still.free()
+
+
+func test_the_part_pictures_have_the_curve_of_the_room() -> void:
+	var maker: PartPictures = PartPictures.new()
+	maker._ready()
+	_check_tone("part pictures", maker._view, maker._camera.environment, maker._print.get_child(0) as CanvasItem)
+	maker.free()
+
+
+## The view of the light values and the view of the colors have one size, or the picture gets soft.
+func test_a_part_picture_gets_its_colors_at_its_full_size() -> void:
+	PartPictures.clear()
+	var maker: PartPictures = PartPictures.new()
+	maker._ready()
+	PartPictures.picture(TestParts.make("gpu", {}), Vector2i(64, 48))
+	maker._process(0.01)
+	equal([maker._print.size, (maker._print.get_child(0) as Control).size], [maker._view.size, Vector2(maker._view.size)], "the same size")
+	equal(maker._print.render_target_update_mode, SubViewport.UPDATE_ONCE, "the colors draw in the same frame")
+	PartPictures.clear()
+	maker.free()
