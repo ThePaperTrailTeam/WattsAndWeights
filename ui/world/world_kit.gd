@@ -380,21 +380,40 @@ static func round_sheet(size: Vector2, bulge: float) -> ArrayMesh:
 
 
 ## A rod along the Y axis. It has no index list, as all shapes of this file, so that a
-## batch can join it with them.
+## batch can join it with them. Its places in a material go one time around the rod, as
+## those of a cylinder of the engine. A cylinder of the engine gives its points only
+## through the graphics card, and that needs more than one millisecond.
 static func rod(radius: float, height: float, sides: int = 16) -> ArrayMesh:
 	var key: String = "%.4f %.4f %d" % [radius, height, sides]
 	if not _rods.has(key):
-		var source: CylinderMesh = CylinderMesh.new()
-		source.top_radius = radius
-		source.bottom_radius = radius
-		source.height = height
-		source.radial_segments = sides
-		source.rings = 1
 		var st: SurfaceTool = SurfaceTool.new()
-		st.create_from(source, 0)
-		st.deindex()
-		_rods[key] = finish(st, false)
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var top: Vector3 = Vector3.UP * height / 2.0
+		for side: int in sides:
+			var u0: float = float(side) / float(sides)
+			var u1: float = float(side + 1) / float(sides)
+			var d0: Vector3 = Vector3(sin(u0 * TAU), 0.0, cos(u0 * TAU))
+			var d1: Vector3 = Vector3(sin(u1 * TAU), 0.0, cos(u1 * TAU))
+			_rod_tri(st, [d0 * radius + top, d1 * radius + top, d1 * radius - top], [d0, d1, d1], [Vector2(u0, 0.0), Vector2(u1, 0.0), Vector2(u1, 0.5)])
+			_rod_tri(st, [d0 * radius + top, d1 * radius - top, d0 * radius - top], [d0, d1, d0], [Vector2(u0, 0.0), Vector2(u1, 0.5), Vector2(u0, 0.5)])
+			for end: float in [1.0, -1.0]:
+				var normal: Vector3 = Vector3.UP * end
+				var middle: Vector2 = Vector2(0.25 if end > 0.0 else 0.75, 0.75)
+				_rod_tri(st, [top * end, d0 * radius + top * end, d1 * radius + top * end], [normal, normal, normal],
+						[middle, middle + Vector2(d0.x, d0.z) * 0.25, middle + Vector2(d1.x, d1.z) * 0.25])
+		_rods[key] = finish(st)
 	return _rods[key]
+
+
+## Adds one triangle of a rod, with its places in a material. It faces the side of its normals.
+static func _rod_tri(st: SurfaceTool, points: Array[Vector3], normals: Array[Vector3], places: Array[Vector2]) -> void:
+	var order: Array[int] = [0, 1, 2]
+	if (points[1] - points[0]).cross(points[2] - points[0]).dot(normals[0] + normals[1] + normals[2]) > 0.0:
+		order = [0, 2, 1]
+	for index: int in order:
+		st.set_normal(normals[index])
+		st.set_uv(places[index])
+		st.add_vertex(points[index])
 
 
 ## The radius of the round edge of a cover, and of its corners as a person sees them from above.

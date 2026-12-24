@@ -488,3 +488,28 @@ func test_a_row_of_boxes_is_one_shape() -> void:
 	check(WorldKit.box_row(Vector3(0.0004, 0.02, 0.1), 5, Vector3(0.002, 0.0, 0.0)) == row, "a row is made one time")
 	check(WorldKit.box_row(Vector3(0.0004, 0.02, 0.1), 6, Vector3(0.002, 0.0, 0.0)) != row, "a row with one box more is a different shape")
 	check(WorldKit.source(row) != row, "a row keeps a copy of its points")
+
+
+func test_a_rod_is_a_round_bar_with_two_flat_ends() -> void:
+	var rod: ArrayMesh = WorldKit.rod(0.004, 0.03, 10)
+	check(rod.get_aabb().size.distance_to(Vector3(0.008, 0.03, 0.008)) < 0.0005, "a rod has its radius and its height: %s" % rod.get_aabb().size)
+	# Two triangles for each side, and one for each of its two ends.
+	equal(rod.surface_get_array_len(0), 10 * 4 * 3, "a rod of 10 sides has 40 triangles")
+	check(WorldKit.rod(0.004, 0.03, 10) == rod, "a rod is made one time")
+	check(WorldKit.source(rod) != rod, "a rod keeps a copy of its points")
+	var arrays: Array = (WorldKit.source(rod) as WorldKit.Points).arrays
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var places: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var is_out: bool = true
+	var is_front: bool = true
+	var is_in_square: bool = true
+	for index: int in points.size():
+		is_out = is_out and normals[index].dot(points[index]) > 0.0
+		is_in_square = is_in_square and places[index].x >= -0.001 and places[index].x <= 1.001 and places[index].y >= -0.001 and places[index].y <= 1.001
+		if index % 3 == 0:
+			var face: Vector3 = (points[index + 1] - points[index]).cross(points[index + 2] - points[index])
+			is_front = is_front and face.dot(normals[index] + normals[index + 1] + normals[index + 2]) < 0.0
+	check(is_out, "each normal of a rod points away from its middle")
+	check(is_front, "each triangle of a rod faces the side of its normals")
+	check(is_in_square, "the places of a rod in a material are in one square")
