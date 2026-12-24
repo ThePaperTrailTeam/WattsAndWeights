@@ -81,6 +81,8 @@ var _valid: Dictionary[String, String] = {}
 var _wanted: String = ""
 ## The place that showed before the place that shows now.
 var _last: String = ""
+## True while a new place comes with a fade, and the 2D things come with it.
+var _is_fading: bool = false
 var _shown_key: String = ""
 var _goal: Dictionary[String, Color] = {}
 var _now: Dictionary[String, Color] = {}
@@ -91,6 +93,8 @@ var _has_pictures: bool = false
 ## The copy of the last full picture, and the cover that shows it above the layers.
 var _hold: SubViewport
 var _cover: TextureRect
+## The place whose picture the cover shows.
+var _cover_from: String = "garage"
 var _black: ImageTexture
 ## 0: the layers show. 1: the cover hides the layers while they draw. 2: the cover fades.
 var _stage: int = 0
@@ -288,6 +292,35 @@ func shown_place() -> String:
 	return _shown
 
 
+## Keeps a copy of the picture that shows now above the layers. The copy is ready in the
+## next frame. Then the owner shows a different place and calls `fade_in`. False if the
+## view cannot keep a copy now: then there is no fade.
+func hold() -> bool:
+	if not can_draw() or not _has_pictures or _stage != 0 or not _queue.is_empty():
+		return false
+	_cover_up()
+	return true
+
+
+## Lets the copy of `hold` go with a short fade. The things in 2D come with the same fade.
+func fade_in() -> void:
+	if _stage != 1:
+		return
+	_stage = 2
+	_is_fading = true
+	live.modulate.a = 0.0
+
+
+## How much of the copy of the old picture shows, from 1 to 0.
+func cover_alpha() -> float:
+	return _cover.modulate.a if _stage != 0 else 0.0
+
+
+## True while layers wait for their pictures.
+func is_busy() -> bool:
+	return not _queue.is_empty()
+
+
 ## Starts or stops the camera that moves. While it is on, the world draws in each frame.
 func set_live(is_on: bool) -> void:
 	if _is_live == is_on:
@@ -384,9 +417,13 @@ func advance(delta: float) -> void:
 		_show_mix()
 	if _stage == 2:
 		_cover.modulate.a = maxf(_cover.modulate.a - delta / COVER_SECONDS, 0.0)
+		if _is_fading:
+			live.modulate.a = 1.0 - _cover.modulate.a
 		if _cover.modulate.a <= 0.0:
 			_stage = 0
 			_cover.visible = false
+			_is_fading = false
+			live.modulate.a = 1.0
 	# A new size of the window needs new pictures, after the size is still for a moment.
 	if world != null and not _shown_key.is_empty() and picture_size() != _asked_size:
 		_size_wait += delta
@@ -437,9 +474,9 @@ func _place() -> void:
 		if place != "garage":
 			_pictures[place].position = Vector2.ZERO
 			_pictures[place].size = size
-	_cover.scale = _picture.scale if _shown == "garage" else Vector2.ONE
-	_cover.position = _picture.position if _shown == "garage" else Vector2.ZERO
-	_cover.size = _picture.size if _shown == "garage" else size
+	_cover.scale = _picture.scale if _cover_from == "garage" else Vector2.ONE
+	_cover.position = _picture.position if _cover_from == "garage" else Vector2.ZERO
+	_cover.size = _picture.size if _cover_from == "garage" else size
 	_live_picture.position = Vector2.ZERO
 	_live_picture.size = size
 	if is_flat():
@@ -616,6 +653,7 @@ func _draw_next() -> void:
 ## the cover is black.
 func _cover_up() -> void:
 	_stage = 1
+	_cover_from = _shown
 	_cover.visible = true
 	_cover.modulate.a = 1.0
 	if not _has_pictures:

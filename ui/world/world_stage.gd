@@ -48,7 +48,8 @@ const FADE_IN_SECONDS: float = 0.06
 const WAIT_SECONDS: float = 2.0
 
 ## READY: the door waits for the pictures of the goal. DOOR: the door and the player move.
-enum Move { NONE, TURN, WAIT, FADE, CUT, READY, DOOR }
+## SOFT: with less motion, the goal comes with a short fade.
+enum Move { NONE, TURN, WAIT, FADE, CUT, READY, DOOR, SOFT }
 
 ## The place where the player is. During a move, it is the goal of the move.
 var place: String = "garage"
@@ -95,6 +96,10 @@ var _opens: bool = false
 var _open: float = 0.0
 ## The light below the door, from the last save.
 var _door_level: float = WorldDoor.LEVEL_NO_SAVE
+## In the move `SOFT`: true after the view took a copy of the old picture.
+var _is_held: bool = false
+## While a short fade shows: 1 if the ink of the door comes with it, -1 if it goes, or 0.
+var _sheet_fade: int = 0
 
 
 func _init() -> void:
@@ -116,7 +121,7 @@ func _init() -> void:
 	door_sheet = DoorSheet.new()
 	door_sheet.room = room
 	door_sheet.visible = false
-	# The sheet is above the 2D things of the room.
+	# The sheet is above the 2D things of the room, and it has its own fade.
 	room.still().add_child(door_sheet)
 
 
@@ -127,6 +132,7 @@ func _notification(what: int) -> void:
 
 func _process(delta: float) -> void:
 	advance(delta)
+	_fade_sheet()
 
 
 ## Gives the room the size of the stage. The engine tells nothing about a size that came
@@ -165,7 +171,7 @@ func refresh() -> void:
 ## From the door, the door rolls up and the player walks in. Give the stage the game
 ## first (`bind`), and then call this: the door waits until the pictures of the goal show
 ## this game, and then `door_started` comes. To the door, the player walks out, and the
-## door closes. With less motion or with `at_once`, the view changes with no move.
+## door closes. With less motion or with `at_once`, a short fade replaces the two moves.
 ## A key or a click ends a move of the door at once.
 func go_to(new_place: String, at_once: bool = false) -> void:
 	if not PLACES.has(new_place):
@@ -177,7 +183,9 @@ func go_to(new_place: String, at_once: bool = false) -> void:
 	var opens: bool = place == "door"
 	place = new_place
 	_is_door_move = uses_door or (_is_door_move and _move != Move.NONE)
-	if at_once or (uses_door and not room.motion):
+	if uses_door and (at_once or not room.motion):
+		_soften()
+	elif at_once:
 		_finish()
 	elif uses_door:
 		_start_door(opens)
@@ -281,6 +289,24 @@ func _begin_door() -> void:
 	_show_door_light()
 
 
+## With less motion, the goal comes with a short fade, and the door does not move. With
+## no picture on the screen, there is nothing to fade.
+func _soften() -> void:
+	var still: StillView = room.still()
+	if not still.can_draw():
+		_finish()
+		return
+	room.set_active(false)
+	room.set_note_active(false)
+	door_sheet.active = false
+	still.set_live(false)
+	_use_near()
+	still.want_view(view_name())
+	_move = Move.SOFT
+	_time = 0.0
+	_is_held = false
+
+
 func _set_open(part: float) -> void:
 	_open = clampf(part, 0.0, 1.0)
 	door_sheet.open = _open
@@ -342,6 +368,20 @@ func _opening_rect(eye: Transform3D, fov: float) -> Rect2:
 	return out
 
 
+## The ink of the door comes or goes with the short fade of the still picture.
+func _fade_sheet() -> void:
+	if _sheet_fade == 0:
+		return
+	var alpha: float = room.still().cover_alpha()
+	if alpha <= 0.0 or _move != Move.NONE:
+		_sheet_fade = 0
+		door_sheet.modulate.a = 1.0
+		door_sheet.visible = room.still().shown_place() == "door" or _move == Move.DOOR
+		return
+	door_sheet.visible = true
+	door_sheet.modulate.a = alpha if _sheet_fade < 0 else 1.0 - alpha
+
+
 ## Shows the things of the door as the still picture on the screen needs them.
 func _show_door_things() -> void:
 	if door_sheet == null or _move == Move.DOOR:
@@ -382,6 +422,19 @@ func advance(delta: float) -> void:
 				_begin_door()
 		Move.DOOR:
 			_move_door(delta)
+		Move.SOFT:
+			if _is_held:
+				# The copy of the old picture is on the screen. The goal comes below it.
+				var was_at_door: bool = still.shown_place() == "door"
+				_end()
+				still.fade_in()
+				_sheet_fade = 1 if place == "door" else (-1 if was_at_door else 0)
+				_fade_sheet()
+			elif (still.has_view(view_name()) and not still.is_busy()) or _time > WAIT_SECONDS:
+				if still.hold():
+					_is_held = true
+				else:
+					_end()
 		Move.TURN:
 			var part: float = clampf(_time / TURN_SECONDS, 0.0, 1.0)
 			var eased: float = smoothstep(0.0, 1.0, part)

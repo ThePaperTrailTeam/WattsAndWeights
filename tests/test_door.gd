@@ -235,6 +235,29 @@ func test_the_player_ends_the_move_of_the_door_at_once() -> void:
 	stage.free()
 
 
+func test_less_motion_replaces_the_walk_with_a_short_fade() -> void:
+	var stage: WorldStage = _stage(_state(2))
+	var still: StillView = stage.room.still()
+	stage.room.motion = false
+	stage.go_to("door", true)
+	var starts: Array[bool] = []
+	stage.door_started.connect(func(is_opening: bool) -> void: starts.append(is_opening))
+	for goal: String in ["garage", "door"]:
+		stage.go_to(goal)
+		var spent: float = 0.0
+		while stage.is_moving() and spent < 6.0:
+			check(not still.is_live(), "the camera does not move")
+			equal(stage.door_open(), 0.0, "the door does not move")
+			stage.advance(FRAME)
+			spent += FRAME
+		check(spent <= 0.5, "the change to %s is short: %.2f s" % [goal, spent])
+		equal(stage.place, goal, "the player is at the place %s" % goal)
+		equal(still.shown_place(), goal, "the place %s shows" % goal)
+	equal(starts.size(), 0, "no door starts to move, so no sound of the door plays")
+	equal(still.live_frames, 0, "the world drew no frame for a camera that moves")
+	stage.free()
+
+
 func test_the_door_gives_its_pictures_back_after_the_walk() -> void:
 	var stage: WorldStage = _stage(_state(2))
 	var still: StillView = stage.room.still()
