@@ -73,6 +73,13 @@ var _still: StillView
 var _world: GarageWorld
 var _live: Live
 var _pen: Pen
+## The part of the view that shows the 2D things of the room. From the outside, it is the
+## opening of the door.
+var _window: Control
+var _is_window_full: bool = true
+## How much of the light of the door shows, from 0 to 1, and the level of the lamps there.
+var _door_part: float = 0.0
+var _door_level: float = 0.0
 var _over: Over
 var _spots: Dictionary[String, GarageSpot] = {}
 var _units: Dictionary[int, Unit] = {}
@@ -214,17 +221,21 @@ func _init() -> void:
 	add_child(_still)
 	_world = GarageWorld.new()
 	_still.set_world(_world)
+	_window = Control.new()
+	_window.clip_contents = true
+	_window.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_still.live.add_child(_window)
 	_live = Live.new()
 	_live.room = self
 	_live.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_still.live.add_child(_live)
+	_window.add_child(_live)
 	_pen = Pen.new()
 	_pen.room = self
 	_pen.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var ink: ShaderMaterial = ShaderMaterial.new()
 	ink.shader = INK
 	_pen.material = ink
-	_still.live.add_child(_pen)
+	_window.add_child(_pen)
 	_over = Over.new()
 	_over.room = self
 	_over.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -381,6 +392,46 @@ func advance(delta: float) -> void:
 		_redraw_live()
 	if _clock.advance(delta, _state.hour, _speed):
 		_show_light()
+
+
+## Shows the light of the door: `part` is 1 outside the closed door and 0 in the room, and
+## `level` is the strength of the lamps of the garage as the door shows them.
+func set_door_light(part: float, level: float) -> void:
+	_door_part = clampf(part, 0.0, 1.0)
+	_door_level = level
+	_show_light(true)
+
+
+## The part of the door light that shows now.
+func door_part() -> float:
+	return _door_part
+
+
+## Shows the 2D things of the room only in a part of the view. From the outside, the wall
+## hides the room, and only the opening of the door shows it.
+func set_window(rect: Rect2) -> void:
+	_is_window_full = false
+	_use_window(rect)
+
+
+## Shows the 2D things of the room in the full view again.
+func show_all() -> void:
+	_is_window_full = true
+	_use_window(Rect2(Vector2.ZERO, size))
+
+
+func _use_window(rect: Rect2) -> void:
+	var part: Rect2 = rect.intersection(Rect2(Vector2.ZERO, size))
+	_window.visible = part.size.x > 0.5 and part.size.y > 0.5
+	_window.position = part.position
+	_window.size = part.size
+	_live.position = -part.position
+	_pen.position = -part.position
+
+
+## The part of the view that shows the 2D things of the room.
+func window() -> Rect2:
+	return Rect2(_window.position, _window.size) if _window.visible else Rect2()
 
 
 ## Turns the click areas and the labels on or off. They are on only in the full garage.
@@ -711,6 +762,8 @@ func _layout() -> void:
 	_still.size = size
 	_live.size = size
 	_pen.size = size
+	if _is_window_full:
+		show_all()
 	(_pen.material as ShaderMaterial).set_shader_parameter("grain", maxf(get_viewport().get_stretch_transform().get_scale().y, 0.5) if is_inside_tree() else 1.0)
 	_over.size = size
 	for name: String in SPOT_NAMES:
@@ -739,7 +792,15 @@ func _show_light(at_once: bool = false) -> void:
 	if key != _light_key:
 		_light_changes += 1
 	_light_key = key
-	_still.set_mix(GarageLight.mix(float(hour), _has_power), GarageLight.exposure(float(hour)), at_once or is_switch)
+	var mix: Dictionary[String, Color] = GarageLight.mix(float(hour), _has_power)
+	var exposure: float = GarageLight.exposure(float(hour))
+	if _door_part > 0.0:
+		# Outside the door, it is always night.
+		var night: Dictionary[String, Color] = WorldDoor.mix(_door_level)
+		for layer: String in mix:
+			mix[layer] = mix[layer].lerp(night[layer], _door_part)
+		exposure = lerpf(exposure, 1.0, _door_part)
+	_still.set_mix(mix, exposure, at_once or is_switch)
 	_over.queue_redraw()
 	_redraw_live()
 

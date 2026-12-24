@@ -57,6 +57,38 @@ func test_the_light_below_the_door_grows_with_the_pcs_of_the_last_save() -> void
 	near(mix["power"].r, 0.5, 0.0001, "the lamps of the garage show with the level")
 
 
+func test_the_door_is_a_place_of_the_stage() -> void:
+	var stage: WorldStage = _stage(_state(2, 12))
+	var still: StillView = stage.room.still()
+	var came: Array[String] = []
+	stage.arrived.connect(func(place: String) -> void: came.append(place))
+	stage.set_door_save(true, 4)
+	stage.go_to("door", true)
+	equal(stage.place, "door", "the stage is at the door")
+	equal(came, ["door"] as Array[String], "the stage tells the place")
+	equal(still.shown_place(), "door", "the door shows its own still pictures")
+	check(still.eye().origin.distance_to(WorldDoor.EYE_AT) < 0.0001, "the eye is in front of the door")
+	near(still.eye().origin.y, 1.5, 0.0001, "at the height of the eyes of a person")
+	equal(still.sway_part, 0.0, "the view does not sway at the door")
+	check(not stage.room.is_active(), "the things of the room take no click from the outside")
+	equal(stage.room.window(), Rect2(), "the wall hides the lights and the fans of the room")
+	equal(stage.room.door_part(), 1.0, "the light is the light of the door")
+	equal(still.weight("night"), Color.WHITE, "it is night at the door, also for a game at 12 h")
+	equal(still.weight("day"), Color.BLACK, "the light of the day does not show")
+	near(still.weight("power").r, WorldDoor.light_level(true, 4), 0.0001, "the light below the door is the light of the save")
+	stage.set_door_save(false, 0)
+	near(still.weight("power").r, WorldDoor.LEVEL_NO_SAVE, 0.0001, "a new level shows at once")
+	check(stage.door_sheet.visible and stage.door_sheet.active, "the sheet on the door takes the choice of the player")
+	stage.door_choices_on = false
+	check(stage.door_sheet.visible and not stage.door_sheet.active, "below a page of the menu, the sheet shows and takes no click")
+	stage.go_to("garage", true)
+	check(not stage.door_sheet.visible and not stage.door_sheet.active, "in the garage, the sheet is not there")
+	equal(stage.room.door_part(), 0.0, "the light is the light of the room")
+	equal(stage.room.window(), Rect2(Vector2.ZERO, stage.size), "the lights and the fans show in the full view")
+	near(still.weight("day").r, GarageLight.mix(12.0, true)["day"].r, 0.0001, "the game at 12 h has the light of the day")
+	stage.free()
+
+
 # ------------------------------------------------------------------- the papers on the door
 
 func test_the_sheet_shows_only_the_choices_that_work() -> void:
@@ -101,3 +133,61 @@ func test_the_note_about_the_demo_says_the_version() -> void:
 		var low: float = 154.0 + float(lines.size() - 1) * letter * 1.24 + letter * 0.3
 		check(low <= DoorSheet.NOTE.y - 12.0, "the last line is on the note (large text %s): %.0f of %.0f" % [is_large, low, DoorSheet.NOTE.y])
 	TextSize.is_large = was_large
+
+
+func test_the_note_covers_no_choice() -> void:
+	# In the world, the two papers do not touch.
+	for window: Vector2 in [Vector2(1280.0, 720.0), Vector2(1280.0, 800.0), Vector2(1706.67, 720.0)]:
+		var stage: WorldStage = _stage(_state(1), window)
+		stage.go_to("door", true)
+		stage.door_sheet.set_choices(DoorSheet.usual_choices(true))
+		var note: Rect2 = stage.door_sheet.note_rect()
+		check(note.size.x > 60.0 and Rect2(Vector2.ZERO, window).encloses(note), "the note is in the view of %s: %s" % [window, note])
+		for id: String in stage.door_sheet.choice_ids():
+			var area: Rect2 = stage.door_sheet.choice_rect(id)
+			check(area.size.y > 10.0 and Rect2(Vector2.ZERO, window).encloses(area), "the choice %s is in the view of %s" % [id, window])
+			check(not area.intersects(note), "the note does not cover the choice %s" % id)
+		stage.free()
+
+
+func test_a_person_reads_the_papers_at_1280_x_720() -> void:
+	var stage: WorldStage = _stage(_state(1))
+	stage.go_to("door", true)
+	stage.door_sheet.set_choices(DoorSheet.usual_choices(true))
+	# The height of one unit of the sheet in pixels, from the area of a line.
+	var unit: float = stage.door_sheet.choice_rect("quit").size.y / DoorSheet.line_rect(0).size.y
+	check(DoorSheet.LETTER * unit >= 18.0, "a choice has letters of 18 pixels or more: %.1f" % (DoorSheet.LETTER * unit))
+	var note_unit: float = stage.door_sheet.note_rect().size.x / DoorSheet.NOTE.x
+	check(DoorSheet.NOTE_LETTER * note_unit >= 12.5, "the text of the note has letters of 13 pixels or more: %.1f" % (DoorSheet.NOTE_LETTER * note_unit))
+	var was_large: bool = TextSize.is_large
+	TextSize.is_large = true
+	check(DoorSheet.note_letter() * note_unit >= 14.5, "with large text, 15 pixels or more: %.1f" % (DoorSheet.note_letter() * note_unit))
+	TextSize.is_large = was_large
+	stage.free()
+
+
+func test_a_click_on_a_line_selects_its_choice() -> void:
+	var stage: WorldStage = _stage(_state(1))
+	stage.go_to("door", true)
+	var sheet: DoorSheet = stage.door_sheet
+	sheet.set_choices(DoorSheet.usual_choices(true))
+	var got: Array[String] = []
+	sheet.chosen.connect(func(id: String) -> void: got.append(id))
+	var move: InputEventMouseMotion = InputEventMouseMotion.new()
+	move.position = sheet.choice_rect("options").get_center()
+	sheet._gui_input(move)
+	equal(sheet.marked(), "options", "the stroke of the marker follows the pointer")
+	var push: InputEventMouseButton = InputEventMouseButton.new()
+	push.button_index = MOUSE_BUTTON_LEFT
+	push.pressed = true
+	push.position = sheet.choice_rect("credits").get_center()
+	sheet._gui_input(push)
+	equal(got, ["credits"] as Array[String], "a click selects the line below the pointer")
+	push.position = sheet.note_rect().get_center()
+	sheet._gui_input(push)
+	equal(got.size(), 1, "a click on the note selects nothing")
+	stage.door_choices_on = false
+	push.position = sheet.choice_rect("quit").get_center()
+	sheet._gui_input(push)
+	equal(got.size(), 1, "below a page of the menu, a click selects nothing")
+	stage.free()

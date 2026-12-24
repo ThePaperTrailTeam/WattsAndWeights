@@ -8,6 +8,9 @@ extends Control
 ## Each move is a real turn of the camera: the world draws in each frame at half the
 ## size, and the still picture of the goal comes with a short fade. The workshop and the
 ## rack have their own things: `bench` and `shelf`.
+##
+## The place `door` is the outside of the garage at night, in front of the closed roll-up
+## door. The sheet with the choices of the main menu is on the door.
 
 ## The view is at this place now. It comes at the end of each move, also of a move at once.
 signal arrived(place: String)
@@ -18,7 +21,7 @@ signal thing_pressed(path: String)
 signal note_pressed
 signal note_hidden
 
-const PLACES: Array[String] = ["garage", "computer", "rack", "workshop"]
+const PLACES: Array[String] = ["garage", "computer", "rack", "workshop", "door"]
 ## The seconds of a turn of the camera, and of the fades at its start and its end.
 const TURN_SECONDS: float = 0.48
 const FADE_SECONDS: float = 0.1
@@ -46,6 +49,13 @@ var is_waiting: bool = false:
 ## screen, at its place.
 var bench: WorldBench
 var shelf: WorldShelf
+## The ink of the papers on the door, and the choices of the main menu.
+var door_sheet: DoorSheet
+## False while a page of the menu is above the door: then the sheet takes no key and no click.
+var door_choices_on: bool = true:
+	set(value):
+		door_choices_on = value
+		_show_door_things()
 
 var _state: GameState
 var _move: Move = Move.NONE
@@ -61,6 +71,8 @@ var _sway_from: float = 1.0
 ## that frame, and this picture can be slow. So the camera starts one frame later, and the
 ## slow frame has no motion in it.
 var _is_first_frame: bool = false
+## The light below the door, from the last save.
+var _door_level: float = WorldDoor.LEVEL_NO_SAVE
 
 
 func _init() -> void:
@@ -79,6 +91,11 @@ func _init() -> void:
 	shelf.near_changed.connect(_on_near)
 	add_child(shelf)
 	bench.visible = false
+	door_sheet = DoorSheet.new()
+	door_sheet.room = room
+	door_sheet.visible = false
+	# The sheet is above the 2D things of the room.
+	room.still().add_child(door_sheet)
 
 
 func _notification(what: int) -> void:
@@ -99,8 +116,11 @@ func fit() -> void:
 	bench.size = size
 	shelf.position = Vector2.ZERO
 	shelf.size = size
+	door_sheet.position = Vector2.ZERO
+	door_sheet.size = size
 	if _move == Move.NONE:
 		_show_place()
+		_show_door_things()
 
 
 ## Shows a game, a new one or one from a save.
@@ -118,15 +138,16 @@ func refresh() -> void:
 
 ## Goes to a place of `PLACES`. A call during a move changes the goal at once. With
 ## `at_once`, or with the setting for less motion, there is no move. A name that is not a
-## place does nothing.
+## place does nothing. A change to the door or from it has no move.
 func go_to(new_place: String, at_once: bool = false) -> void:
 	if not PLACES.has(new_place):
 		return
 	if new_place == place and _move == Move.NONE:
 		arrived.emit(place)
 		return
+	var uses_door: bool = (new_place == "door") != (place == "door")
 	place = new_place
-	if at_once or not room.motion:
+	if at_once or uses_door or not room.motion:
 		_finish()
 		return
 	_turn()
@@ -135,6 +156,19 @@ func go_to(new_place: String, at_once: bool = false) -> void:
 ## True while the view moves to `place`.
 func is_moving() -> bool:
 	return _move != Move.NONE
+
+
+## Gives the door the last save: the light below the door grows with the number of PCs
+## in it. With no save, the light is weak.
+func set_door_save(has_save: bool, pc_count: int) -> void:
+	_door_level = WorldDoor.light_level(has_save, pc_count)
+	if room.door_part() > 0.0:
+		room.set_door_light(room.door_part(), _door_level)
+
+
+## The strength of the light below the door, from 0 to 1.
+func door_level() -> float:
+	return _door_level
 
 
 ## The still pictures that `place` shows: its own, or those of the near PC of the rack.
@@ -160,6 +194,24 @@ func _turn() -> void:
 	_move = Move.TURN
 	still.set_eye(_eye_now, _fov_now)
 	still.set_live(true)
+
+
+## Shows the things of the door as the still picture on the screen needs them.
+func _show_door_things() -> void:
+	if door_sheet == null:
+		return
+	var is_at_door: bool = room.still().shown_place() == "door"
+	door_sheet.visible = is_at_door
+	door_sheet.active = is_at_door and door_choices_on and _move == Move.NONE
+	# A new light shows at once, so the stage gives the light only when the place changes.
+	var part: float = 1.0 if is_at_door else 0.0
+	if room.door_part() != part:
+		room.set_door_light(part, _door_level)
+	if is_at_door:
+		room.set_window(Rect2())
+	else:
+		room.show_all()
+	door_sheet.repaint()
 
 
 ## Tells the world which PC the near view shows.
@@ -252,6 +304,7 @@ func _finish() -> void:
 		room.set_active(false)
 		_move = Move.CUT
 		_time = 0.0
+		_show_door_things()
 		return
 	_end()
 
@@ -260,8 +313,11 @@ func _end() -> void:
 	_move = Move.NONE
 	_show_place()
 	room.still().set_live(false)
+	# The first frame of the next move comes from this place.
+	room.still().set_eye(room.world().view_eye(view_name()), room.world().view_fov(view_name()))
 	room.set_note_active(place == "computer")
 	room.set_active(place == "garage")
+	_show_door_things()
 	room.repaint()
 	arrived.emit(place)
 

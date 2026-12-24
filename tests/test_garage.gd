@@ -341,6 +341,17 @@ func test_the_pictures_of_all_places_need_300_megabytes_or_less() -> void:
 	var most: int = StillView.most_places()
 	equal(most, StillView.EAGER.size() + 3, "the view keeps five places at the most")
 	check(bytes * most <= 300 * 1024 * 1024, "the pictures that the view keeps at one time need 300 MB or less: %d MB" % (bytes * most / 1048576))
+	var stage: WorldStage = _stage(_state(2))
+	var still: StillView = stage.room.still()
+	var largest: int = 0
+	for place: String in ["door", "garage", "rack", "workshop", "rack", "computer", "door", "workshop", "garage"]:
+		stage.go_to(place, true)
+		largest = maxi(largest, still.kept_places().size())
+		for kept: String in still.kept_places():
+			check(StillView.EAGER.has(kept) or [still.shown_place(), place].has(kept) or not StillView.BRIEF.has(kept),
+					"the place %s keeps no pictures after the player left it" % kept)
+	check(largest <= most, "no walk keeps more places than this: %d" % largest)
+	stage.free()
 
 
 func test_each_side_of_a_3d_picture_is_a_multiple_of_four_pixels() -> void:
@@ -998,7 +1009,7 @@ func _stage(state: GameState, window: Vector2 = Vector2(1280.0, 720.0)) -> World
 func test_the_stage_goes_to_each_place_and_tells_when_it_is_there() -> void:
 	var stage: WorldStage = _stage(_state(1))
 	equal(stage.place, "garage", "the player starts in the garage")
-	equal(WorldStage.PLACES, ["garage", "computer", "rack", "workshop"] as Array[String], "the four places")
+	equal(WorldStage.PLACES, ["garage", "computer", "rack", "workshop", "door"] as Array[String], "the four places of the room, and the door")
 	var came: Array[String] = []
 	stage.arrived.connect(func(place: String) -> void: came.append(place))
 	for place: String in ["computer", "rack", "workshop", "garage"]:
