@@ -152,6 +152,22 @@ static func bevel_box(size: Vector3, r: float = 0.002) -> ArrayMesh:
 	return made
 
 
+## A row of equal boxes, as the plates of a cooler or the contacts of a card. The middle
+## of the first box is at the origin, and each next box is `step` further. A batch joins
+## one row much faster than it joins each box.
+static func box_row(size: Vector3, count: int, step: Vector3, r: float = 0.0) -> ArrayMesh:
+	var key: String = "row %.4f %.4f %.4f %.4f %d %.5f %.5f %.5f" % [size.x, size.y, size.z, r, count, step.x, step.y, step.z]
+	if _boxes.has(key):
+		return _boxes[key]
+	var box: Mesh = source(bevel_box(size, r))
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for index: int in count:
+		st.append_from(box, 0, Transform3D(Basis.IDENTITY, step * float(index)))
+	_boxes[key] = finish(st, false)
+	return _boxes[key]
+
+
 ## A tube along some points. The curve is smooth.
 static func tube(points: PackedVector3Array, radius: float, sides: int = 8, step: float = 0.01, rib: float = 0.0) -> ArrayMesh:
 	var curve: Curve3D = Curve3D.new()

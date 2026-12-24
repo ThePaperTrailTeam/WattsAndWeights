@@ -206,3 +206,15 @@ func test_a_body_of_turn_is_made_one_time() -> void:
 	check(WorldKit.lathe(PackedVector2Array([Vector2(0.01, 0.0), Vector2(0.006, 0.004)]), 12) == turn, "a body of turn is made one time")
 	check(WorldKit.lathe(PackedVector2Array([Vector2(0.01, 0.0), Vector2(0.006, 0.005)]), 12) != turn, "a different line is a different shape")
 	check(WorldKit.lathe(PackedVector2Array([Vector2(0.01, 0.0), Vector2(0.006, 0.004)]), 16) != turn, "and a different number of sides too")
+
+
+func test_a_row_of_boxes_is_one_shape() -> void:
+	var row: ArrayMesh = WorldKit.box_row(Vector3(0.0004, 0.02, 0.1), 5, Vector3(0.002, 0.0, 0.0))
+	var one: ArrayMesh = WorldKit.bevel_box(Vector3(0.0004, 0.02, 0.1), 0.0)
+	equal(row.surface_get_array_len(0), one.surface_get_array_len(0) * 5, "a row of five boxes has the points of five boxes")
+	var box: AABB = row.get_aabb()
+	check(box.position.is_equal_approx(Vector3(-0.0002, -0.01, -0.05)) and box.end.is_equal_approx(Vector3(0.0082, 0.01, 0.05)),
+			"the first box is at the origin, and each next box is one step further: %s" % box)
+	check(WorldKit.box_row(Vector3(0.0004, 0.02, 0.1), 5, Vector3(0.002, 0.0, 0.0)) == row, "a row is made one time")
+	check(WorldKit.box_row(Vector3(0.0004, 0.02, 0.1), 6, Vector3(0.002, 0.0, 0.0)) != row, "a row with one box more is a different shape")
+	check(WorldKit.source(row) != row, "a row keeps a copy of its points")
