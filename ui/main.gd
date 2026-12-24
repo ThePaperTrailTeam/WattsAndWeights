@@ -86,6 +86,10 @@ var _save_wait: float = 0.0
 var _wants_save: bool = false
 ## True after a save that failed, until a save is good again.
 var _save_failed: bool = false
+## True if the state changed after the last good save.
+var is_unsaved: bool = false
+## True if the state changed after the text of the save that waits.
+var _is_newer: bool = false
 ## The breaker at the last look, and true after its reset until the time runs again.
 var _had_power: bool = true
 var _is_back: bool = false
@@ -143,6 +147,7 @@ func play(new_state: GameState) -> void:
 		state.happened.disconnect(_on_happened)
 	state = new_state
 	store.forget()
+	is_unsaved = false
 	deck.restore(state.text_memory)
 	state.changed.connect(_on_changed)
 	state.happened.connect(_on_happened)
@@ -194,6 +199,7 @@ func save_now() -> String:
 
 func _start_save() -> void:
 	_wants_save = false
+	_is_newer = false
 	_save_wait = 0.0
 	_remember_texts()
 
@@ -202,6 +208,8 @@ func _end_save(problem: String) -> String:
 	if not problem.is_empty() and not _save_failed:
 		tell(problem + "\nThe game continues, and it tries again.", true)
 	_save_failed = not problem.is_empty()
+	if problem.is_empty():
+		is_unsaved = _is_newer
 	return problem
 
 
@@ -685,6 +693,8 @@ func _clear_old_messages() -> void:
 
 func _on_changed() -> void:
 	_is_changed = true
+	is_unsaved = true
+	_is_newer = true
 	if state.breaker_on and not _had_power and clock.index > 0 \
 			and state.power_watts() > state.power_limit():
 		# The breaker would trip again in the next hour, before the player can stop a PC.

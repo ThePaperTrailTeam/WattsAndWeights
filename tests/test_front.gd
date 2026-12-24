@@ -93,6 +93,24 @@ func test_a_change_of_slot_needs_a_good_save_first() -> void:
 	_close(main)
 
 
+func test_a_load_can_drop_a_game_that_is_not_saved() -> void:
+	var main: Main = _open()
+	main.front.new_game(2)
+	check(main.front.is_saved(), "a new game has its first save")
+	_add_pc(main)
+	check(not main.front.is_saved(), "the new PC is not in a save")
+	equal(main.front.save_now(), "", "a save")
+	check(main.front.is_saved(), "now it is")
+	main.front.new_game(3)
+	main.state.cash = NAN
+	main.state.changed.emit()
+	var state: GameState = main.state
+	check(not main.front.load_game(2).is_empty() and main.state == state, "with no answer, the game in play stays")
+	equal(main.front.load_game(2, true), "", "after the question, it goes")
+	equal([main.front.current_slot(), main.state.machines.size(), main.front.is_saved()], [2, 1, true], "the other garage")
+	_close(main)
+
+
 func test_continue_takes_the_newest_good_slot() -> void:
 	var main: Main = _open()
 	main.front.new_game(2)

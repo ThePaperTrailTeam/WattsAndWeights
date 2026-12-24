@@ -62,6 +62,11 @@ func is_at_door() -> bool:
 	return _is_at_door
 
 
+## True if the game in play has no progress that a save does not have.
+func is_saved() -> bool:
+	return _is_at_door or (_slot > 0 and not _main.is_unsaved)
+
+
 # ---------------------------------------------------------------- the commands
 
 ## Goes on with the newest good save. A save that does not load gives its place to the next one.
@@ -117,8 +122,9 @@ func _start_new(number: int, name: String) -> String:
 
 
 ## Loads a slot. A different game in play is saved first. For the slot in play, this goes back to
-## its last save, or behind the door it only opens the door.
-func load_game(number: int) -> String:
+## its last save, or behind the door it only opens the door. After a question, `without_save` drops
+## the game in play.
+func load_game(number: int, without_save: bool = false) -> String:
 	if not SaveSlots.is_slot(number):
 		return "There is no slot %d." % number
 	if number == _slot and _is_at_door:
@@ -133,7 +139,7 @@ func load_game(number: int) -> String:
 	var state: GameState = store.load_latest(_main.catalog)
 	if state == null:
 		return "The game cannot use this save."
-	if number != _slot:
+	if number != _slot and not without_save:
 		var problem: String = _save_before_change()
 		if not problem.is_empty():
 			return problem
