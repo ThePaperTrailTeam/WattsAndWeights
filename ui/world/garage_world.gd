@@ -17,6 +17,18 @@ const SKY_LIGHT: Dictionary[String, Array] = {
 	"dusk": ["day", 0.6, Color(0.7, 0.5, 0.5), 0.07],
 	"night": ["night", 0.25, Color(0.25, 0.35, 0.7), 0.035],
 }
+## The light layers whose reflection the metal of the room shows, and its strength. The other two
+## layers are too dark for a reflection.
+const MIRRORS: Array[String] = ["day", "power"]
+const MIRROR_LEVEL: Dictionary[String, float] = {"day": 0.6, "power": 6.0}
+## The engine gives no reflection to a place with no light from all sides. So the lamps have a
+## very weak one, and `MIRROR_LEVEL` makes the reflection strong again.
+const LAMP_AMBIENT: Color = Color(1.0, 0.93, 0.82)
+const LAMP_AMBIENT_ENERGY: float = 0.004
+## The place from which the reflection sees the room, and the drawn frames that it needs: one to
+## ask, one for the room, and one for each step of its soft versions.
+const MIRROR_AT: Vector3 = Vector3(0.5, 1.35, 1.7)
+const MIRROR_FRAMES: int = 10
 
 ## True for the low light quality: no fog, no soft contact shadow, simple shadows.
 var is_low: bool = false
@@ -56,6 +68,10 @@ var _led: StandardMaterial3D
 var _pc_key: String = ""
 var _hand: Font
 var _gear_waits: bool = false
+## The reflection of each light of `MIRRORS`, the number of complete ones, and the frames of the next one.
+var _mirrors: Dictionary[String, ReflectionProbe] = {}
+var _mirrors_done: int = 0
+var _mirror_frames: int = 0
 var _gear_todo: Array[String] = []
 
 
@@ -173,6 +189,7 @@ func build() -> void:
 	_sides()
 	_clutter()
 	_make_lights()
+	_make_mirrors()
 	door = WorldDoor.new()
 	add_child(door)
 	door.build(self)
@@ -201,6 +218,57 @@ func apply_quality() -> void:
 				light.light_angular_distance = soft
 			else:
 				light.light_size = soft
+	for name: String in _mirrors:
+		_mirrors[name].visible = not is_low
+
+
+## True while the room has no complete reflection. The reflection shows the walls, the lamps, and the window. A
+## PC in it is smaller than a pixel, so the room makes the reflection one time and not again.
+func has_mirror_work() -> bool:
+	return _is_built and not is_low and _mirrors_done < MIRRORS.size()
+
+
+## One drawn frame of the reflection. The owner draws the room from the inside after each step.
+func mirror_step() -> void:
+	if not has_mirror_work():
+		return
+	if _mirror_frames == 0:
+		show_layer(MIRRORS[_mirrors_done])
+		# The engine draws a reflection after a camera sees it for the first time, and after a new size.
+		_mirrors[MIRRORS[_mirrors_done]].layers = 1
+		_mirrors[MIRRORS[_mirrors_done]].size += Vector3(0.001, 0.001, 0.001)
+	_mirror_frames += 1
+	if _mirror_frames >= MIRROR_FRAMES:
+		_mirror_frames = 0
+		_mirrors_done += 1
+
+
+## How strong the reflection of one light shows now. A test reads it.
+func mirror_level(name: String) -> float:
+	return _mirrors[name].intensity if _mirrors.has(name) and _mirrors[name].visible else 0.0
+
+
+## Shows the reflection of one light, or of none. The engine shows only one at a place.
+func _show_mirror(name: String, level: float) -> void:
+	for other: String in _mirrors:
+		_mirrors[other].intensity = level * MIRROR_LEVEL[other] if other == name else 0.0
+
+
+func _make_mirrors() -> void:
+	for name: String in MIRRORS:
+		var probe: ReflectionProbe = ReflectionProbe.new()
+		probe.position = GarageLayout.ROOM.get_center()
+		probe.origin_offset = MIRROR_AT - probe.position
+		# The walls are inside of the box, or the engine cuts them off.
+		probe.size = GarageLayout.ROOM.size + Vector3(0.1, 0.1, 0.1)
+		probe.box_projection = true
+		probe.interior = true
+		probe.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+		probe.enable_shadows = true
+		probe.blend_distance = 0.0
+		probe.layers = 0
+		add_child(probe)
+		_mirrors[name] = probe
 
 
 ## True if a view of `STILLS` has something to show. The view `near` needs a PC.
@@ -271,7 +339,9 @@ func show_layer(layer: String) -> void:
 		_env.ambient_light_color = SKY_LIGHT[layer][2]
 		_env.ambient_light_energy = SKY_LIGHT[layer][3]
 	else:
-		_env.ambient_light_energy = 0.0
+		_env.ambient_light_color = LAMP_AMBIENT
+		_env.ambient_light_energy = LAMP_AMBIENT_ENERGY
+	_show_mirror(layer, 1.0)
 
 
 ## Shows the room in all lights at one time, each with its weight. A camera that moves
@@ -279,6 +349,10 @@ func show_layer(layer: String) -> void:
 func show_live(weights: Dictionary[String, Color]) -> void:
 	if not _is_built:
 		return
+	if _mirror_frames > 0:
+		# The light changes now. The reflection that is not complete goes away, and it starts again later.
+		_mirror_frames = 0
+		_mirrors[MIRRORS[_mirrors_done]].layers = 0
 	for name: String in _lights:
 		var weight: Color = weights.get(name, Color.BLACK)
 		var level: float = maxf(weight.r, maxf(weight.g, weight.b))
@@ -299,11 +373,18 @@ func show_live(weights: Dictionary[String, Color]) -> void:
 	_env.background_mode = Environment.BG_SKY
 	_env.sky = _skies["day"] if day + dusk > 0.05 else _skies["night"]
 	_env.background_energy_multiplier = 3.0 * day + 0.6 * dusk if day + dusk > 0.05 else 0.25 * night
-	var sum: Color = Color.BLACK
+	var sum: Color = LAMP_AMBIENT * (LAMP_AMBIENT_ENERGY * power)
 	for name: String in SKY_LIGHT:
 		var part: Color = weights.get(name, Color.BLACK)
 		var from: Color = SKY_LIGHT[name][2]
 		sum += Color(from.r * part.r, from.g * part.g, from.b * part.b) * float(SKY_LIGHT[name][3])
+	# One reflection stands for the lamps and the window, because the engine cannot add two. The engine makes a
+	# reflection as strong as the light from all sides, so each one gets its part of that light.
+	var all: float = maxf(sum.get_luminance(), 0.0001)
+	var lamps: float = MIRROR_LEVEL["power"] * power * minf(LAMP_AMBIENT.get_luminance() * LAMP_AMBIENT_ENERGY * power / all, 1.0)
+	var window: float = MIRROR_LEVEL["day"] * day * minf((SKY_LIGHT["day"][2] as Color).get_luminance() * float(SKY_LIGHT["day"][3]) * day / all, 1.0)
+	var shown: String = "power" if power > 0.0 else "day"
+	_show_mirror(shown, (lamps + window) / MIRROR_LEVEL[shown])
 	var bright: float = maxf(sum.r, maxf(sum.g, maxf(sum.b, 0.0001)))
 	_env.ambient_light_color = Color(sum.r / bright, sum.g / bright, sum.b / bright)
 	_env.ambient_light_energy = bright

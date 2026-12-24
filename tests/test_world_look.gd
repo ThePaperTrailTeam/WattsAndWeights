@@ -114,3 +114,92 @@ func test_the_part_pictures_reflect_the_garage() -> void:
 	PartPictures.clear()
 	maker.free()
 	GameSettings.active = before
+
+
+func _world() -> GarageWorld:
+	var world: GarageWorld = GarageWorld.new()
+	world.build()
+	return world
+
+
+## The steps of the reflection of the room, until it is complete.
+func _make_mirror(world: GarageWorld) -> int:
+	var steps: int = 0
+	while world.has_mirror_work() and steps < 200:
+		world.mirror_step()
+		steps += 1
+	return steps
+
+
+func test_the_room_makes_its_reflection_one_time() -> void:
+	var world: GarageWorld = _world()
+	check(world.has_mirror_work(), "a new room has no reflection yet")
+	world.mirror_step()
+	near(world.light_part(GarageWorld.MIRRORS[0]), 1.0, 0.0001, "the first picture has one light only")
+	equal(world.light_part(GarageWorld.MIRRORS[1]), 0.0, "and not the other light")
+	check(_make_mirror(world) >= GarageWorld.MIRRORS.size() * 3, "each reflection waits for its frames")
+	world.set_items(["garage_fan"] as Array[String])
+	check(not world.has_mirror_work(), "a new thing needs no new reflection: it is too small to see")
+	world.free()
+
+
+func test_each_light_has_its_own_reflection() -> void:
+	var world: GarageWorld = _world()
+	_make_mirror(world)
+	for layer: String in GarageWorld.LAYERS:
+		world.show_layer(layer)
+		for name: String in GarageWorld.MIRRORS:
+			equal(world.mirror_level(name) > 0.0, name == layer, "%s in the light %s" % [name, layer])
+	world.show_live(GarageLight.mix(1.0, true))
+	check(world.mirror_level("power") > 0.0 and world.mirror_level("day") == 0.0, "the lamps at night")
+	check(world.mirror_level("power") < GarageWorld.MIRROR_LEVEL["power"] * 0.5, "the night has more light from all sides than the lamps, so the level is lower than in the still layer")
+	world.show_live(GarageLight.mix(1.0, false))
+	equal(world.mirror_level("power") + world.mirror_level("day"), 0.0, "no reflection at night with no power")
+	world.show_live(GarageLight.mix(12.0, false))
+	check(world.mirror_level("day") > 0.0, "the window by day with no power")
+	world.free()
+
+
+func test_the_low_quality_has_no_reflection_in_the_room() -> void:
+	var world: GarageWorld = _world()
+	world.is_low = true
+	world.apply_quality()
+	check(not world.has_mirror_work(), "nothing to draw")
+	world.show_layer("power")
+	equal(world.mirror_level("power"), 0.0, "no reflection")
+	world.is_low = false
+	world.apply_quality()
+	check(world.has_mirror_work(), "the high quality makes it")
+	world.free()
+
+
+## A move of the camera changes the light, so a reflection that is not complete starts again.
+func test_a_move_starts_the_reflection_again() -> void:
+	var world: GarageWorld = _world()
+	var full: int = _make_mirror(world)
+	world.free()
+	world = _world()
+	world.mirror_step()
+	world.mirror_step()
+	world.show_live(GarageLight.mix(12.0, true))
+	equal(_make_mirror(world), full, "all steps come again")
+	world.free()
+
+
+## The engine draws each reflection that a camera can see. A reflection whose turn is not here yet must not
+## be there, or it gets the light of a different one.
+func test_only_the_reflection_of_this_turn_draws() -> void:
+	var world: GarageWorld = _world()
+	var first: ReflectionProbe = world._mirrors[GarageWorld.MIRRORS[0]]
+	var second: ReflectionProbe = world._mirrors[GarageWorld.MIRRORS[1]]
+	equal([first.layers, second.layers], [0, 0], "no turn yet")
+	world.mirror_step()
+	equal([first.layers, second.layers], [1, 0], "the first turn")
+	var asked: Vector3 = first.size
+	world.show_live(GarageLight.mix(12.0, true))
+	equal(first.layers, 0, "a move of the camera has the wrong light")
+	world.mirror_step()
+	check(first.layers == 1 and first.size != asked, "the turn starts again, and the engine draws again")
+	_make_mirror(world)
+	equal([first.layers, second.layers], [1, 1], "both are complete")
+	world.free()

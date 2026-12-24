@@ -686,6 +686,12 @@ func _draw_next() -> void:
 	if world.has_work():
 		world.do_work()
 		return
+	# The metal of the room needs its reflection before the first picture from the inside.
+	if next != "door" and world.has_mirror_work():
+		world.use_view("garage")
+		world.mirror_step()
+		_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+		return
 	var pixels: Vector2i = picture_size()
 	if (_stores[_queue[0]] as SubViewport).size != pixels:
 		# The first pictures of this place: its stores get their size now.
