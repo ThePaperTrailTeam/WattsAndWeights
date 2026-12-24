@@ -89,6 +89,8 @@ var _sway_from: float = 1.0
 ## that frame, and this picture can be slow. So the camera starts one frame later, and the
 ## slow frame has no motion in it.
 var _is_first_frame: bool = false
+## The last step of a move. The next step waits until the engine drew it.
+var _step: DrawnFrame = DrawnFrame.new()
 ## True from the start of a move to the door or from the door, until the view arrives.
 var _is_door_move: bool = false
 var _opens: bool = false
@@ -130,7 +132,11 @@ func _notification(what: int) -> void:
 		fit()
 
 
+## A move stands still while the engine draws nothing, so the player sees all of it.
 func _process(delta: float) -> void:
+	if not _step.is_drawn():
+		return
+	_step.ask()
 	advance(delta)
 	_fade_sheet()
 

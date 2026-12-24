@@ -394,3 +394,25 @@ func test_the_ink_goes_up_with_the_door() -> void:
 	near(up.position.x, closed.position.x, 4.0, "and not to the side")
 	near(sheet.open, stage.door_open(), 0.0001, "the sheet knows how far the door is up")
 	stage.free()
+
+
+func test_the_door_stands_while_the_engine_draws_nothing() -> void:
+	var drawn: Array[int] = [10]
+	DrawnFrame.counter = func() -> int: return drawn[0]
+	var stage: WorldStage = _stage(_state(1))
+	stage.go_to("door", true)
+	_run(stage)
+	stage.go_to("garage")
+	while stage.door_open() < 0.3 and drawn[0] < 500:
+		stage._process(FRAME)
+		drawn[0] += 1
+	stage._process(FRAME)
+	var part: float = stage.door_open()
+	for turn: int in 400:
+		stage._process(FRAME)
+	equal([stage.door_open(), stage.is_moving()], [part, true], "the door waits for the player")
+	drawn[0] += 1
+	stage._process(FRAME)
+	check(stage.door_open() > part, "and then it goes on")
+	DrawnFrame.counter = Callable()
+	stage.free()
