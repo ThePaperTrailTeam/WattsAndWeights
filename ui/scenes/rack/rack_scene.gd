@@ -27,6 +27,8 @@ var stage: WorldStage:
 	set(value):
 		stage = value
 		stage.arrived.connect(func(_place: String) -> void: _layout())
+		# The stage gets a new size after this scene.
+		stage.shelf.resized.connect(_layout)
 
 var _state: GameState
 var _open: Open = Open.NONE

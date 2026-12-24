@@ -42,6 +42,8 @@ var message_label: Label
 var stage: WorldStage:
 	set(value):
 		stage = value
+		# The stage gets a new size after this scene.
+		stage.bench.resized.connect(_layout)
 		stage.bench.snapped.connect(func(_slot: String, _index: int) -> void:
 			part_placed.emit()
 			_show_bench())

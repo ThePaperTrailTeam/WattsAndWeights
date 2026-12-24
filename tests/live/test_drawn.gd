@@ -135,3 +135,28 @@ func test_the_last_picture_of_a_move_keeps_its_size() -> void:
 		view._draw_next()
 	equal(view._live_view.size, StillView.whole_size(Vector2(640.0, 360.0)), "the next move has the new size")
 	await _close_view(view)
+
+
+## The full screen has a different shape. The areas of a place come from the stage, which gets the
+## new size after the place.
+func test_the_things_of_a_place_follow_a_new_size_of_the_window() -> void:
+	var main: Main = await start()
+	var bench: WorldBench = main.stage.bench
+	var workshop: WorkshopScene = main.scenes["workshop"]
+	var rack: RackScene = main.scenes["rack"]
+	main.show_scene("workshop")
+	await arrive(main)
+	for window: Vector2i in [Vector2i(2940, 1846), Vector2i(1280, 720), Vector2i(1920, 1080)]:
+		tree.root.size = window
+		await frames(3)
+		near(workshop.list.position.distance_to(bench.list_rect().position), 0.0, 1.0, "the list is on its paper at %s" % window)
+		near(workshop.sheet.position.distance_to(bench.sheet_rect().position), 0.0, 1.0, "the plan is on the wall at %s" % window)
+	main.show_scene("rack")
+	await arrive(main)
+	for window: Vector2i in [Vector2i(2940, 1846), Vector2i(1280, 720)]:
+		tree.root.size = window
+		await frames(3)
+		var spot: Control = rack.places[0]
+		var want: Rect2 = main.stage.shelf.free_rect(0) if rack.places[0].machine_id == 0 else main.stage.shelf.machine_rect(rack.places[0].machine_id)
+		near(spot.position.distance_to(want.position), 0.0, 1.0, "the place of the rack at %s" % window)
+	await close(main)
