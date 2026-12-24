@@ -181,7 +181,7 @@ func test_click_on_a_machine_opens_its_keys() -> void:
 	main.go("rack/%d" % first.id)
 	check(rack.keys.visible and rack.selected_id() == first.id, "a path opens them")
 	main.press_escape()
-	check(not rack.keys.visible and not main.menu.visible, "Esc closes them")
+	check(not rack.keys.visible and not main.menu.is_open(), "Esc closes them")
 	main.press_escape()
 	equal(main.scene_name, "garage", "then Esc goes back to the garage")
 	_close(main)

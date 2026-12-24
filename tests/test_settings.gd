@@ -277,6 +277,6 @@ func test_large_text_raises_only_small_text() -> void:
 
 
 func test_each_place_has_a_largest_interface() -> void:
-	for place: String in ["computer", "workshop", "rack", "garage", "menu"]:
+	for place: String in ["computer", "workshop", "rack", "garage", "door", "clipboard"]:
 		near(InterfaceSize.factor(75, place), 0.75, 0.001, "a small one works at the %s" % place)
 		near(InterfaceSize.factor(200, place), InterfaceSize.LARGEST[place] / 100.0, 0.001, "the largest one at the %s" % place)

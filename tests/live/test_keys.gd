@@ -28,7 +28,7 @@ func test_the_keys_lead_from_each_place_to_each_place() -> void:
 		await press(pair[0])
 		equal(main.scene_name, pair[1], "the key %s" % OS.get_keycode_string(pair[0]))
 	await press(KEY_ESCAPE)
-	check(main.menu.visible, "Esc in the garage opens the menu")
+	check(main.menu.is_open(), "Esc in the garage opens the menu")
 	await close(main)
 
 
@@ -43,66 +43,106 @@ func test_a_player_with_only_a_mouse_can_go_back() -> void:
 	await close(main)
 
 
-## The menu works with the keyboard alone, from the first line to the credits and back.
+## The keyboard alone reaches each line of each page, and it stays on the clipboard.
 func test_the_menu_works_with_the_keyboard_alone() -> void:
 	var main: Main = await start()
-	main.menu.set_credits([{"title": "All", "lines": range(60).map(
-			func(number: int) -> String: return "Name %d" % number)}])
 	await press(KEY_S)
 	await press(KEY_ESCAPE)
-	var menu: GameMenu = main.menu
-	check(menu.continue_button.has_focus(), "the focus is on the first line")
-	for each: Control in [menu.new_button, menu.move_switch, menu.light_switch, menu.full_switch,
-			menu.volume_lines["music"].slider, menu.volume_lines["effects"].slider,
-			menu.volume_lines["machines"].slider, menu.mute_switch, menu.credits_button]:
+	await settle(main)
+	for words: String in ["Continue", "Save", "Load", "Options", "To the door", "Quit", "Continue", "Save", "Load"]:
+		equal(focused(), words, "the next line, and after the last one the first one")
 		await press(KEY_DOWN)
-		check(each.has_focus(), "the next line")
+	equal(focused(), "Options", "the options")
 	await press(KEY_ENTER)
-	check(menu.credits.visible, "the credits")
-	for each: int in 60:
-		await press(KEY_PAGEDOWN)
-	var bar: VScrollBar = menu.credits.scroll.get_v_scroll_bar()
-	check(bar.max_value > bar.page, "the content is longer than the sheet")
-	near(bar.value, bar.max_value - bar.page, 1.0, "the keys reach the last line")
+	await settle(main)
+	equal(focused(), "Window", "the first line of the options")
+	await press(KEY_UP)
+	equal(focused(), "marks", "the marks of the pages are above it")
+	for id: String in ["game", "controls", "access", "sound", "privacy"]:
+		await press(KEY_RIGHT)
+		await settle(main)
+		equal([main.menu.page_id(), focused()], [id, "marks"], "the right key opens the next page")
+		var lines: Array[Control] = main.menu._lines()
+		for line: Control in lines.slice(1):
+			await press(KEY_DOWN)
+			check(line.has_focus(), "the down key reaches the line %s of %s" % [line.get("caption"), id])
+			await frames(2)
+			# The sheet has a small turn, so the test asks in the units of the area.
+			var middle: Vector2 = main.menu.scroll.get_global_transform().affine_inverse() \
+					* (line.get_global_transform() * (line.size / 2.0))
+			check(middle.y > 0.0 and middle.y < main.menu.scroll.size.y, "the page scrolls to the line %s" % line.get("caption"))
+		await press(KEY_DOWN)
 	await press(KEY_ESCAPE)
-	check(menu.credits_button.has_focus(), "back at the line of the credits")
+	await settle(main)
+	equal(focused(), "Options", "back at the line that opened the options")
 	await press(KEY_ESCAPE)
-	check(not main.menu.visible, "the menu closes")
+	check(not main.menu.is_open(), "the menu closes")
+	await press(KEY_W, "w")
+	equal(main.scene_name, "rack", "and the keys are for the game")
+	await close(main)
+
+
+func test_a_new_key_comes_from_the_keyboard() -> void:
+	var main: Main = await start()
+	main.menu.open_page("controls")
+	await settle(main)
+	await press(KEY_ENTER)
+	await settle(main)
+	await press(KEY_W, "w")
+	equal(main.menu.page_id(), "key", "a key with work does not change")
+	check(main.menu.status().contains("Go to the rack"), "the page says why: " + main.menu.status())
+	await settle(main)
+	await press(KEY_ENTER)
+	check(main.menu.page_id() == "key" and main.menu.status().contains("menus use this key"), "Enter is not free")
+	await settle(main)
+	await press(KEY_P, "p")
+	equal(main.settings.keys.get("scene_computer"), KEY_P, "the new key")
+	equal(focused(), "Go to the PC: P", "the list shows it")
+	main.settings.reset_keys()
+	await close(main)
+
+
+## A fast second press must not select a thing on the next page.
+func test_a_double_press_selects_one_thing() -> void:
+	var main: Main = await start()
+	main.menu.open_pause("")
+	await settle(main)
+	for turn: int in 3:
+		await press(KEY_DOWN)
+	await press(KEY_ENTER)
+	await press(KEY_ENTER)
+	equal([main.menu.page_id(), main.menu.options.mode], ["video", "window"], "the second press changed no setting")
 	await close(main)
 
 
 ## The real file, from the real menu, to its last line with the wheel and with the keys.
 func test_a_player_reads_the_credits() -> void:
 	var main: Main = await start()
-	var sections: Array = JSON.parse_string(FileAccess.get_file_as_string(Main.CREDITS_FILE))
-	await press(KEY_S, "s")
-	await press(KEY_ESCAPE)
-	check(main.menu.credits_button.is_visible_in_tree(), "the menu has the button")
-	await click(main.menu.credits_button)
-	await frames(3)
-	var sheet: CreditsSheet = main.menu.credits
-	var texts: PackedStringArray = sheet.texts_shown()
-	check("\n".join(texts).contains("Paper Trail Development"), "the name of the maker")
-	var titles: Array = sections.map(func(section: Dictionary) -> String: return section["title"])
-	equal(sheet.titles_shown(), PackedStringArray(titles), "each section of the file")
-	var area: Rect2 = sheet.scroll.get_global_rect()
-	for label: Label in sheet.find_children("*", "Label", true, false):
-		if sheet.scroll.is_ancestor_of(label):
-			check(label.get_global_rect().end.x <= area.end.x, "it wraps: " + label.text)
-	var bar: VScrollBar = sheet.scroll.get_v_scroll_bar()
+	main.menu.open_page("credits")
+	await settle(main)
+	var texts: PackedStringArray = PackedStringArray()
+	var area: Rect2 = main.menu.scroll.get_global_rect()
+	for label: Label in main.menu.page.find_children("*", "Label", true, false):
+		texts.append(label.text)
+		check(label.size.x <= main.menu.scroll.size.x, "it wraps: " + label.text)
+	for section: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(Main.CREDITS_FILE)):
+		check(texts.has(section["title"]), "the section %s" % section["title"])
+		for line: String in section["lines"]:
+			check(texts.has(line), "the line %s" % line)
+	var bar: VScrollBar = main.menu.scroll.get_v_scroll_bar()
 	var most: float = bar.max_value - bar.page
-	check(most > 0.0, "the content is longer than the sheet")
+	check(most > 0.0 and bar.value == 0.0, "the page is long, and it starts at the top")
 	for turn: int in 200:
 		if bar.value >= most - 1.0:
 			break
 		await turn_wheel(area.get_center())
 	near(bar.value, most, 1.0, "the wheel reaches the last line")
-	for each: int in 60:
-		await press(KEY_PAGEUP)
-	near(bar.value, 0.0, 1.0, "the keys go back to the first line")
-	for each: int in 60:
-		await press(KEY_PAGEDOWN)
-	near(bar.value, most, 1.0, "and to the last one")
+	for key: Array in [[KEY_PAGEUP, 0.0], [KEY_PAGEDOWN, most], [KEY_UP, 0.0], [KEY_DOWN, most]]:
+		for turn: int in 100:
+			await press(key[0])
+		near(bar.value, key[1], 1.0, "the key %s" % OS.get_keycode_string(key[0]))
+	await press(KEY_ESCAPE)
+	check(not main.menu.is_open(), "Esc goes back")
 	await close(main)
 
 

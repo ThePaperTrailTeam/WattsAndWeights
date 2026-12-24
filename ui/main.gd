@@ -71,7 +71,8 @@ var stage: WorldStage
 ## The messages on the screen of the computer. They wait there for the player.
 var notices: OsNotices
 var guide: GuideLine
-var menu: GameMenu
+## The clipboard with the pages of the menu.
+var menu: MenuBoard
 var speed_sign: SpeedSign
 var key_hints: KeyHints
 var loading: LoadingScreen
@@ -168,7 +169,7 @@ func play(new_state: GameState) -> void:
 ## Moves the game by one frame of real time. `_process` calls it.
 func advance(delta: float) -> void:
 	var speed: int = clock.index
-	for hour: int in (0 if menu.visible or loading.is_waiting() or front.is_at_door()
+	for hour: int in (0 if menu.is_open() or loading.is_waiting() or front.is_at_door()
 			else clock.advance(delta)):
 		state.step_hour()
 		if clock.index != speed:
@@ -372,7 +373,7 @@ func handle_key(event: InputEventKey, is_writing: bool) -> bool:
 
 ## False while the keyboard is on a control outside the open scene.
 func _is_scene_key() -> bool:
-	if menu.visible:
+	if menu.is_open():
 		return false
 	if not is_inside_tree():
 		return true
@@ -383,16 +384,15 @@ func _is_scene_key() -> bool:
 
 ## True while a key must not open a different scene.
 func _is_busy() -> bool:
-	return menu.visible or scenes[scene_name].is_busy() \
+	return menu.is_open() or scenes[scene_name].is_busy() \
 			or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 
 
 ## Esc goes back one step: it closes the thing on top, then it goes from a place to the garage,
 ## and in the garage it opens the menu.
 func press_escape() -> void:
-	if menu.visible:
-		if not menu.go_back():
-			menu.close()
+	if menu.is_open():
+		menu.go_back()
 	elif scenes[scene_name].go_back():
 		return
 	elif scene_name == "garage":
@@ -402,18 +402,13 @@ func press_escape() -> void:
 
 
 func open_menu() -> void:
-	menu.move_switch.set_pressed_no_signal(settings.scene_move)
-	menu.light_switch.set_pressed_no_signal(settings.light_quality == "high")
 	if is_inside_tree() and DisplayServer.get_name() != "headless":
 		# The system can also change the window, for example with its own key.
 		var is_full: bool = get_window().mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
 		if is_full != settings.full_screen:
 			settings.window_mode = "full_screen" if is_full else "window"
-	menu.full_switch.set_pressed_no_signal(settings.full_screen)
-	for kind: String in menu.volume_lines:
-		menu.volume_lines[kind].show_volume(settings.volumes[kind])
-	menu.mute_switch.set_pressed_no_signal(settings.mute_in_background)
-	menu.open(save_now())
+	menu.use_light(PaperTheme.room_light(float(state.hour % 24), state.breaker_on))
+	menu.open_pause(front.save_now())
 
 
 func _process(delta: float) -> void:
@@ -441,7 +436,7 @@ func _input(event: InputEvent) -> void:
 		if event.is_action_pressed("ui_cancel") and not is_writing:
 			press_escape()
 			get_viewport().set_input_as_handled()
-		elif not menu.visible and handle_key(event, is_writing):
+		elif not menu.is_open() and handle_key(event, is_writing):
 			get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.pressed:
 		var at: Vector2 = make_input_local(event).position
@@ -521,27 +516,12 @@ func _make_screens() -> void:
 	add_child(key_hints)
 	speed_sign = SpeedSign.new()
 	add_child(speed_sign)
-	menu = GameMenu.new()
-	menu.continue_pressed.connect(menu.close)
-	menu.new_game_pressed.connect(_on_new_game)
-	menu.quit_pressed.connect(_on_quit)
-	menu.move_chosen.connect(func(is_on: bool) -> void:
-		settings.choose("scene_move", is_on))
-	menu.light_chosen.connect(func(quality: String) -> void:
-		settings.choose("light_quality", quality))
-	menu.full_screen_chosen.connect(func(is_on: bool) -> void:
-		settings.choose("window_mode", "full_screen" if is_on else "window"))
-	menu.volume_chosen.connect(func(kind: String, volume: float) -> void:
-		settings.choose_volume(kind, volume)
-		if kind == "effects":
-			# The player hears the new volume.
-			sound.play("button"))
-	menu.mute_chosen.connect(func(is_on: bool) -> void:
-		settings.choose("mute_in_background", is_on))
-	menu.visibility_changed.connect(func() -> void:
-		sound.is_menu_open = menu.visible
+	menu = MenuBoard.new(front, settings, display)
+	menu.credits = _read_texts(CREDITS_FILE, [])
+	menu.clicked.connect(sound.play.bind("button"))
+	menu.opened_changed.connect(func() -> void:
+		sound.is_menu_open = menu.is_open()
 		_use_size())
-	menu.set_credits(_read_texts(CREDITS_FILE, []))
 	add_child(menu)
 	loading = LoadingScreen.new()
 	add_child(loading)
@@ -604,7 +584,7 @@ func _use_display(mode: String, window_size: Vector2i) -> void:
 func _use_size() -> void:
 	if is_inside_tree():
 		get_window().content_scale_factor = InterfaceSize.factor(
-				settings.interface_size, "menu" if menu.visible else scene_name)
+				settings.interface_size, "clipboard" if menu.is_open() else scene_name)
 
 
 func _use_text() -> void:
@@ -768,17 +748,3 @@ func _on_price_chosen() -> void:
 	_guide_memory["price"] = true
 	_remember_texts()
 	_is_changed = true
-
-
-func _on_new_game() -> void:
-	menu.close()
-	clock.select(NORMAL_SPEED)
-	play(make_game())
-	save_now()
-
-
-func _on_quit() -> void:
-	var problem: String = front.quit()
-	if not problem.is_empty():
-		menu.ask.ask(problem + " Quit without a save?", "Quit without a save",
-				func() -> void: front.quit(true))

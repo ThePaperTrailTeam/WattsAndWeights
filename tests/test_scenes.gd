@@ -248,7 +248,7 @@ func test_shut_down_opens_the_menu_of_the_game() -> void:
 	var desktop: OsDesktop = _computer(main).desktop
 	desktop.open_begin()
 	desktop.begin_menu.shut_down.pressed.emit()
-	check(main.menu.visible, "the menu of the game")
+	check(main.menu.is_open(), "the menu of the game")
 	_close(main)
 
 
@@ -360,9 +360,7 @@ func test_orders_in_a_pause_need_the_time() -> void:
 func test_setting_for_the_scene_move() -> void:
 	var main: Main = _open()
 	check(main.settings.scene_move, "on at the start")
-	main.open_menu()
-	check(main.menu.move_switch.button_pressed, "the menu shows it")
-	main.menu.move_switch.button_pressed = false
+	main.settings.choose("scene_move", false)
 	check(not main.settings.scene_move, "off")
 	main.free()
 	main = _open()
@@ -389,46 +387,24 @@ func test_a_letter_shows_until_the_player_used_it() -> void:
 
 func test_setting_for_the_light_quality() -> void:
 	var main: Main = _open()
-	main.open_menu()
-	check(main.menu.light_switch.button_pressed, "high at the start")
-	main.menu.light_switch.button_pressed = false
+	equal(main.settings.light_quality, "high", "high at the start")
+	main.settings.choose("light_quality", "low")
 	equal(main.settings.light_quality, "low", "the player selected the low quality")
 	main.free()
 	main = _open()
 	equal(main.settings.light_quality, "low", "the next start keeps it")
-	main.open_menu()
-	check(not main.menu.light_switch.button_pressed, "the menu shows it")
 	_close(main)
 
 
 func test_setting_for_the_full_screen() -> void:
 	var main: Main = _open()
-	main.open_menu()
-	check(not main.menu.full_switch.button_pressed, "a window at the start")
-	main.menu.full_switch.button_pressed = true
+	check(not main.settings.full_screen, "a window at the start")
+	main.settings.choose("window_mode", "full_screen")
 	main.free()
 	main = _open()
 	check(main.settings.full_screen, "the next start keeps it")
 	main.settings.choose("window_mode", "window")
 	_close(main)
-
-
-func test_the_credits_are_a_sheet_of_the_menu() -> void:
-	var menu: GameMenu = GameMenu.new()
-	menu.open("")
-	menu.set_credits([])
-	check(not menu.credits_button.visible, "no content, no button")
-	menu.set_credits([
-		{"title": "Made with", "lines": ["An engine", "One line."]},
-		{"title": "People", "lines": ["A person", 3]}, "damaged"])
-	equal(menu.credits.texts_shown(), PackedStringArray(["Made with", "An engine", "One line.",
-			"People", "A person"]), "all texts in their order")
-	menu.credits_button.pressed.emit()
-	check(menu.credits.visible and not menu.sheet.visible, "the credits take the place of the menu")
-	check(menu.go_back(), "one step back")
-	check(menu.sheet.visible and not menu.credits.visible, "the menu again")
-	check(not menu.go_back(), "nothing is above the menu")
-	menu.free()
 
 
 func test_an_answer_goes_away_after_some_seconds() -> void:
@@ -541,7 +517,7 @@ func test_a_click_on_an_alert_goes_to_its_place() -> void:
 	main.show_scene("computer")
 	main.status_bar.alerts_pressed.emit()
 	main.press_escape()
-	check(not _computer(main).alert_list.visible and not main.menu.visible, "Esc closes the list only")
+	check(not _computer(main).alert_list.visible and not main.menu.is_open(), "Esc closes the list only")
 	main.status_bar.alerts_pressed.emit()
 	main.status_bar.alerts_pressed.emit()
 	check(not _computer(main).alert_list.visible, "a second click closes it")
@@ -570,7 +546,7 @@ func test_a_trip_turns_the_computer_off() -> void:
 	main.stage.note_pressed.emit()
 	equal(main.scene_name, "garage", "the way to the breaker")
 	main.press_escape()
-	check(main.menu.visible, "the menu works")
+	check(main.menu.is_open(), "the menu works")
 	main.menu.close()
 	(main.scenes["garage"] as GarageScene).room.breaker_selected.emit()
 	main.advance(0.0)

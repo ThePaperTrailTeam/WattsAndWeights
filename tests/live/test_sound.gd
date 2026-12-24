@@ -60,22 +60,20 @@ func test_a_part_clicks_into_its_place_or_knocks() -> void:
 
 func test_a_volume_of_the_menu_is_in_the_settings() -> void:
 	var main: Main = await start()
-	await press(KEY_S, "s")
-	await press(KEY_ESCAPE)
-	var line: VolumeLine = main.menu.volume_lines["music"]
-	equal(line.value_label.text, "100 %", "full at the start")
-	line.slider.grab_focus()
+	main.menu.open_page("sound")
+	await settle(main)
+	equal(focused(), "Music", "the first line")
 	await press(KEY_LEFT)
-	near(main.settings.volumes["music"], 0.9, 0.001, "one step down")
-	await press(KEY_HOME)
-	equal(line.value_label.text, "Off", "down to off")
+	near(main.settings.volumes["music"], 0.95, 0.001, "one step down")
+	for step: int in 20:
+		await press(KEY_LEFT)
 	check(AudioServer.is_bus_mute(AudioServer.get_bus_index("Music")), "the bus is quiet")
-	line.slider.value = 1.0
-	await click(main.menu.mute_switch)
-	check(main.settings.mute_in_background, "the last line")
+	await click_line(main, "Mute in the background")
+	check(main.settings.mute_in_background, "a click on the box")
 	var file: ConfigFile = ConfigFile.new()
 	file.load(SAVES.path_join(GameSettings.FILE))
 	equal(file.get_value("sound", "mute_in_background"), true, "the file has it")
+	main.settings.choose_volume("music", 1.0)
 	await close(main)
 
 

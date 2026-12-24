@@ -112,6 +112,38 @@ func wait_until(test: Callable, what: String) -> void:
 	check(false, "it did not occur: %s" % what)
 
 
+## Waits until the clipboard is up and takes a press.
+func settle(main: Main) -> void:
+	await frames(2)
+	await wait_until(func() -> bool: return not main.menu.is_quiet() and main.menu._part == main.menu._goal, "the page is ready")
+	await frames(4)
+
+
+## The words of the line with the keyboard.
+func focused() -> String:
+	var control: Control = tree.root.gui_get_focus_owner()
+	return "" if control == null else ("marks" if control is PaperMarks else str(control.get("caption")))
+
+
+## The line of the clipboard with these words at its start, or null.
+func menu_line(main: Main, words: String) -> Control:
+	for child: Node in main.menu.page.find_children("*", "Control", true, false):
+		if str(child.get("caption")).begins_with(words):
+			return child as Control
+	check(false, "the page %s has no line %s" % [main.menu.page_id(), words])
+	return null
+
+
+## Clicks on a line of the clipboard, and waits for the next page.
+func click_line(main: Main, words: String) -> void:
+	await settle(main)
+	var line: Control = menu_line(main, words)
+	if line != null:
+		main.menu.scroll.ensure_control_visible(line)
+		await frames(2)
+		await click_at(line.get_global_transform() * Vector2(30.0, line.size.y / 3.0))
+
+
 ## Clicks on the paper note on the monitor.
 func click_note(main: Main) -> void:
 	await click_at(main.stage.get_global_transform() * main.stage.room.note_area().get_center())
