@@ -115,7 +115,8 @@ func _video() -> void:
 				words.append("%dx%d" % [size.x, size.y])
 		_page.value("resolution", "Resolution", sizes, words, resolution)
 	else:
-		_page.text("The game has the size of the screen.", true)
+		_page.text("The game has the size of the screen." if mode == "exclusive"
+				else "A borderless full screen, with the size of the screen.", true)
 	var use_line: PaperChoice = _page.line("use_display", "Use this picture")
 	use_line.disabled = not has_new_display()
 	_page.space(6.0)
