@@ -20,8 +20,8 @@ const SIDE: float = 22.0
 const TOP: float = 70.0
 const LOW: float = 18.0
 ## The energy of the light on the board, and of the light from all sides.
-const LAMP: float = 0.8
-const AMBIENT: float = 0.16
+const LAMP: float = 1.3
+const AMBIENT: float = 0.28
 
 ## The way of one push of an arrow key on a page that scrolls.
 const STEP: int = 48
@@ -214,46 +214,48 @@ func _show_part() -> void:
 	_sheet.modulate = _light
 
 
+## Makes the small world of the board: its shapes, its camera, and its light.
+func _set_up() -> void:
+	_view = SubViewport.new()
+	_view.own_world_3d = true
+	_view.transparent_bg = true
+	_view.msaa_3d = Viewport.MSAA_4X
+	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(_view)
+	_env = WorldLook.environment(_light)
+	var holder: WorldEnvironment = WorldEnvironment.new()
+	holder.environment = _env
+	_view.add_child(holder)
+	var camera: Camera3D = Camera3D.new()
+	camera.fov = FOV
+	camera.near = 0.05
+	camera.far = 4.0
+	_view.add_child(camera)
+	camera.current = true
+	_board = WorldClipboard.new()
+	_board.build()
+	_board.transform = WorldClipboard.HOLD
+	_view.add_child(_board)
+	# The light of the room comes from behind the player, above the left shoulder.
+	_lamp = OmniLight3D.new()
+	_lamp.omni_range = 2.5
+	_lamp.omni_attenuation = 1.0
+	_lamp.shadow_enabled = true
+	_lamp.light_size = 0.04
+	_lamp.light_specular = 0.25
+	_lamp.position = WorldClipboard.HOLD * Vector3(-0.14, 0.24, 0.5)
+	_view.add_child(_lamp)
+	_picture.texture = _view.get_texture()
+	_picture.material = WorldLook.show_light(_view)
+
+
 ## Makes the small world, and draws the board one time. The picture stays until the size
 ## of the window or the light changes.
 func _draw_board() -> void:
 	if not can_draw():
 		return
 	if _view == null:
-		_view = SubViewport.new()
-		_view.own_world_3d = true
-		_view.transparent_bg = true
-		_view.msaa_3d = Viewport.MSAA_4X
-		_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
-		add_child(_view)
-		_env = Environment.new()
-		_env.background_mode = Environment.BG_CLEAR_COLOR
-		_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-		_env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-		_env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-		var holder: WorldEnvironment = WorldEnvironment.new()
-		holder.environment = _env
-		_view.add_child(holder)
-		var camera: Camera3D = Camera3D.new()
-		camera.fov = FOV
-		camera.near = 0.05
-		camera.far = 4.0
-		_view.add_child(camera)
-		camera.current = true
-		_board = WorldClipboard.new()
-		_board.build()
-		_board.transform = WorldClipboard.HOLD
-		_view.add_child(_board)
-		# The light of the room comes from behind the player, above the left shoulder.
-		_lamp = OmniLight3D.new()
-		_lamp.omni_range = 2.5
-		_lamp.omni_attenuation = 1.0
-		_lamp.shadow_enabled = true
-		_lamp.light_size = 0.04
-		_lamp.light_specular = 0.25
-		_lamp.position = WorldClipboard.HOLD * Vector3(-0.14, 0.24, 0.5)
-		_view.add_child(_lamp)
-		_picture.texture = _view.get_texture()
+		_set_up()
 	_lamp.light_color = _light
 	_lamp.light_energy = LAMP
 	_env.ambient_light_color = _light

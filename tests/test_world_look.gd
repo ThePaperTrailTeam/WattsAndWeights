@@ -56,3 +56,10 @@ func test_a_part_picture_gets_its_colors_at_its_full_size() -> void:
 	equal(maker._print.render_target_update_mode, SubViewport.UPDATE_ONCE, "the colors draw in the same frame")
 	PartPictures.clear()
 	maker.free()
+
+
+func test_the_clipboard_has_the_curve_of_the_room() -> void:
+	var clipboard: ClipboardView = ClipboardView.new()
+	clipboard._set_up()
+	_check_tone("clipboard", clipboard._view, clipboard._env, clipboard._picture)
+	clipboard.free()
