@@ -59,6 +59,8 @@ var starts_at_door: bool = true
 ## A new window mode or resolution that waits for the answer of the player.
 var display: DisplayTrial
 var settings: GameSettings
+## The window on a real screen, or null.
+var game_window: GameWindow
 
 var scenes: Dictionary[String, GameScene] = {}
 ## The name of the open scene.
@@ -110,7 +112,9 @@ func _ready() -> void:
 	get_tree().auto_accept_quit = false
 	if state == null:
 		start()
-	_use_display(settings.window_mode, settings.resolution)
+	if DisplayServer.get_name() != "headless" and not Engine.is_embedded_in_editor():
+		game_window = GameWindow.new(get_window(), settings)
+		game_window.start()
 	for key: String in ["vertical_sync", "large_text", "interface_size"]:
 		_use_setting(key)
 
@@ -519,15 +523,15 @@ func open_menu() -> void:
 
 ## The system can also change the window, for example with its own key.
 func _see_window() -> void:
-	if is_inside_tree() and DisplayServer.get_name() != "headless":
-		var is_full: bool = get_window().mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
-		if is_full != settings.full_screen:
-			settings.window_mode = "full_screen" if is_full else "window"
+	if game_window != null:
+		game_window.adopt(get_window().mode)
 
 
 func _process(delta: float) -> void:
 	loading.advance(delta, stage.room.still().is_ready())
 	display.advance(delta)
+	if game_window != null and game_window.follow(delta, get_window().mode, display.is_waiting()):
+		display.changed.emit()
 	advance(delta)
 
 
@@ -659,6 +663,8 @@ func _use_setting(key: String) -> void:
 	match key:
 		"window_mode":
 			_use_display(settings.window_mode, settings.resolution)
+			if game_window != null:
+				game_window.remember()
 		"vertical_sync":
 			if is_inside_tree() and DisplayServer.get_name() != "headless":
 				DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED
@@ -685,25 +691,13 @@ func _use_setting(key: String) -> void:
 
 
 func _window_size() -> Vector2i:
-	return get_window().size if is_inside_tree() else Vector2i.ZERO
+	return game_window.size() if game_window != null else Vector2i.ZERO
 
 
-## Shows a window mode and a size. Zero keeps the size of now.
+## Shows a window mode and a size.
 func _use_display(mode: String, window_size: Vector2i) -> void:
-	if not is_inside_tree() or DisplayServer.get_name() == "headless":
-		return
-	var window: Window = get_window()
-	var modes: Dictionary[String, Window.Mode] = {
-		"window": Window.MODE_WINDOWED, "full_screen": Window.MODE_FULLSCREEN,
-		"exclusive": Window.MODE_EXCLUSIVE_FULLSCREEN,
-	}
-	if window.mode != modes[mode] and (mode != "window" or window.mode != Window.MODE_MAXIMIZED):
-		window.mode = modes[mode]
-	if mode == "window" and window_size != Vector2i.ZERO and window.size != window_size:
-		var room: Rect2i = DisplayServer.screen_get_usable_rect(window.current_screen)
-		window.mode = Window.MODE_WINDOWED
-		window.size = window_size.min(room.size)
-		window.position = room.position + (room.size - window.size) / 2
+	if game_window != null:
+		game_window.use(mode, window_size)
 
 
 ## The size of the interface at the open place.
