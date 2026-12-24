@@ -108,11 +108,11 @@ func _video() -> void:
 	if mode == "window":
 		var now: Vector2i = _window_size()
 		var sizes: Array = [Vector2i.ZERO]
-		var words: PackedStringArray = PackedStringArray(["%d x %d" % [now.x, now.y]])
+		var words: PackedStringArray = PackedStringArray(["%dx%d" % [now.x, now.y]])
 		for size: Vector2i in GameSettings.resolutions(_screen_size()):
 			if size != now:
 				sizes.append(size)
-				words.append("%d x %d" % [size.x, size.y])
+				words.append("%dx%d" % [size.x, size.y])
 		_page.value("resolution", "Resolution", sizes, words, resolution)
 	else:
 		_page.text("The game has the size of the screen.", true)
@@ -129,7 +129,7 @@ func _video() -> void:
 
 func _game() -> void:
 	_tick("hints", "Show the first steps and the key letters")
-	_value("save_seconds", "Save each", func(value: int) -> String:
+	_value("save_seconds", "Save every", func(value: int) -> String:
 		return "%d seconds" % value if value < 60 else ("1 minute" if value == 60 else "%d minutes" % (value / 60)))
 	_page.space(8.0)
 	_page.head("The game pauses when")
@@ -140,7 +140,7 @@ func _game() -> void:
 func _controls() -> void:
 	_page.text("Select a line, and then press the new key.", true)
 	for action: String in KeyMap.ACTIONS:
-		_page.line(KEY + action, "%s: %s" % [KeyMap.ACTIONS[action], KeyMap.label(action)])
+		_page.line(KEY + action, "%s  %s" % [KeyMap.label(action), KeyMap.ACTIONS[action]])
 	_page.space(6.0)
 	var reset: PaperChoice = _page.line("reset_keys", "Use the standard keys")
 	reset.disabled = _settings.keys.is_empty()

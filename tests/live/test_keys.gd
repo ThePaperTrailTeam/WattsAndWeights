@@ -97,7 +97,7 @@ func test_a_new_key_comes_from_the_keyboard() -> void:
 	await settle(main)
 	await press(KEY_P, "p")
 	equal(main.settings.keys.get("scene_computer"), KEY_P, "the new key")
-	equal(focused(), "Go to the PC: P", "the list shows it")
+	equal(focused(), "P  Go to the PC", "the list shows it")
 	main.settings.reset_keys()
 	await close(main)
 

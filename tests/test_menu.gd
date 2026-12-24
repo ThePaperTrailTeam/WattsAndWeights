@@ -318,7 +318,7 @@ func test_a_new_picture_asks_and_goes_back_by_itself() -> void:
 func test_a_key_with_a_conflict_says_it_in_words() -> void:
 	_open()
 	_board.open_page("controls")
-	_select("Go to the PC: A")
+	_select("A  Go to the PC")
 	var event: InputEventKey = InputEventKey.new()
 	event.keycode = KEY_W
 	_board._use_key(event)
@@ -326,10 +326,10 @@ func test_a_key_with_a_conflict_says_it_in_words() -> void:
 	equal(_board.page_id(), "key", "the page waits for a different key")
 	event.keycode = KEY_P
 	_board._use_key(event)
-	check(_part("Go to the PC: P") != null, "the new key")
+	check(_part("P  Go to the PC") != null, "the new key")
 	_select("Use the standard keys")
 	(_board.page.get_child(-1) as PaperQuestion).yes.pressed.emit()
-	check(_part("Go to the PC: A") != null, "the way back")
+	check(_part("A  Go to the PC") != null, "the way back")
 	KeyMap.use({} as Dictionary[String, int])
 	_close()
 

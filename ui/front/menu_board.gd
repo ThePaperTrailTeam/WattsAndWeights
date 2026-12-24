@@ -72,7 +72,9 @@ func open_text(title: String, text: String) -> void:
 func ask_quit(problem: String) -> void:
 	if not is_open() or page_id() != "pause":
 		_start("pause")
-	_show_save(problem)
+	# The question has the reason, so the page does not say it two times.
+	_say("")
+	_again()
 	_ask("quit", problem + " Quit without a save?", "Quit without a save", "Stay")
 
 
