@@ -338,8 +338,7 @@ func _move_door() -> void:
 	var moved: float = smoothstep(door.x, door.y, _time)
 	_set_open(moved if _opens else 1.0 - moved)
 	var eased: float = smoothstep(0.0, 1.0, clampf((_time - walk.x) / (walk.y - walk.x), 0.0, 1.0))
-	_eye_now = Transform3D(Basis(_eye_from.basis.get_rotation_quaternion().slerp(_eye_to.basis.get_rotation_quaternion(), eased)),
-			_eye_from.origin.lerp(_eye_to.origin, eased))
+	_eye_now = eye_between(_eye_from, _eye_to, eased)
 	_fov_now = lerpf(_fov_from, _fov_to, eased)
 	still.set_eye(_eye_now, _fov_now)
 	_show_door_light()
@@ -414,6 +413,14 @@ func _show_door_things() -> void:
 	door_sheet.repaint()
 
 
+## The eye on the way from one view to a different one, from 0 to 1. The head turns to the side and up or
+## down, as the head of a person. It never leans, so the horizon stays level.
+static func eye_between(from: Transform3D, to: Transform3D, part: float) -> Transform3D:
+	var side: float = lerp_angle(atan2(from.basis.z.x, from.basis.z.z), atan2(to.basis.z.x, to.basis.z.z), part)
+	var down: float = lerpf(asin(clampf(from.basis.z.y, -1.0, 1.0)), asin(clampf(to.basis.z.y, -1.0, 1.0)), part)
+	return Transform3D(Basis.from_euler(Vector3(-down, side, 0.0)), from.origin.lerp(to.origin, part))
+
+
 ## Tells the world which PC the near view shows.
 func _use_near() -> void:
 	room.world().near_index = shelf.place_of(shelf.near_id()) if place == "rack" else -1
@@ -486,8 +493,7 @@ func _move_view(delta: float) -> void:
 		Move.TURN:
 			var part: float = clampf(_time / TURN_SECONDS, 0.0, 1.0)
 			var eased: float = smoothstep(0.0, 1.0, part)
-			_eye_now = Transform3D(Basis(_eye_from.basis.get_rotation_quaternion().slerp(_eye_to.basis.get_rotation_quaternion(), eased)),
-					_eye_from.origin.lerp(_eye_to.origin, eased))
+			_eye_now = eye_between(_eye_from, _eye_to, eased)
 			_fov_now = lerpf(_fov_from, _fov_to, eased)
 			still.set_eye(_eye_now, _fov_now)
 			if part >= 1.0:

@@ -1270,6 +1270,27 @@ func test_the_2d_things_keep_the_eye_of_the_picture_that_shows() -> void:
 		stage.free()
 
 
+## A person turns the head to the side and down, and the horizon stays level. The shortest rotation between two
+## views leans the head to one side.
+func test_the_horizon_stays_level_during_a_move() -> void:
+	for way: Array in [["workshop", "garage"], ["garage", "workshop"], ["workshop", "computer"], ["computer", "rack"], ["rack", "workshop"], ["garage", "door"]]:
+		var stage: WorldStage = _stage(_state(2))
+		stage.go_to(way[0], true)
+		stage.go_to(way[1])
+		var lean: float = 0.0
+		var most: float = 0.0
+		var before: Vector3 = stage.room.still().eye().basis.z
+		while stage.is_moving():
+			stage.advance(1.0 / 60.0)
+			var eye: Basis = stage.room.still().eye().basis
+			lean = maxf(lean, absf(rad_to_deg(asin(clampf(eye.x.y, -1.0, 1.0)))))
+			most = maxf(most, rad_to_deg(eye.z.angle_to(before)))
+			before = eye.z
+		check(lean < 0.1, "%s: the head does not lean: %.1f degrees" % [way, lean])
+		check(most < 13.0, "%s: and no frame turns far: %.1f degrees" % [way, most])
+		stage.free()
+
+
 ## The case, the free parts, and the lamps of the switch box are not in the pictures of the room. They must
 ## turn with the room on the way to the bench and away from it.
 func test_the_things_on_the_bench_turn_with_the_room() -> void:
