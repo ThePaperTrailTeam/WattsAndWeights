@@ -27,3 +27,21 @@ func test_the_keys_select_a_choice_on_the_door() -> void:
 	await press(KEY_UP)
 	equal(sheet.marked(), "quit", "below a page of the menu, the sheet takes no key")
 	await close(main)
+
+
+func test_a_key_ends_the_move_of_the_door() -> void:
+	var main: Main = await start()
+	var stage: WorldStage = main.stage
+	stage.go_to("door", true)
+	await arrive(main)
+	var cuts: Array[int] = [0]
+	stage.door_cut.connect(func() -> void: cuts[0] += 1)
+	stage.go_to("garage")
+	await frames(12)
+	check(stage.is_moving(), "the door is on its way")
+	await press(KEY_SPACE)
+	check(not stage.is_moving(), "a key ends the move at once")
+	equal(stage.place, "garage", "the player is in the garage")
+	equal(cuts[0], 1, "the stage tells it, so that the sound can stop")
+	equal(main.clock.index, 0, "the key did nothing else: the game is paused as before")
+	await close(main)

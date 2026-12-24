@@ -215,6 +215,26 @@ func test_the_player_walks_out_and_the_door_closes() -> void:
 	stage.free()
 
 
+func test_the_player_ends_the_move_of_the_door_at_once() -> void:
+	var stage: WorldStage = _stage(_state(1))
+	stage.go_to("door", true)
+	var cuts: Array[int] = [0]
+	stage.door_cut.connect(func() -> void: cuts[0] += 1)
+	stage.go_to("garage")
+	for frame: int in 40:
+		stage.advance(FRAME)
+	check(stage.is_moving() and stage.door_open() > 0.0, "the door is on its way")
+	stage.skip()
+	check(not stage.is_moving(), "the move is over at once")
+	equal(cuts[0], 1, "the stage tells that the player ended the move, so that the sound can stop")
+	equal(stage.place, "garage", "the player is in the garage")
+	equal(stage.room.still().shown_place(), "garage", "the garage shows")
+	equal(stage.door_open(), 0.0, "the door is closed for the next still picture")
+	stage.skip()
+	equal(cuts[0], 1, "with no move, a key does nothing")
+	stage.free()
+
+
 func test_the_door_gives_its_pictures_back_after_the_walk() -> void:
 	var stage: WorldStage = _stage(_state(2))
 	var still: StillView = stage.room.still()

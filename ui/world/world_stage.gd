@@ -25,6 +25,8 @@ signal note_hidden
 ## or `door_close`. With the setting for less motion, the door does not move, and this
 ## signal does not come.
 signal door_started(is_opening: bool)
+## The player ended the move of the door with a key or a click, before its end.
+signal door_cut
 
 const PLACES: Array[String] = ["garage", "computer", "rack", "workshop", "door"]
 ## The seconds of the opening, from `door_started`: when the door moves, and when the
@@ -86,6 +88,8 @@ var _sway_from: float = 1.0
 ## that frame, and this picture can be slow. So the camera starts one frame later, and the
 ## slow frame has no motion in it.
 var _is_first_frame: bool = false
+## True from the start of a move to the door or from the door, until the view arrives.
+var _is_door_move: bool = false
 var _opens: bool = false
 ## The part of the door that is up now.
 var _open: float = 0.0
@@ -162,6 +166,7 @@ func refresh() -> void:
 ## first (`bind`), and then call this: the door waits until the pictures of the goal show
 ## this game, and then `door_started` comes. To the door, the player walks out, and the
 ## door closes. With less motion or with `at_once`, the view changes with no move.
+## A key or a click ends a move of the door at once.
 func go_to(new_place: String, at_once: bool = false) -> void:
 	if not PLACES.has(new_place):
 		return
@@ -171,6 +176,7 @@ func go_to(new_place: String, at_once: bool = false) -> void:
 	var uses_door: bool = (new_place == "door") != (place == "door")
 	var opens: bool = place == "door"
 	place = new_place
+	_is_door_move = uses_door or (_is_door_move and _move != Move.NONE)
 	if at_once or (uses_door and not room.motion):
 		_finish()
 	elif uses_door:
@@ -202,6 +208,15 @@ func door_level() -> float:
 ## The part of the door that is up now, from 0 to 1.
 func door_open() -> float:
 	return _open
+
+
+## Ends the move at once: the view is at `place`.
+func skip() -> void:
+	if _move == Move.NONE:
+		return
+	if _is_door_move and (_move == Move.READY or _move == Move.DOOR):
+		door_cut.emit()
+	_finish()
 
 
 ## The still pictures that `place` shows: its own, or those of the near PC of the rack.
@@ -450,6 +465,7 @@ func _finish() -> void:
 
 func _end() -> void:
 	_move = Move.NONE
+	_is_door_move = false
 	# Each still picture shows the door closed.
 	_set_open(0.0)
 	_show_place()
@@ -461,6 +477,17 @@ func _end() -> void:
 	_show_door_things()
 	room.repaint()
 	arrived.emit(place)
+
+
+## A key or a click ends a move of the door at once.
+func _input(event: InputEvent) -> void:
+	if not _is_door_move or _move == Move.NONE:
+		return
+	var is_key: bool = event is InputEventKey and event.is_pressed() and not event.is_echo()
+	var is_click: bool = event is InputEventMouseButton and event.is_pressed()
+	if is_key or is_click:
+		get_viewport().set_input_as_handled()
+		skip()
 
 
 ## The near view of the rack changed: the camera goes to the PC, or back.
