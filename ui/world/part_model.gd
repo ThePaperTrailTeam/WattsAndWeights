@@ -524,6 +524,33 @@ static func add_memory(batch: WorldBatch, pc: PcModel, board: Part, kits: Array[
 		batch.box(Vector3(0.0062, 0.04, 0.004), gray(), at + Vector3(0.0, 0.0, 0.0385), 0.001)
 
 
+# ------------------------------------------------------------------- the things of each part
+
+## The metal of a screw and of a bracket.
+static func bright() -> StandardMaterial3D:
+	return WorldMats.paint(Color(0.46, 0.47, 0.49), 0.38, 0.8, 16.0, 0.08, 20.0)
+
+
+## A place with no light: a slit, a hole, or the cross of a screw.
+static func soot() -> StandardMaterial3D:
+	return WorldMats.paint(Color(0.008, 0.008, 0.009), 0.8, 0.0, 12.0, 0.1, 30.0)
+
+
+## A screw with a cross in its head. The head is at `at`, and its axis is the Y axis of
+## `at`. `turn` is the angle of the cross in degrees. A screw that is far from the eye
+## (`is_near` false) is a plain head.
+static func add_screw(batch: WorldBatch, at: Transform3D, turn: float, is_near: bool = true) -> void:
+	_count("screw")
+	if not is_near:
+		batch.rod(0.0027, 0.0014, bright(), Vector3(0.0, 0.0007, 0.0), Vector3.ZERO, 8, at)
+		return
+	batch.add(WorldKit.lathe(PackedVector2Array([Vector2(0.0036, 0.00015), Vector2(0.0029, 0.0002)]), 20), soot(), at)
+	batch.add(WorldKit.lathe(PackedVector2Array([Vector2(0.0027, 0.0), Vector2(0.0027, 0.0007), Vector2(0.0022, 0.0013),
+			Vector2(0.0012, 0.0016), Vector2(0.0, 0.0016)]), 20), bright(), at)
+	for bar: int in 2:
+		batch.box(Vector3(0.0026, 0.0002, 0.0006), soot(), Vector3(0.0, 0.00158, 0.0), 0.0, Vector3(0.0, turn + 90.0 * float(bar), 0.0), at)
+
+
 ## One card. Its fans look down, to the cover of the power supply, as in a real tower.
 ## The watts give the cover, the plate on the back, and the plugs. The data gives the
 ## length and the fans. A strong card with one fan has the fan at its end.

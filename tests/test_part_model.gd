@@ -297,6 +297,23 @@ func test_a_paint_can_have_a_direction_and_ink_has_no_gloss() -> void:
 	equal(ink.metallic_specular, 0.0, "ink has no gloss, so it stays dark from a low angle")
 
 
+func test_a_screw_has_a_head_with_a_cross() -> void:
+	PartModel.tally = {}
+	var near_batch: WorldBatch = WorldBatch.new()
+	var at: Transform3D = Transform3D(Basis.IDENTITY, Vector3(0.1, 0.2, 0.3))
+	PartModel.add_screw(near_batch, at, 30.0)
+	var screw: ArrayMesh = near_batch.commit()
+	equal(screw.get_surface_count(), 2, "a screw has a bright head and a dark cross")
+	near(screw.get_aabb().end.y, 0.2 + 0.0017, 0.0002, "the head of the screw is above its place")
+	check(screw.get_aabb().size.x < 0.008, "a screw is small: %s" % screw.get_aabb().size)
+	var far_batch: WorldBatch = WorldBatch.new()
+	PartModel.add_screw(far_batch, at, 30.0, false)
+	var plain: ArrayMesh = far_batch.commit()
+	equal(plain.get_surface_count(), 1, "a screw that is far has no cross")
+	check(plain.surface_get_array_len(0) * 4 < screw.surface_get_array_len(0) + screw.surface_get_array_len(1), "and fewer triangles")
+	equal(PartModel.tally.get("screw", 0), 2, "the shape counts its screws")
+
+
 func test_a_body_of_turn_is_made_one_time() -> void:
 	var turn: ArrayMesh = WorldKit.lathe(PackedVector2Array([Vector2(0.01, 0.0), Vector2(0.006, 0.004)]), 12)
 	check(WorldKit.lathe(PackedVector2Array([Vector2(0.01, 0.0), Vector2(0.006, 0.004)]), 12) == turn, "a body of turn is made one time")
