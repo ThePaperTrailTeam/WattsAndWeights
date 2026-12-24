@@ -206,6 +206,9 @@ func test_the_things_of_a_place_follow_a_new_size_of_the_window() -> void:
 func test_nothing_on_the_wall_sheet_touches_the_tape() -> void:
 	var main: Main = await start()
 	var workshop: WorkshopScene = main.scenes["workshop"]
+	# The longest values of a PC with the best parts.
+	var many: Dictionary[String, String] = {"now": "1,115 W", "full": "1,239 W of 1,450 W", "speed": "123.4 TFLOPS",
+			"memory": "48 GB", "model": "12.5 billion", "price": "$12,460.00"}
 	main.show_scene("workshop")
 	await arrive(main)
 	for is_large: bool in [false, true]:
@@ -213,6 +216,15 @@ func test_nothing_on_the_wall_sheet_touches_the_tape() -> void:
 		for window: Vector2i in [Vector2i(1280, 720), Vector2i(1280, 800), Vector2i(1920, 1080)]:
 			tree.root.size = window
 			await frames(4)
+			for name: String in many:
+				workshop.sheet._labels[name].text = many[name]
+			workshop.sheet.fit()
+			await frames(2)
+			var paper: Rect2 = main.stage.bench.sheet_rect()
+			for name: String in many:
+				var value: Label = workshop.sheet._labels[name]
+				check(value.global_position.x + value.size.x <= paper.end.x + main.stage.global_position.x, "the value %s is on the paper at %s, large %s" % [name, window, is_large])
+				check(value.get_theme_font_size("font_size") >= 12, "and a person can read it: %d" % value.get_theme_font_size("font_size"))
 			var things: Array[Control] = [workshop.sheet.name_field, workshop.hint_label]
 			things.append_array(workshop.sheet._labels.values())
 			for button: Button in [workshop.buy_button, workshop.finish_button]:

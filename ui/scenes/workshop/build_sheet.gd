@@ -16,7 +16,13 @@ var hint_label: Label
 ## The line with the hint. The buttons come after it.
 var row: HBoxContainer
 
+## The gap between two values, and how much smaller their letters are, from the best look to the last one.
+const LOOKS: Array[Vector2i] = [Vector2i(10, 0), Vector2i(6, 0), Vector2i(6, 1), Vector2i(6, 2), Vector2i(5, 3), Vector2i(5, 4)]
+
 var _low: MarginContainer
+var _top: HBoxContainer
+## The width of the paper for the text, or 0 before the first layout.
+var _wide: float = 0.0
 var _labels: Dictionary[String, Label] = {}
 var _is_dark: bool = false
 var _wall: StyleBoxEmpty = StyleBoxEmpty.new()
@@ -28,15 +34,15 @@ func _init() -> void:
 	add_theme_stylebox_override("panel", _wall)
 	var body: VBoxContainer = UiKit.column(2)
 	add_child(body)
-	var top: HBoxContainer = UiKit.row(10)
-	body.add_child(top)
+	_top = UiKit.row(10)
+	body.add_child(_top)
 	name_field = LineEdit.new()
 	name_field.custom_minimum_size = Vector2(116.0, 34.0)
 	name_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_field.max_length = 20
 	name_field.placeholder_text = "Name"
 	name_field.tooltip_text = "The name of the PC. Click it to write a different one."
-	top.add_child(name_field)
+	_top.add_child(name_field)
 	for name: String in CELLS:
 		var cell: VBoxContainer = UiKit.column(0)
 		cell.add_child(UiKit.label(CELLS[name], "SmallLabel"))
@@ -44,7 +50,7 @@ func _init() -> void:
 		value.mouse_filter = Control.MOUSE_FILTER_STOP
 		cell.add_child(value)
 		_labels[name] = value
-		top.add_child(cell)
+		_top.add_child(cell)
 	_low = MarginContainer.new()
 	body.add_child(_low)
 	row = UiKit.row(Palette.S8)
@@ -56,13 +62,68 @@ func _init() -> void:
 	hint_label.custom_minimum_size = Vector2(200.0, 34.0)
 	hint_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(hint_label)
+	minimum_size_changed.connect(_use_width)
 
 
-## Keeps the lowest line free of the tape at the two low corners of the paper. `room` is the space at the
-## left and at the right, in pixels.
-func keep_free(room: Vector2) -> void:
-	_low.add_theme_constant_override("margin_left", int(room.x))
-	_low.add_theme_constant_override("margin_right", int(room.y))
+func _notification(what: int) -> void:
+	# The setting for large text gives the theme new sizes.
+	if what == NOTIFICATION_THEME_CHANGED and _wide > 0.0:
+		fit.call_deferred()
+
+
+## Puts the text on the paper. The lowest line stays free of the tape at the two low corners. `tape` is the
+## space at the left and at the right, in pixels.
+func lay(paper: Rect2, tape: Vector2) -> void:
+	_low.add_theme_constant_override("margin_left", int(tape.x))
+	_low.add_theme_constant_override("margin_right", int(tape.y))
+	_wide = paper.size.x
+	position = paper.position
+	size = paper.size
+	fit()
+
+
+## Gives the values the largest letters with which they fit on the paper.
+func fit() -> void:
+	if _wide <= 0.0:
+		return
+	var best: Vector2i = LOOKS[-1]
+	for look: Vector2i in LOOKS:
+		if _wide_of(look) <= _wide:
+			best = look
+			break
+	_top.add_theme_constant_override("separation", best.x)
+	for value: Label in _labels.values():
+		for label: Label in _cell(value):
+			label.add_theme_font_size_override("font_size", _letter(label) - best.y)
+	_use_width()
+
+
+## The sheet has the width of the paper. The engine finds a smaller least size only later, so this comes again.
+func _use_width() -> void:
+	if _wide > 0.0:
+		size.x = _wide
+
+
+## The head of a value, and the value.
+func _cell(value: Label) -> Array[Label]:
+	return [value.get_parent().get_child(0) as Label, value]
+
+
+## The size of the letters of a label in the theme.
+func _letter(label: Label) -> int:
+	return theme.get_font_size("font_size", label.theme_type_variation)
+
+
+## The width of the line with the values in one look. The layout knows it only in the next frame.
+func _wide_of(look: Vector2i) -> float:
+	var out: float = 2.0 * _wall.get_margin(SIDE_LEFT) + name_field.custom_minimum_size.x
+	for value: Label in _labels.values():
+		var most: float = 0.0
+		for label: Label in _cell(value):
+			most = maxf(most, theme.get_font("font", label.theme_type_variation).get_string_size(
+					label.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, _letter(label) - look.y).x)
+		out += ceilf(most) + 1.0 + float(look.x)
+	return out
 
 
 func set_dark(is_dark: bool) -> void:
@@ -84,6 +145,7 @@ func show_desk(desk: BuildDesk) -> void:
 	_show("price", UiKit.money(desk.build.price()), _price_tip(desk.build))
 	_show_skills(desk.build)
 	_show_power(desk.build, desk.plan())
+	fit()
 
 
 func _show(name: String, text: String, tip: String) -> void:
