@@ -36,6 +36,9 @@ const SWITCH: Vector3 = Vector3(0.12, 0.035, 0.12)
 const SLIP: Vector2 = Vector2(0.52, 0.062)
 ## The sheet on the wall above the bench: its width along the wall, and its height.
 const WALL_SHEET: Vector2 = Vector2(0.9, 0.3)
+## The strips of tape on that sheet, their size, and the gap between a strip and the text.
+const WALL_TAPE: Vector2 = GarageLayout.NOTE_TAPE * 1.3
+const TAPE_GAP: float = 0.004
 
 
 ## The top of the bench.
@@ -161,6 +164,52 @@ static func wall_sheet_rect(size: Vector2) -> Rect2:
 	var left: float = maxf(low_left.x, lerpf(low_left.x, top_left.x, clampf(low_left.y / maxf(low_left.y - top_left.y, 0.001), 0.0, 1.0)))
 	var right: float = minf(low_right.x, lerpf(low_right.x, top_right.x, clampf(low_right.y / maxf(low_right.y - top_right.y, 0.001), 0.0, 1.0)))
 	return Rect2(Vector2(ceilf(left), 0.0), Vector2(floorf(right) - ceilf(left), floorf(low)))
+
+
+## The space that the tape at the two low corners takes from the left side and from the right side of
+## `wall_sheet_rect`, in pixels. The lowest line of the text starts and ends beside the tape.
+static func wall_tape_room(size: Vector2) -> Vector2:
+	var box: AABB = wall_sheet_box()
+	var area: Rect2 = wall_sheet_rect(size)
+	var out: Vector2 = Vector2.ZERO
+	for place: Transform3D in wall_tapes():
+		if place.origin.y > box.get_center().y:
+			continue
+		for corner: Vector3 in _strip_corners(place):
+			var is_left: bool = corner.z < box.get_center().z
+			var beside: float = project(corner + Vector3(0.0, 0.0, TAPE_GAP if is_left else -TAPE_GAP), size).x
+			if is_left:
+				out.x = maxf(out.x, beside - area.position.x)
+			else:
+				out.y = maxf(out.y, area.end.x - beside)
+	return out.ceil()
+
+
+## The places of the strips of tape on the wide sheet: two at its low corners, and two at its top.
+static func wall_tapes() -> Array[Transform3D]:
+	var box: AABB = wall_sheet_box()
+	var faces_room: Basis = Basis(Vector3(0.0, 0.0, 1.0), Vector3(0.0, 1.0, 0.0), Vector3(-1.0, 0.0, 0.0))
+	var out: Array[Transform3D] = []
+	for end: float in [-1.0, 1.0]:
+		out.append(Transform3D(faces_room.rotated(Vector3(-1.0, 0.0, 0.0), deg_to_rad(38.0 * end)),
+				Vector3(box.position.x - 0.0012, box.position.y + 0.03, box.get_center().z + end * (box.size.z / 2.0 - 0.006))))
+		out.append(Transform3D(faces_room.rotated(Vector3(-1.0, 0.0, 0.0), deg_to_rad(-4.0 * end)),
+				Vector3(box.position.x - 0.0012, box.end.y - 0.004, box.get_center().z + end * box.size.z * 0.3)))
+	return out
+
+
+## The four corners of each strip of tape of the wide sheet, in the room.
+static func wall_tape_corners() -> Array[PackedVector3Array]:
+	var out: Array[PackedVector3Array] = []
+	for place: Transform3D in wall_tapes():
+		out.append(_strip_corners(place))
+	return out
+
+
+static func _strip_corners(place: Transform3D) -> PackedVector3Array:
+	var half: Vector2 = WALL_TAPE / 2.0
+	return PackedVector3Array([place * Vector3(-half.x, half.y, 0.0), place * Vector3(half.x, half.y, 0.0),
+			place * Vector3(half.x, -half.y, 0.0), place * Vector3(-half.x, -half.y, 0.0)])
 
 
 ## The place of one lamp of the switch box: `good` or `bad`.

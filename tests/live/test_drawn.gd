@@ -200,3 +200,30 @@ func test_the_things_of_a_place_follow_a_new_size_of_the_window() -> void:
 		var want: Rect2 = main.stage.shelf.free_rect(0) if rack.places[0].machine_id == 0 else main.stage.shelf.machine_rect(rack.places[0].machine_id)
 		near(spot.position.distance_to(want.position), 0.0, 1.0, "the place of the rack at %s" % window)
 	await close(main)
+
+
+## A strip of tape holds each low corner of the sheet on the wall. The text and the buttons are beside it.
+func test_nothing_on_the_wall_sheet_touches_the_tape() -> void:
+	var main: Main = await start()
+	var workshop: WorkshopScene = main.scenes["workshop"]
+	main.show_scene("workshop")
+	await arrive(main)
+	for is_large: bool in [false, true]:
+		main.settings.choose("large_text", is_large)
+		for window: Vector2i in [Vector2i(1280, 720), Vector2i(1280, 800), Vector2i(1920, 1080)]:
+			tree.root.size = window
+			await frames(4)
+			var things: Array[Control] = [workshop.sheet.name_field, workshop.hint_label]
+			things.append_array(workshop.sheet._labels.values())
+			for button: Button in [workshop.buy_button, workshop.finish_button]:
+				if button.is_visible_in_tree():
+					things.append(button)
+			for tape: PackedVector3Array in BenchLayout.wall_tape_corners():
+				var seen: PackedVector2Array = PackedVector2Array()
+				for corner: Vector3 in tape:
+					seen.append(BenchLayout.project(corner, main.stage.bench.size))
+				for thing: Control in things:
+					var area: Rect2 = Rect2(thing.global_position - main.stage.global_position, thing.size)
+					check(Geometry2D.intersect_polygons(seen, Ink.corners(area)).is_empty(), "%s is beside the tape at %s, large %s: %s, %s" % [thing, window, is_large, area, seen])
+	main.settings.choose("large_text", false)
+	await close(main)

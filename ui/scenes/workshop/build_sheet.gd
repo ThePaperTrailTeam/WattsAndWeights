@@ -16,6 +16,7 @@ var hint_label: Label
 ## The line with the hint. The buttons come after it.
 var row: HBoxContainer
 
+var _low: MarginContainer
 var _labels: Dictionary[String, Label] = {}
 var _is_dark: bool = false
 var _wall: StyleBoxEmpty = StyleBoxEmpty.new()
@@ -44,8 +45,10 @@ func _init() -> void:
 		cell.add_child(value)
 		_labels[name] = value
 		top.add_child(cell)
+	_low = MarginContainer.new()
+	body.add_child(_low)
 	row = UiKit.row(Palette.S8)
-	body.add_child(row)
+	_low.add_child(row)
 	hint_label = UiKit.paragraph("")
 	hint_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hint_label.max_lines_visible = 2
@@ -53,6 +56,13 @@ func _init() -> void:
 	hint_label.custom_minimum_size = Vector2(200.0, 34.0)
 	hint_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(hint_label)
+
+
+## Keeps the lowest line free of the tape at the two low corners of the paper. `room` is the space at the
+## left and at the right, in pixels.
+func keep_free(room: Vector2) -> void:
+	_low.add_theme_constant_override("margin_left", int(room.x))
+	_low.add_theme_constant_override("margin_right", int(room.y))
 
 
 func set_dark(is_dark: bool) -> void:

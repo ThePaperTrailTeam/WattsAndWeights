@@ -889,6 +889,7 @@ func _layout() -> void:
 	var wall: Rect2 = stage.bench.sheet_rect()
 	sheet.size = wall.size
 	sheet.position = wall.position
+	sheet.keep_free(stage.bench.tape_room())
 	var slip: Rect2 = stage.bench.slip_rect()
 	_strip.position = slip.position.round()
 	_strip.size = slip.size.round()

@@ -297,12 +297,9 @@ static func bench(batch: WorldBatch) -> void:
 	var faces_room: Basis = Basis(Vector3(0.0, 0.0, 1.0), Vector3(0.0, 1.0, 0.0), Vector3(-1.0, 0.0, 0.0))
 	batch.add(paper_sheet(Vector2(wall.size.z, wall.size.y)), WorldMats.sheet_paper(), Transform3D(faces_room, wall.get_center()))
 	var strip: QuadMesh = QuadMesh.new()
-	strip.size = GarageLayout.NOTE_TAPE * 1.3
-	for end: float in [-1.0, 1.0]:
-		batch.add(strip, WorldMats.masking_tape(), Transform3D(faces_room.rotated(Vector3(-1.0, 0.0, 0.0), deg_to_rad(38.0 * end)),
-				Vector3(wall.position.x - 0.0012, wall.position.y + 0.03, wall.get_center().z + end * (wall.size.z / 2.0 - 0.006))))
-		batch.add(strip, WorldMats.masking_tape(), Transform3D(faces_room.rotated(Vector3(-1.0, 0.0, 0.0), deg_to_rad(-4.0 * end)),
-				Vector3(wall.position.x - 0.0012, wall.end.y - 0.004, wall.get_center().z + end * wall.size.z * 0.3)))
+	strip.size = BenchLayout.WALL_TAPE
+	for place: Transform3D in BenchLayout.wall_tapes():
+		batch.add(strip, WorldMats.masking_tape(), place)
 	# The box of the power switch of the test bench: a rocker, and two sockets for its lamps.
 	var switch_box: AABB = BenchLayout.switch_box()
 	batch.box(switch_box.size, WorldMats.paint(Color(0.3, 0.32, 0.34), 0.5, 0.6, 8.0, 0.2, 10.0, 0.5), switch_box.get_center(), 0.006)

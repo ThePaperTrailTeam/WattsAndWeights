@@ -385,6 +385,11 @@ func sheet_rect() -> Rect2:
 	return BenchLayout.wall_sheet_rect(size)
 
 
+## The space that the tape takes from the left side and from the right side of `sheet_rect`.
+func tape_room() -> Vector2:
+	return BenchLayout.wall_tape_room(size)
+
+
 ## The area of the power switch of the test bench. A click on it starts the test.
 func switch_rect() -> Rect2:
 	return BenchLayout.box_rect(BenchLayout.switch_box(), size)
