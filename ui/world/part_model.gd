@@ -321,7 +321,7 @@ static func add_step(batch: WorldBatch, pc: PcModel, step: int) -> void:
 			if supply != null:
 				# In a case, the fan of the supply looks down.
 				add_supply(batch, supply, Transform3D(Basis(Vector3.RIGHT, PI), pc.slot_box("psu").get_center()
-						- Vector3((0.165 - PartSizes.supply_depth(supply) / 1000.0) / 2.0, 0.0, 0.0)))
+						- Vector3((0.165 - PartSizes.supply_depth(supply) / 1000.0) / 2.0, 0.0, 0.0)), false)
 
 
 # ------------------------------------------------------------------- the things of each part
@@ -546,6 +546,11 @@ static func silk() -> StandardMaterial3D:
 ## A field of holes for pins, or of pins, in gold.
 static func pins() -> StandardMaterial3D:
 	return WorldMats.holes(Color(0.5, 0.38, 0.16), 0.0013, 0.4, 0.7)
+
+
+## The wire of a guard above a fan. It is not bright, so that a lamp does not make it white.
+static func wire() -> StandardMaterial3D:
+	return WorldMats.paint(Color(0.26, 0.27, 0.29), 0.42, 0.8, 16.0, 0.08, 20.0)
 
 
 ## The dark metal of the cover of a stick of memory.
@@ -1211,44 +1216,85 @@ static func add_drive(batch: WorldBatch, pc: PcModel, index: int, drive: Part = 
 		add_print(batch, label_text(drive), Transform3D(ON_FACE, at + Vector3(0.0, 0.002, 0.00392)), 0.0085)
 
 
-## A power supply, with its middle at `at`. Its fan looks to +Y. A supply with more
-## watts is longer, has a band of a different color, and has one bar for each 150 W. A
-## supply of 650 W or more has plugs for its cables, and a weaker one has fixed cables.
-static func add_supply(batch: WorldBatch, supply: Part, at: Transform3D = Transform3D.IDENTITY) -> void:
+## A power supply, with its middle at `at`. Its fan looks to +Y, below a guard of wire.
+## The two long sides have a label with the watts and a table of its values as print,
+## and one dark slot for each 150 W. A supply with more watts is longer, and the band
+## of its label has a different color. A supply of 650 W or more has plugs for its
+## cables, and a weaker one has fixed cables.
+static func add_supply(batch: WorldBatch, supply: Part, at: Transform3D = Transform3D.IDENTITY, is_near: bool = true) -> void:
 	_count("supply")
 	var long: float = PartSizes.supply_depth(supply) / 1000.0
 	var high: float = PartSizes.SUPPLY_HIGH / 1000.0
 	var wide: float = 0.15
 	var capacity: float = supply.num("capacity_w")
-	batch.box(Vector3(long, high, wide), steel(), Vector3.ZERO, 0.002, Vector3.ZERO, at)
-	# The fan, below rings of wire.
-	batch.rod(0.062, 0.002, rubber(), Vector3(0.0, high / 2.0 + 0.0002, 0.0), Vector3.ZERO, 28, at)
-	batch.add(WorldKit.fan_blades(7, 0.018, 0.058, 0.004), blade(), at * WorldBatch.place(Vector3(0.0, high / 2.0 + 0.0014, 0.0), Vector3(90.0, 0.0, 0.0)))
-	for ring: float in [0.022, 0.04, 0.058]:
-		var points: PackedVector3Array = PackedVector3Array()
-		for step: int in 25:
-			points.append(Vector3(cos(TAU * float(step) / 24.0) * ring, high / 2.0 + 0.004, sin(TAU * float(step) / 24.0) * ring))
-		batch.add(WorldKit.tube(points, 0.0012, 4, 0.03), alu(), at)
-	batch.rod(0.017, 0.005, gray(), Vector3(0.0, high / 2.0 + 0.003, 0.0), Vector3.ZERO, 16, at)
-	# The band on the two long sides, and the bars.
-	var tone: Color = Color(0.42, 0.43, 0.45) if capacity < 500.0 else (Color(0.16, 0.36, 0.7) if capacity < 700.0 else Color(0.8, 0.62, 0.16))
-	var band: StandardMaterial3D = WorldMats.paint(tone, 0.5, 0.0, 8.0, 0.15, 20.0)
+	var hole: float = 0.057
+	# The body is a cover with a sharp edge and an opening for the fan. A dark block
+	# in it is the floor below the fan and the bottom.
+	batch.add(WorldKit.cover(Vector2(long, wide), -high / 2.0, high / 2.0, 1, hole, 0.0, 64 if is_near else 24, 0.0025, 0.002), steel(), at)
+	batch.box(Vector3(long - 0.006, high - 0.0145, wide - 0.006), soot(), Vector3(0.0, -0.00675, 0.0), 0.0, Vector3.ZERO, at)
+	# The fan, in the opening.
+	var well: Transform3D = at * Transform3D(Basis.IDENTITY, Vector3(0.0, high / 2.0 - 0.0075, 0.0))
+	batch.add(WorldKit.rotor(9, 0.019, hole - 0.0015, 0.009, 8 if is_near else 3), card_blade(), well)
+	batch.add(WorldKit.lathe(PackedVector2Array([Vector2(0.02, -0.006), Vector2(0.02, 0.004), Vector2(0.0185, 0.0052), Vector2(0.0, 0.0052)]),
+			32 if is_near else 12), card_blade(), well)
+	# The guard: three rings of wire, two wires across them, and a disc with the watts.
+	var guard: float = high / 2.0 + 0.0022
+	for ring: float in [0.022, 0.039, 0.056]:
+		var wire: PackedVector2Array = PackedVector2Array()
+		for step: int in 7:
+			wire.append(Vector2(ring + cos(TAU * float(step) / 6.0) * 0.0011, sin(TAU * float(step) / 6.0) * 0.0011))
+		batch.add(WorldKit.lathe(wire, 40 if is_near else 16), wire(), at * Transform3D(Basis.IDENTITY, Vector3(0.0, guard, 0.0)))
+	batch.rod(0.001, 0.114, wire(), Vector3(0.0, guard, 0.0), Vector3(0.0, 0.0, 90.0), 6, at)
+	batch.rod(0.001, 0.114, wire(), Vector3(0.0, guard, 0.0), Vector3(90.0, 0.0, 0.0), 6, at)
+	batch.rod(0.017, 0.003, brushed(), Vector3(0.0, guard + 0.0008, 0.0), Vector3.ZERO, 24 if is_near else 12, at)
+	if is_near:
+		add_print(batch, "%d W" % int(capacity), at * Transform3D(Basis.IDENTITY, Vector3(0.0, guard + 0.0025, 0.0)), 0.0048)
+		for x: float in [-1.0, 1.0]:
+			for z: float in [-1.0, 1.0]:
+				add_screw(batch, at * Transform3D(Basis.IDENTITY, Vector3(x * (long / 2.0 - 0.008), high / 2.0, z * (wide / 2.0 - 0.008))), 30.0 + 25.0 * x + 50.0 * z)
+	# The label on the two long sides. The one that a person sees in an open case is
+	# the right way up there, and the other one when the supply lies on a table.
+	var tone: Color = Color(0.3, 0.31, 0.33) if capacity < 500.0 else (Color(0.12, 0.26, 0.5) if capacity < 700.0 else Color(0.55, 0.42, 0.1))
 	var bars: int = clampi(roundi(capacity / 150.0), 1, 10)
 	for side: float in [-1.0, 1.0]:
-		batch.box(Vector3(long * 0.86, high * 0.44, 0.0008), band, Vector3(0.0, 0.0, side * (wide / 2.0 + 0.0003)), 0.0, Vector3.ZERO, at)
+		# In the space of the label, X goes along the supply, Y out of the side, and Z down the label.
+		var face: Transform3D = at * Transform3D(Basis(Vector3(1.0, 0.0, 0.0), Vector3(0.0, 0.0, side), Vector3(0.0, -side, 0.0)),
+				Vector3(0.0, 0.0, side * (wide / 2.0 + 0.0002)))
+		batch.box(Vector3(long * 0.82, 0.0004, high * 0.6), label(), Vector3.ZERO, 0.0, Vector3.ZERO, face)
+		batch.box(Vector3(long * 0.82, 0.0005, 0.006), WorldMats.paint(tone, 0.5, 0.0, 8.0, 0.15, 20.0), Vector3(0.0, 0.0, -high * 0.3 + 0.003), 0.0, Vector3.ZERO, face)
 		for bar: int in bars:
 			if side > 0.0:
 				_count("supply_bar")
-			batch.box(Vector3(0.007, high * 0.3, 0.0008), plastic(), Vector3(-long * 0.36 + float(bar) * 0.013, 0.0, side * (wide / 2.0 + 0.0009)), 0.0, Vector3.ZERO, at)
-	# The back: the socket and the switch.
-	batch.box(Vector3(0.0012, 0.024, 0.032), plastic(), Vector3(-long / 2.0 - 0.0004, 0.0, 0.035), 0.0005, Vector3.ZERO, at)
-	batch.box(Vector3(0.0012, 0.014, 0.022), WorldMats.paint(Color(0.6, 0.1, 0.08), 0.4), Vector3(-long / 2.0 - 0.0004, 0.0, -0.015), 0.0005, Vector3.ZERO, at)
+			batch.box(Vector3(0.0045, 0.0006, 0.008), soot(), Vector3(-long * 0.37 + float(bar) * 0.0075, 0.0, 0.017), 0.0, Vector3.ZERO, face)
+		if not is_near:
+			continue
+		add_print(batch, "%d W" % int(capacity), face * Transform3D(Basis.IDENTITY, Vector3(-long * 0.2, 0.0004, 0.001)), 0.012)
+		# The table: the volts at the left, and the amperes at the right. They come from the watts.
+		var left: float = long * 0.08
+		var right: float = long * 0.37
+		var rows: Array[PackedStringArray] = [PackedStringArray(["12 V", "%d A" % int(capacity / 12.0)]), PackedStringArray(["230 V", "%.1f A" % (capacity / 0.85 / 230.0)])]
+		for line: int in 3:
+			batch.box(Vector3(right - left, 0.0005, 0.0005), soot(), Vector3((left + right) / 2.0, 0.0002, -0.012 + float(line) * 0.012), 0.0, Vector3.ZERO, face)
+			batch.box(Vector3(0.0005, 0.0005, 0.024), soot(), Vector3(lerpf(left, right, float(line) / 2.0), 0.0002, 0.0), 0.0, Vector3.ZERO, face)
+		for row: int in 2:
+			for column: int in 2:
+				add_print(batch, rows[row][column], face * Transform3D(Basis.IDENTITY, Vector3(lerpf(left, right, 0.25 + 0.5 * float(column)), 0.0004, -0.006 + float(row) * 0.012)), 0.0048)
+	# The back: a sheet with holes for the air, the socket for the cable, and the switch.
+	batch.box(Vector3(0.0008, high * 0.72, wide * 0.44), mesh_sheet(), Vector3(-long / 2.0 - 0.0002, 0.0, -0.036), 0.0, Vector3.ZERO, at)
+	batch.box(Vector3(0.0016, 0.024, 0.032), plastic(), Vector3(-long / 2.0 - 0.0005, 0.006, 0.037), 0.0008, Vector3.ZERO, at)
+	batch.box(Vector3(0.0018, 0.013, 0.02), plastic(), Vector3(-long / 2.0 - 0.0006, -0.022, 0.037), 0.0006, Vector3.ZERO, at)
+	batch.box(Vector3(0.002, 0.005, 0.014), WorldMats.paint(Color(0.45, 0.08, 0.06), 0.4), Vector3(-long / 2.0 - 0.0008, -0.022, 0.037), 0.0004, Vector3.ZERO, at)
+	if is_near:
+		batch.add(WorldKit.box_row(Vector3(0.001, 0.007, 0.002), 3, Vector3(0.0, 0.0, 0.008)), bright(), at * Transform3D(Basis.IDENTITY, Vector3(-long / 2.0 - 0.0012, 0.006, 0.029)))
 	if capacity >= 650.0:
+		# The plugs look to the front of the case: X of a plug is Z of the supply.
 		for row: int in 2:
 			for column: int in 4:
 				_count("supply_plug")
-				batch.box(Vector3(0.002, 0.013, 0.021), plastic(), Vector3(long / 2.0 + 0.0008, -0.017 + float(row) * 0.032, -0.046 + float(column) * 0.03), 0.0005, Vector3.ZERO, at)
+				add_plug(batch, at * Transform3D(Basis(Vector3(0.0, 0.0, 1.0), Vector3(1.0, 0.0, 0.0), Vector3(0.0, 1.0, 0.0)),
+						Vector3(long / 2.0 - 0.0125, -0.017 + float(row) * 0.032, -0.046 + float(column) * 0.03)), 4 if column % 2 == 0 else 3, 2, plastic(), is_near)
 	else:
+		batch.box(Vector3(0.002, 0.03, 0.06), rubber(), Vector3(long / 2.0 + 0.0006, -0.004, 0.0), 0.0008, Vector3.ZERO, at)
 		for cable: int in 3:
 			_count("supply_cable")
 			batch.add(WorldKit.tube(PackedVector3Array([

@@ -747,3 +747,26 @@ func test_a_drive_has_a_label_with_print_and_screws_in_holes() -> void:
 	check(_box(_points(shape, PartModel.bright())).end.z < _box(_points(shape, PartModel.steel())).end.z + 0.001, "the screws of a drive are in holes")
 	check(PartModel.label().albedo_color.v <= 0.2, "a label is gray, and not white below a lamp")
 	pc.free()
+
+
+func test_a_power_supply_has_a_guard_a_label_with_a_table_and_plugs_with_places() -> void:
+	_prints(TestParts.make("psu", {"capacity_w": 750}), 11, "power supply")
+	for capacity: int in [450, 750]:
+		PartModel.tally = {}
+		var batch: WorldBatch = WorldBatch.new()
+		PartModel.add_supply(batch, TestParts.make("psu", {"id": "supply_%d" % capacity, "capacity_w": capacity}))
+		var mesh: ArrayMesh = batch.commit()
+		var body: AABB = _box(_points(mesh, PartModel.steel()))
+		check(_box(_points(mesh, PartModel.card_blade())).end.y < body.end.y - 0.001, "the fan of a supply of %d W is below its top" % capacity)
+		check(_box(_points(mesh, PartModel.wire())).end.y > body.end.y, "and the guard of wire is above it")
+		near(_box(_points(mesh, PartModel.label())).size.z, 0.15 + 0.0008, 0.0003, "a supply has a label on each of its two long sides")
+		equal(PartModel.tally.get("screw", 0), 4, "and four screws in its top")
+		equal(PartModel.tally.get("plug", 0), 8 if capacity >= 650 else 0, "a supply of %d W has plugs with places only if it is strong" % capacity)
+	PartModel.tally = {}
+	var far: WorldBatch = WorldBatch.new()
+	PartModel.add_supply(far, TestParts.make("psu", {"capacity_w": 750}), Transform3D.IDENTITY, false)
+	var near_batch: WorldBatch = WorldBatch.new()
+	PartModel.add_supply(near_batch, TestParts.make("psu", {"capacity_w": 750}))
+	var plain: ArrayMesh = far.commit()
+	check(_size_of(plain) * 3 < _size_of(near_batch.commit()), "a supply that is far has less than a third of the triangles")
+	check(_points(plain, PartModel.print_ink()).is_empty() and not _points(plain, PartModel.label()).is_empty(), "and a label with no print")
