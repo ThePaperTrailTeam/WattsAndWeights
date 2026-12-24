@@ -119,8 +119,8 @@ func test_twelve_parts_of_a_first_garage_are_different_to_the_eye() -> void:
 				if ["gpu", "psu", "memory"].has(part.type):
 					check(size.z > size.x, "the long side of the free %s is along the table: %s" % [part.id, size])
 				check(size.x <= 0.47 and size.z <= 0.47, "the free %s has room on the bench: %s" % [part.id, size])
-				# A card has its values as a print on its metal, so it needs no paper.
-				equal(model.get_child_count() > 1, not ["case", "motherboard", "cooler", "gpu"].has(part.type), "the free %s has a label if it has a flat top and no print" % part.id)
+				# Each part has its values as print in its shape, so no part has a paper on it.
+				equal(model.get_child_count(), 1, "the free %s has no paper label" % part.id)
 				var plain: Node3D = PartModel.make(part, false, false)
 				equal(plain.get_child_count(), 1, "a caller can ask for the free %s with no label" % part.id)
 				plain.free()

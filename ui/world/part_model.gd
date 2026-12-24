@@ -132,7 +132,9 @@ static func blade() -> StandardMaterial3D:
 
 ## One part alone, with its middle at the origin. An installed part has the axes of a PC:
 ## the front is +X and the open side is +Z. A free part lies on the plane Y = 0 as
-## `free_basis` tells, and it has a small label with its values.
+## `free_basis` tells. Each part has its values as print in its shape, so `with_label`
+## changes nothing: it is there for the callers of the time of the paper labels.
+@warning_ignore("unused_parameter")
 static func make(part: Part, is_installed: bool, with_label: bool = true) -> Node3D:
 	var pc: PcModel = PcModel.new()
 	var holder: PcBuild = PcBuild.new()
@@ -169,64 +171,9 @@ static func make(part: Part, is_installed: bool, with_label: bool = true) -> Nod
 		var lying: AABB = Transform3D(body.basis, Vector3.ZERO) * AABB(-box.size / 2.0, box.size)
 		body.position.y = -lying.position.y
 		size = lying.size
-		if with_label:
-			_add_label(out, part, size)
 	out.set_meta("size", size)
 	pc.free()
 	return out
-
-
-## A small label of paper on the top of a free part, with its values.
-static func _add_label(out: Node3D, part: Part, size: Vector3) -> void:
-	var text: String = label_text(part)
-	# A case, a board, and a cooler have no flat place for a label on their top. A card
-	# has its values as a print on its metal.
-	if text.is_empty() or ["case", "motherboard", "cooler", "gpu"].has(part.type):
-		return
-	# The place on the top, as parts of the size, and the width of the label.
-	var at: Vector2 = Vector2.ZERO
-	var wide: float = 0.05
-	match part.type:
-		"cpu":
-			wide = 0.024
-		"gpu":
-			at = Vector2(0.18, -0.26)
-			wide = 0.1
-		"psu":
-			at = Vector2(-0.26, -0.3)
-			wide = 0.05
-		"memory":
-			at = Vector2(0.0, 0.1)
-			wide = 0.062
-	var lines: PackedStringArray = text.split("\n")
-	var longest: int = 1
-	for line: String in lines:
-		longest = maxi(longest, line.length())
-	var high: float = wide / float(longest) * 1.9 * float(lines.size()) + wide * 0.12
-	var top: Vector3 = Vector3(at.x * size.x, size.y + 0.0004, at.y * size.z)
-	var paper: MeshInstance3D = MeshInstance3D.new()
-	paper.mesh = WorldKit.bevel_box(Vector3(high, 0.0005, wide + 0.006), 0.0)
-	paper.material_override = WorldMats.paint(Color(0.86, 0.85, 0.78), 0.8, 0.0, 8.0, 0.2, 30.0)
-	paper.position = top
-	paper.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	out.add_child(paper)
-	var label: Label3D = Label3D.new()
-	label.text = text
-	label.font = ArtFonts.typed_bold()
-	label.font_size = 96
-	label.outline_size = 0
-	label.line_spacing = -18.0
-	label.pixel_size = wide / (float(longest) * 60.0)
-	label.modulate = Color(0.06, 0.06, 0.08)
-	label.shaded = true
-	label.double_sided = false
-	label.alpha_cut = Label3D.ALPHA_CUT_DISCARD
-	label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# The text lies on the part, and a person at the table reads it.
-	label.basis = Basis(Vector3(0.0, 0.0, 1.0), Vector3(1.0, 0.0, 0.0), Vector3(0.0, 1.0, 0.0))
-	label.position = top + Vector3(0.0, 0.0005, 0.0)
-	out.add_child(label)
 
 
 ## The shape of the part or parts of one slot of a PC, in the space of the PC, or null if
