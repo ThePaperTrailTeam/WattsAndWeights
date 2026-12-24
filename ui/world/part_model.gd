@@ -304,7 +304,7 @@ static func add_step(batch: WorldBatch, pc: PcModel, step: int) -> void:
 			if board != null and pc.part("cooler") != null:
 				add_cooler(batch, pc, board, pc.part("cooler"))
 			elif board != null and pc.part("cpu") != null:
-				add_cpu(batch, pc, board, pc.part("cpu"))
+				add_cpu(batch, pc, board, pc.part("cpu"), false)
 		_:
 			if board != null:
 				add_memory(batch, pc, board, pc.build.parts_in("memory"))
@@ -773,22 +773,38 @@ static func add_board(batch: WorldBatch, pc: PcModel, board: Part, is_near: bool
 	add_print(batch, label_text(board), Transform3D(ON_FACE, pc.from_board(74.0, size.y - 24.0, 0.00012)), 0.0058, silk())
 
 
-## A processor with no cooler: the lid shows. Its marks come from its values: one small
-## dot for each year after 2015, and one line for each two cores.
-static func add_cpu(batch: WorldBatch, pc: PcModel, board: Part, cpu: Part = null) -> void:
+## A processor with no cooler: the lid shows. The lid has a step, and its cores and its
+## year are print on it. It has also one small dot for each year after 2015, and one
+## short line for each two cores. Gold contacts are along its edges, and a field of
+## pins is below it.
+static func add_cpu(batch: WorldBatch, pc: PcModel, board: Part, cpu: Part = null, is_near: bool = true) -> void:
 	var at: Vector3 = pc.slot_center("cpu") if board != null else Vector3.ZERO
-	batch.box(Vector3(0.04, 0.04, 0.002), WorldMats.board(Vector2(0.04, 0.04)), at - Vector3(0.0, 0.0, 0.016), 0.0003)
-	batch.box(Vector3(0.034, 0.034, 0.003), alu(), at - Vector3(0.0, 0.0, 0.0135), 0.0015)
-	batch.box(Vector3(0.0045, 0.0045, 0.0005), copper(), at + Vector3(-0.0125, 0.0125, -0.0119), 0.0, Vector3(0.0, 0.0, 45.0))
+	# The chip lies on the socket, 4 mm above the board.
+	var low: Vector3 = Vector3(at.x, at.y, at.z - 0.0158)
+	batch.box(Vector3(0.04, 0.04, 0.0014), WorldMats.board(Vector2(0.04, 0.04)), low + Vector3(0.0, 0.0, 0.0007), 0.0003)
+	batch.box(Vector3(0.036, 0.036, 0.0008), alu(), low + Vector3(0.0, 0.0, 0.0018), 0.0003)
+	batch.box(Vector3(0.031, 0.031, 0.0024), brushed(), low + Vector3(0.0, 0.0, 0.0034), 0.0009)
+	var top: Vector3 = low + Vector3(0.0, 0.0, 0.0046)
+	# The mark of the first pin, at one corner.
+	batch.box(Vector3(0.0028, 0.0028, 0.0002), gold(), low + Vector3(-0.0172, 0.0172, 0.0015), 0.0, Vector3(0.0, 0.0, 45.0))
 	var year: int = cpu.launch.left(4).to_int() if cpu != null else 2016
 	for dot: int in clampi(year - 2015, 1, 8):
 		_count("cpu_dot")
-		batch.rod(0.0012, 0.0005, steel(), at + Vector3(-0.011 + float(dot) * 0.0036, -0.0125, -0.0119), Vector3(90.0, 0.0, 0.0), 8)
+		batch.rod(0.0008, 0.0003, soot(), top + Vector3(-0.0105 + float(dot) * 0.003, -0.0122, 0.00005), Vector3(90.0, 0.0, 0.0), 8)
 	@warning_ignore("integer_division")
 	var lines: int = clampi(int(cpu.num("cores")) / 2 if cpu != null else 2, 1, 8)
 	for line: int in lines:
 		_count("cpu_line")
-		batch.box(Vector3(0.014, 0.0009, 0.0004), steel(), at + Vector3(0.004, 0.009 - float(line) * 0.003, -0.0119), 0.0)
+		batch.box(Vector3(0.0026, 0.0007, 0.0002), soot(), top + Vector3(-0.0119 + float(line) * 0.0034, 0.0122, 0.00005), 0.0)
+	if not is_near:
+		return
+	for side: int in 4:
+		batch.add(WorldKit.box_row(Vector3(0.0007, 0.0012, 0.0002), 22, Vector3(0.0015, 0.0, 0.0)), gold(),
+				Transform3D(Basis(Vector3.BACK, PI / 2.0 * float(side)), low + Vector3(0.0, 0.0, 0.0015)) * Transform3D(Basis.IDENTITY, Vector3(-0.01575, 0.019, 0.0)))
+	batch.box(Vector3(0.036, 0.036, 0.0005), pins(), low - Vector3(0.0, 0.0, 0.00025), 0.0)
+	if cpu != null:
+		add_print(batch, "%d cores" % int(cpu.num("cores")), Transform3D(ON_FACE, top + Vector3(0.0, 0.0038, 0.00012)), 0.0042)
+		add_print(batch, cpu.launch.left(4), Transform3D(ON_FACE, top + Vector3(0.0, -0.0048, 0.00012)), 0.0042)
 
 
 static func add_cooler(batch: WorldBatch, pc: PcModel, board: Part, cooler: Part) -> void:

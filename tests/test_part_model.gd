@@ -652,3 +652,23 @@ func test_a_board_has_grooves_plugs_with_pins_and_its_form_as_print() -> void:
 	equal(PartModel.tally.get("print", 0), 0, "but no print")
 	check(PartModel.bone().albedo_color.v <= 0.35 and PartModel.silk().albedo_color.v <= 0.6, "the pale things of a board are not white below a lamp")
 	pc.free()
+
+
+func test_a_processor_has_a_lid_with_print_and_gold_contacts() -> void:
+	_prints(TestParts.make("cpu", {"cores": 8, "launch": "2019-07-07"}), 2, "processor")
+	var chip: Node3D = PartModel.make(TestParts.make("cpu"), true)
+	var mesh: Mesh = (chip.get_child(0).get_child(0) as MeshInstance3D).mesh
+	check((chip.get_meta("size") as Vector3).z > 0.005, "a processor is thicker than 5 mm: %s" % chip.get_meta("size"))
+	check(not _points(mesh, PartModel.gold()).is_empty(), "a processor has gold contacts")
+	var lid: AABB = _box(_points(mesh, PartModel.brushed()))
+	var flange: AABB = _box(_points(mesh, PartModel.alu()))
+	check(lid.size.x < flange.size.x and lid.end.z > flange.end.z, "the lid of a processor has a step: %s on %s" % [lid.size, flange.size])
+	chip.free()
+	# A processor below a cooler is far from the eye: it has its marks, and no print.
+	var pc: PcModel = PcModel.new()
+	pc.set_build(PcBuild.new())
+	PartModel.tally = {}
+	var far: WorldBatch = WorldBatch.new()
+	PartModel.add_cpu(far, pc, null, TestParts.make("cpu", {"cores": 6, "launch": "2018-01-01"}), false)
+	equal([PartModel.tally.get("cpu_dot", 0), PartModel.tally.get("cpu_line", 0), PartModel.tally.get("print", 0)], [3, 3, 0], "a processor that is far has its dots and its lines")
+	pc.free()
