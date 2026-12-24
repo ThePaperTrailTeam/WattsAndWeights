@@ -315,7 +315,8 @@ func test_the_picture_of_the_garage_stands_still_over_time() -> void:
 			return out
 		still.advance(0.02)
 		var before: Array = places.call()
-		equal(before[1], Rect2(Vector2.ZERO, still.size), "the picture fills the view at %s" % window)
+		var picture: Rect2 = before[1]
+		check(picture.encloses(Rect2(Vector2.ZERO, still.size)) and picture.size.x - still.size.x < 4.0, "the picture fills the view at %s" % window)
 		for turn: int in 200:
 			still.advance(0.37)
 			scene.room.advance(0.37)
@@ -384,6 +385,32 @@ func test_each_side_of_a_3d_picture_is_a_multiple_of_four_pixels() -> void:
 		var pixels: Vector2i = stage.room.still().picture_size()
 		check(pixels.x % 4 == 0 and pixels.y % 4 == 0, "the pictures of a window of %s have such a size: %s" % [window, pixels])
 	stage.free()
+
+
+## A picture has whole steps of pixels, and the view has not. A picture that is stretched to the view is a
+## little too wide or too narrow. The large and the half picture are then not equal at the sides, and the
+## player sees the room move a little when one replaces the other.
+func test_a_still_picture_and_a_moving_one_lie_exactly_above_each_other() -> void:
+	for window: Vector2 in [Vector2(1470.0, 923.0), Vector2(1280.0, 720.0), Vector2(1331.0, 749.0), Vector2(1249.0, 703.0)]:
+		for scale: float in [2.0, 1.0, 0.5, 1.5]:
+			var pixels: Vector2i = StillView.view_pixels(window * scale)
+			check(pixels.x % 4 == 0 and pixels.y % 4 == 0, "each side is a multiple of four: %s" % pixels)
+			var frame: Rect2 = StillView.frame_of(pixels, window)
+			check(frame.position.x <= 0.0 and frame.end.x >= window.x and frame.position.y == 0.0 and frame.size.y == window.y,
+					"no side of the view %s is empty: %s" % [window, frame])
+			check(frame.size.x - window.x < 14.0 / scale, "and the picture is not much wider: %s" % frame)
+			for place: String in ["garage", "rack", "computer"]:
+				var eye: Transform3D = GarageLayout.view(place)
+				var fov: float = GarageLayout.view_fov(place)
+				var point: Vector3 = eye * Vector3(1.3, -0.7, -2.0)
+				# The camera draws into its own pixels, and the frame puts them on the view.
+				var drawn: Vector2 = GarageLayout.project_from(eye, fov, point, Vector2(pixels))
+				var seen: Vector2 = frame.position + drawn / Vector2(pixels) * frame.size
+				near(seen.distance_to(GarageLayout.project_from(eye, fov, point, window)), 0.0, 0.01,
+						"a thing is where the 2D things are, at %s x %s at the %s" % [window, scale, place])
+	# The copy of an old size has a different shape. It fills the view until the new pictures are there.
+	equal(StillView.frame_of(Vector2i(1280, 720), Vector2(1000.0, 800.0)), Rect2(0.0, 0.0, 1000.0, 800.0), "a picture of an old size fills the view")
+	equal(StillView.frame_of(Vector2i(1000, 800), Vector2(1280.0, 720.0)), Rect2(0.0, 0.0, 1280.0, 720.0), "a narrow one too")
 
 
 func test_a_place_that_the_player_left_gives_its_pictures_back() -> void:

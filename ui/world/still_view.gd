@@ -454,7 +454,24 @@ func picture_size() -> Vector2i:
 	var scale_now: float = 1.0
 	if is_inside_tree():
 		scale_now = get_viewport().get_stretch_transform().get_scale().y
-	return whole_size(size * scale_now * (0.5 if is_low else 1.0))
+	return view_pixels(size * scale_now * (0.5 if is_low else 1.0))
+
+
+## The size in pixels of a picture of a view of this size. It is a little wider than the view, and never
+## narrower, so that `frame_of` leaves no side of the view empty.
+static func view_pixels(pixels: Vector2) -> Vector2i:
+	var step: float = float(SIZE_STEP)
+	return Vector2i(maxi(ceili(pixels.x / step - 0.001) * SIZE_STEP, 8), maxi(floori(pixels.y / step + 0.001) * SIZE_STEP, 8))
+
+
+## The place of a picture on a view. The picture keeps its shape: the angle of the camera goes from the top
+## to the bottom, so the picture has the height of the view, and the ends of its sides are outside.
+## A picture with a different shape comes from an old size of the window. It fills the view.
+static func frame_of(pixels: Vector2i, view: Vector2) -> Rect2:
+	var wide: float = view.y * float(pixels.x) / maxf(float(pixels.y), 1.0)
+	if wide < view.x - 0.01 or wide > view.x * 1.03 + 1.0:
+		return Rect2(Vector2.ZERO, view)
+	return Rect2(Vector2((view.x - wide) / 2.0, 0.0), Vector2(wide, view.y))
 
 
 ## The size of a 3D picture in pixels for a size that can have a part of a pixel. Each
@@ -473,18 +490,19 @@ func _place() -> void:
 	# A push shows a part of the picture: the picture grows, and its part comes to the view.
 	var grow: float = window_scale()
 	var corner: Vector2 = -window.position * size * grow
-	_picture.scale = Vector2(grow, grow)
-	_picture.position = corner
-	_picture.size = size
 	for place: String in _pictures:
-		if place != "garage":
-			_pictures[place].position = Vector2.ZERO
-			_pictures[place].size = size
-	_cover.scale = _picture.scale if _cover_from == "garage" else Vector2.ONE
-	_cover.position = _picture.position if _cover_from == "garage" else Vector2.ZERO
-	_cover.size = _picture.size if _cover_from == "garage" else size
-	_live_picture.position = Vector2.ZERO
-	_live_picture.size = size
+		var frame: Rect2 = frame_of(_pixels_of(place), size)
+		var is_pushed: bool = place == "garage"
+		_pictures[place].scale = Vector2(grow, grow) if is_pushed else Vector2.ONE
+		_pictures[place].position = corner + frame.position * grow if is_pushed else frame.position
+		_pictures[place].size = frame.size
+	var cover: Rect2 = frame_of(_hold.size if _hold != null else picture_size(), size)
+	_cover.scale = Vector2(grow, grow) if _cover_from == "garage" else Vector2.ONE
+	_cover.position = corner + cover.position * grow if _cover_from == "garage" else cover.position
+	_cover.size = cover.size
+	var moving: Rect2 = frame_of(_live_view.size if _live_view != null else picture_size(), size)
+	_live_picture.position = moving.position
+	_live_picture.size = moving.size
 	if is_flat():
 		live.scale = Vector2(grow, grow)
 		live.position = corner
@@ -492,6 +510,14 @@ func _place() -> void:
 		live.scale = Vector2.ONE
 		live.position = Vector2.ZERO
 	live.size = size
+
+
+## The size of the pictures of one place in pixels. A place with no pictures has the size of the next ones.
+func _pixels_of(place: String) -> Vector2i:
+	if _stores.is_empty():
+		return picture_size()
+	var pixels: Vector2i = _stores["%s/%s" % [place, world.LAYERS[0]]].size
+	return pixels if pixels != DrawnFrame.IDLE_SIZE else picture_size()
 
 
 func _show_mix() -> void:
@@ -592,7 +618,7 @@ func _set_up() -> void:
 ## The camera that moves draws at half the size of the view. A new size makes its picture black, so
 ## a picture that shows keeps its size. True if the size is different now.
 func _size_live() -> bool:
-	var pixels: Vector2i = whole_size(size * get_viewport().get_stretch_transform().get_scale().y * 0.5)
+	var pixels: Vector2i = view_pixels(size * get_viewport().get_stretch_transform().get_scale().y * 0.5)
 	if _live_alpha > 0.0 or _live_view.size == pixels:
 		return false
 	_live_view.size = pixels
