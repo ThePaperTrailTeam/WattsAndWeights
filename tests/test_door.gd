@@ -416,3 +416,30 @@ func test_the_door_stands_while_the_engine_draws_nothing() -> void:
 	check(stage.door_open() > part, "and then it goes on")
 	DrawnFrame.counter = Callable()
 	stage.free()
+
+
+## The copy of the old picture shows for one drawn frame. In the change to the full screen, this
+## frame can be long, and the player can press a key or go to a different place in it.
+func test_a_key_during_the_short_fade_does_not_leave_the_old_picture() -> void:
+	for way: String in ["skip", "go", "back"]:
+		var stage: WorldStage = _stage(_state(1))
+		stage.go_to("door", true)
+		_run(stage)
+		var still: StillView = stage.room.still()
+		stage.place = "garage"
+		stage._move = WorldStage.Move.SOFT
+		stage._is_door_move = true
+		still._cover_up()
+		stage._is_held = true
+		match way:
+			"skip":
+				stage.skip()
+			"go":
+				stage.go_to("rack", true)
+			"back":
+				stage.go_to("door", true)
+		_run(stage)
+		still.advance(1.0)
+		check(not stage.is_moving() and not still.is_covered(), "the old picture goes away after: " + way)
+		equal(still.live.modulate.a, 1.0, "and the things in 2D are back after: " + way)
+		stage.free()

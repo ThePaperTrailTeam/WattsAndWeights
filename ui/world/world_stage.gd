@@ -98,7 +98,7 @@ var _opens: bool = false
 var _open: float = 0.0
 ## The light below the door, from the last save.
 var _door_level: float = WorldDoor.LEVEL_NO_SAVE
-## In the move `SOFT`: true after the view took a copy of the old picture.
+## True from the time when the view takes a copy of the old picture until `_end` lets it go.
 var _is_held: bool = false
 ## While a short fade shows: 1 if the ink of the door comes with it, -1 if it goes, or 0.
 var _sheet_fade: int = 0
@@ -310,7 +310,6 @@ func _soften() -> void:
 	still.want_view(view_name())
 	_move = Move.SOFT
 	_time = 0.0
-	_is_held = false
 
 
 func _set_open(part: float) -> void:
@@ -429,14 +428,13 @@ func advance(delta: float) -> void:
 		Move.DOOR:
 			_move_door(delta)
 		Move.SOFT:
-			if _is_held:
+			if _is_held and (still.has_view(view_name()) or not still.can_draw() or _time > WAIT_SECONDS):
 				# The copy of the old picture is on the screen. The goal comes below it.
 				var was_at_door: bool = still.shown_place() == "door"
 				_end()
-				still.fade_in()
 				_sheet_fade = 1 if place == "door" else (-1 if was_at_door else 0)
 				_fade_sheet()
-			elif (still.has_view(view_name()) and not still.is_busy()) or _time > WAIT_SECONDS:
+			elif not _is_held and ((still.has_view(view_name()) and not still.is_busy()) or _time > WAIT_SECONDS):
 				if still.hold():
 					_is_held = true
 				else:
@@ -529,6 +527,9 @@ func _end() -> void:
 	_set_open(0.0)
 	_show_place()
 	room.still().set_live(false)
+	if _is_held:
+		_is_held = false
+		room.still().fade_in()
 	# The first frame of the next move comes from this place.
 	room.still().set_eye(room.world().view_eye(view_name()), room.world().view_fov(view_name()))
 	room.set_note_active(place == "computer")
