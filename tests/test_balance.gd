@@ -187,3 +187,10 @@ func test_a_new_part_does_not_change_a_repair_that_is_paid() -> void:
 	equal(player.problems, PackedStringArray(), "commands")
 	equal(player.log["repairs"]["one"]["done"], 1, "repairs")
 	near(player.log["repairs"]["one"]["profit"], 120.0, 0.001, "profit")
+
+
+func test_the_shop_table_finds_the_best_card_of_each_day() -> void:
+	var use: PartUse = PartUse.of(_parts(), 60)
+	equal(use.days_on_sale["strong"], 20, "days on sale")
+	equal(use.days_best_rent, {"gpu": 40, "strong": 20} as Dictionary[String, int], "best for the rent")
+	equal(use.days_used.get("psu_big", 0), 20, "the big supply is for two strong cards")
