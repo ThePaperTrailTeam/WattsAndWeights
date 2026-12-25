@@ -1378,6 +1378,31 @@ func test_the_bench_fades_with_the_picture_that_sees_it() -> void:
 		stage.free()
 
 
+## The first picture of the bench is slow, because the graphics card compiles its programs. So the bench
+## draws while the picture of the door still covers the start, and not in the first move to the workshop.
+func test_the_bench_draws_one_time_before_the_player_sees_the_door() -> void:
+	var stage: WorldStage = _stage(_state(1))
+	var bench: WorldBench = stage.bench
+	stage.go_to("door", true)
+	check(stage.is_warm() and not bench.visible, "nobody asked, so nothing waits")
+	stage.warm_up()
+	var followed: Array[bool] = []
+	for index: int in 2:
+		for wait: int in 3:
+			stage.advance(0.016)
+			check(not stage.is_warm(), "the stage waits for picture %d" % index)
+			equal([bench.visible, bench.modulate.a], [true, 0.0], "the bench draws, and the player does not see it")
+		followed.append(bench._is_followed)
+		bench.pictures += 1
+	equal(followed, [true, false] as Array[bool], "one picture for a move, and one for a person at the bench")
+	stage.advance(0.016)
+	check(stage.is_warm() and not bench.visible, "then the bench rests")
+	stage.warm_up()
+	stage.go_to("garage", true)
+	check(stage.is_warm() and not bench.visible, "a player who goes on does not wait for it")
+	stage.free()
+
+
 ## The case, the free parts, and the lamps of the switch box are not in the pictures of the room. They must
 ## turn with the room on the way to the bench and away from it.
 func test_the_things_on_the_bench_turn_with_the_room() -> void:

@@ -144,6 +144,7 @@ func start() -> void:
 	# A run with no window draws no room, so there is nothing to wait for.
 	if stage.room.still().can_draw():
 		loading.open()
+		stage.warm_up()
 
 
 ## A new game with a random seed.
@@ -528,7 +529,7 @@ func _see_window() -> void:
 
 
 func _process(delta: float) -> void:
-	loading.advance(delta, stage.room.still().is_ready())
+	loading.advance(delta, stage.room.still().is_ready() and stage.is_warm())
 	display.advance(delta)
 	if game_window != null and game_window.follow(delta, get_window().mode, display.is_waiting()):
 		display.changed.emit()

@@ -49,6 +49,9 @@ const FADE_IN_SECONDS: float = 0.06
 ## of a new place come.
 const WAIT_SECONDS: float = 2.0
 
+## The pictures of `warm_up`: one with the camera of a move, and one for a person at the bench.
+const WARM_PICTURES: int = 2
+
 ## READY: the door waits for the pictures of the goal. DOOR: the door and the player move.
 ## SOFT: with less motion, the goal comes with a short fade.
 enum Move { NONE, TURN, WAIT, FADE, CUT, READY, DOOR, SOFT }
@@ -103,6 +106,10 @@ var _door_level: float = WorldDoor.LEVEL_NO_SAVE
 var _is_held: bool = false
 ## True if the things of the bench draw during this move.
 var _has_bench: bool = false
+## The pictures that the bench must still draw before the player sees the stage, and the number of its
+## pictures at the last look.
+var _warm_left: int = 0
+var _warm_seen: int = 0
 ## While a short fade shows: 1 if the ink of the door comes with it, -1 if it goes, or 0.
 var _sheet_fade: int = 0
 
@@ -204,6 +211,20 @@ func go_to(new_place: String, at_once: bool = false) -> void:
 		_finish()
 	else:
 		_turn()
+
+
+## Draws the bench while something covers the stage, and does not show it. The first picture of the bench
+## is slow, because the graphics card compiles its programs. Without this, the first move to the workshop
+## stops for a moment.
+func warm_up() -> void:
+	_warm_left = WARM_PICTURES
+	_warm_seen = bench.pictures
+	_show_bench()
+
+
+## True if the bench has its first pictures, or if nobody asked for them.
+func is_warm() -> bool:
+	return _warm_left == 0
 
 
 ## True while the view moves to `place`.
@@ -431,6 +452,11 @@ func _use_near() -> void:
 ## Moves the view by some seconds.
 func advance(delta: float) -> void:
 	_move_view(delta)
+	if _move != Move.NONE:
+		_warm_left = 0
+	elif _warm_left > 0 and bench.pictures > _warm_seen:
+		_warm_seen = bench.pictures
+		_warm_left -= 1
 	_show_bench()
 
 
@@ -464,7 +490,13 @@ func _show_bench() -> void:
 	bench.motion = room.motion
 	# From the outside, the wall and the door hide the bench.
 	bench.window = _opening_rect(still.eye(), still.fov()) if _move == Move.DOOR else Rect2(Vector2.ZERO, size)
-	if is_moving:
+	if _warm_left > 0 and not bench.visible:
+		bench.visible = true
+		if _warm_left == WARM_PICTURES:
+			bench.follow(GarageLayout.camera(), GarageLayout.FOV)
+		else:
+			bench.stand()
+	elif is_moving:
 		bench.follow(still.eye(), still.fov())
 	elif (still.cover_place() if uses_cover else from) == "workshop":
 		bench.stand()
@@ -592,6 +624,7 @@ func _finish() -> void:
 
 func _end() -> void:
 	_move = Move.NONE
+	_warm_left = 0
 	_is_door_move = false
 	_has_bench = place == "workshop"
 	# Each still picture shows the door closed.

@@ -167,6 +167,19 @@ func test_the_game_waits_behind_the_loading_screen() -> void:
 	main.loading.open()
 	main.loading.advance(LoadingScreen.MOST_SECONDS + 1.0, false)
 	check(not main.loading.is_waiting(), "a room that is never ready does not stop the game")
+	# The pictures of the room are ready, and the bench did not draw.
+	main.stage.room.still()._has_pictures = true
+	main.stage.room.still()._queue.clear()
+	main.loading.open()
+	main.stage.warm_up()
+	main._process(0.1)
+	check(main.loading.is_waiting(), "the start waits for the first picture of the bench")
+	main.stage.bench.pictures += 1
+	main.stage.advance(0.016)
+	main.stage.bench.pictures += 1
+	main.stage.advance(0.016)
+	main._process(0.1)
+	check(not main.loading.is_waiting(), "and then the door shows")
 	_close(main)
 
 
