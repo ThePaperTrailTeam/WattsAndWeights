@@ -193,20 +193,20 @@
 	{
 		"id": "pny_gtx_1660_super",
 		"type": "gpu",
-		"name": "GeForce GTX 1660 SUPER Dual Fan",
+		"name": "GeForce GTX 1660 SUPER Single Fan",
 		"maker": "PNY",
 		"launch": "2019-10-29",
 		"price": 230,
 		"watts": 125,
-		"source": "https://www.pny.com/pny-geforce-gtx-1660-super-6gb-dual-fan",
+		"source": "https://www.pny.com/pny-geforce-gtx-1660-super-6gb-single-fan",
 		"specs": {
 			"vram_gb": 6,
 			"tflops": 5.03,
 			"bandwidth_gbs": 336,
-			"length_mm": 234.9,
+			"length_mm": 167.9,
 			"slots": 2,
 			"efficiency": 0.3,
-			"fans": 2
+			"fans": 1
 		}
 	},
 	{
