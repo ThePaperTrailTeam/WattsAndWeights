@@ -194,3 +194,37 @@ func test_the_models_app_says_which_memory_is_too_small() -> void:
 	app.bind(s)
 	check(app.step_label.text.contains("2.0 GB of PC memory"), app.step_label.text)
 	app.free()
+
+
+## 60 GB are for the system, and each billion tokens needs 20 GB.
+func test_the_drives_limit_the_tokens() -> void:
+	for row: Array in [[60.0, 0.0], [50.0, 0.0], [250.0, 9.5], [500.0, 22.0], [1000.0, 47.0]]:
+		var m: Machine = _state({"storage": {"size_gb": row[0]}}).machines[0]
+		near(m.most_tokens_b(), row[1], 1e-9, "%s GB" % row[0])
+	var both: Machine = _state({"storage": [{"size_gb": 250}, {"size_gb": 250}]}).machines[0]
+	near(both.most_tokens_b(), 22.0, 1e-9, "two drives")
+
+
+func test_a_run_needs_a_drive_for_its_tokens() -> void:
+	var s: GameState = _state({"storage": {"size_gb": 250}})
+	equal(s.training_problem(1, "Kevin", 0.1, 9.4), "", "just under")
+	equal(s.training_problem(1, "Kevin", 0.1, 9.5), "", "at the limit")
+	equal(s.start_training(1, "Kevin", 0.1, 10.0),
+			"10.0 billion tokens need 260 GB of drives, but Rig has 250 GB. They hold 9.5 billion tokens.", "just over")
+	equal(s.runs.size(), 0, "no run")
+
+
+func test_an_old_save_with_a_small_drive_ends_its_run() -> void:
+	var s: GameState = _state({"storage": {"size_gb": 100}})
+	_run(s, s.machines[0], 0.1, 30.0)
+	var loaded: GameState = GameState.from_dict(s.to_dict(), s.catalog, s.item_catalog)
+	check(loaded != null, "the save loads")
+	if loaded != null:
+		_end_the_run(loaded)
+
+
+func test_the_first_values_fit_on_the_drive() -> void:
+	var s: GameState = _state({"storage": {"size_gb": 100}, "gpu": {"tflops": 20}})
+	var first: Vector2 = TrainForm.first_values(s.machines[0], TrainForm.LATER_HOURS)
+	equal(first.y, 2.0, "the tokens that 40 GB hold")
+	equal(s.training_problem(1, "Kevin", first.x, first.y), "", "the first values are possible")

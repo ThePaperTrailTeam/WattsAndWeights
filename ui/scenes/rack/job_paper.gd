@@ -183,6 +183,8 @@ static func short_reason(state: GameState, machine: Machine, is_serve: bool) -> 
 		if state.ports_used() >= state.ports():
 			return "no free port"
 		need = ModelMath.serve_memory_gb(model.params_b)
+	elif machine.most_tokens_b() < TrainForm.TOKENS_MIN:
+		return "needs a larger drive"
 	if need > machine.memory_gb:
 		return "needs card memory"
 	return "needs PC memory" if need > machine.usable_memory_gb() else ""

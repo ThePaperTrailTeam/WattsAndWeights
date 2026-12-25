@@ -132,7 +132,7 @@ func test_the_watts_and_the_heat_are_the_ones_of_the_simulation() -> void:
 func test_the_bench_has_the_heat_of_the_rack() -> void:
 	var main: Main = _open({"watts": 450})
 	_assemble(main)
-	main.state.start_training(main.state.machines[0].id, "Kevin", 0.1, 50.0)
+	main.state.start_training(main.state.machines[0].id, "Kevin", 0.1, 20.0)
 	for type: String in ORDER:
 		main.state.inventory.append(type)
 	main.show_scene("workshop")

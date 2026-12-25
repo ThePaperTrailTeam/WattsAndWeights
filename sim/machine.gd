@@ -37,6 +37,8 @@ var fed_tflops: float
 var memory_gb: float
 ## The sum of all memory kits of the PC.
 var pc_memory_gb: float
+## The sum of all drives.
+var drive_gb: float
 var bandwidth_gbs: float
 ## The watts under load.
 var load_watts: float
@@ -51,6 +53,11 @@ func work_tflops() -> float:
 ## The card memory that models can use. A model goes through the memory of the PC to the cards.
 func usable_memory_gb() -> float:
 	return minf(memory_gb, pc_memory_gb / ModelMath.PC_GB_FOR_CARD_GB)
+
+
+## The training text that the drives hold, in billions of tokens.
+func most_tokens_b() -> float:
+	return ModelMath.most_tokens(drive_gb)
 
 
 ## A machine with no card cannot train or serve.
@@ -102,6 +109,9 @@ func _read_build() -> void:
 	pc_memory_gb = 0.0
 	for kit: Part in build.parts_in("memory"):
 		pc_memory_gb += kit.num("size_gb")
+	drive_gb = 0.0
+	for drive: Part in build.parts_in("storage"):
+		drive_gb += drive.num("size_gb")
 	load_watts = build.load_watts()
 	supply_watts = 0.0
 	for supply: Part in build.parts_in("psu"):

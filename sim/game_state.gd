@@ -674,6 +674,10 @@ func training_problem(machine_id: int, name: String, params_b: float, tokens_b: 
 	problem = _memory_problem(name.strip_edges(), "train", ModelMath.train_memory_gb(params_b), machine)
 	if not problem.is_empty():
 		return problem
+	if tokens_b > machine.most_tokens_b():
+		return "%.1f billion tokens need %d GB of drives, but %s has %d GB. They hold %.1f billion tokens." % [
+			tokens_b, ceili(ModelMath.drive_gb_for(tokens_b)), machine.name, floori(machine.drive_gb),
+			floorf(machine.most_tokens_b() * 10.0 + 0.0001) / 10.0]
 	var hours: float = ModelMath.train_hours(params_b, tokens_b, machine.work_tflops())
 	if not (is_finite(hours) and hours > 0.0):
 		return "This run is too long or too short to calculate."

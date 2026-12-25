@@ -10,6 +10,9 @@ const START_LOSS: float = 10.0
 const TFLOPS_FOR_CORE: float = 1.25
 ## The gigabytes of PC memory for each gigabyte of card memory that a model uses.
 const PC_GB_FOR_CARD_GB: float = 1.0
+## The gigabytes of the drives for the system, and for each billion tokens of raw text.
+const SYSTEM_GB: float = 60.0
+const GB_FOR_TOKENS: float = 20.0
 
 
 ## Hours to train, from the parameters, the tokens, and the speed of the card.
@@ -29,6 +32,16 @@ static func fed_tflops(cores: float) -> float:
 ## The cores that feed cards with this speed.
 static func cores_for(tflops: float) -> int:
 	return ceili(tflops / TFLOPS_FOR_CORE - 0.0001)
+
+
+## The largest number of tokens that drives of this size hold.
+static func most_tokens(drive_gb: float) -> float:
+	return maxf(drive_gb - SYSTEM_GB, 0.0) / GB_FOR_TOKENS
+
+
+## Gigabytes of the drives for the system and this many tokens.
+static func drive_gb_for(tokens_b: float) -> float:
+	return SYSTEM_GB + GB_FOR_TOKENS * tokens_b
 
 
 ## Gigabytes of memory to train a model.

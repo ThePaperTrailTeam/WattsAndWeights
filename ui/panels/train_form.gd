@@ -108,7 +108,8 @@ static func first_values(machine: Machine, hours: float) -> Vector2:
 	var room: float = machine.usable_memory_gb() / ModelMath.train_memory_gb(1.0)
 	var size: float = minf(sqrt(hours / (one * TOKENS_FOR_SIZE)), room)
 	size = clampf(floorf(size * 100.0 + 0.0001) / 100.0, SIZE_MIN, SIZE_MAX)
-	var tokens: float = floorf(hours / (one * size) / TOKENS_STEP) * TOKENS_STEP
+	var tokens: float = minf(hours / (one * size), machine.most_tokens_b())
+	tokens = floorf(tokens / TOKENS_STEP) * TOKENS_STEP
 	return Vector2(size, clampf(tokens, TOKENS_MIN, TOKENS_MAX))
 
 

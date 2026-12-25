@@ -153,7 +153,7 @@ func test_user_growth() -> void:
 func test_training_speed() -> void:
 	var s: GameState = _state()
 	var m: Machine = _add(s)
-	s.start_training(m.id, "Tiny", 0.1, 50.0)
+	s.start_training(m.id, "Tiny", 0.1, 20.0)
 	s.step_hour()
 	near(s.find_run(m.id).done_hours, 1.0, 1e-9, "no item")
 	s.buy_item("coffee")
@@ -172,7 +172,7 @@ func test_idle_watts() -> void:
 	near(m.watts(), idle * 0.97, 1e-9, "a machine from before")
 	near(_add(s).watts(), idle * 0.97, 1e-9, "a new machine")
 	near(s.cost_per_hour, Market.electricity(idle * 0.97 * 2.0), 1e-9, "the cost at once")
-	s.start_training(m.id, "Tiny", 0.1, 50.0)
+	s.start_training(m.id, "Tiny", 0.1, 20.0)
 	equal(m.watts(), m.load_watts, "not at work")
 	near(m.idle_watts(), idle * 0.97, 1e-9, "the idle watts of a busy machine")
 	s.stop(m.id)

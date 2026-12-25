@@ -251,7 +251,7 @@ func test_the_first_dollar() -> void:
 func test_a_trip() -> void:
 	var s: GameState = _state()
 	var m: Machine = _add(s, "strong")
-	s.start_training(m.id, "Tiny", 0.1, 50.0)
+	s.start_training(m.id, "Tiny", 0.1, 20.0)
 	var seen: Array[Dictionary] = []
 	var box: Mailbox = s.mailbox
 	s.happened.connect(func(event: Dictionary) -> void:
