@@ -114,3 +114,29 @@ func test_an_outage_costs_money_and_the_second_line_saves_it() -> void:
 	check(sum.net() < free, "the outages")
 	sum.second = LinePlan.from_dict(TestLines.second({"mbit": 1e6}))
 	near(sum.net(), free, 0.0001, "the second line")
+
+
+func test_a_card_that_is_better_in_each_value_beats_the_other() -> void:
+	var card: Part = TestParts.make("gpu")
+	check(PcSearch.is_beaten(card, TestParts.make("gpu", {"id": "a", "price": 90})), "a lower price")
+	check(not PcSearch.is_beaten(card, TestParts.make("gpu", {"id": "a", "price": 90, "vram_gb": 4})),
+			"less memory")
+	var twin: Part = TestParts.make("gpu", {"id": "z"})
+	check(PcSearch.is_beaten(twin, card) and not PcSearch.is_beaten(card, twin), "one of two equal cards stays")
+
+
+func test_a_new_card_comes_with_a_supply_that_holds_it() -> void:
+	var search: PcSearch = PcSearch.on("2020-03-01", _parts())
+	var old: PcBuild = _state(1).machines[0].build
+	var ids: Array[String] = search.with_cards(old, search.shop.find("strong"), 1)
+	equal(PcSearch.without(ids, PcSearch.ids_of(old)), ["strong"] as Array[String], "one card fits the old supply")
+	ids = search.with_cards(old, search.shop.find("strong"), 2)
+	equal(PcSearch.without(ids, PcSearch.ids_of(old)), ["strong", "strong", "psu_big"] as Array[String], "two cards")
+	equal(search.with_cards(old, search.shop.find("strong"), 3), [] as Array[String], "the board has two slots")
+	equal(search.with_cards(old, search.shop.find("gpu"), 1), [] as Array[String], "no change")
+
+
+func test_the_shop_changes_on_the_day_of_a_new_card() -> void:
+	var parts: Catalog = _parts()
+	equal(PcSearch.on("2020-02-09", parts).cards.size(), 1, "the day before")
+	equal(PcSearch.on("2020-02-10", parts).cards.size(), 2, "the day")
