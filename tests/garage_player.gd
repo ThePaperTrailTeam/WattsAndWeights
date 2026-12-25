@@ -245,7 +245,7 @@ static func cheapest_pc(parts: Catalog) -> Array[String]:
 	var best_price: float = INF
 	for card: Part in parts.of_type("gpu"):
 		if card.price < best_price:
-			var pc: Array[String] = _pc_with([card], parts)
+			var pc: Array[String] = pc_with([card], parts)
 			if not pc.is_empty() and price_of(pc, parts) < best_price:
 				best = pc
 				best_price = price_of(pc, parts)
@@ -264,7 +264,7 @@ static func best_pc(parts: Catalog) -> Array[String]:
 				cards.append(card)
 			var speed: float = card.num("tflops") * card.num("efficiency") * float(count)
 			for cores: int in [0, ModelMath.cores_for(speed)]:
-				var pc: Array[String] = _pc_with(cards, parts, cores)
+				var pc: Array[String] = pc_with(cards, parts, cores)
 				if pc.is_empty():
 					continue
 				var machine: Machine = Machine.new()
@@ -278,13 +278,13 @@ static func best_pc(parts: Catalog) -> Array[String]:
 
 ## These cards with the cheapest other parts that fit each other, with this number of cores or
 ## more, and with a power supply that holds them. It is empty if no PC takes the cards.
-static func _pc_with(cards: Array[Part], parts: Catalog, cores: int = 0) -> Array[String]:
+static func pc_with(cards: Array[Part], parts: Catalog, cores: int = 0) -> Array[String]:
 	var best: Array[Part] = []
 	var best_price: float = INF
 	for board: Part in parts.of_type("motherboard"):
-		var cpu: Part = _cheapest(parts, "cpu", func(part: Part) -> bool:
+		var cpu: Part = cheapest(parts, "cpu", func(part: Part) -> bool:
 			return part.text("socket") == board.text("socket") and part.num("cores") >= cores)
-		var kit: Part = _cheapest(parts, "memory", func(part: Part) -> bool:
+		var kit: Part = cheapest(parts, "memory", func(part: Part) -> bool:
 			return part.num("ddr") == board.num("ddr") and part.num("sticks") <= board.num("memory_slots"))
 		if cpu == null or kit == null or cards.size() > board.num("pcie_slots"):
 			continue
@@ -292,7 +292,7 @@ static func _pc_with(cards: Array[Part], parts: Catalog, cores: int = 0) -> Arra
 			if not (cooler.specs["sockets"] as Array).has(cpu.text("socket")) \
 					or board.price + cpu.price + kit.price + cooler.price >= best_price:
 				continue
-			var box: Part = _cheapest(parts, "case", func(part: Part) -> bool:
+			var box: Part = cheapest(parts, "case", func(part: Part) -> bool:
 				return (part.specs["forms"] as Array).has(board.text("form")) \
 						and part.num("cooler_max_mm") >= cooler.num("height_mm") \
 						and part.num("gpu_max_mm") >= cards[0].num("length_mm"))
@@ -304,13 +304,13 @@ static func _pc_with(cards: Array[Part], parts: Catalog, cores: int = 0) -> Arra
 				best_price = price
 	if best.is_empty():
 		return []
-	best.append(_cheapest(parts, "storage", func(_part: Part) -> bool: return true))
+	best.append(cheapest(parts, "storage", func(_part: Part) -> bool: return true))
 	best.append_array(cards)
 	var pc: Array[String] = []
 	for part: Part in best:
 		pc.append(part.id)
 	var watts: float = build_of(pc, parts).load_watts()
-	var supply: Part = _cheapest(parts, "psu", func(part: Part) -> bool:
+	var supply: Part = cheapest(parts, "psu", func(part: Part) -> bool:
 		return part.num("capacity_w") >= watts)
 	if supply == null:
 		return []
@@ -319,7 +319,7 @@ static func _pc_with(cards: Array[Part], parts: Catalog, cores: int = 0) -> Arra
 
 
 ## Null if no part of the type is good.
-static func _cheapest(parts: Catalog, type: String, is_good: Callable) -> Part:
+static func cheapest(parts: Catalog, type: String, is_good: Callable) -> Part:
 	var best: Part = null
 	for part: Part in parts.of_type(type):
 		if (best == null or part.price < best.price) and is_good.call(part):
