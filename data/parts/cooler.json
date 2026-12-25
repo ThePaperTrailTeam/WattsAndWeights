@@ -265,5 +265,109 @@
 			],
 			"height_mm": 165.6
 		}
+	},
+	{
+		"id": "freezer_7_x",
+		"type": "cooler",
+		"name": "Freezer 7 X",
+		"maker": "ARCTIC",
+		"launch": "2020-02-18",
+		"price": 20,
+		"watts": 0.84,
+		"source": "https://www.arctic.de/en/Freezer-7-X/ACFRE00077A",
+		"specs": {
+			"sockets": [
+				"LGA1150",
+				"LGA1151",
+				"LGA1155",
+				"LGA1156",
+				"LGA1200",
+				"LGA1700",
+				"LGA1851",
+				"AM3",
+				"AM3+",
+				"AM4",
+				"AM5"
+			],
+			"height_mm": 132.5
+		}
+	},
+	{
+		"id": "peerless_assassin_120",
+		"type": "cooler",
+		"name": "Peerless Assassin 120",
+		"maker": "Thermalright",
+		"launch": "2021-02-27",
+		"price": 45,
+		"watts": 4.8,
+		"source": "https://www.thermalright.com/product/peerless-assassin-120/",
+		"specs": {
+			"sockets": [
+				"LGA1150",
+				"LGA1151",
+				"LGA1155",
+				"LGA1156",
+				"LGA2011",
+				"LGA2011-v3",
+				"LGA2066",
+				"LGA1200",
+				"LGA1700",
+				"LGA1851",
+				"AM4",
+				"AM5"
+			],
+			"height_mm": 157
+		}
+	},
+	{
+		"id": "peerless_assassin_120_se",
+		"type": "cooler",
+		"name": "Peerless Assassin 120 SE",
+		"maker": "Thermalright",
+		"launch": "2021-10-15",
+		"price": 36,
+		"watts": 4.8,
+		"source": "https://www.thermalright.com/product/peerless-assassin-120-se/",
+		"specs": {
+			"sockets": [
+				"LGA1150",
+				"LGA1151",
+				"LGA1155",
+				"LGA1156",
+				"LGA1200",
+				"LGA1700",
+				"LGA1851",
+				"AM4",
+				"AM5"
+			],
+			"height_mm": 155
+		}
+	},
+	{
+		"id": "axp120_x67",
+		"type": "cooler",
+		"name": "AXP120-X67",
+		"maker": "Thermalright",
+		"launch": "2022-02-13",
+		"price": 46,
+		"watts": 2.16,
+		"source": "https://www.thermalright.com/product/axp120-x67/",
+		"specs": {
+			"sockets": [
+				"LGA1150",
+				"LGA1151",
+				"LGA1155",
+				"LGA1156",
+				"LGA2011",
+				"LGA2011-v3",
+				"LGA2066",
+				"LGA1200",
+				"LGA1700",
+				"LGA1851",
+				"AM4",
+				"AM5"
+			],
+			"height_mm": 67
+		}
 	}
 ]
