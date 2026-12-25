@@ -824,6 +824,8 @@ func _show_things() -> void:
 			desk.append(id)
 		if GarageLayout.EQUIPMENT.has(id) and not gear.has(id):
 			gear.append(id)
+	if _state.internet.has_second:
+		gear.append(NetLayout.SECOND_ID)
 	if desk != _desk_items:
 		_desk_items = desk
 		_desk_changes += 1

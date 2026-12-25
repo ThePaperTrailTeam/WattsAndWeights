@@ -726,6 +726,7 @@ func _rack_and_bench() -> void:
 	WorldProps.rack(batch)
 	WorldProps.bench(batch)
 	WorldProps.clock(batch)
+	NetProps.router(batch)
 	var bench: AABB = GarageLayout.BENCH
 	var board: Vector3 = Vector3(bench.get_center().x - 0.04, 1.72, 0.007)
 	WorldProps.pegboard(batch, board, Vector2(0.64, 0.52))
@@ -943,6 +944,10 @@ func _make_gear(id: String) -> void:
 			WorldProps.rack_fans(batch)
 		"garage_ac":
 			WorldProps.air_conditioner(batch)
+		"garage_switch":
+			NetProps.switch_box(batch)
+		NetLayout.SECOND_ID:
+			NetProps.second_line(batch)
 		"garage_circuit":
 			var box: AABB = GarageLayout.SECOND_BREAKER
 			var second: Node3D = _model("power_box_01", Vector3(box.get_center().x + 0.03, box.get_center().y, 0.045), Vector3.ZERO, "1k", _gear_holder)

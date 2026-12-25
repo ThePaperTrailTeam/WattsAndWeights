@@ -58,7 +58,9 @@ const CLOCK_RADIUS: float = 0.15
 const TAPE: Vector2 = Vector2(0.3, 0.06)
 ## The things that the player clicks.
 const SPOTS: Array[String] = ["computer", "rack", "workshop", "breaker"]
-const EQUIPMENT: Array[String] = ["garage_fan", "garage_vent", "garage_rackfans", "garage_ac", "garage_circuit"]
+const EQUIPMENT: Array[String] = [
+	"garage_fan", "garage_vent", "garage_rackfans", "garage_ac", "garage_circuit", "garage_switch", NetLayout.SECOND_ID,
+]
 ## The things of the desk that the player can buy.
 const DESK_ITEMS: Array[String] = ["desk_plant", "desk_keyboard", "desk_coffee", "desk_chair", "desk_monitor"]
 ## The places where the camera can stand: the full garage, and near each of the three things.

@@ -2,7 +2,7 @@ extends TestCase
 ## The garage in the new style: its places, its light, its machines, the breaker trip, and
 ## the tags of the events. Each test builds its own state.
 
-const EQUIPMENT: Array[String] = ["garage_fan", "garage_vent", "garage_rackfans", "garage_ac", "garage_circuit"]
+const EQUIPMENT: Array[String] = ["garage_fan", "garage_vent", "garage_rackfans", "garage_ac", "garage_circuit", "garage_switch"]
 ## The sizes of the room in the units of the game, for windows of 1280 x 720, 1280 x 800, 2560 x 1080, and 2560 x 1440.
 const WINDOWS: Array[Vector2] = [Vector2(1280.0, 720.0), Vector2(1280.0, 800.0), Vector2(1706.67, 720.0), Vector2(2560.0, 1440.0)]
 const TYPES: Array[String] = ["case", "motherboard", "cpu", "cooler", "memory", "storage", "psu", "gpu"]
