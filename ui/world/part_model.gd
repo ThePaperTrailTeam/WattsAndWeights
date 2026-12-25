@@ -413,6 +413,12 @@ static func _keep_letter(code: int, shape: WorldKit.Points) -> void:
 	_letters[code] = [shape, wide, ink.x, ink.y]
 
 
+## Makes the letters of the prints now, if they do not exist. The room calls this before its first picture.
+static func make_letters() -> void:
+	if _letters.is_empty():
+		_make_letters()
+
+
 ## One letter: see `_keep_letter`. A letter that is not from `!` to `~` is made alone.
 static func _letter(code: int) -> Array:
 	if _letters.is_empty():

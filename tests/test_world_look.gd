@@ -234,3 +234,12 @@ func test_the_bloom_of_the_monitor_leaves_the_glass_free() -> void:
 	check(picture.get_pixel(last.x / 2, int(float(last.y) * (0.5 - half.y / 0.96) - 2.0)).r > 0.5, "light above the glass")
 	for x: int in picture.get_width():
 		near(picture.get_pixel(x, 0).r, 0.0, 0.01, "the picture ends in a soft way")
+
+
+## The first print makes the letters, and that is a long step. So it comes with the shapes of the room, before
+## the first picture.
+func test_the_letters_of_the_prints_are_ready_with_the_room() -> void:
+	PartModel._letters.clear()
+	var world: GarageWorld = _world()
+	check(PartModel._letters.has("A".unicode_at(0)) and PartModel._letters.has("0".unicode_at(0)), "the letters exist")
+	world.free()

@@ -179,6 +179,8 @@ func build() -> void:
 	_is_built = true
 	RenderingServer.directional_shadow_atlas_set_size(2048, true)
 	_hand = ArtFonts.hand()
+	# The first print is a long step. Here, the loading of the room hides it.
+	PartModel.make_letters()
 	_pc_holder = Node3D.new()
 	add_child(_pc_holder)
 	_gear_holder = Node3D.new()
