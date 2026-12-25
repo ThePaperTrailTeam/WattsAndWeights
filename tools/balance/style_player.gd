@@ -49,7 +49,7 @@ func _init(style_name: String, seed_value: int, parts: Catalog, shop: ItemCatalo
 		"dead_end": -1, "stuck": 0, "trips": 0, "profit": {}, "cash": {}, "money": {}, "last_money": {},
 		"parts": {}, "items": {}, "lines": {}, "line_days": {}, "best_line_days": {},
 		"limit_days": {}, "second_line": -1, "second_line_best_days": 0, "switch_best_days": 0,
-		"most_serving": 0, "models": [], "repairs": {}, "pcs": 0, "swaps": 0, "paybacks": [],
+		"most_serving": 0, "models": [], "repairs": {}, "pcs": 0, "swaps": 0, "grown": 0, "paybacks": [],
 	}
 	state.happened.connect(_on_happened)
 
@@ -298,7 +298,8 @@ func _give_jobs() -> void:
 
 
 func _train() -> void:
-	if not style.does_train or not state.runs.is_empty():
+	# A PC that waits for parts must not start a long run.
+	if not style.does_train or not state.runs.is_empty() or _project.get("machine", 0) != 0:
 		return
 	var run: Dictionary = _note_run() if style.follows_notes and state.models.size() < 2 else _best_run()
 	if run.is_empty() and state.models.size() > 1:
@@ -306,6 +307,10 @@ func _train() -> void:
 	if run.is_empty():
 		return
 	var machine: Machine = state.find_machine(run["machine"])
+	if run.has("parts"):
+		log["grown"] += 1
+		_take({"kind": "swap", "id": "", "parts": run["parts"], "machine": machine.id, "circuit": false})
+		return
 	if machine.job != Machine.Job.IDLE:
 		must(state.stop(machine.id))
 	must(state.start_training(machine.id, "Model %d" % state.models.size(), run["size"], run["tokens"]))
@@ -322,65 +327,142 @@ func _note_run() -> Dictionary:
 	return {"machine": machine.id, "size": values.x, "tokens": values.y}
 
 
-## The run that brings the most money until the end of the horizon, or an empty dictionary.
+## Each PC that can train, and what the player can buy for it. One entry has the `machine`, its
+## place, the `speed`, and the `cost` of the processor. `memory` and `drives` have one bill for each
+## of `SIZES` and `TOKENS`, as `_size_bills` gives them. Equal PCs have the entries of the first one.
+func _trainers() -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	var known: Dictionary[String, bool] = {}
+	for i: int in state.machines.size():
+		var machine: Machine = state.machines[i]
+		var old: Array[String] = PcSearch.ids_of(machine.build)
+		if known.has(str(old)) or not machine.has_card():
+			continue
+		known[str(old)] = true
+		var memory: Array[float] = []
+		for size: float in SIZES:
+			memory.append(ModelMath.train_memory_gb(size) * ModelMath.PC_GB_FOR_CARD_GB)
+		var drives: Array[float] = []
+		for tokens: float in TOKENS:
+			drives.append(ModelMath.drive_gb_for(tokens))
+		var entry: Dictionary = {
+			"machine": machine, "place": i, "parts": old, "speed": machine.work_tflops(),
+			"bill": Vector2.ZERO, "memory": _size_bills(machine, "memory", memory),
+			"drives": _size_bills(machine, "storage", drives)}
+		found.append(entry)
+		for ids: Array[String] in _search.faster(machine.build):
+			var faster: Dictionary = entry.duplicate()
+			faster.merge({"parts": ids, "speed": _machine_of(ids).work_tflops(), "bill": _bill(old, ids)}, true)
+			found.append(faster)
+	return found
+
+
+## The bill for each size. It is zero if the PC has the size, and infinite if no part fits.
+func _size_bills(machine: Machine, type: String, sizes: Array[float]) -> Array[Vector2]:
+	var bills: Array[Vector2] = []
+	var old: Array[String] = PcSearch.ids_of(machine.build)
+	for size_gb: float in sizes:
+		var ids: Array[String] = old
+		if PcSearch.size_of(machine.build, type) < size_gb:
+			ids = _search.with_size(machine.build, type, size_gb, state.sell_share())
+		bills.append(Vector2(INF, INF) if ids.is_empty() else _bill(old, ids))
+	return bills
+
+
+## The run of a trainer, with the parts that the PC needs before it. It is empty if they do not fit
+## together, or if the player cannot pay them.
+func _run_of(trainer: Dictionary, size: float, tokens: float) -> Dictionary:
+	var machine: Machine = trainer["machine"]
+	var run: Dictionary = {"machine": machine.id, "size": size, "tokens": tokens}
+	var old: Array[String] = PcSearch.ids_of(machine.build)
+	var ids: Array[String] = trainer["parts"]
+	for need: Array in [
+			["memory", ModelMath.train_memory_gb(size) * ModelMath.PC_GB_FOR_CARD_GB],
+			["storage", ModelMath.drive_gb_for(tokens)]]:
+		var build: PcBuild = GaragePlayer.build_of(ids, state.catalog)
+		if PcSearch.size_of(build, need[0]) < need[1]:
+			ids = _search.with_size(build, need[0], need[1], state.sell_share())
+			if ids.is_empty():
+				return {}
+	if ids == old:
+		return run
+	if not _project.is_empty() or _bill(old, ids).x > state.cash - style.reserve:
+		return {}
+	run["parts"] = ids
+	return run
+
+
+## The run that brings the most money until the end of the horizon, or an empty dictionary. The
+## parts that it needs are a cost.
 func _best_run() -> Dictionary:
 	var sum: GarageSum = _sum()
 	var now: float = sum.net()
 	var room_c: float = state.temperature()
+	var free: float = state.cash - style.reserve
 	var best: Dictionary = {}
 	var best_worth: float = 0.0
 	var gains: Dictionary[Vector2, float] = {}
-	var known: Dictionary[Vector2, bool] = {}
-	for i: int in state.machines.size():
-		var machine: Machine = state.machines[i]
-		var kind: Vector2 = Vector2(machine.speed_tflops, machine.memory_gb)
-		if known.has(kind) or not machine.has_card():
-			continue
-		known[kind] = true
-		sum.training = i
+	for trainer: Dictionary in _trainers():
+		var machine: Machine = trainer["machine"]
+		sum.training = trainer["place"]
 		var lost: float = now - sum.net()
 		sum.training = -1
-		var factor: float = state.training_speed(machine.busy_temperature(room_c))
-		for size: float in SIZES:
+		var speed: float = trainer["speed"] * state.training_speed(machine.busy_temperature(room_c))
+		for i: int in SIZES.size():
+			var size: float = SIZES[i]
 			if ModelMath.train_memory_gb(size) > machine.memory_gb:
 				break
-			for tokens: float in TOKENS:
-				var days: float = ModelMath.train_hours(size, tokens, machine.speed_tflops) / factor / 24.0
+			for j: int in TOKENS.size():
+				var tokens: float = TOKENS[j]
+				var days: float = ModelMath.train_hours(size, tokens, speed) / 24.0
 				if days >= style.horizon:
 					break
-				var run: Vector2 = Vector2(size, tokens)
-				if not gains.has(run):
+				var bill: Vector2 = trainer["bill"] + trainer["memory"][i] + trainer["drives"][j]
+				if bill.x > maxf(free, 0.0):
+					continue
+				var kind: Vector2 = Vector2(size, tokens)
+				if not gains.has(kind):
 					var trial: GarageSum = sum.copy()
 					trial.quality = ModelMath.quality(ModelMath.loss(size, tokens, 1.0))
 					trial.params_b = size
-					gains[run] = trial.net() - now
-				var worth: float = gains[run] * (style.horizon - days) - lost * days
+					gains[kind] = trial.net() - now
+				var worth: float = gains[kind] * (style.horizon - days) - lost * days - bill.y
 				# A run for a few dollars is not worth the time of a person.
 				if worth > maxf(best_worth, 0.05 * style.horizon * maxf(now, 0.0)):
-					best = {"machine": machine.id, "size": size, "tokens": tokens}
-					best_worth = worth
+					var run: Dictionary = _run_of(trainer, size, tokens)
+					if not run.is_empty():
+						best = run
+						best_worth = worth
 	return best
 
 
 ## The shortest run that reaches the last quality goal, when no run brings more money. The player
-## gives it no more than half of the horizon. It is empty if the goal is done or too far.
+## gives it no more than half of the horizon, and buys parts for it if the garage brings their cost
+## back in the days that they save. It is empty if the goal is done or too far.
 func _goal_run() -> Dictionary:
 	var best: Dictionary = {}
-	var least: float = style.horizon / 2.0
+	var least: float = INF
 	if state.goals_done.has("quality_50"):
 		return best
 	var room_c: float = state.temperature()
-	for machine: Machine in state.machines:
-		if not machine.has_card():
-			continue
-		var speed: float = machine.speed_tflops * state.training_speed(machine.busy_temperature(room_c))
-		for size: float in SIZES:
-			for tokens: float in TOKENS:
-				var days: float = ModelMath.train_hours(size, tokens, speed) / 24.0
-				if ModelMath.train_memory_gb(size) <= machine.memory_gb and days < least \
-						and ModelMath.quality(ModelMath.loss(size, tokens, 1.0)) >= GOAL_QUALITY:
-					best = {"machine": machine.id, "size": size, "tokens": tokens}
-					least = days
+	var day_money: float = maxf(_sum().net(), 1.0)
+	var free: float = maxf(state.cash - style.reserve, 0.0)
+	for trainer: Dictionary in _trainers():
+		var machine: Machine = trainer["machine"]
+		var speed: float = trainer["speed"] * state.training_speed(machine.busy_temperature(room_c))
+		for i: int in SIZES.size():
+			if ModelMath.train_memory_gb(SIZES[i]) > machine.memory_gb:
+				break
+			for j: int in TOKENS.size():
+				var days: float = ModelMath.train_hours(SIZES[i], TOKENS[j], speed) / 24.0
+				var bill: Vector2 = trainer["bill"] + trainer["memory"][i] + trainer["drives"][j]
+				var time: float = days + maxf(bill.y, 0.0) / day_money
+				if days < style.horizon / 2.0 and time < least and bill.x <= free \
+						and ModelMath.quality(ModelMath.loss(SIZES[i], TOKENS[j], 1.0)) >= GOAL_QUALITY:
+					var run: Dictionary = _run_of(trainer, SIZES[i], TOKENS[j])
+					if not run.is_empty():
+						best = run
+						least = time
 	return best
 
 
@@ -445,16 +527,13 @@ func options(sum: GarageSum) -> Array[Dictionary]:
 		known[str(old)] = true
 		for card: Part in _search.cards:
 			for count: int in range(1, PcSearch.MOST_CARDS + 1):
-				var ids: Array[String] = _search.with_cards(machine.build, card, count)
-				if ids.is_empty():
-					continue
-				var trial: GarageSum = sum.copy()
-				trial.change_pc(i, _machine_of(ids))
-				var fresh: float = PcSearch.price_of(PcSearch.without(ids, old), state.catalog)
-				_add_option(found, trial, now, {
-					"kind": "swap", "id": _card_text(ids), "parts": ids, "machine": machine.id,
-					"price": fresh, "cost": fresh - state.sell_share() \
-							* PcSearch.price_of(PcSearch.without(old, ids), state.catalog)})
+				for ids: Array[String] in _search.changes(machine.build, card, count):
+					var trial: GarageSum = sum.copy()
+					trial.change_pc(i, _machine_of(ids))
+					var bill: Vector2 = _bill(old, ids)
+					_add_option(found, trial, now, {
+						"kind": "swap", "id": _card_text(ids), "parts": ids, "machine": machine.id,
+						"price": bill.x, "cost": bill.y})
 	for item: StoreItem in state.item_catalog.all():
 		if item.kind != "garage" or state.items.has(item.id) or item.id == CIRCUIT:
 			continue
@@ -472,6 +551,13 @@ func options(sum: GarageSum) -> Array[Dictionary]:
 		trial.second = state.internet.plans.second()
 		_add_option(found, trial, now, {"kind": "second", "id": trial.second.id, "price": trial.second.install})
 	return found
+
+
+## The price of the new parts of a change, and its cost after the sale of the old parts.
+func _bill(old: Array[String], ids: Array[String]) -> Vector2:
+	var fresh: float = PcSearch.price_of(PcSearch.without(ids, old), state.catalog)
+	return Vector2(fresh, fresh - state.sell_share() \
+			* PcSearch.price_of(PcSearch.without(old, ids), state.catalog))
 
 
 ## Adds the option if it brings money. An option that trips the breaker needs the circuit too.

@@ -213,6 +213,8 @@ func _models() -> void:
 		for game: Dictionary in list:
 			found.append((game["models"] as Array).size())
 		return spread(found, list.size()))
+	_by_style("PCs that change for a run", func(list: Array[Dictionary]) -> String:
+		return spread(values(list, "grown"), list.size()))
 	for field: String in ["quality", "tokens"]:
 		_by_style("Best %s" % field, func(list: Array[Dictionary]) -> String:
 			var found: Array[float] = []

@@ -171,6 +171,18 @@ func test_more_memory_and_drives_take_the_way_with_the_lowest_cost() -> void:
 	check(ids.has("drive_2000") and not ids.has("storage"), "the old drive goes, because it brings cash")
 
 
+func test_a_player_buys_the_drive_that_a_run_needs() -> void:
+	var player: StylePlayer = StylePlayer.new("careful", 1, _parts(), _shop(), TestLines.three())
+	player.state = _state(1)
+	player._search = PcSearch.on("2020-01-01", player.state.catalog)
+	var trainer: Dictionary = player._trainers()[0]
+	equal(player._run_of(trainer, 0.1, 22.0), {"machine": 1, "size": 0.1, "tokens": 22.0}, "500 GB hold 22 billion tokens")
+	var run: Dictionary = player._run_of(trainer, 0.1, 23.0)
+	equal((run["parts"] as Array).count("storage"), 2, "one more drive")
+	player.state.cash = 79.0 + player.style.reserve
+	equal(player._run_of(trainer, 0.1, 23.0), {}, "no cash for the drive")
+
+
 func test_the_shop_changes_on_the_day_of_a_new_card() -> void:
 	var parts: Catalog = _parts()
 	equal(PcSearch.on("2020-02-09", parts).cards.size(), 1, "the day before")
@@ -206,6 +218,7 @@ func test_the_same_seed_gives_the_same_game() -> void:
 func test_a_player_trains_for_the_last_quality_goal() -> void:
 	var player: StylePlayer = StylePlayer.new("careful", 1, _parts(), _shop(), TestLines.three())
 	player.state = _state(1)
+	player._search = PcSearch.on("2020-01-01", player.state.catalog)
 	player.style.horizon = 100000.0
 	var run: Dictionary = player._goal_run()
 	check(not run.is_empty(), "a run")
