@@ -214,3 +214,18 @@ func test_the_choices_follow_the_saves() -> void:
 	equal(_choices(main), ["new", "options", "credits", "quit"] as Array[String], "the last save is gone")
 	near(main.stage.door_level(), WorldDoor.LEVEL_NO_SAVE, 0.001, "the light is weak")
 	await close(main)
+
+
+## The engine can hang at its end while tasks wait in its queue, so the game empties the queue when it goes.
+func test_the_game_leaves_no_waiting_task_when_it_goes() -> void:
+	var main: Main = await start_at_door()
+	var tasks: PackedInt64Array = PackedInt64Array()
+	for i: int in OS.get_processor_count() * 4:
+		tasks.append(WorkerThreadPool.add_task(OS.delay_msec.bind(5), false))
+	await close(main)
+	var still_waits: int = 0
+	for i: int in tasks.size() - OS.get_processor_count():
+		still_waits += 0 if WorkerThreadPool.is_task_completed(tasks[i]) else 1
+	equal(still_waits, 0, "each task that waited has started")
+	for id: int in tasks:
+		WorkerThreadPool.wait_for_task_completion(id)
