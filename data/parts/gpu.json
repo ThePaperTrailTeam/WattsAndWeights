@@ -528,7 +528,7 @@
 			"bandwidth_gbs": 1008,
 			"length_mm": 336.8,
 			"slots": 3,
-			"efficiency": 0.4,
+			"efficiency": 0.24,
 			"fans": 3
 		}
 	},
@@ -547,7 +547,7 @@
 			"bandwidth_gbs": 1008,
 			"length_mm": 331.7,
 			"slots": 3.5,
-			"efficiency": 0.4,
+			"efficiency": 0.24,
 			"fans": 3
 		}
 	},
@@ -566,7 +566,7 @@
 			"bandwidth_gbs": 716.8,
 			"length_mm": 340.4,
 			"slots": 3,
-			"efficiency": 0.4,
+			"efficiency": 0.24,
 			"fans": 3
 		}
 	},
@@ -585,7 +585,7 @@
 			"bandwidth_gbs": 504,
 			"length_mm": 305.1,
 			"slots": 3,
-			"efficiency": 0.4,
+			"efficiency": 0.24,
 			"fans": 3
 		}
 	},
@@ -604,7 +604,7 @@
 			"bandwidth_gbs": 504,
 			"length_mm": 247.4,
 			"slots": 2,
-			"efficiency": 0.4,
+			"efficiency": 0.24,
 			"fans": 2
 		}
 	},
@@ -623,7 +623,7 @@
 			"bandwidth_gbs": 504,
 			"length_mm": 305.1,
 			"slots": 2,
-			"efficiency": 0.4,
+			"efficiency": 0.24,
 			"fans": 3
 		}
 	},
@@ -642,7 +642,7 @@
 			"bandwidth_gbs": 288,
 			"length_mm": 245.1,
 			"slots": 2,
-			"efficiency": 0.4,
+			"efficiency": 0.24,
 			"fans": 2
 		}
 	},
@@ -661,7 +661,7 @@
 			"bandwidth_gbs": 272,
 			"length_mm": 210.1,
 			"slots": 2,
-			"efficiency": 0.4,
+			"efficiency": 0.24,
 			"fans": 2
 		}
 	},
@@ -680,7 +680,7 @@
 			"bandwidth_gbs": 272,
 			"length_mm": 260.1,
 			"slots": 2,
-			"efficiency": 0.4,
+			"efficiency": 0.24,
 			"fans": 3
 		}
 	},
@@ -699,7 +699,7 @@
 			"bandwidth_gbs": 288,
 			"length_mm": 245.1,
 			"slots": 2,
-			"efficiency": 0.4,
+			"efficiency": 0.24,
 			"fans": 2
 		}
 	},
@@ -718,7 +718,7 @@
 			"bandwidth_gbs": 504,
 			"length_mm": 247.4,
 			"slots": 2,
-			"efficiency": 0.4,
+			"efficiency": 0.24,
 			"fans": 2
 		}
 	},
@@ -737,7 +737,7 @@
 			"bandwidth_gbs": 672,
 			"length_mm": 305.1,
 			"slots": 3,
-			"efficiency": 0.4,
+			"efficiency": 0.24,
 			"fans": 3
 		}
 	},
@@ -756,7 +756,7 @@
 			"bandwidth_gbs": 736,
 			"length_mm": 340.4,
 			"slots": 3,
-			"efficiency": 0.4,
+			"efficiency": 0.24,
 			"fans": 3
 		}
 	},
@@ -775,7 +775,7 @@
 			"bandwidth_gbs": 1792,
 			"length_mm": 328.7,
 			"slots": 3.5,
-			"efficiency": 0.4,
+			"efficiency": 0.24,
 			"fans": 3
 		}
 	},
@@ -794,7 +794,7 @@
 			"bandwidth_gbs": 960,
 			"length_mm": 328.7,
 			"slots": 3,
-			"efficiency": 0.4,
+			"efficiency": 0.24,
 			"fans": 3
 		}
 	},
@@ -813,7 +813,7 @@
 			"bandwidth_gbs": 960,
 			"length_mm": 300,
 			"slots": 2,
-			"efficiency": 0.4,
+			"efficiency": 0.24,
 			"fans": 2
 		}
 	},
@@ -832,7 +832,7 @@
 			"bandwidth_gbs": 896,
 			"length_mm": 299.7,
 			"slots": 2.98,
-			"efficiency": 0.4,
+			"efficiency": 0.24,
 			"fans": 3
 		}
 	},
@@ -851,7 +851,7 @@
 			"bandwidth_gbs": 896,
 			"length_mm": 290,
 			"slots": 2,
-			"efficiency": 0.4,
+			"efficiency": 0.24,
 			"fans": 2
 		}
 	},
@@ -870,7 +870,7 @@
 			"bandwidth_gbs": 672,
 			"length_mm": 299.7,
 			"slots": 2.4,
-			"efficiency": 0.4,
+			"efficiency": 0.24,
 			"fans": 3
 		}
 	},
@@ -889,7 +889,7 @@
 			"bandwidth_gbs": 672,
 			"length_mm": 290,
 			"slots": 2,
-			"efficiency": 0.4,
+			"efficiency": 0.24,
 			"fans": 2
 		}
 	},
@@ -908,7 +908,7 @@
 			"bandwidth_gbs": 448,
 			"length_mm": 299.0,
 			"slots": 2,
-			"efficiency": 0.4,
+			"efficiency": 0.24,
 			"fans": 3
 		}
 	},
@@ -927,7 +927,7 @@
 			"bandwidth_gbs": 448,
 			"length_mm": 299.0,
 			"slots": 2,
-			"efficiency": 0.4,
+			"efficiency": 0.24,
 			"fans": 3
 		}
 	},
@@ -946,7 +946,7 @@
 			"bandwidth_gbs": 448,
 			"length_mm": 280,
 			"slots": 2,
-			"efficiency": 0.4,
+			"efficiency": 0.24,
 			"fans": 3
 		}
 	},
@@ -965,7 +965,7 @@
 			"bandwidth_gbs": 320,
 			"length_mm": 200,
 			"slots": 2,
-			"efficiency": 0.4,
+			"efficiency": 0.24,
 			"fans": 2
 		}
 	},
