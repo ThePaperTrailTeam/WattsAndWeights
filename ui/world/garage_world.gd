@@ -40,6 +40,11 @@ var pcs: Array[PcModel] = []
 var near_index: int = -1
 ## The outside of the garage with the roll-up door.
 var door: WorldDoor
+## The shapes of the PCs have this layer too. A light that reaches only this layer shows their inner parts.
+const PC_LAYER: int = 32
+## The energy of this light and its way: from the front of the rack, a little from above.
+const PC_LIGHT: float = 6.0
+const PC_LIGHT_WAY: Vector3 = Vector3(0.0, -0.35, -1.0)
 ## The width of the view divided by its height. The camera of the workshop needs it.
 var view_aspect: float = 16.0 / 9.0
 ## The name of the shop on the wall above the rack, the height of its middle, and the
@@ -158,18 +163,26 @@ func do_work() -> void:
 	for pc: PcModel in pcs:
 		if not pc.has_meshes() and pc.is_cheap():
 			pc.make_meshes()
+			_light_pc(pc)
 			is_done = true
 	if is_done:
 		return
 	for pc: PcModel in pcs:
 		if not pc.has_meshes():
 			pc.work_step()
+			_light_pc(pc)
 			return
 	if _gear_waits:
 		_gear_waits = false
 		_clear_gear()
 	elif not _gear_todo.is_empty():
 		_make_gear(_gear_todo.pop_front())
+
+
+## Lets the light of the PCs reach the shapes of one PC.
+func _light_pc(pc: PcModel) -> void:
+	for mesh: Node in pc.find_children("*", "MeshInstance3D", true, false):
+		(mesh as MeshInstance3D).layers |= PC_LAYER
 
 
 ## Builds all shapes and lights. A scene calls this only before it draws.
@@ -765,6 +778,15 @@ func _rack_and_bench() -> void:
 			small.light_specular = 0.5
 			_named["strip_low" if is_low_row else "strip_top"] = small
 	bars.node(self, false)
+	# The labels of the parts are dark, so the PCs have a light of their own. The room does not change. The light
+	# has no distance, so each PC gets the same. A lamp near the rack burns out the PC in front of it.
+	var inner: DirectionalLight3D = DirectionalLight3D.new()
+	_light("power", inner, Vector3.ZERO, Color(1.0, 0.98, 0.95), PC_LIGHT, false)
+	inner.look_at_from_position(Vector3.ZERO, PC_LIGHT_WAY, Vector3.UP)
+	inner.light_specular = 0.1
+	inner.light_cull_mask = PC_LAYER
+	# The fog of the room must not show a light that is not there.
+	inner.light_volumetric_fog_energy = 0.0
 	# The floor gives light back into the low PCs.
 	_omni("power", Vector3(middle.x, 0.3, 1.3), Color(0.95, 0.92, 0.88), 0.7, 2.6, false).light_specular = 0.0
 

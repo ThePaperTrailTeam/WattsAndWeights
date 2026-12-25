@@ -243,3 +243,61 @@ func test_the_letters_of_the_prints_are_ready_with_the_room() -> void:
 	var world: GarageWorld = _world()
 	check(PartModel._letters.has("A".unicode_at(0)) and PartModel._letters.has("0".unicode_at(0)), "the letters exist")
 	world.free()
+
+
+## The light that the lamps of the PCs give to a face that looks to `normal`, as the engine calculates it.
+func _pc_light(world: GarageWorld, at: Vector3, normal: Vector3) -> float:
+	var sum: float = 0.0
+	for light: Light3D in world._lights["power"]:
+		if light.light_cull_mask != GarageWorld.PC_LAYER:
+			continue
+		var way: Vector3 = light.basis.z
+		var level: float = light.light_energy
+		if light is OmniLight3D:
+			var omni: OmniLight3D = light
+			var far: float = omni.position.distance_to(at)
+			way = at.direction_to(omni.position)
+			level *= pow(maxf(1.0 - pow(far / omni.omni_range, 4.0), 0.0), 2.0) * pow(far, -omni.omni_attenuation)
+		sum += level * maxf(way.dot(normal), 0.0)
+	return sum
+
+
+## The labels of the parts are dark, so the PCs have a light of their own. It does not change the room.
+func test_the_light_of_the_pcs_reaches_only_the_pcs() -> void:
+	var world: GarageWorld = GarageWorld.new()
+	var build: PcBuild = PcBuild.new()
+	for type: String in ["case", "motherboard", "psu"]:
+		build.place(TestParts.make(type, {"id": "lamp_" + type}))
+	world.set_machines([build] as Array[PcBuild])
+	world.build()
+	while world.has_work():
+		world.do_work()
+	var seen: int = 0
+	for light: Light3D in world._lights["power"]:
+		if light.light_cull_mask == GarageWorld.PC_LAYER:
+			seen += 1
+			equal(light.light_volumetric_fog_energy, 0.0, "no fog shows the light")
+			check(not light.shadow_enabled, "it needs no shadow, so a frame costs almost the same")
+	check(seen > 0, "the PCs have a light of their own")
+	for mesh: Node in world.pcs[0].find_children("*", "MeshInstance3D", true, false):
+		check((mesh as MeshInstance3D).layers & GarageWorld.PC_LAYER != 0, "the light reaches each shape of the PC")
+		check((mesh as MeshInstance3D).layers & 1 != 0, "and the other lights reach it too")
+	for mesh: Node in world.find_children("*", "MeshInstance3D", true, false):
+		if not world.pcs[0].is_ancestor_of(mesh):
+			equal((mesh as MeshInstance3D).layers & GarageWorld.PC_LAYER, 0, "the light does not reach the room")
+	world.free()
+
+
+## A lamp near the rack burns out the PC in front of it, and the PC at the end of the shelf stays dark.
+func test_each_pc_of_a_shelf_gets_the_same_added_light() -> void:
+	var world: GarageWorld = _world()
+	world.show_layer("power")
+	for shelf: int in GarageLayout.SHELVES.size():
+		var levels: Array[float] = []
+		for column: int in GarageLayout.COLUMNS:
+			var place: Transform3D = GarageLayout.pc_place(shelf * GarageLayout.COLUMNS + column)
+			# The face of the board, in the middle of the open side.
+			levels.append(_pc_light(world, place * Vector3(0.0, 0.25, 0.05), place.basis.z.normalized()))
+		check(levels.min() > 0.0, "the light reaches each place of the shelf %d: %s" % [shelf, levels])
+		check(levels.max() < levels.min() * 1.1, "no place of the shelf %d gets much more light: %s" % [shelf, levels])
+	world.free()
