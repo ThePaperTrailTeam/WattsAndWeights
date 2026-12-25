@@ -180,6 +180,8 @@ static func short_reason(state: GameState, machine: Machine, is_serve: bool) -> 
 		var model: AiModel = state.live_model()
 		if model == null:
 			return "release a model first"
+		if state.ports_used() >= state.ports():
+			return "no free port"
 		need = ModelMath.serve_memory_gb(model.params_b)
 	return "not enough memory" if need > machine.memory_gb else ""
 
@@ -197,8 +199,13 @@ func _show_serve(machine: Machine) -> void:
 	var help: String = "%s GB/s of card memory / (2 x %s billion parameters) x 0.5 = %s users" % [
 		UiKit.number(machine.bandwidth_gbs), UiKit.number(model.params_b), UiKit.count(floori(room))]
 	serve_key.detail = "%s users" % UiKit.count(floori(room))
-	if _state.capacity() >= _state.target_users():
+	# An outage ends after some hours, so the limit here is the line with no outage.
+	var carried: float = _state.internet.plan().users()
+	if _state.capacity() >= minf(_state.target_users(), carried):
 		serve_key.detail = "not needed"
+	if _state.capacity() >= carried and carried < _state.target_users():
+		help = "Your PCs already serve all users that your internet line carries. A better line brings more users.\n" + help
+	elif _state.capacity() >= _state.target_users():
 		help = "Your PCs already serve all users who want %s. A better model brings more users.\n" % \
 				model.name + help
 	if machine.load_watts > machine.supply_watts:

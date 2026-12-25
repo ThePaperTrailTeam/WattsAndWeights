@@ -177,3 +177,29 @@ func test_the_models_say_that_the_line_is_out() -> void:
 	equal(app.line_label.text, "0", "the line")
 	check(app.price_hint.text.contains("out"), app.price_hint.text)
 	app.free()
+
+
+func test_the_paper_says_that_no_port_is_free() -> void:
+	var state: GameState = _selling()
+	for count: int in 4:
+		_build(state)
+	equal(JobPaper.short_reason(state, state.machines[4], true), "", "a free port")
+	for index: int in 4:
+		equal(state.serve(state.machines[index].id), "", "serve")
+	equal(JobPaper.short_reason(state, state.machines[4], true), "no free port", "four PCs serve")
+	equal(JobPaper.short_reason(state, state.machines[4], false), "", "it can still train")
+	state.buy_item("switch")
+	equal(JobPaper.short_reason(state, state.machines[4], true), "", "with a switch")
+
+
+func test_the_paper_knows_the_limit_of_the_line() -> void:
+	var state: GameState = _selling()
+	_build(state)
+	state.serve(state.machines[0].id)
+	state.internet.plan_id = "small"
+	var paper: JobPaper = JobPaper.new()
+	paper.bind(state)
+	paper.show_machine(state.machines[1].id)
+	equal(paper.serve_key.detail, "not needed", "one PC fills the line")
+	check(paper.serve_key.tooltip_text.contains("line"), paper.serve_key.tooltip_text)
+	paper.free()
