@@ -24,7 +24,7 @@ signal happened(event: Dictionary)
 ## Limits for the values in a save.
 const MAX_COUNT: int = 100_000_000
 const MAX_MONEY: float = 1e15
-const START_CASH: float = 1000.0
+const START_CASH: float = 850.0
 ## The part of the price that the player gets back.
 const SELL_SHARE: float = 0.6
 ## The places on the shelves of the garage.
