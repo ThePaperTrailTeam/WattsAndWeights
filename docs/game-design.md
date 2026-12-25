@@ -257,6 +257,9 @@ for each real part.
   reasonable price for January 2020. A price does not change with time.
 - **Source:** a person reads each specification on the page of the maker. A part with a
   specification that no page gives does not go in.
+  If the maker refuses automated reading, a different public page is the source. The page
+  of the Intel processors is Wikipedia.
+- **Form of a board:** a board with the CEB form counts as EATX, because it is wider than ATX.
 - **Speed of a card:** 32-bit TFLOPS at the boost clock.
 - **Efficiency of a card:** a game value, and one value for each family:
 
