@@ -358,6 +358,19 @@ The accelerator rows use 16-bit speed, because that is how they train.
   4 bits, plus memory for each user.
 - **Loss** falls with size and with data, and each doubling helps less.
 
+Three parts of the PC limit the work of its cards:
+
+- **Processor:** each core prepares the data for 1.25 TFLOPS in training. The speed for
+  training and rental is the smaller of the speed of the cards and the speed that the cores
+  feed. It does not change the number of users of a server.
+- **Memory of the PC:** each GB of card memory that a model uses needs 1 GB in the PC. The
+  memory for training and serving is the smaller of all card memory and all PC memory.
+- **Drives:** the system needs 60 GB, and each billion tokens needs 20 GB. The drives must
+  hold the full training text before a run starts.
+
+More of a part than the PC needs gives nothing, and the game says so. A customer with a
+repair asks only for the cards.
+
 The real formula gives good game times with one day as 10 seconds:
 
 | Run | Hardware | Game time | Real time at 1x |
