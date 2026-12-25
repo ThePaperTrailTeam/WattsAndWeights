@@ -59,10 +59,20 @@ fetch() {
 	echo "install_godot: $file is correct"
 }
 
+# Extract a zip file into a folder. Git for Windows has no unzip, but the tar of Windows reads zip files.
+extract() {
+	mkdir -p "$2"
+	if [ "$SYSTEM" = "windows" ]; then
+		"$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -xf "$(cygpath -w "$1")" -C "$(cygpath -w "$2")"
+	else
+		unzip -q "$1" -d "$2"
+	fi
+}
+
 fetch "$EDITOR_FILE"
 rm -rf "$INSTALL"
 mkdir -p "$INSTALL"
-unzip -q "$DOWNLOADS/$EDITOR_FILE" -d "$INSTALL"
+extract "$DOWNLOADS/$EDITOR_FILE" "$INSTALL"
 
 case "$SYSTEM" in
 linux) PROGRAM="$INSTALL/Godot_v${VERSION}-stable_linux.x86_64" ;;
@@ -83,7 +93,7 @@ if [ "$WITH_TEMPLATES" = "templates" ]; then
 	esac
 	rm -rf "$TARGET"
 	mkdir -p "$TARGET"
-	unzip -q "$DOWNLOADS/$TEMPLATES_FILE" -d "$INSTALL/tpz"
+	extract "$DOWNLOADS/$TEMPLATES_FILE" "$INSTALL/tpz"
 	mv "$INSTALL/tpz/templates/"* "$TARGET/"
 	rm -rf "$INSTALL/tpz"
 fi
