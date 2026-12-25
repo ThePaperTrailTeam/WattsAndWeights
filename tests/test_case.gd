@@ -27,8 +27,26 @@ static func time_limit(ms: float) -> float:
 	return ms * maxf(OS.get_environment("TEST_TIME_FACTOR").to_float(), 1.0)
 
 
-## Removes a folder of a test with all that is in it.
+## True only for a folder that a test made: it is in the user folder or in the cache folder, and the name of the
+## first folder there starts with `test_` or `ww_`. A script that does not load leaves its paths empty, and an empty
+## path means the project.
+static func is_test_folder(folder: String) -> bool:
+	if folder.is_empty() or folder.contains(".."):
+		return false
+	var path: String = ProjectSettings.globalize_path(folder).simplify_path()
+	for root: String in [OS.get_user_data_dir(), OS.get_cache_dir()]:
+		var start: String = root.simplify_path() + "/"
+		if path.begins_with(start):
+			var name: String = path.trim_prefix(start).get_slice("/", 0)
+			return name.begins_with("test_") or name.begins_with("ww_")
+	return false
+
+
+## Removes a folder of a test with all that is in it. It refuses each other folder.
 static func remove_folder(folder: String) -> void:
+	if not is_test_folder(folder):
+		push_error("not a folder of a test: \"%s\"" % folder)
+		return
 	if not DirAccess.dir_exists_absolute(folder):
 		return
 	for name: String in DirAccess.get_directories_at(folder):

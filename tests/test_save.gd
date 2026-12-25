@@ -30,10 +30,8 @@ func _init() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and DirAccess.dir_exists_absolute(_folder):
-		for file: String in DirAccess.get_files_at(_folder):
-			DirAccess.remove_absolute(_folder.path_join(file))
-		DirAccess.remove_absolute(_folder)
+	if what == NOTIFICATION_PREDELETE:
+		remove_folder(_folder)
 
 
 func test_same_future() -> void:
