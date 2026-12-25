@@ -249,6 +249,30 @@ comparison view puts four parts side by side.
 A test checks each data file: no empty field, no impossible value, and a source page
 for each real part.
 
+### Rules for the values of a part
+
+- **Launch date:** the first day of sale from the page or the news of the maker. If the
+  maker gives no day, it is the first day on which archive.org holds the product page.
+- **Price:** a part from 2020 or later has its launch price in USD. An older part has a
+  reasonable price for January 2020. A price does not change with time.
+- **Source:** a person reads each specification on the page of the maker. A part with a
+  specification that no page gives does not go in.
+- **Speed of a card:** 32-bit TFLOPS at the boost clock.
+- **Efficiency of a card:** a game value, and one value for each family:
+
+| Family | Efficiency |
+|---|---|
+| GTX 10 and GTX 16 | 0.30 |
+| RTX 20 | 0.35 |
+| RTX 30 | 0.40 |
+| RX 6000 | 0.30 |
+
+- **Start:** the shop shows the parts of the guide first until the player has a PC.
+- **On sale:** the shop hides a part before its launch date. A mail tells the player about
+  the new graphics cards on their first day.
+- **Thick cards:** a card that covers the next card slot keeps that slot empty. A large
+  board has three slots of room for each card, and a small board has two.
+
 ### Examples: graphics cards and accelerators
 
 | Part | Memory | Speed, TFLOPS | Watts | Role |
