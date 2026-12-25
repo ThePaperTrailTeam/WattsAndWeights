@@ -190,6 +190,37 @@ of Godot 4.7.2. It does not push, tag, or publish.
 
 Found a fault? Open an issue and use the form.
 
+## Make a release
+
+GitHub Actions checks the game and makes the downloads. Two files in
+`.github/workflows/` do this.
+
+- `check.yml` runs `tools/check.sh` on Linux, Windows, and macOS. It runs on
+  each push to `main` and on each pull request. If one system fails, the
+  other two continue.
+- `release.yml` makes the downloads. It never publishes a release.
+
+To make a release:
+
+1. Set `config/version` in `project.godot`, and commit it to `main`.
+2. Make a tag `v` plus the version, on that commit, and push the tag. For
+   example, the version `0.2.4` has the tag `v0.2.4`.
+3. The workflow stops if the tag and `config/version` differ, if the commit is
+   not on `main`, or if a release with this tag exists. Then it runs the check
+   on three systems, runs `tools/release.sh` on macOS, and makes a **draft**
+   release with the three files and `SHA256SUMS`.
+4. Download the draft files and play the game. Then publish the draft by hand
+   on the release page.
+
+To test the files with no tag, start the `release` workflow by hand on the
+Actions page. It keeps the files as workflow artifacts for 14 days. It makes
+no tag and no release.
+
+The workflows download Godot 4.7.2 and its export templates only from the
+official `godot-builds` releases. They check each file against the SHA-512
+value in `tools/ci/godot-4.7.2.sha512`. To use a new Godot version, change
+this file and `tools/ci/install_godot.sh`.
+
 ## Project layout
 
 | Folder | What it holds |
