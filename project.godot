@@ -13,9 +13,12 @@ config_version=5
 config/name="Watts & Weights"
 config/version="0.2.3"
 config/project_settings_override="user://window.cfg"
-run/main_scene="res://ui/main.tscn"
+run/main_scene="res://ui/start.tscn"
 config/features=PackedStringArray("4.7")
 config/icon="res://assets/icon.png"
+boot_splash/bg_color=Color(0.043137256, 0.05882353, 0.078431375, 1)
+boot_splash/image="res://assets/start/door.png"
+boot_splash/stretch_mode=3
 
 [debug]
 
