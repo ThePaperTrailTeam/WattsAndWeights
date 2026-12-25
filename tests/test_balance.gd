@@ -235,6 +235,14 @@ func test_a_new_player_sells_the_part_that_blocks_the_first_pc() -> void:
 	player.play(3)
 	equal(player.log["dead_end"], 0, "no cash for a board")
 	equal(player.log["first_pc"], -1, "no PC")
+	# Three good parts must go, because each one and its cheap replacement bring $38.
+	var cheap: Array[Part] = []
+	for type: String in ["cooler", "memory", "storage"]:
+		cheap.append(TestParts.make(type, {"id": "cheap_" + type, "launch": "2019-01-01", "price": 10}))
+	player = _with_first_parts(["case", "cpu", "cooler", "memory", "storage", "gpu", "psu"], 0.0, cheap)
+	player.state.catalog.find("motherboard").price = 100.0
+	player.play(3)
+	equal([player.log["dead_end"], player.log["first_pc"]], [-1, 1], "three parts pay for the board")
 
 
 func test_the_shop_table_finds_the_best_card_of_each_day() -> void:

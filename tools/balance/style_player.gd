@@ -190,7 +190,7 @@ func _beginner_parts() -> Array[String]:
 	return ids
 
 
-## Builds the first PC. A player with a part that does not fit sells one or two parts and buys the
+## Builds the first PC. A player with a part that does not fit sells some parts and buys the
 ## cheapest ones that fit. This way must cost the least of all ways. With no such way, the game is at
 ## a dead end, because no customer brings a repair to a garage with no PC.
 func _build_first() -> void:
@@ -212,14 +212,15 @@ func _build_first() -> void:
 		log["first_pc"] = today()
 
 
-## No part, each part, and each two parts of the inventory.
+## Each group of parts that the player can sell, also no part and all parts.
 func _first_sales() -> Array[Array]:
-	var ids: Array[String] = state.inventory
-	var found: Array[Array] = [[] as Array[String]]
-	for i: int in ids.size():
-		found.append([ids[i]] as Array[String])
-		for j: int in range(i + 1, ids.size()):
-			found.append([ids[i], ids[j]] as Array[String])
+	var found: Array[Array] = []
+	for bits: int in 1 << state.inventory.size():
+		var group: Array[String] = []
+		for i: int in state.inventory.size():
+			if bits >> i & 1 == 1:
+				group.append(state.inventory[i])
+		found.append(group)
 	return found
 
 
