@@ -773,6 +773,9 @@ func _refresh() -> void:
 	scenes[scene_name].refresh()
 	if scene_name != "garage":
 		scenes["garage"].refresh()
+	if scene_name != "workshop":
+		# The player sees the bench from the garage too, so a part that is sold goes from it at once.
+		scenes["workshop"].refresh()
 	_show_lines()
 
 

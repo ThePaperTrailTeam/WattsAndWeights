@@ -477,6 +477,18 @@ func test_part_on_the_workbench_is_not_for_sale() -> void:
 	_close(main)
 
 
+## The player sees the bench from the garage.
+func test_a_part_that_is_gone_leaves_the_bench_at_once() -> void:
+	var main: Main = _open_bench()
+	_put_all(main, ["case"])
+	main.show_scene("garage")
+	check(main.stage.bench.shown_build() != null, "the case stays on the bench")
+	main.state.sell_part("case")
+	main.advance(0.0)
+	equal(main.stage.bench.shown_build(), null, "the bench has no case")
+	_close(main)
+
+
 func test_finish_needs_all_parts() -> void:
 	var main: Main = _open_bench()
 	_put_all(main, ["case", "motherboard"])
