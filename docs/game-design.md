@@ -163,7 +163,7 @@ comes after the garage loop, so that the balance of the loop is known first.
 | Puddle Cable, Cable 18 | 180 | $60 | $80 | One in 50 days, 3 to 12 hours |
 | Brookside Fiber, Fiber 30 | 300 | $130 | $250 | One in 60 days, 3 to 10 hours |
 | Waterfall Business Line, Business 120 | 1,200 | $280 | $600 | One in 90 days, 2 to 6 hours |
-| Pigeon Mobile, Mobile 15 (second line) | 150 | $25 | $40 | None |
+| Teaspoon Mobile, Mobile 15 (second line) | 150 | $25 | $40 | None |
 
 The pacing test plays these numbers. The basic line is no limit before the second PC. It
 becomes the limit when the better model comes, at about day 150.
