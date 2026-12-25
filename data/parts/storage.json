@@ -168,5 +168,70 @@
 		"specs": {
 			"size_gb": 1000
 		}
+	},
+	{
+		"id": "samsung_860_pro_512gb",
+		"type": "storage",
+		"name": "860 PRO 512 GB",
+		"maker": "Samsung",
+		"launch": "2018-01-23",
+		"price": 150,
+		"watts": 2,
+		"source": "https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_SSD_860_PRO_Data_Sheet_Rev1_1.pdf",
+		"specs": {
+			"size_gb": 512
+		}
+	},
+	{
+		"id": "samsung_860_pro_2tb",
+		"type": "storage",
+		"name": "860 PRO 2 TB",
+		"maker": "Samsung",
+		"launch": "2018-01-23",
+		"price": 550,
+		"watts": 2.2,
+		"source": "https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_SSD_860_PRO_Data_Sheet_Rev1_1.pdf",
+		"specs": {
+			"size_gb": 2000
+		}
+	},
+	{
+		"id": "samsung_860_pro_4tb",
+		"type": "storage",
+		"name": "860 PRO 4 TB",
+		"maker": "Samsung",
+		"launch": "2018-01-23",
+		"price": 1050,
+		"watts": 2.2,
+		"source": "https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_SSD_860_PRO_Data_Sheet_Rev1_1.pdf",
+		"specs": {
+			"size_gb": 4000
+		}
+	},
+	{
+		"id": "samsung_870_evo_2tb",
+		"type": "storage",
+		"name": "870 EVO 2 TB",
+		"maker": "Samsung",
+		"launch": "2021-01-19",
+		"price": 270,
+		"watts": 2.5,
+		"source": "https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_SSD_870_EVO_Data_Sheet_Rev1.1.pdf",
+		"specs": {
+			"size_gb": 2000
+		}
+	},
+	{
+		"id": "samsung_870_evo_4tb",
+		"type": "storage",
+		"name": "870 EVO 4 TB",
+		"maker": "Samsung",
+		"launch": "2021-01-19",
+		"price": 530,
+		"watts": 2.5,
+		"source": "https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_SSD_870_EVO_Data_Sheet_Rev1.1.pdf",
+		"specs": {
+			"size_gb": 4000
+		}
 	}
 ]
