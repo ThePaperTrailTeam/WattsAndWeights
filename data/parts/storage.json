@@ -12,5 +12,174 @@
 		"specs": {
 			"size_gb": 500
 		}
+	},
+	{
+		"id": "samsung_860_evo_250gb",
+		"type": "storage",
+		"name": "860 EVO 250 GB",
+		"maker": "Samsung",
+		"launch": "2018-01-23",
+		"price": 80,
+		"watts": 2.2,
+		"source": "https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_SSD_860_EVO_Data_Sheet_Rev1.pdf",
+		"specs": {
+			"size_gb": 250
+		}
+	},
+	{
+		"id": "samsung_860_evo_1tb",
+		"type": "storage",
+		"name": "860 EVO 1 TB",
+		"maker": "Samsung",
+		"launch": "2018-01-23",
+		"price": 140,
+		"watts": 3.0,
+		"source": "https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_SSD_860_EVO_Data_Sheet_Rev1.pdf",
+		"specs": {
+			"size_gb": 1000
+		}
+	},
+	{
+		"id": "samsung_860_evo_2tb",
+		"type": "storage",
+		"name": "860 EVO 2 TB",
+		"maker": "Samsung",
+		"launch": "2018-01-23",
+		"price": 290,
+		"watts": 3.0,
+		"source": "https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_SSD_860_EVO_Data_Sheet_Rev1.pdf",
+		"specs": {
+			"size_gb": 2000
+		}
+	},
+	{
+		"id": "samsung_860_evo_4tb",
+		"type": "storage",
+		"name": "860 EVO 4 TB",
+		"maker": "Samsung",
+		"launch": "2018-01-23",
+		"price": 600,
+		"watts": 3.0,
+		"source": "https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_SSD_860_EVO_Data_Sheet_Rev1.pdf",
+		"specs": {
+			"size_gb": 4000
+		}
+	},
+	{
+		"id": "samsung_860_pro_1tb",
+		"type": "storage",
+		"name": "860 PRO 1 TB",
+		"maker": "Samsung",
+		"launch": "2018-01-23",
+		"price": 280,
+		"watts": 2.2,
+		"source": "https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_SSD_860_PRO_Data_Sheet_Rev1_1.pdf",
+		"specs": {
+			"size_gb": 1000
+		}
+	},
+	{
+		"id": "samsung_860_qvo_1tb",
+		"type": "storage",
+		"name": "860 QVO 1 TB",
+		"maker": "Samsung",
+		"launch": "2018-11-28",
+		"price": 110,
+		"watts": 2.2,
+		"source": "https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_SSD_860_QVO_Data_Sheet_Rev1.pdf",
+		"specs": {
+			"size_gb": 1000
+		}
+	},
+	{
+		"id": "samsung_860_qvo_2tb",
+		"type": "storage",
+		"name": "860 QVO 2 TB",
+		"maker": "Samsung",
+		"launch": "2018-11-28",
+		"price": 210,
+		"watts": 3.1,
+		"source": "https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_SSD_860_QVO_Data_Sheet_Rev1.pdf",
+		"specs": {
+			"size_gb": 2000
+		}
+	},
+	{
+		"id": "samsung_870_qvo_1tb",
+		"type": "storage",
+		"name": "870 QVO 1 TB",
+		"maker": "Samsung",
+		"launch": "2020-06-30",
+		"price": 130,
+		"watts": 2.2,
+		"source": "https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_SSD_870_QVO_Data_Sheet_Rev1.1.pdf",
+		"specs": {
+			"size_gb": 1000
+		}
+	},
+	{
+		"id": "samsung_870_qvo_2tb",
+		"type": "storage",
+		"name": "870 QVO 2 TB",
+		"maker": "Samsung",
+		"launch": "2020-06-30",
+		"price": 250,
+		"watts": 3.0,
+		"source": "https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_SSD_870_QVO_Data_Sheet_Rev1.1.pdf",
+		"specs": {
+			"size_gb": 2000
+		}
+	},
+	{
+		"id": "samsung_870_qvo_4tb",
+		"type": "storage",
+		"name": "870 QVO 4 TB",
+		"maker": "Samsung",
+		"launch": "2020-06-30",
+		"price": 500,
+		"watts": 3.2,
+		"source": "https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_SSD_870_QVO_Data_Sheet_Rev1.1.pdf",
+		"specs": {
+			"size_gb": 4000
+		}
+	},
+	{
+		"id": "samsung_870_evo_250gb",
+		"type": "storage",
+		"name": "870 EVO 250 GB",
+		"maker": "Samsung",
+		"launch": "2021-01-19",
+		"price": 50,
+		"watts": 2.2,
+		"source": "https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_SSD_870_EVO_Data_Sheet_Rev1.1.pdf",
+		"specs": {
+			"size_gb": 250
+		}
+	},
+	{
+		"id": "samsung_870_evo_500gb",
+		"type": "storage",
+		"name": "870 EVO 500 GB",
+		"maker": "Samsung",
+		"launch": "2021-01-19",
+		"price": 80,
+		"watts": 2.2,
+		"source": "https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_SSD_870_EVO_Data_Sheet_Rev1.1.pdf",
+		"specs": {
+			"size_gb": 500
+		}
+	},
+	{
+		"id": "samsung_870_evo_1tb",
+		"type": "storage",
+		"name": "870 EVO 1 TB",
+		"maker": "Samsung",
+		"launch": "2021-01-19",
+		"price": 140,
+		"watts": 2.5,
+		"source": "https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_SSD_870_EVO_Data_Sheet_Rev1.1.pdf",
+		"specs": {
+			"size_gb": 1000
+		}
 	}
 ]
