@@ -21,6 +21,12 @@ func near(got: float, want: float, tolerance: float, message: String) -> void:
 		failures.append("%s: got %s, want %s within %s" % [message, got, want, tolerance])
 
 
+## The most milliseconds that a step can take. The limit is for the computer of a player. A build runner is
+## slower, so its workflow sets `TEST_TIME_FACTOR` to a number above 1. No value makes the limit smaller.
+static func time_limit(ms: float) -> float:
+	return ms * maxf(OS.get_environment("TEST_TIME_FACTOR").to_float(), 1.0)
+
+
 ## Removes a folder of a test with all that is in it.
 static func remove_folder(folder: String) -> void:
 	if not DirAccess.dir_exists_absolute(folder):

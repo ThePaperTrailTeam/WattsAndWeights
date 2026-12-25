@@ -222,7 +222,7 @@ func _time(what: String, action: Callable) -> void:
 		times.append(float(Time.get_ticks_usec() - start) / 1000.0)
 	times.sort()
 	print("finances with 90 days, %s: %.2f ms" % [what, times[4]])
-	check(times[4] < 16.0, "%s takes %.1f ms" % [what, times[4]])
+	check(times[4] < time_limit(16.0), "%s takes %.1f ms" % [what, times[4]])
 
 
 func test_90_days_are_fast() -> void:

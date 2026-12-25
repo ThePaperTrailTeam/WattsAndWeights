@@ -399,7 +399,7 @@ func _time(what: String, action: Callable) -> void:
 		times.append(float(Time.get_ticks_usec() - start) / 1000.0)
 	times.sort()
 	print("shop with %d parts, %s: %.2f ms" % [COUNT, what, times[4]])
-	check(times[4] < FRAME_MS, "%s takes %.1f ms" % [what, times[4]])
+	check(times[4] < time_limit(FRAME_MS), "%s takes %.1f ms" % [what, times[4]])
 
 
 func test_230_parts_are_fast() -> void:

@@ -95,7 +95,7 @@ func _time(what: String, action: Callable) -> void:
 		times.append(float(Time.get_ticks_usec() - start) / 1000.0)
 	times.sort()
 	print("models, %s: %.2f ms" % [what, times[4]])
-	check(times[4] < 16.0, "%s takes %.1f ms" % [what, times[4]])
+	check(times[4] < time_limit(16.0), "%s takes %.1f ms" % [what, times[4]])
 
 
 func test_50_models_are_fast() -> void:
