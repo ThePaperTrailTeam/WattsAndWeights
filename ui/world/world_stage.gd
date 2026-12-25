@@ -29,6 +29,8 @@ signal door_started(is_opening: bool)
 signal door_cut
 
 const PLACES: Array[String] = ["garage", "computer", "rack", "workshop", "door"]
+## The places, apart from the workshop, whose pictures show the top of the bench.
+const BENCH_PLACES: Array[String] = ["garage", "rack", "near"]
 ## The seconds of the opening, from `door_started`: when the door moves, and when the
 ## player walks in. They match the sound `door_open`: latch 0.00, motion from 0.18, stop
 ## at 1.58. The still picture of the goal comes in `FADE_SECONDS` after the walk.
@@ -433,24 +435,41 @@ func advance(delta: float) -> void:
 
 
 ## The case, the free parts, and the lamps of the bench are not in the pictures of the room. They draw
-## above them, so during a move they get the camera of the room. They come and go with the picture of the
-## workshop, because the pictures of the other places show an empty bench.
+## above them, with the camera of the picture that shows. The things stay on the bench when the player goes
+## away, so they show in each place that sees the bench. A bench with no thing shows only at the workshop.
 func _show_bench() -> void:
 	var still: StillView = room.still()
-	var is_at_bench: bool = still.shown_place() == "workshop"
-	var alpha: float = 1.0 if is_at_bench else 0.0
-	if _has_bench and not is_at_bench:
-		alpha = still.live_alpha()
-	if still.cover_alpha() > 0.0 and still.live_alpha() <= 0.0:
-		alpha = lerpf(alpha, 1.0 if still.cover_place() == "workshop" else 0.0, still.cover_alpha())
-	bench.visible = alpha > 0.0 or _has_bench
+	var is_moving: bool = still.is_live() or still.live_alpha() > 0.0
+	var from: String = still.shown_place()
+	var alpha: float = 1.0 if _sees_bench(from) else 0.0
+	if _has_bench or bench.has_things():
+		alpha = lerpf(alpha, 1.0, still.live_alpha())
+	if still.cover_alpha() > 0.0 and still.live_alpha() <= 0.0 and still.cover_place() != from:
+		var cover: float = still.cover_alpha()
+		if not _sees_bench(from) or not _sees_bench(still.cover_place()):
+			alpha = lerpf(alpha, 1.0 if _sees_bench(still.cover_place()) else 0.0, cover)
+		else:
+			# The two pictures have different cameras, and the bench has one. It goes with the old
+			# picture, and then it comes with the new one.
+			alpha = absf(cover * 2.0 - 1.0)
+			from = still.cover_place() if cover > 0.5 else from
+	bench.visible = alpha > 0.0 or (is_moving and (_has_bench or bench.has_things()))
 	bench.modulate.a = alpha
 	bench.light_source = still
 	bench.motion = room.motion
-	if still.is_live() or still.live_alpha() > 0.0:
+	# From the outside, the wall and the door hide the bench.
+	bench.window = _opening_rect(still.eye(), still.fov()) if _move == Move.DOOR else Rect2(Vector2.ZERO, size)
+	if is_moving:
 		bench.follow(still.eye(), still.fov())
-	else:
+	elif from == "workshop":
 		bench.stand()
+	else:
+		bench.follow(room.world().view_eye(from), room.world().view_fov(from))
+
+
+## True if the picture of a place shows the bench, and the bench has something to show there.
+func _sees_bench(from: String) -> bool:
+	return from == "workshop" or (BENCH_PLACES.has(from) and bench.has_things())
 
 
 ## One step of the move.

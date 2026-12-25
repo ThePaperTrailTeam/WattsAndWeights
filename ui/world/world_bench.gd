@@ -33,6 +33,17 @@ const CABLE_SECONDS: float = 0.32
 var light_source: StillView
 ## False with the setting for less motion: no mark pulses.
 var motion: bool = true
+## The part of the control that shows the bench. The stage makes it smaller while the player is outside of
+## the door.
+var window: Rect2 = Rect2():
+	set(value):
+		if value == window:
+			return
+		window = value
+		_clip.position = value.position
+		_clip.size = value.size
+		_show.position = -value.position
+		_over.position = -value.position
 ## False if the hand does not follow the mouse: a test or a probe gives the pointer with
 ## `move_hand`.
 var reads_mouse: bool = true
@@ -69,6 +80,7 @@ var _snap_left: float = 0.0
 var _snap_from: Vector3 = Vector3.ZERO
 var _view: SubViewport
 var _show: TextureRect
+var _clip: Control
 var _over: Marks
 var _env: Environment
 var _lamp: SpotLight3D
@@ -78,9 +90,9 @@ var _rim: OmniLight3D
 var _camera: Camera3D
 var _case_node: Node3D
 var _free_holder: Node3D
-## The bench draws above the room. The vise is nearer to the camera of a move than the case, so the picture
-## of the bench has a hole there. A person at the bench does not see it.
-var _vise: Node3D
+## The bench draws above the room. The vise and the posts of the rack can be nearer to the camera than the
+## things on the bench, so the picture of the bench has holes there. A person at the bench does not see them.
+var _near_things: Node3D
 var _hand_node: Node3D
 var _hand_part: Part
 var _slot_nodes: Dictionary[String, MeshInstance3D] = {}
@@ -120,11 +132,15 @@ func _init() -> void:
 	_show.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_show.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_show.stretch_mode = TextureRect.STRETCH_SCALE
-	add_child(_show)
+	_clip = Control.new()
+	_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_clip.clip_contents = true
+	add_child(_clip)
+	_clip.add_child(_show)
 	_over = Marks.new()
 	_over.bench = self
 	_over.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_over)
+	_clip.add_child(_over)
 
 
 func _notification(what: int) -> void:
@@ -137,6 +153,7 @@ func _notification(what: int) -> void:
 	elif what == NOTIFICATION_RESIZED and _show != null:
 		_show.size = size
 		_over.size = size
+		window = Rect2(Vector2.ZERO, size)
 		_is_dirty = true
 
 
@@ -149,6 +166,11 @@ func _process(delta: float) -> void:
 		DrawnFrame.rest(_view)
 		_view.positional_shadow_atlas_size = 0
 		_is_dirty = true
+
+
+## True if a case, a part, or a hand is on the bench.
+func has_things() -> bool:
+	return _build != null or not _free.is_empty() or _held != null
 
 
 # ------------------------------------------------------------------- the eye
@@ -615,9 +637,12 @@ func _set_up() -> void:
 	world.add_child(_case_node)
 	_free_holder = Node3D.new()
 	world.add_child(_free_holder)
-	_vise = make_vise()
-	_vise.visible = _is_followed
-	world.add_child(_vise)
+	_near_things = Node3D.new()
+	_near_things.add_child(make_vise())
+	for post: Node3D in make_posts():
+		_near_things.add_child(post)
+	_near_things.visible = _is_followed
+	world.add_child(_near_things)
 	var gradient: Gradient = Gradient.new()
 	gradient.set_color(0, Color(0.0, 0.0, 0.0, 0.55))
 	gradient.set_color(1, Color(0.0, 0.0, 0.0, 0.0))
@@ -638,14 +663,36 @@ func _set_up() -> void:
 static func make_vise() -> Node3D:
 	var made: Node3D = (load(WorldMats.ROOT + "bench_vice_01/bench_vice_01_1k.gltf") as PackedScene).instantiate()
 	made.transform = BenchLayout.vise_place()
-	var hole: ShaderMaterial = ShaderMaterial.new()
-	hole.shader = HOLE
-	# The hole comes after each other thing that is not solid, such as the soft shadows.
-	hole.render_priority = Material.RENDER_PRIORITY_MAX
+	var hole: ShaderMaterial = _hole()
 	for node: Node in made.find_children("*", "MeshInstance3D", true, false):
 		(node as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		(node as MeshInstance3D).material_override = hole
 	return made
+
+
+## Holes with the shape and the place of the two posts of the rack at the side of the bench.
+static func make_posts() -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	var rack: AABB = GarageLayout.RACK
+	var hole: ShaderMaterial = _hole()
+	for z: float in [rack.position.z + 0.02, rack.end.z - 0.02]:
+		var post: MeshInstance3D = MeshInstance3D.new()
+		var box: BoxMesh = BoxMesh.new()
+		box.size = Vector3(0.04, rack.size.y, 0.04)
+		post.mesh = box
+		post.position = Vector3(rack.end.x - 0.02, rack.size.y / 2.0, z)
+		post.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		post.material_override = hole
+		out.append(post)
+	return out
+
+
+static func _hole() -> ShaderMaterial:
+	var hole: ShaderMaterial = ShaderMaterial.new()
+	hole.shader = HOLE
+	# The hole comes after each other thing that is not solid, such as the soft shadows.
+	hole.render_priority = Material.RENDER_PRIORITY_MAX
+	return hole
 
 
 ## A soft dark spot on the bench below a thing, so that the thing stands on the bench.
@@ -783,7 +830,7 @@ func _draw_scene() -> void:
 		_view.positional_shadow_atlas_size = 2048
 		_view.size = pixels
 		_is_dirty = true
-	_vise.visible = _is_followed
+	_near_things.visible = _is_followed
 	_camera.fov = _fov if _is_followed else BenchLayout.fov(size.x / size.y)
 	_camera.transform = _eye if _is_followed else BenchLayout.eye(size.x / size.y)
 	_use_light()

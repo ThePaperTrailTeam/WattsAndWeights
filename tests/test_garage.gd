@@ -1094,7 +1094,7 @@ func test_the_rack_and_the_workshop_have_their_own_view() -> void:
 		equal(came, [place] as Array[String], "the stage tells the place at the end")
 		equal(still.shown_place(), place, "the %s shows its own still pictures" % place)
 		check(still.eye().origin.distance_to(GarageLayout.view(place).origin) < 0.0001, "the 2D things use the camera of the %s" % place)
-		equal(stage.bench.visible, place == "workshop", "the bench shows only at the workshop")
+		equal(stage.bench.visible, place == "workshop", "an empty bench shows only at the workshop")
 	# The near view of one PC of the rack.
 	stage.go_to("rack", true)
 	stage.shelf.look_at(state.machines[1].id)
@@ -1291,6 +1291,48 @@ func test_the_horizon_stays_level_during_a_move() -> void:
 		stage.free()
 
 
+## A PC on the bench stays there when the player goes away.
+func test_a_pc_on_the_bench_shows_from_each_place_that_sees_it() -> void:
+	for way: Array in [["workshop", "garage"], ["garage", "rack"], ["rack", "garage"], ["garage", "workshop"], ["computer", "garage"], ["door", "garage"]]:
+		var stage: WorldStage = _stage(_state(2))
+		var still: StillView = stage.room.still()
+		var bench: WorldBench = stage.bench
+		var build: PcBuild = PcBuild.new()
+		build.place(TestParts.make("case"))
+		bench.show_build(build)
+		var sees: Callable = func(place: String) -> bool: return place in ["garage", "rack", "workshop"]
+		stage.go_to(way[0], true)
+		stage.advance(0.0)
+		equal([bench.visible, bench.modulate.a], [sees.call(way[0]), 1.0 if sees.call(way[0]) else 0.0], "%s: at rest, before" % [way])
+		stage.go_to(way[1])
+		var last: float = bench.modulate.a
+		var frames: int = 0
+		var hidden: int = 0
+		while stage.is_moving() and frames < 1000:
+			frames += 1
+			stage.advance(0.016)
+			if way[0] == "door" and stage.is_moving():
+				# From the outside, only the opening of the door shows the room.
+				hidden += 0 if bench.window.has_area() else 1
+				if still.eye().origin.z <= WorldDoor.WALL_Z:
+					equal(bench.window, Rect2(Vector2.ZERO, stage.size), "%s: inside, all of it shows" % [way])
+				last = bench.modulate.a
+				continue
+			if sees.call(way[0]):
+				near(bench.modulate.a, 1.0, 0.0001, "%s: the PC does not fade" % [way])
+			check(absf(bench.modulate.a - last) < 0.5, "%s: and it does not jump" % [way])
+			last = bench.modulate.a
+		check((hidden > 5) == (way[0] == "door"), "%s: the closed door hides the bench: %d frames" % [way, hidden])
+		equal([bench.visible, bench.modulate.a], [true, 1.0], "%s: at the end" % [way])
+		equal(bench.window, Rect2(Vector2.ZERO, stage.size), "%s: with nothing before it" % [way])
+		var lamp: Vector3 = BenchLayout.lamp_point("good")
+		near(bench.see(lamp).distance_to(BenchLayout.project(lamp, stage.size) if way[1] == "workshop"
+				else GarageLayout.project_from(still.eye(), still.fov(), lamp, stage.size)), 0.0, 0.001, "%s: at the place of the bench in the picture" % [way])
+		stage.go_to("computer", true)
+		check(not bench.visible, "the picture of the monitor does not show the bench")
+		stage.free()
+
+
 ## The case, the free parts, and the lamps of the switch box are not in the pictures of the room. They must
 ## turn with the room on the way to the bench and away from it.
 func test_the_things_on_the_bench_turn_with_the_room() -> void:
@@ -1301,7 +1343,7 @@ func test_the_things_on_the_bench_turn_with_the_room() -> void:
 		var still: StillView = stage.room.still()
 		var bench: WorldBench = stage.bench
 		stage.go_to(way[0], true)
-		equal(bench.visible, way[0] == "workshop", "%s: at rest, the bench shows only at the workshop" % [way])
+		equal(bench.visible, way[0] == "workshop", "%s: at rest, an empty bench shows only at the workshop" % [way])
 		var rest: Vector2 = BenchLayout.project(lamp, window)
 		stage.go_to(way[1])
 		check(bench.visible, "%s: the bench draws from the start" % [way])
@@ -1320,7 +1362,7 @@ func test_the_things_on_the_bench_turn_with_the_room() -> void:
 			check(absf(bench.modulate.a - last) < 0.5, "%s: and not at once" % [way])
 			last = bench.modulate.a
 		check(most > 200.0, "%s: the lamp really moves on the screen: %.0f" % [way, most])
-		equal(bench.visible, way[1] == "workshop", "%s: at the end too, the bench shows only at the workshop" % [way])
+		equal(bench.visible, way[1] == "workshop", "%s: at the end too, an empty bench shows only at the workshop" % [way])
 		if bench.visible:
 			equal([bench.modulate.a, bench.see(lamp)], [1.0, rest], "%s: and its things are at their places" % [way])
 		stage.free()

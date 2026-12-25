@@ -370,6 +370,20 @@ func test_the_vise_of_the_bench_is_at_the_place_of_the_vise_in_the_room() -> voi
 	vise.free()
 
 
+## In a close view of the rack, a post of it stands before the bench.
+func test_the_posts_of_the_rack_are_holes_in_the_picture_of_the_bench() -> void:
+	var posts: Array[Node3D] = WorldBench.make_posts()
+	equal(posts.size(), 2, "the two posts at the side of the bench")
+	for post: Node3D in posts:
+		var shape: MeshInstance3D = post as MeshInstance3D
+		var look: ShaderMaterial = shape.material_override as ShaderMaterial
+		check(look != null and look.shader == WorldBench.HOLE, "the post of the room shows through it")
+		var box: AABB = shape.transform * shape.mesh.get_aabb()
+		check(GarageLayout.RACK.grow(0.001).encloses(box), "it is a part of the rack: %s" % box)
+		near(box.end.x, GarageLayout.RACK.end.x, 0.001, "at the side of the bench")
+		post.free()
+
+
 ## A tag and a lamp are flat pictures at rest. During a move, they lie on the bench as the camera sees it.
 func test_a_tag_and_a_lamp_lie_on_the_bench_during_a_move() -> void:
 	var bench: WorldBench = _bench()
