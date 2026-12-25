@@ -102,7 +102,7 @@ func show_machine(state: GameState, machine_id: int) -> void:
 
 ## The size and the tokens that give a good model on this machine in about `hours`.
 static func first_values(machine: Machine, hours: float) -> Vector2:
-	var one: float = ModelMath.train_hours(1.0, 1.0, machine.speed_tflops)
+	var one: float = ModelMath.train_hours(1.0, 1.0, machine.work_tflops())
 	if not is_finite(one):
 		return Vector2(SIZE_MIN, TOKENS_MIN)
 	var room: float = machine.memory_gb / ModelMath.train_memory_gb(1.0)
@@ -170,10 +170,10 @@ func _show_time(machine: Machine, size: float, tokens: float) -> void:
 	var celsius: float = machine.busy_temperature(_state.temperature_at(watts))
 	var heat: float = RoomPower.speed_factor(celsius)
 	var speed: float = _state.training_speed(celsius)
-	var hours: float = ModelMath.train_hours(size, tokens, machine.speed_tflops) / speed
+	var hours: float = ModelMath.train_hours(size, tokens, machine.work_tflops()) / speed
 	time_label.text = UiKit.game_time(hours)
 	var help: String = "6 x %.2f billion x %.1f billion operations\n/ %s TFLOPS = %s" % [
-		size, tokens, UiKit.number(machine.speed_tflops), UiKit.game_time(hours * speed)]
+		size, tokens, UiKit.number(machine.work_tflops()), UiKit.game_time(hours * speed)]
 	if heat < 1.0:
 		help += "\nThis PC gets %d °C at work, so it runs at %d percent." % [
 			roundi(celsius), roundi(heat * 100.0)]

@@ -6,6 +6,8 @@ extends RefCounted
 
 ## The loss of a model that has not learned yet. A training curve starts here.
 const START_LOSS: float = 10.0
+## The speed in training that one core of the processor feeds with data.
+const TFLOPS_FOR_CORE: float = 1.25
 
 
 ## Hours to train, from the parameters, the tokens, and the speed of the card.
@@ -15,6 +17,16 @@ static func train_hours(params_b: float, tokens_b: float, effective_tflops: floa
 	# Each parameter and each token takes six operations. Each billion is 1e9.
 	var operations: float = 6.0 * params_b * 1e9 * tokens_b * 1e9
 	return operations / (effective_tflops * 1e12) / 3600.0
+
+
+## The speed in training that a processor feeds. More speed of the cards gives nothing.
+static func fed_tflops(cores: float) -> float:
+	return cores * TFLOPS_FOR_CORE
+
+
+## The cores that feed cards with this speed.
+static func cores_for(tflops: float) -> int:
+	return ceili(tflops / TFLOPS_FOR_CORE - 0.0001)
 
 
 ## Gigabytes of memory to train a model.

@@ -77,7 +77,7 @@ static func machine_lines(state: GameState) -> Array[Line]:
 			continue
 		var line: Line = Line.new()
 		line.machine = machine
-		line.income = Market.rent(machine.speed_tflops) \
+		line.income = Market.rent(machine.work_tflops()) \
 				* RoomPower.speed_factor(machine.temperature(room_c)) * float(DAY)
 		line.cost = Market.electricity(machine.watts()) * float(DAY)
 		lines.append(line)

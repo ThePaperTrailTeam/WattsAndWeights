@@ -31,12 +31,19 @@ var heat_cut: float = 0.0
 
 ## The sum of the speed of all cards, each multiplied by its efficiency.
 var speed_tflops: float
+## The speed that the processor feeds with data.
+var fed_tflops: float
 ## The sum of the memory of all cards.
 var memory_gb: float
 var bandwidth_gbs: float
 ## The watts under load.
 var load_watts: float
 var supply_watts: float
+
+
+## The speed for training and for rental. The cards wait if the processor is too slow.
+func work_tflops() -> float:
+	return minf(speed_tflops, fed_tflops)
 
 
 ## A machine with no card cannot train or serve.
@@ -82,6 +89,9 @@ func _read_build() -> void:
 		speed_tflops += card.num("tflops") * card.num("efficiency")
 		memory_gb += card.num("vram_gb")
 		bandwidth_gbs += card.num("bandwidth_gbs")
+	fed_tflops = 0.0
+	for processor: Part in build.parts_in("cpu"):
+		fed_tflops += ModelMath.fed_tflops(processor.num("cores"))
 	load_watts = build.load_watts()
 	supply_watts = 0.0
 	for supply: Part in build.parts_in("psu"):

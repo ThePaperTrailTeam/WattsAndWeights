@@ -219,7 +219,7 @@ func _show_serve(machine: Machine) -> void:
 static func rent_a_day(state: GameState, machine: Machine) -> float:
 	var watts: float = state.power_watts() - machine.watts() + machine.load_watts
 	var celsius: float = machine.busy_temperature(state.temperature_at(watts))
-	return 24.0 * (Market.rent(machine.speed_tflops) * RoomPower.speed_factor(celsius)
+	return 24.0 * (Market.rent(machine.work_tflops()) * RoomPower.speed_factor(celsius)
 			- Market.electricity(machine.load_watts))
 
 
@@ -234,7 +234,7 @@ func _show_rent(machine: Machine) -> void:
 	if problem.is_empty():
 		rent_key.tooltip_text = "A company uses the card and pays for each hour. It needs no model.\n" \
 				+ "%s TFLOPS x $%.4f x 24 hours, minus $%.2f of electricity." % [
-					UiKit.number(machine.speed_tflops), Market.rent(1.0),
+					UiKit.number(machine.work_tflops()), Market.rent(1.0),
 					Market.electricity(machine.load_watts) * 24.0]
 		if machine.load_watts > machine.supply_watts:
 			rent_key.detail = "weak supply"

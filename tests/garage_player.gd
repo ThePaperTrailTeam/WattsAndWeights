@@ -163,7 +163,7 @@ func _work() -> void:
 			continue
 		if state.models.is_empty() and state.runs.is_empty():
 			_train(machine, 0.1, FIRST_DAYS)
-		elif machine.speed_tflops > 5.0 and state.runs.is_empty() and state.models.size() < 2:
+		elif machine.work_tflops() > 5.0 and state.runs.is_empty() and state.models.size() < 2:
 			_train(machine, 0.3, NEXT_DAYS)
 		elif state.live_model() != null and state.ports_used() < state.ports() and (not rental or _wants_server()):
 			must(state.serve(machine.id))
@@ -173,7 +173,7 @@ func _work() -> void:
 
 func _train(machine: Machine, size: float, days: float) -> void:
 	must(state.start_training(machine.id, "Model %d" % state.models.size(), size,
-			days * 24.0 / ModelMath.train_hours(size, 1.0, machine.speed_tflops)))
+			days * 24.0 / ModelMath.train_hours(size, 1.0, machine.work_tflops())))
 
 
 static func net_per_day(s: GameState) -> float:
@@ -205,7 +205,7 @@ static func _worth(s: GameState) -> float:
 	var sum: float = 0.0
 	for machine: Machine in s.machines:
 		if machine.job != Machine.Job.IDLE:
-			sum += Market.rent(machine.speed_tflops) \
+			sum += Market.rent(machine.work_tflops()) \
 					* RoomPower.speed_factor(machine.temperature(room_c))
 	return (sum - Market.electricity(s.power_watts())) * 24.0
 
@@ -252,7 +252,8 @@ static func cheapest_pc(parts: Catalog) -> Array[String]:
 	return best
 
 
-## The PC with one or two cards that gives the most rent for its price, in a cool room.
+## The PC with one or two cards that gives the most rent for its price, in a cool room. It has the
+## cheapest processor, or the cheapest one that feeds the cards.
 static func best_pc(parts: Catalog) -> Array[String]:
 	var best: Array[String] = []
 	var best_share: float = 0.0
@@ -261,26 +262,28 @@ static func best_pc(parts: Catalog) -> Array[String]:
 			var cards: Array[Part] = []
 			for i: int in count:
 				cards.append(card)
-			var pc: Array[String] = _pc_with(cards, parts)
-			if pc.is_empty():
-				continue
-			var machine: Machine = Machine.new()
-			machine.build = build_of(pc, parts)
-			var gain: float = Market.rent(machine.speed_tflops) - Market.electricity(machine.load_watts)
-			if gain / machine.build.price() > best_share:
-				best_share = gain / machine.build.price()
-				best = pc
+			var speed: float = card.num("tflops") * card.num("efficiency") * float(count)
+			for cores: int in [0, ModelMath.cores_for(speed)]:
+				var pc: Array[String] = _pc_with(cards, parts, cores)
+				if pc.is_empty():
+					continue
+				var machine: Machine = Machine.new()
+				machine.build = build_of(pc, parts)
+				var gain: float = Market.rent(machine.work_tflops()) - Market.electricity(machine.load_watts)
+				if gain / machine.build.price() > best_share:
+					best_share = gain / machine.build.price()
+					best = pc
 	return best
 
 
-## These cards with the cheapest other parts that fit each other, and with a power supply that
-## holds them. It is empty if no PC takes the cards.
-static func _pc_with(cards: Array[Part], parts: Catalog) -> Array[String]:
+## These cards with the cheapest other parts that fit each other, with this number of cores or
+## more, and with a power supply that holds them. It is empty if no PC takes the cards.
+static func _pc_with(cards: Array[Part], parts: Catalog, cores: int = 0) -> Array[String]:
 	var best: Array[Part] = []
 	var best_price: float = INF
 	for board: Part in parts.of_type("motherboard"):
 		var cpu: Part = _cheapest(parts, "cpu", func(part: Part) -> bool:
-			return part.text("socket") == board.text("socket"))
+			return part.text("socket") == board.text("socket") and part.num("cores") >= cores)
 		var kit: Part = _cheapest(parts, "memory", func(part: Part) -> bool:
 			return part.num("ddr") == board.num("ddr") and part.num("sticks") <= board.num("memory_slots"))
 		if cpu == null or kit == null or cards.size() > board.num("pcie_slots"):

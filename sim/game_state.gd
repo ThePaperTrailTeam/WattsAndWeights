@@ -674,7 +674,7 @@ func training_problem(machine_id: int, name: String, params_b: float, tokens_b: 
 	var needed: float = ModelMath.train_memory_gb(params_b)
 	if needed > machine.memory_gb:
 		return _memory_text(name.strip_edges(), "train", needed, machine)
-	var hours: float = ModelMath.train_hours(params_b, tokens_b, machine.speed_tflops)
+	var hours: float = ModelMath.train_hours(params_b, tokens_b, machine.work_tflops())
 	if not (is_finite(hours) and hours > 0.0):
 		return "This run is too long or too short to calculate."
 	return ""
@@ -695,7 +695,7 @@ func start_training(machine_id: int, name: String, params_b: float, tokens_b: fl
 	var run: TrainingRun = TrainingRun.new()
 	run.model = model
 	run.machine_id = machine_id
-	run.total_hours = ModelMath.train_hours(params_b, tokens_b, machine.speed_tflops)
+	run.total_hours = ModelMath.train_hours(params_b, tokens_b, machine.work_tflops())
 	runs.append(run)
 	_start_job(machine, Machine.Job.TRAIN)
 	return _done()
@@ -751,7 +751,7 @@ func _rent_in(room_c: float) -> float:
 	var total: float = 0.0
 	for machine: Machine in machines:
 		if machine.is_on and machine.job == Machine.Job.RENT:
-			total += Market.rent(machine.speed_tflops) \
+			total += Market.rent(machine.work_tflops()) \
 					* RoomPower.speed_factor(machine.temperature(room_c))
 	return total
 
