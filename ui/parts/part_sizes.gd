@@ -74,7 +74,9 @@ static func size_mm(part: Part, view: View) -> Vector2:
 			return Vector2(supply_depth(part) + SUPPLY_CABLES, SUPPLY_HIGH)
 		"case":
 			var board: Vector2 = case_board(part)
-			return Vector2(maxf(part.num("gpu_max_mm") + 96.0, board.x + 140.0), board.y + 146.0)
+			# A small case is high enough for a card of three slots below its board.
+			var cards: float = BOARD_AT.y + minf(168.0, board.y - 22.0) + SLOT_MM * 3.0 + BASEMENT
+			return Vector2(maxf(part.num("gpu_max_mm") + 96.0, board.x + 140.0), maxf(board.y + 146.0, cards))
 	return Vector2(60.0, 60.0)
 
 

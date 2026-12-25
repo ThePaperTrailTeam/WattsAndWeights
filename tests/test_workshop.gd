@@ -42,6 +42,12 @@ func _put(desk: BuildDesk, ids: Array[String]) -> void:
 		equal(desk.drop(desk.hand.type), "", "%s fits" % id)
 
 
+func test_a_small_case_has_room_for_a_thick_card() -> void:
+	var desk: BuildDesk = _desk([], {"case": {"forms": ["ITX"]},
+			"motherboard": {"form": "ITX", "memory_slots": 2, "pcie_slots": 1}, "gpu": {"slots": 3}})
+	_put(desk, ["case", "motherboard", "gpu"])
+
+
 func test_each_memory_slot_is_a_place() -> void:
 	for count: int in [2, 4, 8]:
 		var desk: BuildDesk = _desk([_part("memory", "kit_2")], {"motherboard": {"memory_slots": count}})
