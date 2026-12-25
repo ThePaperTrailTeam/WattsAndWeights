@@ -132,6 +132,26 @@ func test_two_long_cards_lie_side_by_side_on_the_bench() -> void:
 	check((lengths[3] + lengths[0]) / 2.0 < pitch, "a card of 267 mm and a card of 229 mm side by side do not touch")
 
 
+## A card that is longer than a place takes the two places of its row.
+func test_two_cards_that_are_longer_than_a_place_do_not_touch() -> void:
+	var bench: WorldBench = _bench()
+	var parts: Array[Part] = []
+	for index: int in 3:
+		parts.append(TestParts.make("gpu", {"id": "long_card_%d" % index, "length_mm": 266.7, "fans": 1}))
+	parts.append(TestParts.make("gpu", {"id": "short_card", "length_mm": 228.6, "fans": 2}))
+	parts.append(TestParts.make("gpu", {"id": "other_short_card", "length_mm": 257.0, "fans": 2}))
+	bench.show_free(parts)
+	for index: int in 3:
+		var span: Vector3i = bench._span(index)
+		equal([span.y, span.z], [1, 2], "the long card %d has one row and two columns" % index)
+		for other: int in index:
+			check(not bench.free_rect(index).grow(-1.0).intersects(bench.free_rect(other).grow(-1.0)), "the long cards %d and %d have their own places" % [index, other])
+		equal(bench.free_at(bench.free_rect(index).get_center()), index, "a click finds the long card %d" % index)
+	equal([bench._span(3).z, bench._span(4).z], [1, 1], "a card of 257 mm and a shorter one lie side by side")
+	equal(bench._span(3).x / 2, bench._span(4).x / 2, "in one row")
+	bench.free()
+
+
 func test_the_mat_of_the_bench_has_no_pattern_that_repeats() -> void:
 	var mat: StandardMaterial3D = WorldMats.bench_mat()
 	# One picture is larger than the area of the mat that the view shows.

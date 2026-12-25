@@ -43,6 +43,8 @@ var reads_mouse: bool = true
 const LIGHT_SECONDS: float = 0.5
 const LIGHT_STEP: float = 0.3
 const TESTS: Array[String] = ["", "run", "good", "bad"]
+## The bracket and the lip of a card make its shape this much longer than the card of the data, in meters.
+const BRACKET: float = 0.0047
 ## The way of the camera from the bench, in meters, in which the tags fade.
 const TAG_FADE: float = 0.3
 ## The color of the mark of a slot that takes the part in the hand.
@@ -217,7 +219,7 @@ func show_free(parts: Array[Part], absent: int = -1) -> void:
 
 ## Gives each free part its places on the bench. A part takes the first places that are
 ## free. A large part, such as a board, takes more than one place, so that it covers no
-## other part. A part that finds no place does not show.
+## other part. A long card takes the two places of its row. A part that finds no place does not show.
 func _lay_out() -> void:
 	_spans.clear()
 	var used: Array[bool] = []
@@ -226,7 +228,7 @@ func _lay_out() -> void:
 	for part: Part in _free:
 		var body: Vector3 = PartModel.free_size(part)
 		var rows: int = clampi(ceili((body.x - 0.03) / BenchLayout.FREE_CELL.y), 1, FREE_PLACES / 2)
-		var columns: int = 2 if body.z > 0.36 else 1
+		var columns: int = 2 if body.z + BRACKET > BenchLayout.FREE_CELL.x else 1
 		var first: int = _first_free(used, rows, columns)
 		if first < 0:
 			rows = 1
