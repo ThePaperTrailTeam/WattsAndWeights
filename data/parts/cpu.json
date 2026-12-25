@@ -27,5 +27,285 @@
 			"socket": "AM4",
 			"cores": 6
 		}
+	},
+	{
+		"id": "ryzen_7_1700",
+		"type": "cpu",
+		"name": "Ryzen 7 1700",
+		"maker": "AMD",
+		"launch": "2017-03-02",
+		"price": 160,
+		"watts": 65,
+		"source": "https://www.amd.com/en/support/downloads/drivers.html/processors/ryzen/ryzen-1000-series/amd-ryzen-7-1700.html",
+		"specs": {
+			"socket": "AM4",
+			"cores": 8
+		}
+	},
+	{
+		"id": "ryzen_3_1200",
+		"type": "cpu",
+		"name": "Ryzen 3 1200",
+		"maker": "AMD",
+		"launch": "2017-07-27",
+		"price": 109,
+		"watts": 65,
+		"source": "https://www.amd.com/en/support/downloads/drivers.html/processors/ryzen/ryzen-1000-series/amd-ryzen-3-1200.html",
+		"specs": {
+			"socket": "AM4",
+			"cores": 4
+		}
+	},
+	{
+		"id": "ryzen_3_2200g",
+		"type": "cpu",
+		"name": "Ryzen 3 2200G",
+		"maker": "AMD",
+		"launch": "2018-02-12",
+		"price": 99,
+		"watts": 65,
+		"source": "https://www.amd.com/en/support/downloads/drivers.html/processors/ryzen/ryzen-2000-series/amd-ryzen-3-2200g.html",
+		"specs": {
+			"socket": "AM4",
+			"cores": 4
+		}
+	},
+	{
+		"id": "ryzen_5_2600",
+		"type": "cpu",
+		"name": "Ryzen 5 2600",
+		"maker": "AMD",
+		"launch": "2018-04-19",
+		"price": 120,
+		"watts": 65,
+		"source": "https://www.amd.com/en/support/downloads/drivers.html/processors/ryzen/ryzen-2000-series/amd-ryzen-5-2600.html",
+		"specs": {
+			"socket": "AM4",
+			"cores": 6
+		}
+	},
+	{
+		"id": "ryzen_7_2700x",
+		"type": "cpu",
+		"name": "Ryzen 7 2700X",
+		"maker": "AMD",
+		"launch": "2018-04-19",
+		"price": 170,
+		"watts": 105,
+		"source": "https://www.amd.com/en/support/downloads/drivers.html/processors/ryzen/ryzen-2000-series/amd-ryzen-7-2700x.html",
+		"specs": {
+			"socket": "AM4",
+			"cores": 8
+		}
+	},
+	{
+		"id": "ryzen_3_3200g",
+		"type": "cpu",
+		"name": "Ryzen 3 3200G",
+		"maker": "AMD",
+		"launch": "2019-07-07",
+		"price": 99,
+		"watts": 65,
+		"source": "https://www.amd.com/en/support/downloads/drivers.html/processors/ryzen/ryzen-3000-series/amd-ryzen-3-3200g.html",
+		"specs": {
+			"socket": "AM4",
+			"cores": 4
+		}
+	},
+	{
+		"id": "ryzen_5_3400g",
+		"type": "cpu",
+		"name": "Ryzen 5 3400G",
+		"maker": "AMD",
+		"launch": "2019-07-07",
+		"price": 145,
+		"watts": 65,
+		"source": "https://www.amd.com/en/support/downloads/drivers.html/processors/ryzen/ryzen-3000-series/amd-ryzen-5-3400g.html",
+		"specs": {
+			"socket": "AM4",
+			"cores": 4
+		}
+	},
+	{
+		"id": "ryzen_5_3600x",
+		"type": "cpu",
+		"name": "Ryzen 5 3600X",
+		"maker": "AMD",
+		"launch": "2019-07-07",
+		"price": 220,
+		"watts": 95,
+		"source": "https://www.amd.com/en/support/downloads/drivers.html/processors/ryzen/ryzen-3000-series/amd-ryzen-5-3600x.html",
+		"specs": {
+			"socket": "AM4",
+			"cores": 6
+		}
+	},
+	{
+		"id": "ryzen_7_3700x",
+		"type": "cpu",
+		"name": "Ryzen 7 3700X",
+		"maker": "AMD",
+		"launch": "2019-07-07",
+		"price": 310,
+		"watts": 65,
+		"source": "https://www.amd.com/en/support/downloads/drivers.html/processors/ryzen/ryzen-3000-series/amd-ryzen-7-3700x.html",
+		"specs": {
+			"socket": "AM4",
+			"cores": 8
+		}
+	},
+	{
+		"id": "ryzen_7_3800x",
+		"type": "cpu",
+		"name": "Ryzen 7 3800X",
+		"maker": "AMD",
+		"launch": "2019-07-07",
+		"price": 340,
+		"watts": 105,
+		"source": "https://www.amd.com/en/support/downloads/drivers.html/processors/ryzen/ryzen-3000-series/amd-ryzen-7-3800x.html",
+		"specs": {
+			"socket": "AM4",
+			"cores": 8
+		}
+	},
+	{
+		"id": "ryzen_9_3900x",
+		"type": "cpu",
+		"name": "Ryzen 9 3900X",
+		"maker": "AMD",
+		"launch": "2019-07-07",
+		"price": 470,
+		"watts": 105,
+		"source": "https://www.amd.com/en/support/downloads/drivers.html/processors/ryzen/ryzen-3000-series/amd-ryzen-9-3900x.html",
+		"specs": {
+			"socket": "AM4",
+			"cores": 12
+		}
+	},
+	{
+		"id": "ryzen_9_3950x",
+		"type": "cpu",
+		"name": "Ryzen 9 3950X",
+		"maker": "AMD",
+		"launch": "2019-07-07",
+		"price": 750,
+		"watts": 105,
+		"source": "https://www.amd.com/en/support/downloads/drivers.html/processors/ryzen/ryzen-3000-series/amd-ryzen-9-3950x.html",
+		"specs": {
+			"socket": "AM4",
+			"cores": 16
+		}
+	},
+	{
+		"id": "ryzen_5_5600x",
+		"type": "cpu",
+		"name": "Ryzen 5 5600X",
+		"maker": "AMD",
+		"launch": "2020-11-05",
+		"price": 299,
+		"watts": 65,
+		"source": "https://www.amd.com/en/products/processors/desktops/ryzen/5000-series/amd-ryzen-5-5600x.html",
+		"specs": {
+			"socket": "AM4",
+			"cores": 6
+		}
+	},
+	{
+		"id": "ryzen_7_5800x",
+		"type": "cpu",
+		"name": "Ryzen 7 5800X",
+		"maker": "AMD",
+		"launch": "2020-11-05",
+		"price": 449,
+		"watts": 105,
+		"source": "https://www.amd.com/en/products/processors/desktops/ryzen/5000-series/amd-ryzen-7-5800x.html",
+		"specs": {
+			"socket": "AM4",
+			"cores": 8
+		}
+	},
+	{
+		"id": "ryzen_9_5900x",
+		"type": "cpu",
+		"name": "Ryzen 9 5900X",
+		"maker": "AMD",
+		"launch": "2020-11-05",
+		"price": 549,
+		"watts": 105,
+		"source": "https://www.amd.com/en/products/processors/desktops/ryzen/5000-series/amd-ryzen-9-5900x.html",
+		"specs": {
+			"socket": "AM4",
+			"cores": 12
+		}
+	},
+	{
+		"id": "ryzen_9_5950x",
+		"type": "cpu",
+		"name": "Ryzen 9 5950X",
+		"maker": "AMD",
+		"launch": "2020-11-05",
+		"price": 799,
+		"watts": 105,
+		"source": "https://www.amd.com/en/products/processors/desktops/ryzen/5000-series/amd-ryzen-9-5950x.html",
+		"specs": {
+			"socket": "AM4",
+			"cores": 16
+		}
+	},
+	{
+		"id": "ryzen_5_5500",
+		"type": "cpu",
+		"name": "Ryzen 5 5500",
+		"maker": "AMD",
+		"launch": "2022-04-04",
+		"price": 159,
+		"watts": 65,
+		"source": "https://www.amd.com/en/support/downloads/drivers.html/processors/ryzen/ryzen-5000-series/amd-ryzen-5-5500.html",
+		"specs": {
+			"socket": "AM4",
+			"cores": 6
+		}
+	},
+	{
+		"id": "ryzen_5_5600",
+		"type": "cpu",
+		"name": "Ryzen 5 5600",
+		"maker": "AMD",
+		"launch": "2022-04-04",
+		"price": 199,
+		"watts": 65,
+		"source": "https://www.amd.com/en/support/downloads/drivers.html/processors/ryzen/ryzen-5000-series/amd-ryzen-5-5600.html",
+		"specs": {
+			"socket": "AM4",
+			"cores": 6
+		}
+	},
+	{
+		"id": "ryzen_7_5700x",
+		"type": "cpu",
+		"name": "Ryzen 7 5700X",
+		"maker": "AMD",
+		"launch": "2022-04-04",
+		"price": 299,
+		"watts": 65,
+		"source": "https://www.amd.com/en/support/downloads/drivers.html/processors/ryzen/ryzen-5000-series/amd-ryzen-7-5700x.html",
+		"specs": {
+			"socket": "AM4",
+			"cores": 8
+		}
+	},
+	{
+		"id": "ryzen_7_5800x3d",
+		"type": "cpu",
+		"name": "Ryzen 7 5800X3D",
+		"maker": "AMD",
+		"launch": "2022-04-20",
+		"price": 449,
+		"watts": 105,
+		"source": "https://www.amd.com/en/products/processors/desktops/ryzen/5000-series/amd-ryzen-7-5800x3d.html",
+		"specs": {
+			"socket": "AM4",
+			"cores": 8
+		}
 	}
 ]
