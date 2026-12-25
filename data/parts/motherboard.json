@@ -356,5 +356,141 @@
 			"pcie_slots": 2,
 			"memory_slots": 4
 		}
+	},
+	{
+		"id": "prime_z690_p_d4",
+		"type": "motherboard",
+		"name": "PRIME Z690-P D4",
+		"maker": "ASUS",
+		"launch": "2021-11-04",
+		"price": 220,
+		"watts": 0,
+		"source": "https://www.asus.com/us/motherboards-components/motherboards/prime/prime-z690-p-d4/techspec/",
+		"specs": {
+			"socket": "LGA1700",
+			"ddr": 4,
+			"form": "ATX",
+			"pcie_slots": 4,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "prime_z690_p",
+		"type": "motherboard",
+		"name": "PRIME Z690-P",
+		"maker": "ASUS",
+		"launch": "2021-11-04",
+		"price": 230,
+		"watts": 0,
+		"source": "https://www.asus.com/us/motherboards-components/motherboards/prime/prime-z690-p/techspec/",
+		"specs": {
+			"socket": "LGA1700",
+			"ddr": 5,
+			"form": "ATX",
+			"pcie_slots": 4,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "tuf_z690_plus_wifi_d4",
+		"type": "motherboard",
+		"name": "TUF GAMING Z690-PLUS WIFI D4",
+		"maker": "ASUS",
+		"launch": "2021-11-04",
+		"price": 290,
+		"watts": 0,
+		"source": "https://www.asus.com/us/motherboards-components/motherboards/tuf-gaming/tuf-gaming-z690-plus-wifi-d4/techspec/",
+		"specs": {
+			"socket": "LGA1700",
+			"ddr": 4,
+			"form": "ATX",
+			"pcie_slots": 2,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "proart_z690_creator",
+		"type": "motherboard",
+		"name": "ProArt Z690-CREATOR WIFI",
+		"maker": "ASUS",
+		"launch": "2021-11-04",
+		"price": 480,
+		"watts": 0,
+		"source": "https://www.asus.com/us/motherboards-components/motherboards/proart/proart-z690-creator-wifi/techspec/",
+		"specs": {
+			"socket": "LGA1700",
+			"ddr": 5,
+			"form": "ATX",
+			"pcie_slots": 3,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "tuf_b660m_plus_wifi_d4",
+		"type": "motherboard",
+		"name": "TUF GAMING B660M-PLUS WIFI D4",
+		"maker": "ASUS",
+		"launch": "2022-01-04",
+		"price": 170,
+		"watts": 0,
+		"source": "https://www.asus.com/us/motherboards-components/motherboards/tuf-gaming/tuf-gaming-b660m-plus-wifi-d4/techspec/",
+		"specs": {
+			"socket": "LGA1700",
+			"ddr": 4,
+			"form": "mATX",
+			"pcie_slots": 2,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "proart_x670e_creator",
+		"type": "motherboard",
+		"name": "ProArt X670E-CREATOR WIFI",
+		"maker": "ASUS",
+		"launch": "2022-09-27",
+		"price": 500,
+		"watts": 0,
+		"source": "https://www.asus.com/us/motherboards-components/motherboards/proart/proart-x670e-creator-wifi/techspec/",
+		"specs": {
+			"socket": "AM5",
+			"ddr": 5,
+			"form": "ATX",
+			"pcie_slots": 3,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "tuf_b650_plus_wifi",
+		"type": "motherboard",
+		"name": "TUF GAMING B650-PLUS WIFI",
+		"maker": "ASUS",
+		"launch": "2022-10-04",
+		"price": 239,
+		"watts": 0,
+		"source": "https://www.asus.com/us/motherboards-components/motherboards/tuf-gaming/tuf-gaming-b650-plus-wifi/techspec/",
+		"specs": {
+			"socket": "AM5",
+			"ddr": 5,
+			"form": "ATX",
+			"pcie_slots": 2,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "tuf_b650m_plus_wifi",
+		"type": "motherboard",
+		"name": "TUF GAMING B650M-PLUS WIFI",
+		"maker": "ASUS",
+		"launch": "2022-10-04",
+		"price": 230,
+		"watts": 0,
+		"source": "https://www.asus.com/us/motherboards-components/motherboards/tuf-gaming/tuf-gaming-b650m-plus-wifi/techspec/",
+		"specs": {
+			"socket": "AM5",
+			"ddr": 5,
+			"form": "mATX",
+			"pcie_slots": 2,
+			"memory_slots": 4
+		}
 	}
 ]
