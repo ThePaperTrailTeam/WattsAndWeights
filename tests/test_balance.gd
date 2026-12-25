@@ -194,3 +194,18 @@ func test_the_shop_table_finds_the_best_card_of_each_day() -> void:
 	equal(use.days_on_sale["strong"], 20, "days on sale")
 	equal(use.days_best_rent, {"gpu": 40, "strong": 20} as Dictionary[String, int], "best for the rent")
 	equal(use.days_used.get("psu_big", 0), 20, "the big supply is for two strong cards")
+
+
+func test_the_report_counts_games() -> void:
+	equal(BalanceReport.median([3.0, 1.0, 2.0]), 2.0, "median of three")
+	equal(BalanceReport.median([]), -1.0, "median of nothing")
+	equal(BalanceReport.spread([5.0, 9.0], 4), "2/4, 5 (5 to 9)", "spread")
+	equal(BalanceReport.spread([], 4), "0/4", "no game")
+	# The file gives numbers with a fraction, as a report from JSON does.
+	var logs: Array[Dictionary] = []
+	for style: String in ["careful", "repairs"]:
+		logs.append(JSON.parse_string(JSON.stringify(_play(style, 1, 60).log)))
+	var text: String = BalanceReport.of(logs, _parts(), TestLines.three(), _shop()).text()
+	check(text.begins_with("# Balance: 2 games of 60 days"), "head")
+	check(text.contains("| Large | 0/1 | 0/1 |"), "a line that nobody orders")
+	check(text.contains("0 refused commands in 2 games"), "problems")
