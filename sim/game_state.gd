@@ -147,7 +147,7 @@ func to_dict() -> Dictionary:
 		"income_per_hour": income_per_hour, "cost_per_hour": cost_per_hour,
 		"can_warn": _can_warn, "breaker_on": breaker_on, "live_model_id": live_model_id,
 		"inventory": inventory.duplicate(), "orders": orders.duplicate(true),
-		"ledger": ledger.to_list(),
+		"ledger": ledger.to_list(), "internet": internet.to_dict(),
 		"items": items.map(_item_to_dict), "active": active.duplicate(),
 		"mailbox": mailbox.to_dict(), "story": _story, "bills": _bills,
 		"repair": {} if repair == null else repair.to_dict(), "repair_day": _repair_day,
@@ -203,7 +203,10 @@ static func from_dict(d: Dictionary, parts: Catalog, shop: ItemCatalog = null,
 	state.mailbox = Mailbox.from_dict(read.dictionary(d, "mailbox"), state.hour, read)
 	state._story = read.integer(d, "story", 0, STORY_DAYS.size())
 	state._read_repair(read.dictionary(d, "repair"), read)
-	state.internet = Internet.create(LineCatalog.standard() if lines == null else lines)
+	var line: Dictionary = read.dictionary(d, "internet")
+	var plans: LineCatalog = LineCatalog.standard() if lines == null else lines
+	state.internet = Internet.create(plans) if line.is_empty() \
+			else Internet.from_dict(line, state.hour, read, plans)
 	state._repair_day = read.integer(d, "repair_day", 0, state.hour / 24)
 	state.repairs_done = read.integer(d, "repairs_done", 0, MAX_COUNT)
 	if d.has("goals_done"):
@@ -217,6 +220,10 @@ static func from_dict(d: Dictionary, parts: Catalog, shop: ItemCatalog = null,
 	if not read.ok or not state._is_consistent():
 		return null
 	state._remove_lost_items()
+	if line.is_empty():
+		state._give_line()
+	elif state.internet.plan_id.is_empty():
+		state._replace_line()
 	if not d.has("goals_done"):
 		# A save before version 4. A mail for each goal that is already done would be too much.
 		state.goals_done = state._new_goals()
@@ -1478,6 +1485,44 @@ func _remove_lost_items() -> void:
 		if _look_kind(active[kind]) != kind:
 			active[kind] = ItemCatalog.STANDARD_LOOKS[kind]
 	_update_buffs()
+
+
+## A save from before the internet gets the smallest line, and the switch, that keep its users.
+## One mail says so.
+func _give_line() -> void:
+	internet.since = hour
+	internet.plan_id = internet.plans.smallest_for(_needed_users()).id
+	var key: String = "line_start" if internet.plan_id == internet.plans.first().id else "line_gift"
+	if ports_used() > ports():
+		for item: StoreItem in item_catalog.all():
+			if item.ports > 0 and not items.has(item.id):
+				items.append(item.id)
+				_receipts[item.id] = {"name": item.name, "price": 0.0}
+				_update_buffs()
+				key = "line_gift_switch"
+				break
+	mailbox.add(key, {
+		"provider": internet.plan().provider, "users": floori(internet.plan().users()),
+	}, hour)
+
+
+## The game does not have the plan of this save any more.
+func _replace_line() -> void:
+	internet.plan_id = internet.plans.smallest_for(_needed_users()).id
+	load_notice = (load_notice + " Your internet plan is gone. You now have the line of %s."
+			% internet.plan().provider).strip_edges()
+
+
+## The users that a loaded garage has, or can get when all its PCs that serve are on.
+func _needed_users() -> float:
+	var model: AiModel = live_model()
+	if model == null:
+		return users
+	var bandwidth: float = 0.0
+	for machine: Machine in machines:
+		if machine.job == Machine.Job.SERVE:
+			bandwidth += machine.bandwidth_gbs
+	return maxf(users, minf(target_users(), Market.capacity(bandwidth, model.params_b)))
 
 
 ## True if the parts of a loaded state agree. The step depends on each of these rules.

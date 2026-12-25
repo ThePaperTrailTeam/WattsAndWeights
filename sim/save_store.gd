@@ -12,8 +12,8 @@ extends RefCounted
 ## older version of the game ignores it.
 
 ## Version 2 added the orders and the ledger. Version 3 added the items and
-## the mail. Version 4 added the repairs and the goals.
-const VERSION: int = 4
+## the mail. Version 4 added the repairs and the goals. Version 5 added the internet.
+const VERSION: int = 5
 const FILE: String = "save.json"
 const BACKUP: String = "save.bak"
 const TEMPORARY: String = "save.tmp"
@@ -24,6 +24,8 @@ const MAX_INTEGER: int = 9007199254740992
 
 ## What the player must know after `load_latest`, or an empty text.
 var notice: String = ""
+## The internet lines for a load. With null, these are the lines of the game.
+var lines: LineCatalog = null
 
 var _folder: String
 ## Why `_read_state` gave null.
@@ -89,7 +91,7 @@ func finish(state: GameState) -> String:
 	# The file has the same bytes as the text, so the store does not parse them two times.
 	if FileAccess.get_file_as_bytes(_folder.path_join(TEMPORARY)) != text.to_utf8_buffer() \
 			or not seen is Dictionary \
-			or GameState.from_dict(_decode(seen), state.catalog, state.item_catalog) == null:
+			or GameState.from_dict(_decode(seen), state.catalog, state.item_catalog, state.internet.plans) == null:
 		return "The game cannot read the new save, so it keeps the old one."
 	if _exists(FILE):
 		error = _rename(FILE, BACKUP if is_good else BAD)
@@ -208,7 +210,7 @@ func _write(file: String, text: String) -> String:
 ## Null if the file is not a good save. `_fault` then says why.
 func _read_state(file: String, parts: Catalog, shop: ItemCatalog) -> GameState:
 	var values: Dictionary = _read_values(file)
-	return null if values.is_empty() else GameState.from_dict(values, parts, shop)
+	return null if values.is_empty() else GameState.from_dict(values, parts, shop, lines)
 
 
 ## The data of a file, in the form of the present version. It is empty if the file is damaged or
@@ -248,6 +250,9 @@ func _read_values(file: String) -> Dictionary:
 		values["repair_day"] = 0
 		values["repairs_done"] = 0
 		# `GameState.from_dict` marks the goals that this save already reached.
+	if version < 5:
+		# `GameState.from_dict` gives the line that this save needs.
+		values["internet"] = {}
 	_version = int(version)
 	var time: Variant = parser.data.get("saved_at")
 	_saved_at = int(time) if time is float and time > 0.0 else 0

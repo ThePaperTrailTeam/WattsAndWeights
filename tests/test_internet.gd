@@ -235,6 +235,72 @@ func test_the_router_has_four_ports() -> void:
 	equal(s.equipment_preview("")["ports"], 12, "the preview")
 
 
+func test_the_line_is_in_the_save_data() -> void:
+	var s: GameState = _serving(1)
+	s.order_second_line()
+	_run_to_outage(s)
+	s.order_line("large")
+	var again: GameState = _load(s)
+	equal(again.to_dict() if again else {}, s.to_dict(), "all values")
+	if again == null:
+		return
+	for i: int in 40 * DAY:
+		s.step_hour()
+		again.step_hour()
+	equal(again.to_dict(), s.to_dict(), "the same future")
+	for bad: Array in [["plan", 3], ["has_second", 1], ["out_until", -1], ["since", s.hour + 1],
+			["ordered", null], ["changes_second", "x"], ["out_until", s.hour + 25]]:
+		var d: Dictionary = s.to_dict()
+		d["internet"][bad[0]] = bad[1]
+		equal(GameState.from_dict(d, s.catalog, s.item_catalog, TestLines.three()), null, "%s" % [bad])
+
+
+## A plan that the game does not have any more becomes the smallest one that is large enough.
+func test_a_lost_plan_becomes_a_different_one() -> void:
+	var s: GameState = _serving(1)
+	s.internet.plan_id = "large"
+	s.users = 40.0
+	var d: Dictionary = s.to_dict()
+	d["internet"]["plan"] = "gone"
+	d["internet"]["ordered"] = "gone_too"
+	var again: GameState = GameState.from_dict(d, s.catalog, s.item_catalog, TestLines.three())
+	equal([again.internet.plan_id, again.internet.ordered_id] if again else [], ["large", ""], "the line")
+
+
+## Eight PCs serve 40 users in a save from before the internet.
+func test_an_old_save_keeps_its_users() -> void:
+	var s: GameState = _serving(4)
+	s.buy_item("switch")
+	for i: int in 4:
+		_add(s)
+		equal(s.serve(s.machines[-1].id), "", "serve")
+	s.items.clear()
+	s.users = 40.0
+	var old: GameState = _load_old(s)
+	if old == null:
+		check(false, "it loads")
+		return
+	equal([old.internet.plan_id, old.ports()], ["large", 12], "the line and the switch")
+	near(old.paying_users(), 40.0, 1e-6, "all users stay")
+	near(old.cash, s.cash, 1e-9, "a gift costs nothing")
+	equal(_line_mails(old), ["line_gift_switch"], "one mail")
+	equal(old.goals_done.count("fast_line"), 1, "the goal is done")
+	for i: int in Internet.QUIET_DAYS * DAY - 1:
+		old.step_hour()
+		if old.internet.is_out():
+			check(false, "an outage after %d hours" % i)
+			return
+	near(old.paying_users(), 40.0, 1e-6, "the users after 30 days")
+
+
+func test_an_old_save_with_few_users_gets_the_basic_line() -> void:
+	var s: GameState = _serving(1)
+	s.price = 1000.0
+	var old: GameState = _load_old(s)
+	equal([old.internet.plan_id, old.items, _line_mails(old)] if old else [],
+			["small", [] as Array[String], ["line_start"]], "the basic line and one mail")
+
+
 # ---------------------------------------------------------------- the games
 
 func _listen(s: GameState) -> Array[Dictionary]:
@@ -243,6 +309,11 @@ func _listen(s: GameState) -> Array[Dictionary]:
 		if event["type"] != "goal_done":
 			events.append(event))
 	return events
+
+
+func _line_mails(s: GameState) -> Array:
+	return s.mailbox.mails().map(func(m: Dictionary) -> String: return m["key"]).filter(
+			func(key: String) -> bool: return key.begins_with("line_"))
 
 
 func _run_to_outage(s: GameState) -> void:

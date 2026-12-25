@@ -265,6 +265,72 @@
 			"body": "Your line is out for {hours} hours, until {until}. A squirrel bit through the cable on the pole near your house.\n\nWe replace this piece of cable now. We also put a metal sleeve on it. The squirrel watches the work from the next pole, and our technician says that it takes notes.\n\nIt is not a customer, so we cannot end its contract.\n\n{provider}"
 		}
 	],
+	"line_start": [
+		{
+			"from": "Your internet provider",
+			"subject": "The router is on your wall",
+			"body": "Your garage now has its own line and its own router. The line carries {users} users, and the fee is a small part of each hour.\n\nBefore today, your model used the internet of the house. We know, because your father called us four times about his football.\n\nYou can see the line, and order a better one, in the program Internet.\n\n{provider}"
+		},
+		{
+			"from": "Your internet provider",
+			"subject": "Your garage has a line",
+			"body": "Your garage now has its own line. It carries {users} users, and the program Internet shows it.\n\nThe router has 4 ports, and each PC that serves needs one. It also has a light. The light does not need a thing.\n\n{provider}"
+		},
+		{
+			"from": "Your internet provider",
+			"subject": "A line of your own",
+			"body": "You no longer share the internet of the house. Your own line carries {users} users. The fee is in your finances.\n\nThe house thanks you. The house can watch a film to its end now.\n\n{provider}"
+		},
+		{
+			"from": "Your internet provider",
+			"subject": "Welcome, garage",
+			"body": "Your garage now has its own line for {users} users, and a router with 4 ports.\n\nWe asked for the name of the customer, and the form says 'garage'. So: dear garage, welcome.\n\nA better line is in the program Internet, for the day when you need it.\n\n{provider}"
+		}
+	],
+	"line_gift": [
+		{
+			"from": "Your internet provider",
+			"subject": "A gift: a faster line",
+			"body": "Your garage now has its own line, and it carries {users} users. All of your users stay. The technician and the first cable are a gift. Only the monthly fee is yours.\n\nBefore today, all of this went through the internet of the house. We do not know how. Two of our engineers came to look at it, and they took a photo with it.\n\n{provider}"
+		},
+		{
+			"from": "Your internet provider",
+			"subject": "Your line for {users} users",
+			"body": "You now have a line for {users} users, so none of yours must go. We install it for nothing. The fee is in your finances.\n\nWe saw your traffic, and we thought that it was a hospital. Then we saw the address.\n\n{provider}"
+		},
+		{
+			"from": "Your internet provider",
+			"subject": "No more borrowed internet",
+			"body": "Your garage has its own line now, for {users} users. That is enough for all of yours. The work was free, and the monthly fee starts today.\n\nYour parents asked us to say that they can now open a web page. They sound happy, and also a little angry.\n\n{provider}"
+		},
+		{
+			"from": "Your internet provider",
+			"subject": "Installed while you slept",
+			"body": "Your new line carries {users} users, and it works now. None of your users saw the change. We did not send a bill for the work.\n\nThe technician says that your garage is warm, loud, and 'honestly quite nice'. He stayed for a coffee that you did not know about.\n\n{provider}"
+		}
+	],
+	"line_gift_switch": [
+		{
+			"from": "Your internet provider",
+			"subject": "A gift: a faster line",
+			"body": "Your garage now has its own line, and it carries {users} users. All of your users stay. The technician and the first cable are a gift. Only the monthly fee is yours.\n\nBefore today, all of this went through the internet of the house. We do not know how. Two of our engineers came to look at it, and they took a photo with it.\n\nThe router has only 4 ports, so a network switch is also there, free, with a cable to each PC that serves.\n\n{provider}"
+		},
+		{
+			"from": "Your internet provider",
+			"subject": "Your line for {users} users",
+			"body": "You now have a line for {users} users, so none of yours must go. We install it for nothing. The fee is in your finances.\n\nWe saw your traffic, and we thought that it was a hospital. Then we saw the address.\n\nThe router has only 4 ports, so a network switch is also there, free, with a cable to each PC that serves.\n\n{provider}"
+		},
+		{
+			"from": "Your internet provider",
+			"subject": "No more borrowed internet",
+			"body": "Your garage has its own line now, for {users} users. That is enough for all of yours. The work was free, and the monthly fee starts today.\n\nYour parents asked us to say that they can now open a web page. They sound happy, and also a little angry.\n\nThe router has only 4 ports, so a network switch is also there, free, with a cable to each PC that serves.\n\n{provider}"
+		},
+		{
+			"from": "Your internet provider",
+			"subject": "Installed while you slept",
+			"body": "Your new line carries {users} users, and it works now. None of your users saw the change. We did not send a bill for the work.\n\nThe technician says that your garage is warm, loud, and 'honestly quite nice'. He stayed for a coffee that you did not know about.\n\nThe router has only 4 ports, so a network switch is also there, free, with a cable to each PC that serves.\n\n{provider}"
+		}
+	],
 	"goal_second_pc": [
 		{
 			"from": "Mom",

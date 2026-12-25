@@ -73,7 +73,7 @@ func test_a_rental_is_in_the_save_data() -> void:
 	var s: GameState = _state()
 	s.rent_out(1)
 	s.step_hour()
-	var again: GameState = GameState.from_dict(s.to_dict(), s.catalog, s.item_catalog)
+	var again: GameState = GameState.from_dict(s.to_dict(), s.catalog, s.item_catalog, s.internet.plans)
 	check(again != null, "it loads with no model")
 	s.step_hour()
 	again.step_hour()

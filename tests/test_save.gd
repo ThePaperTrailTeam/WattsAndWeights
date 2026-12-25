@@ -9,6 +9,10 @@ const OLD_SAVE: String = "res://tests/data/save_v%d.json"
 const BIG_SEED: int = 9007199254740993
 ## The values that a save before version 4 does not have.
 const NEW_IN_4: Dictionary = {"repair": {}, "repair_day": 0, "repairs_done": 0}
+## The internet of an old save after the load. `plan` and `since` are its own.
+const NEW_IN_5: Dictionary = {
+	"plan": "small", "ordered": "", "has_second": false, "changes_second": false, "out_until": 0, "since": 0,
+}
 
 
 ## Counts the times that the store reads the newest save.
@@ -27,6 +31,7 @@ func _init() -> void:
 	_folder = OS.get_cache_dir().path_join("ww_test_%d_%d" % [
 		OS.get_process_id(), Time.get_ticks_usec()])
 	_store = SaveStore.new(_folder)
+	_store.lines = _lines()
 
 
 func _notification(what: int) -> void:
@@ -270,7 +275,7 @@ func test_a_folder_that_cannot_exist_gives_a_reason() -> void:
 
 func test_from_dict_accepts_its_own_data() -> void:
 	var s: GameState = _busy_game(300)
-	var again: GameState = GameState.from_dict(s.to_dict(), s.catalog, s.item_catalog)
+	var again: GameState = GameState.from_dict(s.to_dict(), s.catalog, s.item_catalog, s.internet.plans)
 	equal(again.to_dict() if again else {}, s.to_dict(), "equal")
 
 
@@ -317,6 +322,7 @@ func test_bad_values() -> void:
 		[["live_model_id"], 77], [["live_model_id"], 0], [["breaker_on"], false],
 		[["breaker_on"], 1], [["next_id"], 1], [["text_memory"], []],
 		[["earned"], "x"], [["can_warn"], null],
+		[["internet"], []], [["internet"], {"plan": "small"}], [["internet", "since"], s.hour + 1],
 	]
 	for change: Array in changes:
 		var d: Dictionary = s.to_dict()
@@ -325,7 +331,7 @@ func test_bad_values() -> void:
 		for key: Variant in path.slice(0, -1):
 			place = place[key]
 		place[path[-1]] = change[1]
-		equal(GameState.from_dict(d, s.catalog, s.item_catalog), null, "%s = %s" % change)
+		equal(GameState.from_dict(d, s.catalog, s.item_catalog, s.internet.plans), null, "%s = %s" % change)
 	for key: String in s.to_dict():
 		if key in ["bills", "goals_done"]:
 			# The first saves of version 3 do not have the bills, and no save before version 4 has
@@ -333,7 +339,7 @@ func test_bad_values() -> void:
 			continue
 		var d: Dictionary = s.to_dict()
 		d.erase(key)
-		equal(GameState.from_dict(d, s.catalog, s.item_catalog), null, "without " + key)
+		equal(GameState.from_dict(d, s.catalog, s.item_catalog, s.internet.plans), null, "without " + key)
 	equal(GameState.from_dict({}, s.catalog), null, "empty")
 	equal(GameState.from_dict(s.to_dict(), Catalog.new()), null, "no part is known")
 
@@ -343,12 +349,12 @@ func test_a_save_with_too_many_machines_is_not_valid() -> void:
 	for i: int in 8:
 		_add(s)
 	var d: Dictionary = s.to_dict()
-	check(GameState.from_dict(d, s.catalog, s.item_catalog) != null, "eight machines")
+	check(GameState.from_dict(d, s.catalog, s.item_catalog, s.internet.plans) != null, "eight machines")
 	var more: Dictionary = d["machines"][0].duplicate(true)
 	more["id"] = d["next_id"]
 	d["next_id"] += 1
 	d["machines"].append(more)
-	equal(GameState.from_dict(d, s.catalog, s.item_catalog), null, "nine machines")
+	equal(GameState.from_dict(d, s.catalog, s.item_catalog, s.internet.plans), null, "nine machines")
 
 
 func test_a_save_of_version_1_loses_nothing() -> void:
@@ -379,13 +385,14 @@ func test_a_save_of_version_1_loses_nothing() -> void:
 	want["items"] = []
 	want["active"] = ItemCatalog.STANDARD_LOOKS
 	# The story starts with the newest mail that is due on day 51.
-	equal(s.mailbox.mails().map(func(m: Dictionary) -> String: return m["key"]), ["story_04"],
-			"one mail")
+	equal(s.mailbox.mails().map(func(m: Dictionary) -> String: return m["key"]), ["line_gift", "story_04"],
+			"the line, and one mail of the story")
 	want["story"] = 4
 	want["bills"] = 0
 	want["mailbox"] = s.mailbox.to_dict()
 	want.merge(NEW_IN_4)
 	want["goals_done"] = ["second_pc", "quality_20"]
+	want["internet"] = NEW_IN_5.merged({"plan": "large", "since": s.hour}, true)
 	equal(s.to_dict(), want, "all values")
 
 
@@ -404,7 +411,7 @@ func test_a_game_of_version_1_continues() -> void:
 
 
 func test_the_first_save_keeps_the_old_save() -> void:
-	for version: int in [1, 2, 3]:
+	for version: int in [1, 2, 3, 4]:
 		var s: GameState = _load_old(version)
 		if s == null:
 			return
@@ -415,15 +422,15 @@ func test_the_first_save_keeps_the_old_save() -> void:
 			equal(_read(copy), _old(version), "%s after save %d" % [copy, i + 1])
 		for file: String in ["save.json", "save.bak"]:
 			var saved: Dictionary = JSON.parse_string(_read(file))
-			equal(saved["version"], 4, file)
+			equal(saved["version"], 5, file)
 
 
 ## The newest save is damaged, so the only good save of the old version is the backup.
 func test_an_old_backup_is_also_kept() -> void:
-	for version: int in [1, 2, 3]:
+	for version: int in [1, 2, 3, 4]:
 		_write("save.bak", _old(version))
 		_write("save.json", "{")
-		var s: GameState = _store.load_latest(_old_catalog())
+		var s: GameState = _store.load_latest(_old_catalog(), _old_items())
 		check(s != null, "the backup of version %d" % version)
 		if s == null:
 			return
@@ -433,7 +440,7 @@ func test_an_old_backup_is_also_kept() -> void:
 
 
 func test_a_damaged_copy_of_an_old_save_is_written_again() -> void:
-	for version: int in [1, 2, 3]:
+	for version: int in [1, 2, 3, 4]:
 		var s: GameState = _load_old(version)
 		_write("save.v%d.bak" % version, "{")
 		equal(_store.save(s), "", "save")
@@ -451,8 +458,8 @@ func test_a_save_of_version_2_loses_nothing() -> void:
 	equal(s.ordered_count("psu"), 1, "a part on the way")
 	near(s.ledger.day_total(52, "sales"), 19.98, 1e-9, "the ledger")
 	equal(s.items, [] as Array[String], "no item")
-	equal(s.mailbox.mails().map(func(m: Dictionary) -> String: return m["key"]), ["story_04"],
-			"the newest mail that is due")
+	equal(s.mailbox.mails().map(func(m: Dictionary) -> String: return m["key"]), ["line_gift", "story_04"],
+			"the line, and the newest mail that is due")
 	var old: Dictionary = JSON.parse_string(_old(2))
 	var want: Dictionary = _store._decode(old["state"])
 	want["items"] = []
@@ -462,11 +469,12 @@ func test_a_save_of_version_2_loses_nothing() -> void:
 	want["mailbox"] = s.mailbox.to_dict()
 	want.merge(NEW_IN_4)
 	want["goals_done"] = ["second_pc", "quality_20"]
+	want["internet"] = NEW_IN_5.merged({"plan": "large", "since": s.hour}, true)
 	equal(s.to_dict(), want, "all values")
 	while s.hour < 69 * 24:
 		s.step_hour()
 	equal(s.mailbox.mails().map(func(m: Dictionary) -> String: return m["key"]),
-			["story_04", "power_bill", "story_05"], "the mails after this")
+			["line_gift", "story_04", "power_bill", "story_05"], "the mails after this")
 	equal(s.mailbox.mails()[-1]["hour"], 69 * 24, "the story is on time")
 
 
@@ -477,16 +485,46 @@ func test_a_save_of_version_3_loses_nothing() -> void:
 		return
 	equal(_store.notice, "", "no notice")
 	equal([s.hour, s.machines.size(), s.ordered_count("gpu_2")], [800, 8, 1], "the game")
-	equal(s.items, ["desk_plant", "scheme_teal"] as Array[String], "the items")
+	equal(s.items, ["desk_plant", "scheme_teal", "garage_switch"] as Array[String], "the items, and a switch")
 	var old: Dictionary = JSON.parse_string(_old(3))
 	var want: Dictionary = _store._decode(old["state"])
 	want.merge(NEW_IN_4)
 	want["goals_done"] = ["second_pc", "cool_4", "full_shelf"]
+	want["internet"] = NEW_IN_5.merged({"plan": "large", "since": 800}, true)
+	want["items"].append({"id": "garage_switch", "name": "Switch", "price": 0.0})
+	want["mailbox"] = s.mailbox.to_dict()
 	equal(s.to_dict(), want, "all values")
 	for i: int in 48:
 		s.step_hour()
 	check(s.mailbox.mails().all(func(m: Dictionary) -> bool: return not m["key"].begins_with("goal")),
 			"no mail for a goal that was already done")
+
+
+## Eight PCs serve 238 users in this save. The basic line and the router are too small for them.
+func test_a_save_of_version_4_keeps_its_users() -> void:
+	var s: GameState = _load_old(4)
+	if s == null:
+		return
+	equal(_store.notice, "", "no notice")
+	var old: Dictionary = JSON.parse_string(_old(4))
+	var want: Dictionary = _store._decode(old["state"])
+	want["internet"] = NEW_IN_5.merged({"plan": "large", "since": s.hour}, true)
+	want["items"].append({"id": "garage_switch", "name": "Switch", "price": 0.0})
+	want["mailbox"] = s.mailbox.to_dict()
+	equal(s.to_dict(), want, "all values")
+	var users: float = s.users
+	near(users, 238.183, 0.001, "the users")
+	near(s.paying_users(), users, 1e-9, "all of them pay")
+	equal([s.ports_used(), s.ports()], [8, 12], "each PC has a port")
+	var gifts: Array = s.mailbox.mails().filter(
+			func(m: Dictionary) -> bool: return m["key"].begins_with("line_"))
+	equal(gifts.map(func(m: Dictionary) -> String: return m["key"]), ["line_gift_switch"], "one mail")
+	for i: int in 29 * 24:
+		s.step_hour()
+	check(s.users >= users and s.paying_users() == s.users, "no user goes away: %s" % s.users)
+	equal(_store.save(s), "", "save")
+	var again: GameState = _store.load_latest(s.catalog, s.item_catalog)
+	equal(again.to_dict() if again else {}, s.to_dict(), "the new save")
 
 
 func test_a_new_game_has_no_copy_of_an_old_save() -> void:
@@ -499,7 +537,7 @@ func test_a_new_game_has_no_copy_of_an_old_save() -> void:
 func test_a_damaged_save_of_version_1_does_not_load() -> void:
 	var old: String = _old(1)
 	_write("save.json", old.replace("\"hour\":1205", "\"hour\":1206"))
-	equal(_store.load_latest(_old_catalog()), null, "no state")
+	equal(_store.load_latest(_old_catalog(), _old_items()), null, "no state")
 	check(_store.notice.contains("damaged"), "says why: " + _store.notice)
 
 
@@ -525,9 +563,27 @@ func _old(version: int) -> String:
 ## The game of an old save. The test fails if it does not load.
 func _load_old(version: int) -> GameState:
 	_write("save.json", _old(version))
-	var s: GameState = _store.load_latest(_old_catalog())
+	var s: GameState = _store.load_latest(_old_catalog(), _old_items())
 	check(s != null, "the save of version %d loads" % version)
 	return s
+
+
+## The items of the old saves, and the switch that a full garage needs.
+func _old_items() -> ItemCatalog:
+	return ItemCatalog.from_text(JSON.stringify([
+		{"id": "desk_plant", "kind": "desk", "name": "Plant", "price": 1},
+		{"id": "scheme_teal", "kind": "scheme", "name": "Teal", "price": 1},
+		{"id": "garage_fan", "kind": "garage", "name": "Fan", "price": 1, "room_cut": 0.1, "watts": 50},
+		{"id": "garage_switch", "kind": "garage", "name": "Switch", "price": 60, "ports": 8},
+	]))
+
+
+## The first line is too small for each old save that has a model on sale.
+func _lines() -> LineCatalog:
+	return LineCatalog.from_text(JSON.stringify([
+		TestLines.line("small", {"mbit": 5.0, "fee": 36.0, "outage_days": 10, "outage_low": 3, "outage_high": 9}),
+		TestLines.line("large", {"mbit": 100.0, "fee": 72.0}), TestLines.second(),
+	]))
 
 
 ## The parts of the old saves.
@@ -596,7 +652,7 @@ func _busy_game(hours: int) -> GameState:
 func _game() -> GameState:
 	return GameState.create(_catalog(), BIG_SEED, ItemCatalog.from_text(
 			'[{"id":"contrast","kind":"scheme","name":"Contrast","price":1.1},'
-			+ '{"id":"desk","kind":"desk","name":"Desk","price":2.2,"value":"room_heat","amount":-0.02}]'))
+			+ '{"id":"desk","kind":"desk","name":"Desk","price":2.2,"value":"room_heat","amount":-0.02}]'), _lines())
 
 
 func _catalog() -> Catalog:
