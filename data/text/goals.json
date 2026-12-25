@@ -51,7 +51,7 @@
 	},
 	"day_200": {
 		"name": "$200 each day",
-		"text": "Get a profit of 200 dollars each day, as the mean of the last 7 days. This is the most that one garage can do.",
+		"text": "Get a profit of 200 dollars each day, as the mean of the last 7 days. The neighbours now ask what is in the garage.",
 		"done": "200 dollars each day, from a garage. The garage is now too small. That was the plan."
 	}
 }
