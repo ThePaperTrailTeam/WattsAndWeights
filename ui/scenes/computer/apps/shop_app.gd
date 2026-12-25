@@ -1,7 +1,7 @@
 class_name ShopApp
 extends OsApp
-## Parts Barn: the shop for parts. It has a list of all parts with tabs, a search, and two
-## filters, and a page with the basket for a full PC. A topic is a type of part.
+## Parts Barn: the shop for parts. It has a list of the parts that are on sale with tabs, a search,
+## and two filters, and a page with the basket for a full PC. A topic is a type of part.
 
 signal bought
 
@@ -201,13 +201,13 @@ func _show_list() -> void:
 	_list_key = _find_list_key()
 	var wanted: PackedStringArray = search.text.to_lower().split(" ", false)
 	var rows: Array[OsList.Row] = []
-	var today: String = _today()
+	var today: String = _state.iso_date()
 	for each: Part in _order:
-		if not type.is_empty() and each.type != type:
+		if not type.is_empty() and each.type != type or not each.is_on_sale(today):
 			continue
 		if not wanted.is_empty() and not PartPicks.has_words(_words[each.id], wanted):
 			continue
-		var is_open: bool = each.price <= _state.cash and each.launch <= today
+		var is_open: bool = each.price <= _state.cash
 		if (pay_box.button_pressed and not is_open) \
 				or (fits_box.button_pressed and _misfits.has(each.id)):
 			continue
@@ -229,10 +229,6 @@ func _find_list_key() -> String:
 		if each.price <= _state.cash:
 			count += 1
 	return "%d %d %s" % [count, _state.hour / 24, _draft_key]
-
-
-func _today() -> String:
-	return Time.get_date_string_from_unix_time(GameState.START_UNIX + _state.hour / 24 * 86400)
 
 
 ## Reads the PC on the bench. The player can change it only at the workshop.

@@ -41,6 +41,11 @@ func copy(new_id: String) -> Part:
 	return part
 
 
+## True from the launch date on. `date` has the form `YYYY-MM-DD`.
+func is_on_sale(date: String) -> bool:
+	return launch <= date
+
+
 ## Zero if the spec is absent or is not a number.
 func num(key: String) -> float:
 	return _to_number(specs.get(key))

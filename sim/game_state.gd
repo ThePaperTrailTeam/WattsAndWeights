@@ -239,6 +239,11 @@ func date_text() -> String:
 	return date_of(hour)
 
 
+## The date of the current hour as `YYYY-MM-DD`, the same form as `Part.launch`.
+func iso_date() -> String:
+	return _iso_date(hour)
+
+
 ## The date in the game at this hour.
 static func date_of(at_hour: int) -> String:
 	return _long_date(_iso_date(at_hour))
@@ -273,7 +278,7 @@ func buy_problem(part_id: String) -> String:
 	var part: Part = catalog.find(part_id)
 	if part == null:
 		return "The shop has no part with the id %s." % part_id
-	if part.launch > _iso_date(hour):
+	if not part.is_on_sale(iso_date()):
 		return "%s goes on sale on %s." % [part.name, _long_date(part.launch)]
 	if part.price > cash:
 		return _price_text(part.name, part.price)

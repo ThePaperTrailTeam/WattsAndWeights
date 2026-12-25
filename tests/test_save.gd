@@ -56,6 +56,30 @@ func test_same_future() -> void:
 	equal(loaded.rng.randi(), s.rng.randi(), "the same next random number")
 
 
+## An older game sold parts before their launch date. The player keeps each of them.
+func test_a_save_keeps_parts_that_are_not_on_sale_yet() -> void:
+	var s: GameState = _game()
+	_add(s)
+	s.inventory.append("gpu")
+	equal(s.buy("strong"), "", "buy")
+	for part_id: String in ["gpu", "strong", "cpu"]:
+		s.catalog.find(part_id).launch = "2030-01-01"
+	equal(_store.save(s), "", "save")
+	var loaded: GameState = _store.load_latest(s.catalog, s.item_catalog)
+	equal(_store.notice, "", "no notice")
+	if loaded == null:
+		check(false, "no state")
+		return
+	equal(loaded.to_dict(), s.to_dict(), "all parts are there")
+	for i: int in 48:
+		loaded.step_hour()
+	equal(loaded.inventory, ["gpu", "strong"] as Array[String], "the order arrives")
+	check(not loaded.buy_problem("gpu").is_empty(), "the shop does not sell one more")
+	equal(loaded.take_apart(loaded.machines[0].id), "", "the PC comes apart")
+	equal(loaded.sell_part("gpu"), "", "the player can sell the part")
+	equal(loaded.rent_problem(1), loaded._no_machine(1), "no machine is left")
+
+
 ## Godot reads about one of three decimal numbers back with a small error.
 func test_a_save_keeps_each_bit_of_a_number() -> void:
 	var s: GameState = _game()

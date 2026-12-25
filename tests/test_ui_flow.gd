@@ -266,7 +266,7 @@ func test_each_type_has_three_main_values_and_all_details() -> void:
 
 
 func test_shop_shows_the_chosen_type() -> void:
-	var second: Part = TestParts.make("gpu", {"id": "gpu_2", "price": 50})
+	var second: Part = TestParts.make("gpu", {"id": "gpu_2", "launch": "2019-01-31", "price": 50})
 	var main: Main = _open([second])
 	equal(_computer(main).shop.shown_ids().size(), ORDER.size() + 1, "all parts")
 	_computer(main).shop.show_type("gpu")
@@ -298,14 +298,13 @@ func test_shop_buys_and_the_inventory_sells() -> void:
 
 
 func test_shop_shows_why_a_purchase_is_not_possible() -> void:
-	var late: Part = TestParts.make("gpu", {"id": "late", "launch": "2022-01-01"})
-	var main: Main = _open([late, TestParts.make("gpu", {"id": "dear", "price": 5000})])
+	var main: Main = _open([TestParts.make("gpu", {"id": "dear", "launch": "2019-01-31",
+			"price": 5000})])
 	var shop: ShopApp = _computer(main).shop
-	for id: String in ["late", "dear"]:
-		shop.select(id)
-		check(shop.buy_button.disabled, "%s is off" % id)
-		equal(shop.reason_label.text, main.state.buy_problem(id), id)
-		check(shop.reason_label.visible, "the reason of %s shows" % id)
+	shop.select("dear")
+	check(shop.buy_button.disabled, "the button is off")
+	equal(shop.reason_label.text, main.state.buy_problem("dear"), "the reason")
+	check(shop.reason_label.visible, "the reason shows")
 	shop.select("gpu")
 	check(not shop.reason_label.visible, "no reason for a part that is possible")
 	_close(main)

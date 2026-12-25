@@ -97,8 +97,9 @@ func cost(part: Part) -> float:
 ## effect.
 func candidates(type: String) -> Array[Part]:
 	var found: Array[Part] = []
+	var today: String = _state.iso_date()
 	for part: Part in _state.catalog.of_type(type):
-		if source_of(part) != Source.BUY or not _is_late(part):
+		if source_of(part) != Source.BUY or part.is_on_sale(today):
 			found.append(part)
 	found.sort_custom(func(a: Part, b: Part) -> bool:
 		var first: float = cost(a)
@@ -150,11 +151,6 @@ func warning() -> String:
 		if not line.is_wanted and PcBuild.REQUIRED.has(line.type):
 			return "With no %s, the PC does not start." % PartFacts.NAMES[line.type].to_lower()
 	return ""
-
-
-func _is_late(part: Part) -> bool:
-	return part.launch > Time.get_date_string_from_unix_time(
-			GameState.START_UNIX + _state.hour * 3600)
 
 
 func _build_without(skipped: Line) -> PcBuild:

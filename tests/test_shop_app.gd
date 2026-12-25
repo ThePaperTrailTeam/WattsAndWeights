@@ -192,6 +192,27 @@ func test_the_filter_for_the_cash() -> void:
 	shop.free()
 
 
+func test_a_part_of_the_future_does_not_show_before_its_launch() -> void:
+	var state: GameState = _state([_part("gpu", "late", {"launch": "2020-01-03"})])
+	var shop: ShopApp = _shop(state)
+	shop.show_type("gpu")
+	equal(shop.shown_ids(), ["gpu"] as Array[String], "not on the first day")
+	shop.search.text = "late"
+	shop.search.text_changed.emit("late")
+	equal(shop.shown_ids().size(), 0, "the search does not find it")
+	shop.search.text = ""
+	shop.search.text_changed.emit("")
+	state.hour = 47
+	shop.refresh()
+	check(not shop.shown_ids().has("late"), "not one hour before its day")
+	state.hour = 48
+	shop.refresh()
+	check(shop.shown_ids().has("late"), "an open shop shows it on the day of its launch")
+	shop.select("late")
+	check(not shop.buy_button.disabled, "and the player can buy it")
+	shop.free()
+
+
 func test_the_selected_part_has_its_values() -> void:
 	var state: GameState = _state()
 	var shop: ShopApp = _shop(state)

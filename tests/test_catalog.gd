@@ -24,6 +24,13 @@ func test_reads_each_type() -> void:
 		equal(c.of_type(type).size(), 1, type)
 
 
+func test_a_part_is_on_sale_from_its_launch_date() -> void:
+	var part: Part = Part.from_dict(_part("g", "gpu"))
+	check(not part.is_on_sale("2020-01-30"), "the day before")
+	check(part.is_on_sale("2020-01-31"), "the day of the launch")
+	check(part.is_on_sale("2021-01-01"), "later")
+
+
 func test_a_spec_that_is_absent_is_zero_or_empty() -> void:
 	var part: Part = Part.from_dict(_part("g", "gpu"))
 	equal(part.num("no_such_key"), 0.0, "number")
