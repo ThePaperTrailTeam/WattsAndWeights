@@ -185,6 +185,7 @@ godot --path .
 |---|---|
 | `tools/check.sh` | Imports the project and runs all tests with no window |
 | `tools/release.sh` | Makes the three downloads and `SHA256SUMS` in `dist/` |
+| `tools/balance/run.sh FOLDER` | Plays 200 games of one year in five styles, and writes tables about the balance to `FOLDER/report.md`. `tools/check.sh` does not run it |
 
 `tools/check.sh` uses `/Applications/Godot.app/Contents/MacOS/Godot`. Set
 `GODOT` to use another program. `tools/release.sh` needs the export templates
@@ -231,7 +232,7 @@ this file and `tools/ci/install_godot.sh`.
 | `ui/` | The 3D garage, the rack, the workshop, and Shutters 99 |
 | `data/` | The parts, the items, the repairs, and all texts, as JSON |
 | `tests/` | The tests, with their own parts and texts |
-| `tools/` | `check.sh`, `release.sh`, and the code that makes the sounds |
+| `tools/` | `check.sh`, `release.sh`, the games for the balance, and the code that makes the sounds |
 | `assets/` | The CC0 3D files and the sound files |
 | `docs/` | The design and the pictures |
 
