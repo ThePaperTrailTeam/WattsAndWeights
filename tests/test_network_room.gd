@@ -78,6 +78,39 @@ func test_the_light_of_an_outage_has_its_own_rhythm() -> void:
 	equal(GarageRoom.rhythm("out", 0.6, true), 1.0, "with less motion, it is steady at its own place")
 
 
+func test_each_pc_that_serves_has_a_cable() -> void:
+	var state: GameState = _state(2, 2)
+	var scene: GarageScene = _scene(state)
+	var room: GarageRoom = scene.room
+	var pictures: int = room.still().requests
+	equal(room.cables(), {1: 0, 2: 1} as Dictionary[int, int], "the PCs that serve, and their ports")
+	state.machines[0].job = Machine.Job.IDLE
+	state.machines[3].job = Machine.Job.SERVE
+	scene.refresh()
+	equal(room.cables(), {2: 0, 4: 1} as Dictionary[int, int], "a job changes the cables")
+	equal(room.still().requests, pictures, "and the room needs no new picture")
+	state.breaker_on = false
+	scene.refresh()
+	equal(room.cables().size(), 2, "a cable stays with no power")
+	scene.free()
+
+
+func test_a_cable_goes_from_its_port_to_the_back_of_its_pc() -> void:
+	var body: Vector3 = Vector3(0.41, 0.46, 0.21)
+	for place: int in GarageLayout.place_count():
+		var path: PackedVector3Array = NetLayout.cable(place, place, body)
+		equal(path[0], NetLayout.port(place), "it starts at the port")
+		var pc: Transform3D = GarageLayout.pc_place(place)
+		var end: Vector3 = pc.affine_inverse() * path[-1]
+		check(absf(end.x + body.x / 2.0) < 0.03 and end.y > 0.0 and end.y < body.y, "it ends at the back of the PC %d: %s" % [place, end])
+		for point: Vector3 in path:
+			check(GarageLayout.ROOM.has_point(point), "it is in the room: %s" % point)
+		for index: int in GarageLayout.place_count():
+			var tape: Rect2 = GarageLayout.box_rect(AABB(GarageLayout.tape_place(index) - Vector3(GarageLayout.TAPE.x, GarageLayout.TAPE.y, 0.0) / 2.0, Vector3(GarageLayout.TAPE.x, GarageLayout.TAPE.y, 0.0)), WINDOWS[0])
+			for point: Vector3 in path:
+				check(not tape.has_point(GarageLayout.project(point, WINDOWS[0])), "the cable %d does not cover the name %d" % [place, index])
+
+
 func test_the_room_shows_the_second_line_only_if_the_player_has_it() -> void:
 	var state: GameState = _state(1)
 	var scene: GarageScene = _scene(state)

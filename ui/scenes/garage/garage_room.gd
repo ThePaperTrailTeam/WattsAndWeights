@@ -59,6 +59,7 @@ const ROUTER_COLORS: Dictionary[String, Color] = {
 	"second": Color(1.0, 0.72, 0.2),
 }
 const PORT_COLOR: Color = Color(0.35, 1.0, 0.5)
+const CABLE_COLOR: Color = Color(0.17, 0.29, 0.47)
 
 ## False with the setting for less motion: the view does not walk, and no blade turns.
 var motion: bool = true:
@@ -114,6 +115,9 @@ var _desk_changes: int = 0
 var _equipment: Array[String] = []
 ## The port of each PC that serves, by the id of the PC.
 var _cables: Dictionary[int, int] = {}
+## The lines of the cables in the picture, and the view and the PCs for which they are correct.
+var _cable_lines: Array[PackedVector2Array] = []
+var _cable_key: Array = []
 var _equipment_changes: int = 0
 ## The part of their full speed that the fans of the equipment have, and their angle.
 var _gear_level: float = 0.0
@@ -616,6 +620,11 @@ func router_lights() -> Array[String]:
 	return out
 
 
+## The port of each PC that serves, by the id of the PC.
+func cables() -> Dictionary[int, int]:
+	return _cables.duplicate()
+
+
 ## The turn of the short hand and of the long hand of the clock, from 0 to 1.
 func clock_hands() -> Vector2:
 	var hour: float = float(_clock_hour if _clock_hour >= 0 else 0) + _minute
@@ -923,6 +932,7 @@ func paint_live(item: CanvasItem) -> void:
 				continue
 			var angle: float = _gear_angle * GEAR_TURNS.get(id, 1.0) + float(index) * 0.9
 			item.draw_mesh(_blades, null, _disc(fans[index]) * Transform2D(angle, Vector2.ZERO), blade)
+	_paint_cables(item, level)
 	if draws_screen() and screen_shows():
 		_paint_screen(item)
 	if _has_power and _shows(GarageLayout.monitor_lamp()):
@@ -1070,6 +1080,35 @@ func _paint_router(item: CanvasItem) -> void:
 	for port: int in Internet.ROUTER_PORTS + (NetLayout.SWITCH_PORTS if _equipment.has("garage_switch") else 0):
 		var level: float = rhythm("serve", _seconds + float(port) * 0.37, not motion) if on.has("port_%d" % port) else 0.0
 		_lamp(item, NetLayout.port_lamp(port), PORT_COLOR, level, 0.006)
+
+
+## The cables from the ports to the PCs that serve. They are not in the still pictures, because a
+## job starts and stops many times. A view that stays keeps its lines.
+func _paint_cables(item: CanvasItem, level: float) -> void:
+	if _cables.is_empty() or _state == null:
+		return
+	var key: Array = [size, _still.is_flat(), _still.eye(), _still.fov(), _cables.duplicate(), _state.machines.size()]
+	if key != _cable_key:
+		_cable_key = key
+		_cable_lines.clear()
+		for id: int in _cables:
+			if not _units.has(id):
+				continue
+			var unit_now: Unit = _units[id]
+			var points: PackedVector3Array = NetLayout.cable(_cables[id], unit_now.index, unit_now.body)
+			if not Array(points).all(_shows):
+				continue
+			var line: PackedVector2Array = PackedVector2Array()
+			for point: Vector3 in NetLayout.smooth(points):
+				line.append(_see(point))
+			_cable_lines.append(line)
+	# In a near view, the end at the PC gives the width.
+	var wide: float = maxf(_pixels(GarageLayout.RACK.get_center()) * 0.0055, 1.4)
+	var color: Color = CABLE_COLOR * (0.12 + 0.88 * level)
+	color.a = 1.0
+	for line: PackedVector2Array in _cable_lines:
+		item.draw_polyline(line, Color(0.02, 0.02, 0.025, 0.5), wide * 1.7, true)
+		item.draw_polyline(line, color, wide, true)
 
 
 ## True if the glass of the monitor is in front of the camera. At the bench, the monitor
