@@ -13,10 +13,10 @@ func test_memory_for_training_and_serving() -> void:
 
 
 func test_quality_of_each_size() -> void:
-	near(ModelMath.quality(ModelMath.loss(0.1, 2.0, 1.0)), 10.0, 0.2, "0.1 and 2")
-	near(ModelMath.quality(ModelMath.loss(1.0, 20.0, 1.0)), 54.9, 0.2, "1 and 20")
-	near(ModelMath.quality(ModelMath.loss(7.0, 140.0, 1.0)), 74.8, 0.2, "7 and 140")
-	near(ModelMath.quality(ModelMath.loss(70.0, 1400.0, 1.0)), 87.4, 0.2, "70 and 1400")
+	near(ModelMath.quality(ModelMath.loss(0.1, 2.0, 1.0)), 16.0, 0.2, "0.1 and 2")
+	near(ModelMath.quality(ModelMath.loss(1.0, 20.0, 1.0)), 57.9, 0.2, "1 and 20")
+	near(ModelMath.quality(ModelMath.loss(7.0, 140.0, 1.0)), 76.5, 0.2, "7 and 140")
+	near(ModelMath.quality(ModelMath.loss(70.0, 1400.0, 1.0)), 88.2, 0.2, "70 and 1400")
 
 
 func test_quality_stays_between_zero_and_hundred() -> void:

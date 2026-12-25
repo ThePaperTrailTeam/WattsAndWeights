@@ -13,6 +13,9 @@ const PC_GB_FOR_CARD_GB: float = 2.0
 ## The gigabytes of the drives for the system, and for each billion tokens of raw text.
 const SYSTEM_GB: float = 60.0
 const GB_FOR_TOKENS: float = 20.0
+## The loss that a small model has, and the loss that little data has. Each one falls with more.
+const SIZE_LOSS: float = 0.84
+const DATA_LOSS: float = 0.84
 
 
 ## Hours to train, from the parameters, the tokens, and the speed of the card.
@@ -58,7 +61,7 @@ static func serve_memory_gb(params_b: float) -> float:
 static func loss(params_b: float, tokens_b: float, data_quality: float) -> float:
 	if not (params_b > 0.0 and tokens_b > 0.0 and data_quality > 0.0):
 		return INF
-	return 1.5 + 0.9 * pow(params_b / 0.1, -0.3) + 0.9 * pow(tokens_b * data_quality / 2.0, -0.3)
+	return 1.5 + SIZE_LOSS * pow(params_b / 0.1, -0.3) + DATA_LOSS * pow(tokens_b * data_quality / 2.0, -0.3)
 
 
 ## The quality from 0 to 100 of a model with this loss. INF and NaN give 0.

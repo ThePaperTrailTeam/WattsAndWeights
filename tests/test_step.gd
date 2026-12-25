@@ -162,10 +162,10 @@ func test_a_run_ends_after_its_hours_and_gives_a_model() -> void:
 	equal(model.name, "Tiny", "name")
 	equal(model.params_b, 0.1, "size")
 	equal(model.tokens_b, 2.0, "tokens")
-	near(model.quality, 10.0, 0.2, "quality")
+	near(model.quality, 16.0, 0.2, "quality")
 	equal(s.find_model(model.id), model, "found by id")
 	equal(_events, [{
-		"type": "training_done", "hour": 253, "name": "Tiny", "quality": 10, "model_id": model.id,
+		"type": "training_done", "hour": 253, "name": "Tiny", "quality": 16, "model_id": model.id,
 	}] as Array[Dictionary], "one event")
 	check(_events[0]["quality"] is int, "a whole number")
 
