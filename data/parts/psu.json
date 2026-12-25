@@ -25,5 +25,161 @@
 		"specs": {
 			"capacity_w": 750
 		}
+	},
+	{
+		"id": "mwe_650_bronze_v2",
+		"type": "psu",
+		"name": "MWE 650 Bronze V2",
+		"maker": "Cooler Master",
+		"launch": "2019-10-11",
+		"price": 70,
+		"watts": 0,
+		"source": "https://www.coolermaster.com/en-global/products/mwe-650-bronze-v2.html",
+		"specs": {
+			"capacity_w": 650
+		}
+	},
+	{
+		"id": "mwe_750_bronze_v2",
+		"type": "psu",
+		"name": "MWE 750 Bronze V2",
+		"maker": "Cooler Master",
+		"launch": "2019-10-11",
+		"price": 80,
+		"watts": 0,
+		"source": "https://www.coolermaster.com/en-global/products/mwe-750-bronze-v2.html",
+		"specs": {
+			"capacity_w": 750
+		}
+	},
+	{
+		"id": "corsair_cv550",
+		"type": "psu",
+		"name": "CV550",
+		"maker": "Corsair",
+		"launch": "2020-06-30",
+		"price": 55,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/psu/cp-9020210-na/cv-series-cv550-550-watt-80-plus-bronze-certified-psu-cp-9020210-na",
+		"specs": {
+			"capacity_w": 550
+		}
+	},
+	{
+		"id": "mwe_gold_750_v2",
+		"type": "psu",
+		"name": "MWE Gold 750 V2 Full Modular",
+		"maker": "Cooler Master",
+		"launch": "2020-12-01",
+		"price": 110,
+		"watts": 0,
+		"source": "https://www.coolermaster.com/en-global/products/mwe-gold-750-v2-full-modular.html",
+		"specs": {
+			"capacity_w": 750
+		}
+	},
+	{
+		"id": "mwe_gold_850_v2",
+		"type": "psu",
+		"name": "MWE Gold 850 V2 Full Modular",
+		"maker": "Cooler Master",
+		"launch": "2021-01-08",
+		"price": 130,
+		"watts": 0,
+		"source": "https://www.coolermaster.com/en-global/products/mwe-gold-850-v2-full-modular.html",
+		"specs": {
+			"capacity_w": 850
+		}
+	},
+	{
+		"id": "corsair_cv650",
+		"type": "psu",
+		"name": "CV650",
+		"maker": "Corsair",
+		"launch": "2021-02-20",
+		"price": 65,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/psu/cp-9020236-na/cv-series-cv650-650-watt-80-plus-bronze-certified-psu-cp-9020236-na",
+		"specs": {
+			"capacity_w": 650
+		}
+	},
+	{
+		"id": "corsair_rm1000x",
+		"type": "psu",
+		"name": "RM1000x",
+		"maker": "Corsair",
+		"launch": "2021-04-06",
+		"price": 190,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/psu/cp-9020201-na/rmx-series-rm1000x-1000-watt-80-plus-gold-fully-modular-atx-psu-cp-9020201-na",
+		"specs": {
+			"capacity_w": 1000
+		}
+	},
+	{
+		"id": "corsair_cv750",
+		"type": "psu",
+		"name": "CV750",
+		"maker": "Corsair",
+		"launch": "2021-05-07",
+		"price": 75,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/psu/cp-9020237-na/cv-series-cv750-750-watt-80-plus-bronze-certified-psu-cp-9020237-na",
+		"specs": {
+			"capacity_w": 750
+		}
+	},
+	{
+		"id": "corsair_rm850_white",
+		"type": "psu",
+		"name": "RM850 White",
+		"maker": "Corsair",
+		"launch": "2021-06-29",
+		"price": 145,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/psu/cp-9020232-na/rm-white-series-rm850-850-watt-80-plus-gold-fully-modular-atx-psu-cp-9020232-na",
+		"specs": {
+			"capacity_w": 850
+		}
+	},
+	{
+		"id": "corsair_rm750_white",
+		"type": "psu",
+		"name": "RM750 White",
+		"maker": "Corsair",
+		"launch": "2021-08-03",
+		"price": 125,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/psu/cp-9020231-na/rm-white-series-rm750-750-watt-80-plus-gold-fully-modular-atx-psu-cp-9020231-na",
+		"specs": {
+			"capacity_w": 750
+		}
+	},
+	{
+		"id": "corsair_cx650m",
+		"type": "psu",
+		"name": "CX650M",
+		"maker": "Corsair",
+		"launch": "2021-09-30",
+		"price": 80,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/psu/cp-9020221-na/cx-m-series-cx650m-650-watt-80-plus-bronze-semi-modular-atx-psu-cp-9020221-na",
+		"specs": {
+			"capacity_w": 650
+		}
+	},
+	{
+		"id": "mwe_gold_1250_v2",
+		"type": "psu",
+		"name": "MWE Gold 1250 V2 ATX 3.0",
+		"maker": "Cooler Master",
+		"launch": "2023-03-13",
+		"price": 200,
+		"watts": 0,
+		"source": "https://www.coolermaster.com/en-global/products/mwe-gold-1250-v2-atx-3-0.html",
+		"specs": {
+			"capacity_w": 1250
+		}
 	}
 ]
