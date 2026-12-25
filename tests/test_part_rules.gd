@@ -246,3 +246,56 @@ func test_the_shop_says_what_the_parts_do() -> void:
 	check(kit.contains("16 GB feed 16 GB of card memory"), kit)
 	var drive: String = _help("storage", "size_gb", 500)
 	check(drive.contains("500 GB hold the system and 22 billion tokens"), drive)
+
+
+## The sheet above the workbench for a PC with these parts.
+func _sheet(changes: Dictionary, without: Array[String] = []) -> BuildSheet:
+	var build: PcBuild = PcBuild.new()
+	for type: String in PcBuild.SLOTS:
+		if not without.has(type):
+			build.place(TestParts.make(type, changes.get(type, {})))
+	var sheet: BuildSheet = BuildSheet.new()
+	sheet._show_skills(build)
+	return sheet
+
+
+func test_the_sheet_shows_the_limit_of_the_processor() -> void:
+	var sheet: BuildSheet = _sheet(_speeds(4, 9.0))
+	equal(sheet.text_of("speed"), "5 of 9", "the speed for work and the speed of the cards")
+	check(sheet.tip_of("speed").contains("4 cores x 1.25 = 5 TFLOPS"), sheet.tip_of("speed"))
+	check(sheet.tip_of("speed").contains("The processor is the limit. These cards need 8 cores."), "the fix")
+	sheet.free()
+	sheet = _sheet(_speeds(8, 9.0))
+	equal(sheet.text_of("speed"), "9", "no limit")
+	check(sheet.tip_of("speed").contains("The cards are the limit. More cores give nothing."), sheet.tip_of("speed"))
+	sheet.free()
+
+
+func test_the_sheet_shows_the_limit_of_the_memory() -> void:
+	var sheet: BuildSheet = _sheet(_memories(24.0, 16.0))
+	equal(sheet.text_of("memory"), "16 of 24", "the memory for models")
+	equal(sheet.text_of("model"), "0.83", "16 / 19.2, rounded down")
+	check(sheet.tip_of("memory").contains("The PC memory is the limit. These cards need 24 GB."), sheet.tip_of("memory"))
+	sheet.free()
+	sheet = _sheet(_memories(6.0, 16.0))
+	equal(sheet.text_of("memory"), "6", "no limit")
+	check(sheet.tip_of("memory").contains("The cards are the limit. More PC memory gives nothing."), sheet.tip_of("memory"))
+	sheet.free()
+
+
+func test_the_sheet_shows_the_tokens_that_the_drives_hold() -> void:
+	var sheet: BuildSheet = _sheet({"storage": {"size_gb": 250}})
+	equal(sheet.text_of("tokens"), "9.5", "the largest text")
+	check(sheet.tip_of("tokens").contains("250 GB - 60 GB for the system"), sheet.tip_of("tokens"))
+	sheet.free()
+
+
+## A part that is not in place yet is no limit.
+func test_the_sheet_of_a_pc_that_is_not_complete() -> void:
+	var sheet: BuildSheet = _sheet(_speeds(4, 9.0), ["cpu", "memory", "storage"])
+	equal(sheet.text_of("speed"), "9", "the cards")
+	check(sheet.tip_of("speed").contains("No processor yet. These cards need 8 cores."), sheet.tip_of("speed"))
+	equal(sheet.text_of("memory"), "6", "the cards")
+	check(sheet.tip_of("memory").contains("No PC memory yet. These cards need 6 GB."), sheet.tip_of("memory"))
+	equal(sheet.text_of("tokens"), "no drive", "no drive")
+	sheet.free()

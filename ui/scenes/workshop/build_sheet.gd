@@ -7,8 +7,8 @@ extends PanelContainer
 const HIGH: float = 90.0
 ## The values from left to right, and their heads.
 const CELLS: Dictionary[String, String] = {
-	"now": "Power now", "full": "With all parts", "speed": "Speed", "memory": "Card memory",
-	"model": "Largest model", "price": "Price",
+	"now": "Power now", "full": "With all parts", "speed": "Speed, TFLOPS", "memory": "Memory, GB",
+	"model": "Model, billion", "tokens": "Text, billion", "price": "Price",
 }
 
 var name_field: LineEdit
@@ -163,25 +163,79 @@ func _price_tip(build: PcBuild) -> String:
 
 
 func _show_skills(build: PcBuild) -> void:
+	# A machine calculates these values from its parts, so this screen does the same.
+	var machine: Machine = Machine.new()
+	machine.build = build
+	_show_tokens(machine)
 	var cards: Array[Part] = build.parts_in("gpu")
 	if cards.is_empty():
 		for name: String in ["speed", "memory", "model"]:
 			_show(name, "no card", "A PC needs a graphics card to train or serve a model.")
+			_mark(name, false)
 		return
-	# A machine calculates these values from its parts, so this screen does the same.
-	var machine: Machine = Machine.new()
-	machine.build = build
 	var speeds: PackedStringArray = PackedStringArray()
 	var sizes: PackedStringArray = PackedStringArray()
 	for card: Part in cards:
 		speeds.append("%s: %s TFLOPS x %d percent" % [
 			card.name, UiKit.number(card.num("tflops")), roundi(card.num("efficiency") * 100.0)])
 		sizes.append("%s: %s GB" % [card.name, UiKit.number(card.num("vram_gb"))])
-	_show("speed", "%s TFLOPS" % UiKit.number(machine.speed_tflops), "%s\n= %s TFLOPS in training" % [
+	_show_speed(machine, "%s\n= %s TFLOPS in training" % [
 		"\n".join(speeds), UiKit.number(machine.speed_tflops)])
-	_show("memory", "%s GB" % UiKit.number(machine.memory_gb), "%s\n= %s GB for models" % [
+	_show_memory(machine, "%s\n= %s GB of card memory" % [
 		"\n".join(sizes), UiKit.number(machine.memory_gb)])
-	_show("model", PartFacts.model_text(machine.memory_gb), PartFacts.model_help(machine.memory_gb))
+
+
+## The speed of the cards, and the part of it that the processor feeds.
+func _show_speed(machine: Machine, cards: String) -> void:
+	var needed: int = ModelMath.cores_for(machine.speed_tflops)
+	var processors: Array[Part] = machine.build.parts_in("cpu")
+	if processors.is_empty():
+		_show("speed", UiKit.number(machine.speed_tflops),
+				cards + "\nNo processor yet. These cards need %d cores." % needed)
+		_mark("speed", false)
+		return
+	var is_limit: bool = machine.fed_tflops < machine.speed_tflops
+	var text: String = UiKit.number(machine.speed_tflops)
+	_show("speed", "%s of %s" % [UiKit.number(machine.fed_tflops), text] if is_limit else text,
+			"%s\nThe processor feeds %s cores x %s = %s TFLOPS.\n%s" % [
+				cards, UiKit.number(processors[0].num("cores")), UiKit.number(ModelMath.TFLOPS_FOR_CORE),
+				UiKit.number(machine.fed_tflops),
+				"The processor is the limit. These cards need %d cores." % needed if is_limit
+				else "The cards are the limit. More cores give nothing."])
+	_mark("speed", is_limit)
+
+
+## The memory of the cards, and the part of it that the memory of the PC feeds.
+func _show_memory(machine: Machine, cards: String) -> void:
+	var needed: String = UiKit.number(machine.memory_gb * ModelMath.PC_GB_FOR_CARD_GB)
+	var has_kit: bool = machine.pc_memory_gb > 0.0
+	var usable: float = machine.usable_memory_gb() if has_kit else machine.memory_gb
+	var is_limit: bool = usable < machine.memory_gb
+	var text: String = UiKit.number(machine.memory_gb)
+	var help: String = "No PC memory yet. These cards need %s GB." % needed
+	if has_kit:
+		help = "The PC memory has %s GB.\n" % UiKit.number(machine.pc_memory_gb)
+		help += "The PC memory is the limit. These cards need %s GB." % needed if is_limit \
+				else "The cards are the limit. More PC memory gives nothing."
+	_show("memory", "%s of %s" % [UiKit.number(usable), text] if is_limit else text, cards + "\n" + help)
+	_mark("memory", is_limit)
+	_show("model", PartFacts.model_text(usable).trim_suffix(" billion"), PartFacts.model_help(usable))
+
+
+func _show_tokens(machine: Machine) -> void:
+	if machine.drive_gb <= 0.0:
+		_show("tokens", "no drive", "The training text must fit on the drives.")
+		return
+	var most: String = PartFacts.tokens_text(machine.most_tokens_b())
+	_show("tokens", most,
+			"The training text must fit on the drives.\n(%s GB - %s GB for the system) / %s GB = %s billion tokens" % [
+				UiKit.number(machine.drive_gb), UiKit.number(ModelMath.SYSTEM_GB),
+				UiKit.number(ModelMath.GB_FOR_TOKENS), most])
+
+
+## A value that a different part holds back is red.
+func _mark(name: String, is_bad: bool) -> void:
+	_labels[name].add_theme_color_override("font_color", PaperTheme.BAD if is_bad else PaperTheme.INK)
 
 
 ## The watts under load of the parts in place, and of the PC with a free part for each type
@@ -191,12 +245,11 @@ func _show_power(build: PcBuild, plan: PcBuild) -> void:
 	var full: float = maxf(plan.load_watts(), now) if not plan.all_parts().is_empty() else 0.0
 	var supplies: Array[Part] = plan.parts_in("psu")
 	var capacity: float = 0.0 if supplies.is_empty() else supplies[0].num("capacity_w")
-	_labels["full"].add_theme_color_override("font_color",
-			PaperTheme.BAD if capacity > 0.0 and full > capacity else PaperTheme.INK)
+	_mark("full", capacity > 0.0 and full > capacity)
 	_show("now", "%s W" % UiKit.count(ceili(now)), "The parts in place at full load.\n" + _watts(build))
 	var text: String = "%s W" % UiKit.count(ceili(full))
 	if capacity > 0.0:
-		text += " of %s W" % UiKit.count(floori(capacity))
+		text = "%s of %s W" % [UiKit.count(ceili(full)), UiKit.count(floori(capacity))]
 	var tip: String = "The full PC at work, with a free part for each type that is not in place.\n" \
 			+ _watts(plan)
 	tip += "\nNo power supply yet." if capacity <= 0.0 else "\nThe power supply gives %s W.%s" % [

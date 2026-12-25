@@ -532,10 +532,10 @@ func test_summary_shows_what_the_pc_can_do() -> void:
 	var block: BuildSheet = _bench(main).sheet
 	equal(block.text_of("price"), "$800.00", "eight parts of 100 dollars")
 	equal(block.text_of("now"), "275 W", "65 + 120 + 4 x 10 + 50")
-	equal(block.text_of("full"), "275 W of 450 W", "the same for a full PC")
-	equal(block.text_of("speed"), "1.32 TFLOPS", "4.4 x 30 percent")
-	equal(block.text_of("memory"), "6 GB", "the memory of the card")
-	equal(block.text_of("model"), "0.31 billion", "6 / 19.2, rounded down")
+	equal(block.text_of("full"), "275 of 450 W", "the same for a full PC")
+	equal(block.text_of("speed"), "1.32", "4.4 x 30 percent")
+	equal(block.text_of("memory"), "6", "the memory of the card")
+	equal(block.text_of("model"), "0.31", "6 / 19.2, rounded down")
 	for name: String in BuildSheet.CELLS:
 		check(not block.tip_of(name).is_empty(), "%s has a tooltip" % name)
 	_close(main)

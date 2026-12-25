@@ -207,8 +207,8 @@ func test_nothing_on_the_wall_sheet_touches_the_tape() -> void:
 	var main: Main = await start()
 	var workshop: WorkshopScene = main.scenes["workshop"]
 	# The longest values of a PC with the best parts.
-	var many: Dictionary[String, String] = {"now": "1,115 W", "full": "1,239 W of 1,450 W", "speed": "123.4 TFLOPS",
-			"memory": "48 GB", "model": "12.5 billion", "price": "$12,460.00"}
+	var many: Dictionary[String, String] = {"now": "1,115 W", "full": "1,239 of 1,450 W", "speed": "120 of 123.4",
+			"memory": "96 of 128", "model": "12.5", "tokens": "397", "price": "$12,460.00"}
 	main.show_scene("workshop")
 	await arrive(main)
 	for is_large: bool in [false, true]:
