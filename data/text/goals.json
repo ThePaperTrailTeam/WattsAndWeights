@@ -16,7 +16,7 @@
 	},
 	"day_20": {
 		"name": "$20 each day",
-		"text": "Get a profit of 20 dollars each day, as the mean of the last 7 days. Profit is the income from users and rental, minus the electricity.",
+		"text": "Get a profit of 20 dollars each day, as the mean of the last 7 days. Profit is the income from users and rental, minus the electricity and the internet.",
 		"done": "20 dollars each day. That is a job, with worse hours."
 	},
 	"cool_4": {
@@ -28,6 +28,11 @@
 		"name": "$50 each day",
 		"text": "Get a profit of 50 dollars each day, as the mean of the last 7 days. A PC with no users can rent out its card.",
 		"done": "50 dollars each day. The power company saw it before you did."
+	},
+	"fast_line": {
+		"name": "A faster line",
+		"text": "Order a better line in the program Internet. The basic line carries only some of the users who want your model.",
+		"done": "A faster line. The users now get wrong answers with no delay."
 	},
 	"circuit": {
 		"name": "A second circuit",

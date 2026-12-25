@@ -391,7 +391,7 @@ func test_a_save_of_version_1_loses_nothing() -> void:
 	want["bills"] = 0
 	want["mailbox"] = s.mailbox.to_dict()
 	want.merge(NEW_IN_4)
-	want["goals_done"] = ["second_pc", "quality_20"]
+	want["goals_done"] = ["second_pc", "quality_20", "fast_line"]
 	want["internet"] = NEW_IN_5.merged({"plan": "large", "since": s.hour}, true)
 	equal(s.to_dict(), want, "all values")
 
@@ -468,7 +468,7 @@ func test_a_save_of_version_2_loses_nothing() -> void:
 	want["bills"] = 0
 	want["mailbox"] = s.mailbox.to_dict()
 	want.merge(NEW_IN_4)
-	want["goals_done"] = ["second_pc", "quality_20"]
+	want["goals_done"] = ["second_pc", "quality_20", "fast_line"]
 	want["internet"] = NEW_IN_5.merged({"plan": "large", "since": s.hour}, true)
 	equal(s.to_dict(), want, "all values")
 	while s.hour < 69 * 24:
@@ -489,7 +489,7 @@ func test_a_save_of_version_3_loses_nothing() -> void:
 	var old: Dictionary = JSON.parse_string(_old(3))
 	var want: Dictionary = _store._decode(old["state"])
 	want.merge(NEW_IN_4)
-	want["goals_done"] = ["second_pc", "cool_4", "full_shelf"]
+	want["goals_done"] = ["second_pc", "cool_4", "fast_line", "full_shelf"]
 	want["internet"] = NEW_IN_5.merged({"plan": "large", "since": 800}, true)
 	want["items"].append({"id": "garage_switch", "name": "Switch", "price": 0.0})
 	want["mailbox"] = s.mailbox.to_dict()
@@ -510,6 +510,7 @@ func test_a_save_of_version_4_keeps_its_users() -> void:
 	var want: Dictionary = _store._decode(old["state"])
 	want["internet"] = NEW_IN_5.merged({"plan": "large", "since": s.hour}, true)
 	want["items"].append({"id": "garage_switch", "name": "Switch", "price": 0.0})
+	want["goals_done"].append("fast_line")
 	want["mailbox"] = s.mailbox.to_dict()
 	equal(s.to_dict(), want, "all values")
 	var users: float = s.users

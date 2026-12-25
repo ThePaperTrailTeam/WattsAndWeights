@@ -14,7 +14,8 @@
 		"The price of your model is your choice. The users also have a choice.",
 		"The High Contrast scheme is free. Reading must not cost money.",
 		"The News shows what the other companies do. All of it is true, in the sense that they said it.",
-		"Shutters 99 has no blue error screen. When something breaks, the screen is black, and it is the breaker."
+		"Shutters 99 has no blue error screen. When something breaks, the screen is black, and it is the breaker.",
+		"The line, the PCs, and the demand each set a limit for your users. The smallest one wins. The Models program shows all three."
 	],
 	"boxes": {
 		"joke_memory": [
@@ -189,6 +190,6 @@
 		"news": "No news yet. A new item comes each 3 days. The industry is still thinking of a number.",
 		"inventory": "The inventory is empty. The parts that you buy in the Parts Barn show here.",
 		"jobs": "No job now. A neighbour brings a broken PC each 5 days. At this moment, nothing on the street is broken. Wait a little.",
-		"goals": "All ten goals are done. The garage has nothing more to ask of you."
+		"goals": "All eleven goals are done. The garage has nothing more to ask of you."
 	}
 }

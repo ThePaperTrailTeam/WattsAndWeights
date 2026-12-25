@@ -227,6 +227,9 @@ static func from_dict(d: Dictionary, parts: Catalog, shop: ItemCatalog = null,
 	if not d.has("goals_done"):
 		# A save before version 4. A mail for each goal that is already done would be too much.
 		state.goals_done = state._new_goals()
+	elif line.is_empty() and Goals.is_done("fast_line", state):
+		# The line is a gift, so there is no mail for its goal.
+		state.goals_done.append("fast_line")
 	state._send_story()
 	return state
 

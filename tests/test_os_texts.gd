@@ -34,10 +34,10 @@ const ITEM_IDS: Array[String] = [
 ## Each goal sends one mail. The ids are those of the plan "Garage Pacing".
 const GOAL_IDS: Array[String] = [
 	"second_pc", "repairs_3", "quality_20", "day_20", "cool_4",
-	"day_50", "circuit", "full_shelf", "quality_50", "day_200",
+	"day_50", "fast_line", "circuit", "full_shelf", "quality_50", "day_200",
 ]
 const LINE_MAX: int = 90
-const TIP_COUNT: int = 15
+const TIP_COUNT: int = 16
 const BOX_KEYS: Array[String] = ["joke_memory", "joke_registry", "joke_toolbar"]
 const BOX_COUNT: int = 20
 const EMPTY_KEYS: Array[String] = ["mail", "news", "inventory"]

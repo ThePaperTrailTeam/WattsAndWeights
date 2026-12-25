@@ -4,8 +4,8 @@ extends RefCounted
 ## All functions are static.
 
 const LIST: Array[String] = [
-	"second_pc", "repairs_3", "quality_20", "day_20", "cool_4", "day_50", "circuit", "full_shelf",
-	"quality_50", "day_200",
+	"second_pc", "repairs_3", "quality_20", "day_20", "cool_4", "day_50", "fast_line", "circuit",
+	"full_shelf", "quality_50", "day_200",
 ]
 ## The PCs that must work at the same time for `cool_4`.
 const COOL_PCS: int = 4
@@ -26,6 +26,9 @@ static func progress(id: String, state: GameState) -> Vector2:
 			return Vector2(_cool_pcs(state), COOL_PCS)
 		"day_50":
 			return Vector2(state.daily_profit(), 50)
+		"fast_line":
+			var is_faster: bool = state.internet.plan().users() > state.internet.plans.first().users()
+			return Vector2(1.0 if is_faster else 0.0, 1)
 		"circuit":
 			return Vector2(1.0 if state.power_limit() > RoomPower.LIMIT_W else 0.0, 1)
 		"full_shelf":

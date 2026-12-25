@@ -299,6 +299,17 @@ func test_an_old_save_with_few_users_gets_the_basic_line() -> void:
 	var old: GameState = _load_old(s)
 	equal([old.internet.plan_id, old.items, _line_mails(old)] if old else [],
 			["small", [] as Array[String], ["line_start"]], "the basic line and one mail")
+	check(not old.goals_done.has("fast_line"), "the goal is open")
+
+
+func test_the_goal_of_the_better_line() -> void:
+	var s: GameState = _game()
+	equal(Goals.progress("fast_line", s), Vector2(0, 1), "the basic line")
+	s.order_line("middle")
+	equal(Goals.progress("fast_line", s), Vector2(0, 1), "not before it works")
+	while s.hour < 8:
+		s.step_hour()
+	equal(s.goals_done, ["fast_line"] as Array[String], "it works")
 
 
 # ---------------------------------------------------------------- the games
