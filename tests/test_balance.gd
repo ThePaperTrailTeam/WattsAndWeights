@@ -208,4 +208,5 @@ func test_the_report_counts_games() -> void:
 	var text: String = BalanceReport.of(logs, _parts(), TestLines.three(), _shop()).text()
 	check(text.begins_with("# Balance: 2 games of 60 days"), "head")
 	check(text.contains("| Large | 0/1 | 0/1 |"), "a line that nobody orders")
+	check(text.contains("| %s (second) | 0/1 | 0/1 |" % TestLines.three().second().name), "the second line")
 	check(text.contains("0 refused commands in 2 games"), "problems")

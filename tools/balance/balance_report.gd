@@ -161,21 +161,18 @@ func _money() -> void:
 func _lines() -> void:
 	_style_head("Internet: games that order it, and the first day", "Line")
 	for plan: LinePlan in lines.all():
-		if plan.is_second:
-			_by_style(plan.name + " (second)", func(list: Array[Dictionary]) -> String:
-				return spread(values(list, "second_line"), list.size()))
-		else:
-			_by_style(plan.name, func(list: Array[Dictionary]) -> String:
-				return spread(inner(list, "lines", plan.id), list.size()))
+		_by_style(plan.name, func(list: Array[Dictionary]) -> String:
+			return spread(inner(list, "lines", plan.id), list.size()))
+	_by_style(lines.second().name + " (second)", func(list: Array[Dictionary]) -> String:
+		return spread(values(list, "second_line"), list.size()))
 	_by_style("Network switch", func(list: Array[Dictionary]) -> String:
 		return spread(inner(list, "items", StylePlayer.SWITCH), list.size()))
 	_by_style("Most PCs that serve", func(list: Array[Dictionary]) -> String:
 		return spread(values(list, "most_serving"), list.size()))
 	_style_head("Internet: share of the days with a model on which it is the best", "Line")
 	for plan: LinePlan in lines.all():
-		if not plan.is_second:
-			_by_style(plan.name, func(list: Array[Dictionary]) -> String:
-				return _share(total(inner(list, "best_line_days", plan.id)), _model_days(list)))
+		_by_style(plan.name, func(list: Array[Dictionary]) -> String:
+			return _share(total(inner(list, "best_line_days", plan.id)), _model_days(list)))
 	_by_style("The second line pays", func(list: Array[Dictionary]) -> String:
 		return _share(total(values(list, "second_line_best_days")), _model_days(list)))
 	_by_style("The switch pays", func(list: Array[Dictionary]) -> String:
