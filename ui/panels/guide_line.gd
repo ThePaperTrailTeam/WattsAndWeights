@@ -145,6 +145,9 @@ func refresh(state: GameState, speed_index: int, memory: Dictionary,
 					"Go to the shop", "computer/shop")
 		else:
 			_show_saving(state, speed_index, price)
+	elif state.models.size() < 2 and _is_line_full(state):
+		_show("line", "Your internet line is full. A better line brings more users.",
+				"Show the lines", "computer/internet")
 	elif state.models.size() < 2:
 		if state.runs.is_empty():
 			var free: Machine = _free_machine(state)
@@ -185,6 +188,11 @@ func _show_goal(state: GameState, memory: Dictionary) -> void:
 	_show("goal", "Goal: %s. Now %s." % [(goals.get(goal, {}) as Dictionary).get("name", goal),
 		GoalWords.progress(goal, state)], "Show the goals", "computer/goals")
 	can_hide = true
+
+
+## True if a better model brings no users, because the line of now carries no more of them.
+static func _is_line_full(state: GameState) -> bool:
+	return state.internet.ordered_id.is_empty() and not state.internet.is_out() and state.user_limit() == "line"
 
 
 static func _serves(machine: Machine) -> bool:

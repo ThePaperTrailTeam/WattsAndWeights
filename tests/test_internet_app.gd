@@ -212,3 +212,15 @@ func test_the_store_shows_the_ports() -> void:
 	app.select("switch")
 	check(app.facts_label.text.contains("Ports of the router: 4 now, 12 with it"), app.facts_label.text)
 	app.free()
+
+
+func test_the_note_leads_to_a_better_line() -> void:
+	var state: GameState = _selling()
+	_build(state)
+	state.serve(state.machines[0].id)
+	var guide: GuideLine = GuideLine.new()
+	guide.refresh(state, 1, {"price": true}, false)
+	equal([guide.step, guide.path], ["line", "computer/internet"], "the line is the limit")
+	state.order_line("large")
+	guide.refresh(state, 1, {"price": true}, false)
+	equal(guide.step, "better", "after the order, the model is the next step")
