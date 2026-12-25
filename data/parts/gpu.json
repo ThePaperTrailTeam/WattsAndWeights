@@ -1,0 +1,59 @@
+[
+	{
+		"id": "gtx_1060_6gb",
+		"type": "gpu",
+		"name": "GeForce GTX 1060 6GB",
+		"maker": "NVIDIA",
+		"launch": "2016-07-19",
+		"price": 120,
+		"watts": 120,
+		"source": "https://www.nvidia.com/content/nvidiaGDC/zz/en_ZZ/geforce/products/10series/geforce-gtx-1060.html",
+		"specs": {
+			"vram_gb": 6,
+			"tflops": 4.37,
+			"bandwidth_gbs": 192,
+			"length_mm": 249.5,
+			"slots": 2,
+			"efficiency": 0.3,
+			"fans": 1
+		}
+	},
+	{
+		"id": "rtx_2060",
+		"type": "gpu",
+		"name": "GeForce RTX 2060",
+		"maker": "NVIDIA",
+		"launch": "2019-01-15",
+		"price": 300,
+		"watts": 160,
+		"source": "https://www.nvidia.com/content/nvidiaGDC/zz/en_ZZ/geforce/graphics-cards/rtx-2060.html",
+		"specs": {
+			"vram_gb": 6,
+			"tflops": 6.45,
+			"bandwidth_gbs": 336,
+			"length_mm": 228.6,
+			"slots": 2,
+			"efficiency": 0.35,
+			"fans": 2
+		}
+	},
+	{
+		"id": "gtx_1080_ti",
+		"type": "gpu",
+		"name": "GeForce GTX 1080 Ti",
+		"maker": "NVIDIA",
+		"launch": "2017-03-10",
+		"price": 450,
+		"watts": 250,
+		"source": "https://www.nvidia.com/content/nvidiaGDC/zz/en_ZZ/geforce/products/10series/geforce-gtx-1080-ti.html",
+		"specs": {
+			"vram_gb": 11,
+			"tflops": 11.34,
+			"bandwidth_gbs": 484,
+			"length_mm": 266.7,
+			"slots": 2,
+			"efficiency": 0.3,
+			"fans": 1
+		}
+	}
+]

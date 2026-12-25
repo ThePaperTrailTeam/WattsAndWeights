@@ -1,0 +1,19 @@
+[
+	{
+		"id": "b450_tomahawk_max",
+		"type": "motherboard",
+		"name": "B450 TOMAHAWK MAX",
+		"maker": "MSI",
+		"launch": "2019-07-24",
+		"price": 115,
+		"watts": 0,
+		"source": "https://www.msi.com/Motherboard/B450-TOMAHAWK-MAX/Specification",
+		"specs": {
+			"socket": "AM4",
+			"ddr": 4,
+			"form": "ATX",
+			"pcie_slots": 2,
+			"memory_slots": 4
+		}
+	}
+]

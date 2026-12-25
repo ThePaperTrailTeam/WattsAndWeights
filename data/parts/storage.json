@@ -1,0 +1,15 @@
+[
+	{
+		"id": "samsung_860_evo_500gb",
+		"type": "storage",
+		"name": "860 EVO 500 GB",
+		"maker": "Samsung",
+		"launch": "2018-01-23",
+		"price": 80,
+		"watts": 2.5,
+		"source": "https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_SSD_860_EVO_Data_Sheet_Rev1.pdf",
+		"specs": {
+			"size_gb": 500
+		}
+	}
+]

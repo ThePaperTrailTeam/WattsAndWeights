@@ -1,0 +1,30 @@
+[
+	{
+		"id": "ryzen_5_1600",
+		"type": "cpu",
+		"name": "Ryzen 5 1600",
+		"maker": "AMD",
+		"launch": "2017-04-11",
+		"price": 105,
+		"watts": 65,
+		"source": "https://www.amd.com/en/support/downloads/drivers.html/processors/ryzen/ryzen-1000-series/amd-ryzen-5-1600.html",
+		"specs": {
+			"socket": "AM4",
+			"cores": 6
+		}
+	},
+	{
+		"id": "ryzen_5_3600",
+		"type": "cpu",
+		"name": "Ryzen 5 3600",
+		"maker": "AMD",
+		"launch": "2019-07-07",
+		"price": 180,
+		"watts": 65,
+		"source": "https://www.amd.com/en/support/downloads/drivers.html/processors/ryzen/ryzen-3000-series/amd-ryzen-5-3600.html",
+		"specs": {
+			"socket": "AM4",
+			"cores": 6
+		}
+	}
+]

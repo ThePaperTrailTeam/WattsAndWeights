@@ -1,0 +1,28 @@
+[
+	{
+		"id": "corsair_cx450",
+		"type": "psu",
+		"name": "CX450",
+		"maker": "Corsair",
+		"launch": "2017-03-14",
+		"price": 50,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/psu/cp-9020120-na/cx-series-cx450-450-watt-80-plus-bronze-certified-atx-psu-cp-9020120-na",
+		"specs": {
+			"capacity_w": 450
+		}
+	},
+	{
+		"id": "corsair_rm750x",
+		"type": "psu",
+		"name": "RM750x",
+		"maker": "Corsair",
+		"launch": "2018-04-14",
+		"price": 120,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/psu/cp-9020179-na/rm750x-750-watt-80-plus-gold-certified-fully-modular-psu-cp-9020179-na",
+		"specs": {
+			"capacity_w": 750
+		}
+	}
+]

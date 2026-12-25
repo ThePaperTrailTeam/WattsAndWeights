@@ -1,0 +1,21 @@
+[
+	{
+		"id": "meshify_c",
+		"type": "case",
+		"name": "Meshify C",
+		"maker": "Fractal Design",
+		"launch": "2017-08-09",
+		"price": 90,
+		"watts": 0,
+		"source": "https://www.fractal-design.com/products/cases/meshify/meshify-c/black/",
+		"specs": {
+			"forms": [
+				"ATX",
+				"mATX",
+				"ITX"
+			],
+			"gpu_max_mm": 315,
+			"cooler_max_mm": 170
+		}
+	}
+]

@@ -1,0 +1,33 @@
+[
+	{
+		"id": "hyper_212_black",
+		"type": "cooler",
+		"name": "Hyper 212 Black Edition",
+		"maker": "Cooler Master",
+		"launch": "2018-10-11",
+		"price": 35,
+		"watts": 0.96,
+		"source": "https://www.coolermaster.com/en-global/products/hyper-212-black-edition.html",
+		"specs": {
+			"sockets": [
+				"AM4",
+				"AM3+",
+				"AM3",
+				"AM2+",
+				"AM2",
+				"FM2+",
+				"FM2",
+				"FM1",
+				"LGA2066",
+				"LGA2011-v3",
+				"LGA2011",
+				"LGA1366",
+				"LGA1156",
+				"LGA1155",
+				"LGA1151",
+				"LGA1150"
+			],
+			"height_mm": 158.8
+		}
+	}
+]

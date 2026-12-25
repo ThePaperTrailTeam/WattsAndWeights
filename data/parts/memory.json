@@ -1,0 +1,17 @@
+[
+	{
+		"id": "vengeance_lpx_16gb_3200",
+		"type": "memory",
+		"name": "Vengeance LPX 16 GB (2 x 8 GB) DDR4-3200",
+		"maker": "Corsair",
+		"launch": "2014-08-14",
+		"price": 75,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/memory/cmk16gx4m2b3200c16/vengeance-lpx-16gb-2-x-8gb-ddr4-dram-3200mhz-c16-memory-kit-black-cmk16gx4m2b3200c16",
+		"specs": {
+			"ddr": 4,
+			"size_gb": 16,
+			"sticks": 2
+		}
+	}
+]
