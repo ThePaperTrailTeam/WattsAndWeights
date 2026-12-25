@@ -14,6 +14,8 @@ static var _texts: Dictionary[String, ArrayMesh] = {}
 static var _letters: Dictionary[int, Array] = {}
 ## The middle and the height of a capital letter, in the pixels of `LETTER_SIZE`.
 static var _capital: Vector2 = Vector2.ZERO
+## The height of the smallest print since `make` started, in meters.
+static var _least_print: float = INF
 
 
 static func _count(name: String) -> void:
@@ -140,6 +142,7 @@ static func make(part: Part, is_installed: bool, with_label: bool = true) -> Nod
 	var holder: PcBuild = PcBuild.new()
 	pc.build = holder
 	var batch: WorldBatch = WorldBatch.new()
+	_least_print = INF
 	match part.type:
 		"case":
 			pc.build.place(part)
@@ -172,6 +175,8 @@ static func make(part: Part, is_installed: bool, with_label: bool = true) -> Nod
 		body.position.y = -lying.position.y
 		size = lying.size
 	out.set_meta("size", size)
+	# The height of the smallest print on the part, or 0 for a part with no print.
+	out.set_meta("print", _least_print if _least_print < INF else 0.0)
 	pc.free()
 	return out
 
@@ -461,6 +466,7 @@ static func _text_shape(text: String) -> ArrayMesh:
 ## capital letter. The print is a part of the shape, so a part in a PC keeps it.
 static func add_print(out: WorldBatch, text: String, at: Transform3D, high: float, ink: Material = null) -> void:
 	_count("print")
+	_least_print = minf(_least_print, high)
 	out.add(_text_shape(text), print_ink() if ink == null else ink, at * Transform3D(Basis.from_scale(Vector3(high, high, high)), Vector3.ZERO))
 
 

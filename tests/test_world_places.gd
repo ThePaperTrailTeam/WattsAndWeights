@@ -132,6 +132,26 @@ func test_two_long_cards_lie_side_by_side_on_the_bench() -> void:
 	check((lengths[3] + lengths[0]) / 2.0 < pitch, "a card of 267 mm and a card of 229 mm side by side do not touch")
 
 
+## The print on a part has the same values as its tag. A tag shows only where the print is no help.
+func test_a_part_with_a_print_that_a_person_can_read_has_no_tag() -> void:
+	var bench: WorldBench = _bench()
+	var still: StillView = StillView.new()
+	bench.light_source = still
+	still.set_mix({"power": Color.WHITE, "night": Color.WHITE}, 1.0, true)
+	for type: String in ["gpu", "memory", "storage"]:
+		check(not bench.needs_tag(TestParts.make(type, {"id": "tag_" + type})), "a person can read the print on the %s" % type)
+	for type: String in ["cpu", "cooler", "motherboard", "psu"]:
+		check(bench.needs_tag(TestParts.make(type, {"id": "tag_" + type})), "the print on the %s is too small" % type)
+	check(bench.needs_tag(TestParts.make("case", {"id": "tag_case"})), "a case has no print")
+	check(bench.needs_tag(TestParts.make("gpu", {"id": "tag_small_card", "length_mm": 170.0, "fans": 1, "watts": 30})), "a short card has a small print")
+	still.set_mix({"power": Color.BLACK, "night": Color.WHITE}, 1.0, true)
+	check(bench.needs_tag(TestParts.make("gpu", {"id": "tag_gpu"})), "with no light, nobody can read the print")
+	still.set_mix({"power": Color.BLACK, "day": Color.WHITE}, 1.0, true)
+	check(not bench.needs_tag(TestParts.make("gpu", {"id": "tag_gpu"})), "the day is enough")
+	bench.free()
+	still.free()
+
+
 ## A card that is longer than a place takes the two places of its row.
 func test_two_cards_that_are_longer_than_a_place_do_not_touch() -> void:
 	var bench: WorldBench = _bench()

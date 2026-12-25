@@ -45,6 +45,10 @@ const LIGHT_STEP: float = 0.3
 const TESTS: Array[String] = ["", "run", "good", "bad"]
 ## The bracket and the lip of a card make its shape this much longer than the card of the data, in meters.
 const BRACKET: float = 0.0047
+## A person at the bench can read a print of this height, in meters: 7 pixels in a view of 720 lines.
+const READABLE_PRINT: float = 0.007
+## The weight of the lamps or of the day from which a person can read a print.
+const READABLE_LIGHT: float = 0.35
 ## The way of the camera from the bench, in meters, in which the tags fade.
 const TAG_FADE: float = 0.3
 ## The color of the mark of a slot that takes the part in the hand.
@@ -383,6 +387,13 @@ func tag_alpha() -> float:
 	return 1.0 - smoothstep(0.0, TAG_FADE, _eye.origin.distance_to(BenchLayout.eye(size.x / maxf(size.y, 1.0)).origin))
 
 
+## True if a free part needs its tag: its print is too small to read, it has no print, or the light is off.
+func needs_tag(part: Part) -> bool:
+	if light_source != null and maxf(light_source.weight("power").r, light_source.weight("day").r) < READABLE_LIGHT:
+		return true
+	return float(_free_shape(part).get_meta("print")) < READABLE_PRINT
+
+
 ## The point of the bench where the tag of a free part lies.
 func _tag_point(index: int) -> Vector3:
 	if index == 0 and _is_first_case():
@@ -680,6 +691,7 @@ func _use_light() -> void:
 	_sky.light_energy = 1.3 * day + 0.4 * dusk + 0.05 * night
 	_env.ambient_light_energy = 0.7 * power + 1.0 * day + 0.25 * dusk + 0.04 * night
 	WorldLook.reflect(_env, not is_low, WorldLook.reflection(power, day, dusk, night))
+	_over.queue_redraw()
 	_is_dirty = true
 
 
@@ -746,12 +758,15 @@ func _sync() -> void:
 
 ## A copy of the free shape of a part. The bench makes each shape one time.
 func _free_model(part: Part) -> Node3D:
-	if not _free_models.has(part.id):
-		# The values of a free part are on a tag at its place, so the shape has no label.
-		_free_models[part.id] = PartModel.make(part, false, false)
-	var copy: Node3D = _free_models[part.id].duplicate()
-	copy.set_meta("size", _free_models[part.id].get_meta("size"))
+	var copy: Node3D = _free_shape(part).duplicate()
+	copy.set_meta("size", _free_shape(part).get_meta("size"))
 	return copy
+
+
+func _free_shape(part: Part) -> Node3D:
+	if not _free_models.has(part.id):
+		_free_models[part.id] = PartModel.make(part, false)
+	return _free_models[part.id]
 
 
 func _draw_scene() -> void:
@@ -790,7 +805,7 @@ func _draw_scene() -> void:
 		_over.queue_redraw()
 
 
-## Draws the things that lie above the picture of the bench: the tag of each free part,
+## Draws the things that lie above the picture of the bench: the tag of each free part that needs one,
 ## the two lamps of the switch box, and the mark of each slot that has one.
 func paint_marks(item: CanvasItem) -> void:
 	var font: Font = ArtFonts.typed_bold()
@@ -798,7 +813,8 @@ func paint_marks(item: CanvasItem) -> void:
 	var alpha: float = tag_alpha()
 	for index: int in mini(_free.size(), FREE_PLACES):
 		var text: String = PartModel.label_text(_free[index]).replace("\n", "  ")
-		if alpha <= 0.0 or text.is_empty() or _span(index).y <= 0 or index == _absent or not shows(_tag_point(index)):
+		if alpha <= 0.0 or text.is_empty() or _span(index).y <= 0 or index == _absent or not shows(_tag_point(index)) \
+				or not needs_tag(_free[index]):
 			continue
 		item.draw_set_transform_matrix(lay(_tag_point(index)))
 		var tag: Rect2 = tag_rect(index)
