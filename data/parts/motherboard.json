@@ -8,6 +8,7 @@
 		"price": 115,
 		"watts": 0,
 		"source": "https://www.msi.com/Motherboard/B450-TOMAHAWK-MAX/Specification",
+		"starter": true,
 		"specs": {
 			"socket": "AM4",
 			"ddr": 4,

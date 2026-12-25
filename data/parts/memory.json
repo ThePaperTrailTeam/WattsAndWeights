@@ -8,6 +8,7 @@
 		"price": 75,
 		"watts": 0,
 		"source": "https://www.corsair.com/us/en/p/memory/cmk16gx4m2b3200c16/vengeance-lpx-16gb-2-x-8gb-ddr4-dram-3200mhz-c16-memory-kit-black-cmk16gx4m2b3200c16",
+		"starter": true,
 		"specs": {
 			"ddr": 4,
 			"size_gb": 16,

@@ -8,6 +8,7 @@
 		"price": 120,
 		"watts": 120,
 		"source": "https://www.nvidia.com/content/nvidiaGDC/zz/en_ZZ/geforce/products/10series/geforce-gtx-1060.html",
+		"starter": true,
 		"specs": {
 			"vram_gb": 6,
 			"tflops": 4.37,

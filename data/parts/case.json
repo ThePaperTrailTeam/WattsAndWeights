@@ -8,6 +8,7 @@
 		"price": 90,
 		"watts": 0,
 		"source": "https://www.fractal-design.com/products/cases/meshify/meshify-c/black/",
+		"starter": true,
 		"specs": {
 			"forms": [
 				"ATX",

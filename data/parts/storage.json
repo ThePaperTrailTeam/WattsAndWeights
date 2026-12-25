@@ -8,6 +8,7 @@
 		"price": 80,
 		"watts": 2.5,
 		"source": "https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_SSD_860_EVO_Data_Sheet_Rev1.pdf",
+		"starter": true,
 		"specs": {
 			"size_gb": 500
 		}

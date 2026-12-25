@@ -8,6 +8,7 @@
 		"price": 35,
 		"watts": 0.96,
 		"source": "https://www.coolermaster.com/en-global/products/hyper-212-black-edition.html",
+		"starter": true,
 		"specs": {
 			"sockets": [
 				"AM4",
