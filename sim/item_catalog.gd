@@ -7,7 +7,7 @@ const KINDS: Array[String] = [
 	"scheme", "wallpaper", "cursor", "saver", "desk", "program", "joke", "garage",
 ]
 ## The values of `Equipment`. Only the kind `garage` has them.
-const EQUIPMENT: Array[String] = ["room_cut", "machine_cut", "watts", "limit_w"]
+const EQUIPMENT: Array[String] = ["room_cut", "machine_cut", "watts", "limit_w", "ports"]
 ## The looks that each player has from the start. The kinds in this list are the looks.
 const STANDARD_LOOKS: Dictionary[String, String] = {
 	"scheme": "scheme_slat", "wallpaper": "wall_shutter", "cursor": "cursor_arrow",
@@ -104,7 +104,9 @@ func _equipment_problem(d: Dictionary) -> String:
 			return "only garage equipment has %s" % key
 		if not _is_number(d[key]) or d[key] < 0.0 or (key.ends_with("_cut") and d[key] >= 1.0):
 			return "%s is not possible" % key
-	if d["kind"] == "garage" and not ["room_cut", "machine_cut", "limit_w"].any(
+		if key == "ports" and d[key] != floorf(d[key]):
+			return "ports is not a whole number"
+	if d["kind"] == "garage" and not ["room_cut", "machine_cut", "limit_w", "ports"].any(
 			func(key: String) -> bool: return d.get(key, 0.0) > 0.0):
 		return "garage equipment must have an effect"
 	return ""

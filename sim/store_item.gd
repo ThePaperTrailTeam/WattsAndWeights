@@ -16,6 +16,7 @@ var room_cut: float
 var machine_cut: float
 var watts: float
 var limit_w: float
+var ports: int
 
 
 ## A field that is absent becomes an empty text or zero.
@@ -31,4 +32,5 @@ static func from_dict(d: Dictionary) -> StoreItem:
 	item.machine_cut = d.get("machine_cut", 0.0)
 	item.watts = d.get("watts", 0.0)
 	item.limit_w = d.get("limit_w", 0.0)
+	item.ports = int(d.get("ports", 0))
 	return item

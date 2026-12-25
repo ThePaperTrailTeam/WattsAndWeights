@@ -10,6 +10,8 @@ var machine_cut: float = 0.0
 var watts: float = 0.0
 ## The watts that the breaker holds more than one circuit.
 var limit_w: float = 0.0
+## The network ports that a switch adds to the router.
+var ports: int = 0
 
 
 ## Each cut works on the heat that the others leave, so all of them never reach 1.
@@ -20,4 +22,5 @@ static func of(items: Array[StoreItem]) -> Equipment:
 		all.machine_cut = 1.0 - (1.0 - all.machine_cut) * (1.0 - item.machine_cut)
 		all.watts += item.watts
 		all.limit_w += item.limit_w
+		all.ports += item.ports
 	return all

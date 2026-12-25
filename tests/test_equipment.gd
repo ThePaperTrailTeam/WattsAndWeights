@@ -26,11 +26,18 @@ func test_bad_equipment_does_not_enter() -> void:
 	for change: Array in [
 			["room_cut", 1.0], ["room_cut", -0.1], ["room_cut", "x"], ["machine_cut", 1.0],
 			["watts", -1], ["watts", null], ["limit_w", -1], ["limit_w", "x"], ["room_cut", 0.0],
-			["value", "room_heat"], ["kind", "desk"]]:
+			["value", "room_heat"], ["kind", "desk"], ["ports", -1], ["ports", 1.5], ["ports", "x"]]:
 		var bad: Dictionary = good.duplicate()
 		bad[change[0]] = change[1]
 		var shop: ItemCatalog = ItemCatalog.from_text(JSON.stringify([bad]))
 		equal([shop.errors.size(), shop.all().size()], [1, 0], "%s = %s" % change)
+
+
+## A switch has ports and no other effect.
+func test_the_ports_of_the_equipment_add_up() -> void:
+	var item: StoreItem = _shop().find("garage_switch")
+	equal([item.ports, item.watts], [8, 0.0], "the fields")
+	equal(Equipment.of([item, item, _shop().find("garage_fan")] as Array[StoreItem]).ports, 16, "two switches")
 
 
 func test_no_equipment_changes_nothing() -> void:
@@ -165,6 +172,7 @@ func _shop() -> ItemCatalog:
 		_data("garage_fan", 0.10, 0.0, 50.0, 0.0), _data("garage_vent", 0.25, 0.0, 90.0, 0.0),
 		_data("garage_rackfans", 0.0, 0.35, 60.0, 0.0), _data("garage_ac", 0.5, 0.0, 900.0, 0.0),
 		_data("garage_circuit", 0.0, 0.0, 0.0, 3680.0),
+		{"id": "garage_switch", "kind": "garage", "name": "Switch", "price": 100, "ports": 8},
 		{"id": "plant", "kind": "desk", "name": "Plant", "price": 1, "value": "room_heat",
 			"amount": -0.02},
 	]))
