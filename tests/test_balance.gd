@@ -140,3 +140,50 @@ func test_the_shop_changes_on_the_day_of_a_new_card() -> void:
 	var parts: Catalog = _parts()
 	equal(PcSearch.on("2020-02-09", parts).cards.size(), 1, "the day before")
 	equal(PcSearch.on("2020-02-10", parts).cards.size(), 2, "the day")
+
+
+func _play(style: String, seed_value: int, days: int) -> StylePlayer:
+	var player: StylePlayer = StylePlayer.new(style, seed_value, _parts(), _shop(), TestLines.three())
+	player.state.repair_book = RepairBook.from_text("[]")
+	player.play(days)
+	return player
+
+
+func test_each_style_plays_with_no_refused_command() -> void:
+	for style: String in PlayStyle.NAMES:
+		var player: StylePlayer = _play(style, 3, 120)
+		equal(player.problems, PackedStringArray(), style)
+		equal(player.log["days"], 120, style + ": days")
+		check(player.state.machines.size() > 0, style + ": a PC")
+		var sum: float = GameState.START_CASH
+		for kind: String in player.log["money"]:
+			sum += player.log["money"][kind]
+		near(sum, player.state.cash, 0.01, style + ": the money of the log is all money")
+
+
+func test_the_same_seed_gives_the_same_game() -> void:
+	for style: String in ["new", "greedy"]:
+		var first: String = JSON.stringify(_play(style, 7, 80).log)
+		equal(JSON.stringify(_play(style, 7, 80).log), first, style)
+		check(JSON.stringify(_play(style, 8, 80).log) != first, style + ": a different seed")
+
+
+func test_a_player_with_rentals_only_uses_no_other_income() -> void:
+	var player: StylePlayer = _play("rental", 1, 100)
+	check(player.log["money"]["rent"] > 0.0, "rent")
+	equal(player.log["money"].get("income", 0.0), 0.0, "users")
+	equal(player.log["models"], [], "models")
+
+
+func test_a_new_part_does_not_change_a_repair_that_is_paid() -> void:
+	var parts: Catalog = _parts()
+	parts.add(TestParts.make("memory", {"id": "cheap", "price": 10, "launch": "2020-01-07"}))
+	var job: Dictionary = {
+		"id": "one", "parts": ["case", "motherboard", "cpu", "cooler", "storage", "psu"], "dead": [],
+		"open": ["memory"], "min_tflops": 0, "min_vram_gb": 0, "pay": 200}
+	var player: StylePlayer = StylePlayer.new("repairs", 1, parts, _shop(), TestLines.three())
+	player.state.repair_book = RepairBook.from_text(JSON.stringify([job]))
+	player.play(8)
+	equal(player.problems, PackedStringArray(), "commands")
+	equal(player.log["repairs"]["one"]["done"], 1, "repairs")
+	near(player.log["repairs"]["one"]["profit"], 120.0, 0.001, "profit")
