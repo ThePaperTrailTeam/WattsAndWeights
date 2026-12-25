@@ -79,5 +79,8 @@
 	},
 	"garage_circuit": {
 		"line": "An electrician adds a second line and a second breaker. He asks no questions."
+	},
+	"garage_switch": {
+		"line": "A box with eight ports and sixteen small lights. The lights are the main feature."
 	}
 }

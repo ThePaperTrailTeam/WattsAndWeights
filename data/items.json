@@ -25,5 +25,6 @@
 	{"id": "garage_vent", "kind": "garage", "name": "Window vent", "price": 180, "room_cut": 0.25, "watts": 90},
 	{"id": "garage_rackfans", "kind": "garage", "name": "Rack fans", "price": 260, "machine_cut": 0.35, "watts": 60},
 	{"id": "garage_ac", "kind": "garage", "name": "Portable air conditioner", "price": 480, "room_cut": 0.50, "watts": 900},
-	{"id": "garage_circuit", "kind": "garage", "name": "Second circuit", "price": 1200, "limit_w": 3680}
+	{"id": "garage_circuit", "kind": "garage", "name": "Second circuit", "price": 1200, "limit_w": 3680},
+	{"id": "garage_switch", "kind": "garage", "name": "Network switch", "price": 60, "ports": 8}
 ]

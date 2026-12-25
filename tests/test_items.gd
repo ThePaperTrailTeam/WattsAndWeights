@@ -9,7 +9,7 @@ const IDS: Array[String] = [
 	"desk_plant", "desk_keyboard", "desk_coffee", "desk_chair", "desk_monitor",
 	"prog_sell", "prog_power", "prog_news",
 	"joke_memory", "joke_registry", "joke_toolbar",
-	"garage_fan", "garage_vent", "garage_rackfans", "garage_ac", "garage_circuit",
+	"garage_fan", "garage_vent", "garage_rackfans", "garage_ac", "garage_circuit", "garage_switch",
 ]
 const STANDARD: Dictionary = {
 	"scheme": "scheme_slat", "wallpaper": "wall_shutter", "cursor": "cursor_arrow",

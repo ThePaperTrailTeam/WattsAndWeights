@@ -57,6 +57,8 @@ static func _garage_effect(item: StoreItem) -> String:
 				UiKit.number(item.machine_cut * 100.0, 1))
 	if item.limit_w > 0.0:
 		texts.append("The breaker holds %s W more." % UiKit.count(roundi(item.limit_w)))
+	if item.ports > 0:
+		texts.append("The router gets %d ports more. Each PC that serves needs one." % item.ports)
 	if item.watts > 0.0:
 		texts.append("It draws %s W." % UiKit.count(roundi(item.watts)))
 	return " ".join(texts)

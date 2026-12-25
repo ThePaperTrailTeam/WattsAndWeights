@@ -32,7 +32,7 @@ const IDS: Array[String] = [
 	"saver_none", "saver_slats", "saver_loss",
 	"desk_plant", "desk_keyboard", "desk_coffee", "desk_chair", "desk_monitor",
 	"prog_sell", "prog_power", "prog_news", "joke_memory", "joke_registry", "joke_toolbar",
-	"garage_fan", "garage_vent", "garage_rackfans", "garage_ac", "garage_circuit",
+	"garage_fan", "garage_vent", "garage_rackfans", "garage_ac", "garage_circuit", "garage_switch",
 ]
 
 
@@ -363,6 +363,14 @@ static func _paint(p: Pen, id: String) -> void:
 			for x: float in [9.0, 17.0]:
 				p.flat(x, 9.0, 6.0, 15.0, LINE)
 				p.flat(x + 1.0, 10.0, 4.0, 6.0, SPOT)
+		"garage_switch":
+			p.path([8.0, 20.0, 8.0, 29.0])
+			p.path([16.0, 20.0, 16.0, 29.0])
+			p.path([24.0, 20.0, 24.0, 29.0])
+			p.box(2.0, 8.0, 28.0, 14.0, STEEL)
+			for port: int in 4:
+				p.flat(5.0 + float(port) * 6.0, 14.0, 4.0, 5.0, LINE)
+				p.flat(6.0 + float(port) * 6.0, 11.0, 2.0, 2.0, SPOT)
 		_:
 			p.box(3.0, 5.0, 26.0, 22.0, PAPER)
 			p.flat(5.0, 7.0, 22.0, 5.0, BLUE)

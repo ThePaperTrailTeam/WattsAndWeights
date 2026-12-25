@@ -2,7 +2,7 @@ extends TestCase
 ## The garage equipment: fans, a vent, an air conditioner, and a second circuit.
 
 const IDS: Array[String] = [
-	"garage_fan", "garage_vent", "garage_rackfans", "garage_ac", "garage_circuit",
+	"garage_fan", "garage_vent", "garage_rackfans", "garage_ac", "garage_circuit", "garage_switch",
 ]
 
 

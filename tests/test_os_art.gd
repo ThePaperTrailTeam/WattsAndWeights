@@ -15,7 +15,7 @@ const OTHERS: Array[String] = [
 	"prog_sell", "prog_power", "prog_news", "joke_memory", "joke_registry", "joke_toolbar",
 ]
 const GARAGE: Array[String] = [
-	"garage_fan", "garage_vent", "garage_rackfans", "garage_ac", "garage_circuit",
+	"garage_fan", "garage_vent", "garage_rackfans", "garage_ac", "garage_circuit", "garage_switch",
 ]
 const SIDES: Array[float] = [16.0, 22.0, 32.0]
 
