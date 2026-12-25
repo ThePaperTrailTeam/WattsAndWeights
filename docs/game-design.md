@@ -128,7 +128,7 @@ last PCs, and no goal after the guide. These four things close them.
   uses the same circuit as the PCs.
 - **Compute rental:** a PC can rent its card to a company. It is steady and simple, and it
   pays less than users who fill the PC. Thus each PC has a use.
-- **Goals:** ten goals lead from the second PC to a full garage. One shows at a time.
+- **Goals:** eleven goals lead from the second PC to a full garage. One shows at a time.
 - **Call:** fame, which brings more users to a good model, comes with the rivals.
 
 ### The internet of the garage
@@ -136,17 +136,37 @@ last PCs, and no goal after the guide. These four things close them.
 The human decided that the garage has an internet connection that the player manages. It
 comes after the garage loop, so that the balance of the loop is known first.
 
-- **The line limits the users.** Each user needs some upload speed, so a line serves only
-  a number of users, also if the PCs can serve more. The models program shows which of the
-  two is the limit.
-- **The player starts with a basic home line.** A better plan costs more each month. A
-  second line costs its own fee, and it continues when the first one fails.
+- **The line limits the users.** Each user needs some upload speed, so a line carries only
+  a number of users, also if the PCs can serve more. The users who pay are the smallest of
+  three numbers: the demand, the PCs, and the line. The models program shows all three, and
+  it says which one is the limit.
+- **The player starts with a basic home line.** A better plan costs more each month. A change
+  costs one payment for the technician, and it works on the next morning. A second line has
+  its own fee, and it carries the users while the first one is out.
+- **The fee is a cost of each hour,** as the electricity is. The finances and the daily profit
+  hold it.
 - **The provider has outages.** Users cannot reach the model during an outage. The mail of
-  the provider says the real cause and time first, and then it can be funny.
+  the provider says the real cause and time first, and then it can be funny. An outage comes
+  from the seed of the game, so it is the same at each speed. It ends after some hours, and
+  the first 30 days have none.
 - **Compute rental and repairs need no fast line,** so an outage never stops all income.
+- **The router has 4 ports,** and each PC that serves needs one. A network switch from the
+  store adds 8. With no free port, the paper at the rack says so.
+- **An old save keeps its users.** It gets the smallest line that carries them, and the switch
+  if it needs one, as a gift with one mail.
 - **The office adds the real network:** switches, ports, and cables. A slow switch limits a
   training run on several machines. The player can see the bottleneck and correct it.
-- **Call:** the numbers come from a pacing test, as in the garage loop.
+
+| Line | Users | Fee each month | Technician | Outages |
+|---|---|---|---|---|
+| Thimble Net, Home 10 | 100 | $20 | None | One in 40 days, 3 to 14 hours |
+| Puddle Cable, Cable 18 | 180 | $60 | $80 | One in 50 days, 3 to 12 hours |
+| Brookside Fiber, Fiber 30 | 300 | $130 | $250 | One in 60 days, 3 to 10 hours |
+| Waterfall Business Line, Business 120 | 1,200 | $280 | $600 | One in 90 days, 2 to 6 hours |
+| Pigeon Mobile, Mobile 15 (second line) | 150 | $25 | $40 | None |
+
+The pacing test plays these numbers. The basic line is no limit before the second PC. It
+becomes the limit when the better model comes, at about day 150.
 
 ## 5. Building a PC
 
@@ -513,7 +533,7 @@ Rules for the buffs:
 How the system works:
 
 - **Programs:** the shop for parts, the inventory, the finances, the models, the chat, the
-  mail, the news, the store, and the settings of the display. A program from the store gets
+  mail, the news, the store, the internet, and the settings of the display. A program from the store gets
   its own icon.
 - **Two windows show at the same time.** With the second monitor, three show. One more
   window puts the oldest one on the task bar.
@@ -562,6 +582,8 @@ each question: **if a person who stands there cannot see it, it is not on the sc
 - The PC and the parts stay on the workbench when the player goes away. The garage and the rack show
   them.
 - A breaker trip has no card. The lights go out, and a red light shows on the breaker box.
+- The router hangs on the wall above the window. One light is steady while the line works, and a
+  different one blinks at a different place during an outage. A cable goes to each PC that serves.
 - Three exceptions keep the game playable. A small, plain label shows the name and the state
   of the thing under the pointer. A small sign shows a new speed and fades, and stays during
   a pause. A, W, S, and D show faintly until the player used each one.

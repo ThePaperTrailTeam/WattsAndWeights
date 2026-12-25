@@ -86,6 +86,8 @@ The game is free, offline, and has no account. It sends nothing to anyone.
    time.
 6. **Set a price** at the PC and sell access, or rent a PC out.
 7. **Watch the power.** Reset the breaker in the garage if it trips.
+8. **Watch the internet line.** It carries only some users, and it can go
+   out for some hours. Order a better line in the program Internet.
 
 The game saves by itself and when you quit.
 
