@@ -188,6 +188,11 @@ func test_a_player_with_rentals_only_uses_no_other_income() -> void:
 	check(player.log["money"]["rent"] > 0.0, "rent")
 	equal(player.log["money"].get("income", 0.0), 0.0, "users")
 	equal(player.log["models"], [], "models")
+	var last: float = 0.0
+	for day: int in range(70, 100):
+		last += player.state.ledger.day_total(day, "rent")
+	check(last > 0.0, "rent at the end")
+	near(player.log["last_money"]["rent"], last, 0.01, "the rent of the last 30 days")
 
 
 func test_a_new_part_does_not_change_a_repair_that_is_paid() -> void:
@@ -250,6 +255,7 @@ func test_the_report_counts_games() -> void:
 		logs.append(JSON.parse_string(JSON.stringify(_play(style, 1, 60).log)))
 	var text: String = BalanceReport.of(logs, _parts(), TestLines.three(), _shop()).text()
 	check(text.begins_with("# Balance: 2 games of 60 days"), "head")
+	check(text.contains("| Last 30 days: rent | 1/1, "), "the rent at the end")
 	check(text.contains("| Large | 0/1 | 0/1 |"), "a line that nobody orders")
 	check(text.contains("| %s (second) | 0/1 | 0/1 |" % TestLines.three().second().name), "the second line")
 	check(text.contains("0 refused commands in 2 games"), "problems")

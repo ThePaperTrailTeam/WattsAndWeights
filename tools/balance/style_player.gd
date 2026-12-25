@@ -16,6 +16,8 @@ const SIZES: Array[float] = [0.1, 0.15, 0.2, 0.25, 0.3, 0.37, 0.45, 0.52, 0.6, 0
 const TOKENS: Array[float] = [2.0, 3.0, 5.0, 7.0, 10.0, 12.0, 14.0, 17.0, 20.0, 25.0, 35.0, 50.0]
 ## The quality of the goal `quality_50`. The screens and the goal use whole numbers.
 const GOAL_QUALITY: float = 49.5
+## The report compares the income of the users and of the rent in this number of days at the end.
+const LAST_DAYS: int = 30
 const MONEY_DAYS: Array[int] = [30, 60, 90, 120, 180, 240, 300, 364]
 
 var state: GameState
@@ -44,7 +46,7 @@ func _init(style_name: String, seed_value: int, parts: Catalog, shop: ItemCatalo
 	log = {
 		"style": style_name, "seed": seed_value, "goals": {}, "first_pc": -1, "second_pc": -1,
 		"days": 0, "nothing": 0, "longest_nothing": 0, "waiting": 0, "no_cash": 0, "debt": 0,
-		"dead_end": -1, "stuck": 0, "trips": 0, "profit": {}, "cash": {}, "money": {},
+		"dead_end": -1, "stuck": 0, "trips": 0, "profit": {}, "cash": {}, "money": {}, "last_money": {},
 		"parts": {}, "items": {}, "lines": {}, "line_days": {}, "best_line_days": {},
 		"limit_days": {}, "second_line": -1, "second_line_best_days": 0, "switch_best_days": 0,
 		"most_serving": 0, "models": [], "repairs": {}, "pcs": 0, "swaps": 0, "paybacks": [],
@@ -78,6 +80,10 @@ func play(last_day: int) -> void:
 		for hour: int in 24:
 			state.step_hour()
 		_count_money()
+	for kind: String in Ledger.KINDS:
+		log["last_money"][kind] = 0.0
+		for day: int in range(maxi(today() - LAST_DAYS, 0), today()):
+			log["last_money"][kind] += state.ledger.day_total(day, kind)
 	log["problems"] = problems
 
 

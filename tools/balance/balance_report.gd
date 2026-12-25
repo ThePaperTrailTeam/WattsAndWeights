@@ -154,6 +154,9 @@ func _money() -> void:
 				return spread(inner(list, "profit", str(day)), list.size()))
 			_by_style("Cash, day %d" % day, func(list: Array[Dictionary]) -> String:
 				return spread(inner(list, "cash", str(day)), list.size()))
+	for entry: Array in [["users", "income"], ["rent", "rent"]]:
+		_by_style("Last %d days: %s" % [StylePlayer.LAST_DAYS, entry[0]], func(list: Array[Dictionary]) -> String:
+			return spread(inner(list, "last_money", entry[1]), list.size()))
 	for kind: String in Ledger.KINDS:
 		_by_style("Mean of the game: %s" % kind, func(list: Array[Dictionary]) -> String:
 			return "%.0f" % (total(inner(list, "money", kind)) / list.size()))
