@@ -442,17 +442,22 @@ func _show_bench() -> void:
 	var is_moving: bool = still.is_live() or still.live_alpha() > 0.0
 	var from: String = still.shown_place()
 	var alpha: float = 1.0 if _sees_bench(from) else 0.0
+	# True while the bench belongs to the old picture that fades.
+	var uses_cover: bool = false
 	if _has_bench or bench.has_things():
 		alpha = lerpf(alpha, 1.0, still.live_alpha())
 	if still.cover_alpha() > 0.0 and still.live_alpha() <= 0.0 and still.cover_place() != from:
 		var cover: float = still.cover_alpha()
-		if not _sees_bench(from) or not _sees_bench(still.cover_place()):
-			alpha = lerpf(alpha, 1.0 if _sees_bench(still.cover_place()) else 0.0, cover)
+		if not _sees_bench(still.cover_place()):
+			alpha = lerpf(alpha, 0.0, cover)
+		elif not _sees_bench(from):
+			alpha = cover
+			uses_cover = true
 		else:
 			# The two pictures have different cameras, and the bench has one. It goes with the old
 			# picture, and then it comes with the new one.
 			alpha = absf(cover * 2.0 - 1.0)
-			from = still.cover_place() if cover > 0.5 else from
+			uses_cover = cover > 0.5
 	bench.visible = alpha > 0.0 or (is_moving and (_has_bench or bench.has_things()))
 	bench.modulate.a = alpha
 	bench.light_source = still
@@ -461,10 +466,12 @@ func _show_bench() -> void:
 	bench.window = _opening_rect(still.eye(), still.fov()) if _move == Move.DOOR else Rect2(Vector2.ZERO, size)
 	if is_moving:
 		bench.follow(still.eye(), still.fov())
-	elif from == "workshop":
+	elif (still.cover_place() if uses_cover else from) == "workshop":
 		bench.stand()
+	elif uses_cover:
+		bench.follow(still.cover_eye(), still.cover_fov())
 	else:
-		bench.follow(room.world().view_eye(from), room.world().view_fov(from))
+		bench.follow(still.eye(), still.fov())
 
 
 ## True if the picture of a place shows the bench, and the bench has something to show there.

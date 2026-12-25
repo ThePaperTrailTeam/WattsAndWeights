@@ -87,6 +87,8 @@ var _hold: SubViewport
 var _cover: TextureRect
 ## The place whose picture the cover shows.
 var _cover_from: String = "garage"
+## The place of the PC of this picture, if it is a near view.
+var _cover_near: int = -1
 var _black: ImageTexture
 ## 0: the layers show. 1: the cover hides the layers while they draw. 2: the cover fades.
 var _stage: int = 0
@@ -332,6 +334,15 @@ func cover_alpha() -> float:
 ## The place whose old picture the copy shows.
 func cover_place() -> String:
 	return _cover_from
+
+
+## The camera of the old picture that the copy shows.
+func cover_eye() -> Transform3D:
+	return world.view_eye(_cover_from, _cover_near) if world != null else GarageLayout.view(_cover_from)
+
+
+func cover_fov() -> float:
+	return world.view_fov(_cover_from, _cover_near) if world != null else GarageLayout.view_fov(_cover_from)
 
 
 ## True while layers wait for their pictures.
@@ -730,6 +741,7 @@ func _draw_next() -> void:
 func _cover_up() -> void:
 	_stage = 1
 	_cover_from = _shown
+	_cover_near = _shown_near
 	_cover.visible = true
 	_cover.modulate.a = 1.0
 	if not _has_pictures:

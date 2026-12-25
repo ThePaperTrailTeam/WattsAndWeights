@@ -1333,6 +1333,51 @@ func test_a_pc_on_the_bench_shows_from_each_place_that_sees_it() -> void:
 		stage.free()
 
 
+## With less motion, the old picture goes with a short fade above the new one. The bench is part of the one
+## picture that sees it: it uses the camera of this picture, and it fades with it.
+func test_the_bench_fades_with_the_picture_that_sees_it() -> void:
+	for way: Array in [["garage", "door"], ["near", "door"], ["door", "garage"]]:
+		var state: GameState = _state(2)
+		var stage: WorldStage = _stage(state)
+		var still: StillView = stage.room.still()
+		var bench: WorldBench = stage.bench
+		var build: PcBuild = PcBuild.new()
+		build.place(TestParts.make("case"))
+		bench.show_build(build)
+		var lamp: Vector3 = BenchLayout.lamp_point("good")
+		var first: String = "rack" if way[0] == "near" else way[0]
+		stage.go_to(first, true)
+		if way[0] == "near":
+			stage.shelf.look_at(state.machines[1].id)
+			equal(still.shown_place(), "near", "the view is near one PC")
+		var is_old: bool = way[1] == "door"
+		var place: Vector2 = GarageLayout.project_from(still.eye(), still.fov(), lamp, stage.size)
+		if is_old:
+			# The old picture still shows while the pictures of the door come.
+			stage.place = "door"
+			stage._use_near()
+			stage._show_bench()
+			near(bench.see(lamp).distance_to(place), 0.0, 0.001, "%s: the bench stands before the fade" % [way])
+			stage.place = first
+		still._cover_up()
+		stage._is_held = true
+		stage.go_to(way[1], true)
+		if not is_old:
+			place = GarageLayout.project_from(still.eye(), still.fov(), lamp, stage.size)
+		var steps: int = 0
+		while still.cover_alpha() > 0.0 and steps < 100:
+			steps += 1
+			stage.advance(0.0)
+			var old: float = still.cover_alpha()
+			near(bench.modulate.a, old if is_old else 1.0 - old, 0.0001, "%s: the bench fades with its picture" % [way])
+			near(bench.see(lamp).distance_to(place), 0.0, 0.001, "%s: the bench stands in the fade" % [way])
+			still.advance(0.05)
+		check(steps > 3, "%s: the fade has steps: %d" % [way, steps])
+		stage.advance(0.0)
+		equal(bench.visible, not is_old, "%s: at the end" % [way])
+		stage.free()
+
+
 ## The case, the free parts, and the lamps of the switch box are not in the pictures of the room. They must
 ## turn with the room on the way to the bench and away from it.
 func test_the_things_on_the_bench_turn_with_the_room() -> void:
