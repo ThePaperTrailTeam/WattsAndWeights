@@ -57,6 +57,14 @@ func test_no_free_slot_for_a_third_card() -> void:
 	equal(b.parts_in("gpu").size(), 2, "the third card is not there")
 
 
+func test_the_reason_of_a_board_with_one_card_slot() -> void:
+	var b: PcBuild = PcBuild.new()
+	b.place(TestParts.make("motherboard", {"name": "Small board", "pcie_slots": 1}))
+	b.place(TestParts.make("gpu", {"id": "g1"}))
+	var issue: BuildIssue = b.place(TestParts.make("gpu", {"id": "g2"}))
+	equal(issue.message if issue else "", "Small board has 1 PCIe slot, but the build has 2 cards.", "the reason")
+
+
 func test_no_free_slot_when_the_board_comes_last() -> void:
 	var b: PcBuild = PcBuild.new()
 	for id: String in ["g1", "g2", "g3"]:

@@ -217,8 +217,9 @@ func _free_slot_issue(board: Part, cards: Array[Part], kits: Array[Part]) -> Bui
 	if board == null:
 		return null
 	if cards.size() > board.num("pcie_slots"):
-		return _issue("no_free_slot", "%s has %d PCIe slots, but the build has %d cards." % [
-			board.name, board.num("pcie_slots"), cards.size()])
+		return _issue("no_free_slot", "%s has %s, but the build has %d cards." % [
+			board.name, "1 PCIe slot" if board.num("pcie_slots") == 1.0 else "%d PCIe slots" % board.num("pcie_slots"),
+			cards.size()])
 	var sticks: float = 0.0
 	for kit: Part in kits:
 		sticks += kit.num("sticks")
