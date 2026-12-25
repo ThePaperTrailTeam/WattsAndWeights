@@ -104,5 +104,50 @@
 			"size_gb": 64,
 			"sticks": 4
 		}
+	},
+	{
+		"id": "vengeance_lpx_128gb_8x16_2666",
+		"type": "memory",
+		"name": "Vengeance LPX 128 GB (8 x 16 GB) DDR4-2666",
+		"maker": "Corsair",
+		"launch": "2019-07-21",
+		"price": 580,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/memory/cmk128gx4m8a2666c16/vengeancea-lpx-128gb-8-x-16gb-ddr4-dram-2666mhz-c16-memory-kit-black-cmk128gx4m8a2666c16",
+		"specs": {
+			"ddr": 4,
+			"size_gb": 128,
+			"sticks": 8
+		}
+	},
+	{
+		"id": "vengeance_lpx_32gb_1x32_2666",
+		"type": "memory",
+		"name": "Vengeance LPX 32 GB (1 x 32 GB) DDR4-2666",
+		"maker": "Corsair",
+		"launch": "2019-08-19",
+		"price": 150,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/memory/cmk32gx4m1a2666c16/vengeancea-lpx-32gb-1-x-32gb-ddr4-dram-2666mhz-c16-memory-kit-black-cmk32gx4m1a2666c16",
+		"specs": {
+			"ddr": 4,
+			"size_gb": 32,
+			"sticks": 1
+		}
+	},
+	{
+		"id": "vengeance_lpx_256gb_8x32_2666",
+		"type": "memory",
+		"name": "Vengeance LPX 256 GB (8 x 32 GB) DDR4-2666",
+		"maker": "Corsair",
+		"launch": "2021-07-29",
+		"price": 1100,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/memory/cmk256gx4m8a2666c16/vengeancea-lpx-256gb-8-x-32gb-ddr4-dram-2666mhz-c16-memory-kit-black-cmk256gx4m8a2666c16",
+		"specs": {
+			"ddr": 4,
+			"size_gb": 256,
+			"sticks": 8
+		}
 	}
 ]
