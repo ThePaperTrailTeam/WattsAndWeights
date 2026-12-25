@@ -559,6 +559,8 @@ each question: **if a person who stands there cannot see it, it is not on the sc
 - The text on a paper looks written on that paper. It lies in the plane of the paper, it has the
   light of the room, and no tape and no clip covers it.
 - The things on the workbench turn with the room when the player comes and goes.
+- The PC and the parts stay on the workbench when the player goes away. The garage and the rack show
+  them.
 - A breaker trip has no card. The lights go out, and a red light shows on the breaker box.
 - Three exceptions keep the game playable. A small, plain label shows the name and the state
   of the thing under the pointer. A small sign shows a new speed and fades, and stays during

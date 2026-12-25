@@ -127,8 +127,10 @@ time. The steps below are the official way, and they change only this game.
 
 The long steps are in `FIRST-START.txt`.
 
-The first start can show no picture for about 15 seconds while the game prepares
-its graphics. Later starts are fast. The game starts in the full screen. The video
+The first start is slow, because the graphics card compiles its programs. On an
+Apple M5, the window stays empty for 9 to 19 seconds. Then the picture of the
+door shows, and the game is ready 27 to 38 seconds after the start. Later starts
+are fast. The game starts in the full screen. The video
 options, or Control+Command+F on macOS, change it to a window.
 
 The game needs Vulkan 1.0, Metal 3, or Direct3D 12 (Forward+ in Godot 4.7).
