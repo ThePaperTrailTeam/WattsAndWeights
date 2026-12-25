@@ -1,0 +1,59 @@
+name: check
+
+# Run the tests on Linux, Windows, and macOS. The release workflow also calls this one.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  check:
+    name: check (${{ matrix.system }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: linux
+            runner: ubuntu-24.04
+          - system: windows
+            runner: windows-2025
+          - system: macos
+            runner: macos-15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # Git for Windows would change the line ends of the shell scripts.
+      - name: Keep the line ends
+        if: matrix.system == 'windows'
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Restore the Godot files
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/godot-downloads
+          key: godot-${{ matrix.system }}-${{ hashFiles('tools/ci/godot-4.7.2.sha512') }}
+
+      - name: Install Godot
+        env:
+          SYSTEM: ${{ matrix.system }}
+          DOWNLOADS: ${{ runner.temp }}/godot-downloads
+          INSTALL: ${{ runner.temp }}/godot
+        run: tools/ci/install_godot.sh "$SYSTEM"
+
+      - name: Run the tests
+        run: sh tools/check.sh
