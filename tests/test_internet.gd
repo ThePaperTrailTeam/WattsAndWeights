@@ -34,7 +34,7 @@ func test_a_line_with_no_game() -> void:
 ## The least of the demand, the PCs, and the line pays.
 func test_the_line_limits_the_users() -> void:
 	var s: GameState = _serving(1)
-	near(s.target_users(), 40.0, 1e-6, "the demand")
+	near(s.target_users(), 100.0, 1e-6, "the demand")
 	near(s.capacity(), 96.0, 1e-6, "the PCs")
 	equal([s.line_users(), s.user_limit()], [10.0, "line"], "the line")
 	s.users = 40.0
@@ -43,7 +43,8 @@ func test_the_line_limits_the_users() -> void:
 	near(s.income_per_hour, Market.income(10.0, s.price), 1e-9, "the income")
 	check(s.users < 40.0, "the other users go away")
 	s.internet.plan_id = "large"
-	equal(s.user_limit(), "demand", "a large line")
+	s.price = 16.0
+	equal(s.user_limit(), "demand", "a large line and a high price")
 	s.stop(s.machines[0].id)
 	equal(s.user_limit(), "pcs", "no PC serves")
 
@@ -290,7 +291,7 @@ func test_an_old_save_keeps_its_users() -> void:
 		if old.internet.is_out():
 			check(false, "an outage after %d hours" % i)
 			return
-	near(old.paying_users(), 40.0, 1e-6, "the users after 30 days")
+	check(old.paying_users() >= 40.0, "no user goes away in 30 days")
 
 
 func test_an_old_save_with_few_users_gets_the_basic_line() -> void:

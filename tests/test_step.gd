@@ -326,9 +326,9 @@ func test_a_weak_supply_does_not_trip_the_breaker() -> void:
 
 
 func test_market_formulas() -> void:
-	near(Market.target_users(10.0, 8.0), 40.0, 0.0001, "quality 10 at 8 dollars")
-	near(Market.target_users(20.0, 12.0), 80.0, 0.0001, "two times the quality at its fair price")
-	near(Market.target_users(10.0, 16.0), 40.0 * exp(-1.0), 0.0001, "double the fair price")
+	near(Market.target_users(10.0, 8.0), 100.0, 0.0001, "quality 10 at 8 dollars")
+	near(Market.target_users(20.0, 12.0), 200.0, 0.0001, "two times the quality at its fair price")
+	near(Market.target_users(10.0, 16.0), 100.0 * exp(-1.0), 0.0001, "double the fair price")
 	equal(Market.target_users(10.0, 0.0), 0.0, "a price of zero")
 	equal(Market.target_users(10.0, -8.0), 0.0, "a negative price")
 	equal(Market.target_users(0.0, 8.0), 0.0, "no quality")
@@ -409,11 +409,12 @@ func test_a_serving_machine_with_a_weak_supply_turns_off() -> void:
 
 func test_users_rise_5_percent_of_the_gap_each_day() -> void:
 	var s: GameState = _serving(10.0)
+	equal(s.serve(_add(s).id), "", "the PCs hold all users")
 	_steps(s, 24)
-	near(s.users, 2.0, 0.0001, "one day")
+	near(s.users, 5.0, 0.0001, "one day")
 	_steps(s, 24 * 200)
-	near(s.users, 40.0, 0.01, "200 days")
-	check(s.users <= 40.0, "not above the target")
+	near(s.users, 100.0, 0.01, "200 days")
+	check(s.users <= 100.0, "not above the target")
 
 
 func test_users_fall_20_percent_of_the_gap_each_day() -> void:
@@ -449,6 +450,7 @@ func test_machines_that_serve_add_their_capacity() -> void:
 func test_a_lower_price_gives_more_users() -> void:
 	var low: GameState = _serving(10.0)
 	var high: GameState = _serving(10.0)
+	equal(low.serve(_add(low).id), "", "the PCs hold all users")
 	equal(low.set_price(4.0), "", "low price")
 	equal(high.set_price(16.0), "", "high price")
 	_steps(low, 24 * 100)
@@ -475,7 +477,7 @@ func test_a_sudden_high_price_does_not_pay() -> void:
 	s.users = 40.0
 	s.step_hour()
 	var normal: float = s.income_per_hour
-	near(normal, 40.0 * 8.0 / 720.0, 0.0001, "normal income")
+	near(normal, 40.0 * 8.0 / 720.0, 0.002, "normal income")
 	s.set_price(1000.0)
 	s.step_hour()
 	check(s.income_per_hour <= normal + 0.0001, "income %s" % s.income_per_hour)

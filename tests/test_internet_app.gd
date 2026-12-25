@@ -153,7 +153,7 @@ func test_the_models_show_the_three_numbers_and_the_limit() -> void:
 	state.serve(state.machines[0].id)
 	app.refresh()
 	equal([app.target_label.text, app.capacity_label.text, app.line_label.text],
-			["40", UiKit.count(floori(state.capacity())), "10"], "the numbers")
+			["100", UiKit.count(floori(state.capacity())), "10"], "the numbers")
 	equal(app.limit_label.text, "The internet line", "the smallest one")
 	check(app.price_hint.text.contains("line"), app.price_hint.text)
 	check(app.line_button.visible, "the way to the program")
@@ -162,8 +162,9 @@ func test_the_models_show_the_three_numbers_and_the_limit() -> void:
 	app.line_button.pressed.emit()
 	equal(paths, ["computer/internet"] as Array[String], "the path")
 	state.internet.plan_id = "large"
+	state.price = 16.0
 	app.refresh()
-	equal(app.limit_label.text, "The demand", "a larger line")
+	equal(app.limit_label.text, "The demand", "a larger line and a high price")
 	check(not app.line_button.visible, "no better line is necessary")
 	app.free()
 

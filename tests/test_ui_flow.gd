@@ -977,7 +977,8 @@ func test_workbench_shows_the_parts_on_the_way() -> void:
 
 func test_serve_card_says_when_more_machines_do_not_help() -> void:
 	var main: Main = _open_machine()
-	main.state.release(_add_model(main, "Kevin", 10.0).id)
+	# One PC holds all users of a weak model.
+	main.state.release(_add_model(main, "Kevin", 5.0).id)
 	var other: Machine = _add_machine(main, 100.0)
 	main.state.serve(other.id)
 	main.go("rack/%d" % main.state.machines[0].id)
