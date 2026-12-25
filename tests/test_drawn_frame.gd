@@ -72,3 +72,21 @@ func test_the_first_screen_waits_for_a_window_that_nobody_sees() -> void:
 	check(not screen.is_waiting(), "a very slow computer starts too")
 	screen.free()
 	DrawnFrame.counter = Callable()
+
+
+## The picture covers the live door, so the two must have the same size and place.
+func test_the_picture_of_the_door_fits_the_live_door() -> void:
+	equal(Vector2i(LoadingScreen.PICTURE.get_size()), LoadingScreen.PICTURE_SIZE, "the size of the file")
+	var lamp: Vector3 = WorldDoor.opening_corners(1.0)[0]
+	var whole: Vector2 = Vector2(LoadingScreen.PICTURE_SIZE)
+	var world: GarageWorld = GarageWorld.new()
+	var eye: Transform3D = world.view_eye("door")
+	for window: Vector2 in [Vector2(1280.0, 720.0), Vector2(1280.0, 800.0), Vector2(960.0, 720.0),
+			Vector2(1720.0, 720.0), Vector2(2560.0, 720.0)]:
+		var rect: Rect2 = LoadingScreen.picture_rect(window)
+		check(rect.position.x <= 0.0 and rect.end.x >= window.x, "it fills the window %s" % window)
+		var flat: Vector2 = rect.position + GarageLayout.project_from(eye, WorldDoor.FOV, lamp, whole) * rect.size / whole
+		var live: Vector2 = GarageLayout.project_from(eye, WorldDoor.FOV, lamp, window)
+		near(rect.size.x / rect.size.y, whole.x / whole.y, 0.0001, "with no stretch")
+		near(flat.distance_to(live), 0.0, 0.01, "a corner of the door is at one place at %s" % window)
+	world.free()
