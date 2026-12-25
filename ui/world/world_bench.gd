@@ -714,6 +714,8 @@ func _shadow(parent: Node3D, at: Vector3, size: Vector2) -> void:
 
 ## Uses the light of the room: the lamp needs power, and the window gives the day.
 func _use_light() -> void:
+	# The shader of the picture does not read `modulate`, so a fade must come here too.
+	(_show.material as ShaderMaterial).set_shader_parameter("alpha", modulate.a)
 	var power: float = 1.0
 	var day: float = 0.0
 	var dusk: float = 0.0

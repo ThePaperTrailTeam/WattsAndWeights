@@ -370,6 +370,18 @@ func test_the_vise_of_the_bench_is_at_the_place_of_the_vise_in_the_room() -> voi
 	vise.free()
 
 
+## The picture of the bench has its own shader, which does not read `modulate`. So the bench must give it the
+## strength of a fade.
+func test_the_picture_of_the_bench_fades_with_the_bench() -> void:
+	var bench: WorldBench = _bench()
+	bench._set_up()
+	for strength: float in [0.0, 0.25, 1.0]:
+		bench.modulate.a = strength
+		bench._use_light()
+		equal((bench._show.material as ShaderMaterial).get_shader_parameter("alpha"), strength, "the shader has the strength %.2f" % strength)
+	bench.free()
+
+
 ## In a close view of the rack, a post of it stands before the bench.
 func test_the_posts_of_the_rack_are_holes_in_the_picture_of_the_bench() -> void:
 	var posts: Array[Node3D] = WorldBench.make_posts()
