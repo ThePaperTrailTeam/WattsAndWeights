@@ -41,6 +41,7 @@ const PAUSES: Dictionary[String, String] = {
 	"breaker_tripped": "The breaker trips",
 	"supply_overload": "A PC shuts down",
 	"cash_negative": "The cash goes below zero",
+	"line_out": "The internet goes out",
 	"training_done": "A model is ready",
 	"delivery": "Parts arrive",
 	"goal_done": "A goal is complete",

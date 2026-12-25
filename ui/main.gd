@@ -36,6 +36,8 @@ const NOTES: Dictionary[String, Array] = {
 	"supply_overload": ["{machine} shut down. Its power supply is too small.", "Go to the rack", "rack"],
 	"first_dollar": ["{name} earned its first dollar!", "Go to the finances", "computer/finances"],
 	"cash_negative": ["The cash is below zero.", "Go to the finances", "computer/finances"],
+	"line_out": ["The internet is out until {until}.", "Show the line", "computer/internet"],
+	"line_changed": ["The new line of {provider} works.", "Show the line", "computer/internet"],
 	"goal_done": ["Done: {name}.", "Show the goals", "computer/goals"],
 }
 
