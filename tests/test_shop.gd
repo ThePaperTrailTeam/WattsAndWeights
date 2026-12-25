@@ -10,8 +10,8 @@ var _events: Array[Dictionary] = []
 
 
 func test_start() -> void:
-	var s: GameState = _state()
-	equal(s.cash, 1000.0, "start cash")
+	var s: GameState = GameState.create(Catalog.new(), 7)
+	equal(s.cash, GameState.START_CASH, "start cash")
 	equal(s.hour, 0, "start hour")
 	equal(s.inventory.size(), 0, "no part")
 	equal(s.machines.size(), 0, "no machine")
@@ -470,6 +470,7 @@ func _state(more: Array[Part] = []) -> GameState:
 		c.add(part)
 	equal(c.errors.size(), 0, "the test catalog is valid")
 	var s: GameState = GameState.create(c, 7, null, TestLines.unlimited())
+	s.cash = 1000.0
 	s.changed.connect(func() -> void: _changed += 1)
 	s.happened.connect(func(event: Dictionary) -> void: _events.append(event))
 	return s

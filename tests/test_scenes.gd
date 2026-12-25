@@ -55,6 +55,7 @@ func test_large_numbers_fit() -> void:
 func test_bar_shows_the_state() -> void:
 	var state: GameState = GameState.create(Catalog.new(), 1, null, TestLines.unlimited())
 	state.hour = 31 * 24 + 22
+	state.cash = 1000.0
 	var bar: StatusBar = _bar(state)
 	equal(bar.number("cash"), "$1,000.00", "cash")
 	equal(bar.number("rate"), "$0.00", "rate")

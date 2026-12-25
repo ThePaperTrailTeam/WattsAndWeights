@@ -53,7 +53,7 @@ func test_the_fee_is_a_cost_of_each_hour() -> void:
 	var s: GameState = _game()
 	for i: int in 7 * DAY:
 		s.step_hour()
-	near(s.cash, 1000.0 - 0.1 * 7 * DAY, 1e-6, "72 dollars in 720 hours")
+	near(s.cash, GameState.START_CASH - 0.1 * 7 * DAY, 1e-6, "72 dollars in 720 hours")
 	near(s.ledger.day_total(3, "internet"), -2.4, 1e-9, "the ledger")
 	near(s.daily_profit(), -2.4, 1e-9, "the profit of a day")
 	near(s.net_per_second(), -0.1 * SimClock.HOURS_PER_SECOND, 1e-9, "the profit of now")

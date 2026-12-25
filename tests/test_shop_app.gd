@@ -19,7 +19,9 @@ func _state(more: Array[Part] = []) -> GameState:
 	for part: Part in more:
 		catalog.add(part)
 	equal(catalog.errors.size(), 0, ", ".join(catalog.errors))
-	return GameState.create(catalog, 1)
+	var state: GameState = GameState.create(catalog, 1)
+	state.cash = 1000.0
+	return state
 
 
 func _part(type: String, id: String, changes: Dictionary = {}) -> Part:

@@ -5,8 +5,10 @@ const DAY: int = 24
 
 
 func _state() -> GameState:
-	return GameState.create(Catalog.new(), 1, ItemCatalog.from_text(
+	var state: GameState = GameState.create(Catalog.new(), 1, ItemCatalog.from_text(
 			'[{"id":"switch","kind":"garage","name":"Switch","price":60,"ports":8}]'), TestLines.three())
+	state.cash = 1000.0
+	return state
 
 
 func _app(state: GameState) -> InternetApp:

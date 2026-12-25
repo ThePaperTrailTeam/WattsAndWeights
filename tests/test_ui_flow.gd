@@ -17,7 +17,9 @@ static var SAVES: String = "user://test_ui_flow_%d" % OS.get_process_id()
 ## The main scene with one test part of each type and no file from the player.
 func _open(extra: Array[Part] = []) -> Main:
 	_wipe()
-	return _start(extra)
+	var main: Main = _start(extra)
+	main.state.cash = 1000.0
+	return main
 
 
 ## The main scene with the saves that are in the test folder.
