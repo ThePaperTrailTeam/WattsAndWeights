@@ -17,6 +17,9 @@ const QUALITY_WORDS: Dictionary[int, String] = {
 	80: "It is useful. People start to trust it, which is a new problem.",
 	101: "It is very good. It knows this, and it tells people.",
 }
+const LIMITS: Dictionary[String, String] = {
+	"demand": "The demand", "pcs": "Your PCs", "line": "The internet line",
+}
 const PRICE_NOTE: String = "This price is not set yet. Click the field, and push Return."
 
 var selected_id: int = 0
@@ -38,6 +41,11 @@ var serve_button: Button
 var users_label: Label
 var target_label: Label
 var capacity_label: Label
+var line_label: Label
+## The number that stops more users from paying.
+var limit_label: Label
+## The way to a better line. It shows while the line is the limit.
+var line_button: Button
 var income_label: Label
 var price_field: LineEdit
 var price_hint: Label
@@ -284,7 +292,7 @@ func _show_market(model: AiModel) -> void:
 		return
 	var paying: float = _state.paying_users()
 	users_label.text = UiKit.count(floori(paying))
-	UiKit.tip(users_label, "The users move toward the smaller of the two numbers below.\n"
+	UiKit.tip(users_label, "The users move toward the smallest of the three numbers below.\n"
 			+ "Up: %s percent of the gap each day. Down: 20 percent of the gap each day." % \
 			UiKit.number(5.0 * (1.0 + _state.buff("user_growth")), 2))
 	target_label.text = UiKit.count(floori(_state.target_users()))
@@ -292,6 +300,11 @@ func _show_market(model: AiModel) -> void:
 	capacity_label.text = UiKit.count(floori(_state.capacity()))
 	UiKit.tip(capacity_label, "The sum for all machines that serve:\n"
 			+ "memory speed in GB/s / (2 x %s billion parameters) x 0.5" % UiKit.number(model.params_b))
+	line_label.text = UiKit.count(floori(_state.line_users()))
+	UiKit.tip(line_label, InternetApp.state_text(_state) + " Each user needs a part of its speed.")
+	var limit: String = _state.user_limit()
+	limit_label.text = LIMITS[limit]
+	line_button.visible = limit == "line"
 	var income: float = _state.income_per_hour * 24.0
 	income_label.text = "%s a day" % UiKit.money(income)
 	UiKit.tip(income_label, "%s users x %s / 30 days = %s a day" % [
@@ -299,9 +312,13 @@ func _show_market(model: AiModel) -> void:
 	if not _has_draft and not _is_typing():
 		_write_price()
 	var hint: String = price_words(_state.price, _state.fair_price())
-	if _state.capacity() > 0.0 and _state.target_users() > _state.capacity():
+	if limit == "line" and _state.internet.is_out():
+		hint += " The internet is out, so not all users can reach it."
+	elif limit == "line":
+		hint += " More users want it than your line carries. A better line helps."
+	elif limit == "pcs" and _state.capacity() > 0.0:
 		hint += " More users want it than your machines can serve."
-	elif paying < minf(_state.target_users(), _state.capacity()) * 0.9:
+	elif limit == "demand" and paying < _state.target_users() * 0.9:
 		hint += " More users arrive each day."
 	price_hint.text = hint
 
@@ -438,11 +455,17 @@ func _make_market() -> Control:
 	body.add_child(HSeparator.new())
 	var labels: Array[Label] = _add_values(body, [
 		"Users who pay now", "Users who want it at this price", "Users that your PCs can serve",
-		"Income"])
+		"Users that your line carries", "The limit now", "Income"])
 	users_label = labels[0]
 	target_label = labels[1]
 	capacity_label = labels[2]
-	income_label = labels[3]
+	line_label = labels[3]
+	limit_label = labels[4]
+	limit_label.theme_type_variation = ""
+	income_label = labels[5]
+	line_button = UiKit.button("Show the internet lines")
+	line_button.pressed.connect(func() -> void: go_wanted.emit("computer/internet"))
+	body.add_child(line_button)
 	body.add_child(HSeparator.new())
 	var price: HBoxContainer = UiKit.row(4)
 	body.add_child(price)

@@ -114,3 +114,66 @@ func test_an_outage_shows_in_the_program_and_in_the_alerts() -> void:
 	_run_until(state, func() -> bool: return not state.internet.is_out())
 	equal(Alerts.list(state).size(), 0, "it ends with the outage")
 	app.free()
+
+
+# ---------------------------------------------------------------- the models and the paper
+
+## A game in which 40 people want a model, and one PC can serve many of them.
+func _selling() -> GameState:
+	var state: GameState = _state()
+	for type: String in PcBuild.SLOTS:
+		state.catalog.add(TestParts.make(type, {"launch": "2019-01-01"}))
+	var model: AiModel = AiModel.new()
+	model.id = state._take_id()
+	model.name = "Kevin"
+	model.params_b = 0.1
+	model.tokens_b = 2.0
+	model.quality = 10.0
+	state.models.append(model)
+	state.release(model.id)
+	state.set_price(state.fair_price())
+	_build(state)
+	return state
+
+
+func _build(state: GameState) -> Machine:
+	var build: PcBuild = PcBuild.new()
+	for type: String in PcBuild.SLOTS:
+		state.inventory.append(type)
+		build.place(state.catalog.find(type))
+	equal(state.assemble(build, "Rig"), "", "a PC")
+	return state.machines[-1]
+
+
+func test_the_models_show_the_three_numbers_and_the_limit() -> void:
+	var state: GameState = _selling()
+	var app: ModelsApp = ModelsApp.new()
+	app.bind(state)
+	equal(app.limit_label.text, "Your PCs", "no PC serves")
+	state.serve(state.machines[0].id)
+	app.refresh()
+	equal([app.target_label.text, app.capacity_label.text, app.line_label.text],
+			["40", UiKit.count(floori(state.capacity())), "10"], "the numbers")
+	equal(app.limit_label.text, "The internet line", "the smallest one")
+	check(app.price_hint.text.contains("line"), app.price_hint.text)
+	check(app.line_button.visible, "the way to the program")
+	var paths: Array[String] = []
+	app.go_wanted.connect(func(path: String) -> void: paths.append(path))
+	app.line_button.pressed.emit()
+	equal(paths, ["computer/internet"] as Array[String], "the path")
+	state.internet.plan_id = "large"
+	app.refresh()
+	equal(app.limit_label.text, "The demand", "a larger line")
+	check(not app.line_button.visible, "no better line is necessary")
+	app.free()
+
+
+func test_the_models_say_that_the_line_is_out() -> void:
+	var state: GameState = _selling()
+	state.serve(state.machines[0].id)
+	state.internet.out_until = state.hour + 5
+	var app: ModelsApp = ModelsApp.new()
+	app.bind(state)
+	equal(app.line_label.text, "0", "the line")
+	check(app.price_hint.text.contains("out"), app.price_hint.text)
+	app.free()
