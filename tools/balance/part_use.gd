@@ -2,7 +2,8 @@ class_name PartUse
 extends RefCounted
 ## Which parts are the best buy, and on how many days. It looks at the shop and plays no game.
 
-## For each part: the days on which it is in the cheapest PC for some card that nobody beats.
+## For each part: the days on which it is in the cheapest PC for some card that nobody beats, with
+## each processor that gives more speed, and with the memory and the drives of each run.
 var days_used: Dictionary[String, int] = {}
 ## For each card: the days on sale, the days on which no other card beats it, and the days on which
 ## a PC with it gives the most rent, or serves the most users, for its price.
@@ -47,27 +48,35 @@ func _look(search: PcSearch, date: String) -> Dictionary:
 	var found: Dictionary = {"rent": "", "users": "", "cards": 0}
 	for card: Part in search.shop.of_type("gpu"):
 		for count: int in range(1, PcSearch.MOST_CARDS + 1):
-			var ids: Array[String] = search.pc_with(card, count)
-			if ids.is_empty():
-				continue
-			var machine: Machine = Machine.new()
-			machine.build = GaragePlayer.build_of(ids, search.shop)
-			if search.cards.has(card):
-				for id: String in ids:
-					used[id] = true
-			var price: float = machine.build.price()
-			var gain: float = 24.0 * (Market.rent(machine.speed_tflops) - Market.electricity(machine.load_watts))
-			if gain > 0.0 and price / gain < payback.get(card.id, INF):
-				payback[card.id] = price / gain
-				payback_date[card.id] = date
-			if gain / price > best_rent:
-				best_rent = gain / price
-				found["rent"] = card.id
-				found["cards"] = count
-			if machine.bandwidth_gbs / price > best_users:
-				best_users = machine.bandwidth_gbs / price
-				found["users"] = card.id
+			for ids: Array[String] in search.pcs_with(card, count):
+				var machine: Machine = Machine.new()
+				machine.build = GaragePlayer.build_of(ids, search.shop)
+				if search.cards.has(card):
+					for id: String in ids + _for_runs(search, machine):
+						used[id] = true
+				var price: float = machine.build.price()
+				var gain: float = 24.0 * (Market.rent(machine.work_tflops()) - Market.electricity(machine.load_watts))
+				if gain > 0.0 and price / gain < payback.get(card.id, INF):
+					payback[card.id] = price / gain
+					payback_date[card.id] = date
+				if gain / price > best_rent:
+					best_rent = gain / price
+					found["rent"] = card.id
+					found["cards"] = count
+				if machine.bandwidth_gbs / price > best_users:
+					best_users = machine.bandwidth_gbs / price
+					found["users"] = card.id
 	found["used"] = used.keys()
 	if best_rent > 0.0:
 		changes.append({"date": date, "id": found["rent"], "cards": found["cards"], "days": 1.0 / best_rent})
+	return found
+
+
+## The cheapest memory that uses all card memory of the PC, and the cheapest drives for each run.
+static func _for_runs(search: PcSearch, machine: Machine) -> Array[String]:
+	var found: Array[String] = search.with_size(
+			machine.build, "memory", machine.memory_gb * ModelMath.PC_GB_FOR_CARD_GB, 1.0)
+	for tokens: float in StylePlayer.TOKENS:
+		found.append_array(search.with_size(
+				machine.build, "storage", ModelMath.drive_gb_for(tokens), 1.0))
 	return found

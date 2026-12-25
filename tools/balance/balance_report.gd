@@ -277,10 +277,10 @@ func _cards() -> void:
 			"%d/%d" % [bought.x, games.size()], str(bought.y)])
 
 
-## The simulation reads no other value of these parts than the fit, the watts, and the price.
+## `PartUse` tells which PCs count.
 func _other_parts() -> void:
 	var use: PartUse = PartUse.of(parts, days)
-	_head("Other parts: days in the cheapest PC", ["Part", "Type", "Price", "Days", "Games that buy it", "Pieces"])
+	_head("Other parts: days in a good PC", ["Part", "Type", "Price", "Days", "Games that buy it", "Pieces"])
 	var never: Dictionary[String, PackedStringArray] = {}
 	var later: int = 0
 	for type: String in PcBuild.SLOTS:
@@ -298,7 +298,7 @@ func _other_parts() -> void:
 					never[type] = PackedStringArray()
 				never[type].append("%s ($%.0f, %d games)" % [part.name, part.price, bought.x])
 	_line("")
-	_line("Not one day in the cheapest PC (the games are those in which a new player takes it by chance):")
+	_line("Not one day in a good PC (the games are those in which a new player takes it by chance):")
 	_line("")
 	for type: String in never:
 		_line("- %s: %d. %s." % [type, never[type].size(), ", ".join(never[type])])

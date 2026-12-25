@@ -136,6 +136,41 @@ func test_a_new_card_comes_with_a_supply_that_holds_it() -> void:
 	equal(search.with_cards(old, search.shop.find("gpu"), 1), [] as Array[String], "no change")
 
 
+func test_a_pc_gets_more_cores_only_while_they_feed_the_cards() -> void:
+	var parts: Catalog = _parts()
+	for cores: int in [8, 10, 16]:
+		parts.add(TestParts.make("cpu", {
+			"id": "cpu_%d" % cores, "launch": "2019-01-31", "price": 80 + 10 * cores, "cores": cores}))
+	var search: PcSearch = PcSearch.on("2020-03-01", parts)
+	var strong: Part = search.shop.find("strong")
+	var found: Array[String] = []
+	for ids: Array[String] in search.pcs_with(strong, 2):
+		found.append_array(ids.filter(func(id: String) -> bool: return id.begins_with("cpu")))
+	equal(found, ["cpu", "cpu_8", "cpu_10"] as Array[String], "two cards need 10 cores")
+	equal(search.pcs_with(strong, 1).size(), 1, "one card needs 5 cores")
+	var old: PcBuild = GaragePlayer.build_of(search.pcs_with(strong, 2)[0], search.shop)
+	equal(search.faster(old).size(), 2, "the PC of now has two faster processors")
+	equal(search.changes(old, strong, 2).size(), 2, "the cards of now, and a processor")
+	equal(PcSearch.without(search.with_cores(old, 9), PcSearch.ids_of(old)), ["cpu_10"] as Array[String], "one part")
+
+
+func test_more_memory_and_drives_take_the_way_with_the_lowest_cost() -> void:
+	var parts: Catalog = _parts()
+	parts.add(TestParts.make("memory", {
+		"id": "kit_64", "launch": "2019-01-31", "price": 300, "size_gb": 64, "sticks": 2}))
+	parts.add(TestParts.make("storage", {"id": "drive_2000", "launch": "2019-01-31", "price": 150, "size_gb": 2000}))
+	var search: PcSearch = PcSearch.on("2020-03-01", parts)
+	var old: PcBuild = _state(1).machines[0].build
+	var now: Array[String] = PcSearch.ids_of(old)
+	var ids: Array[String] = search.with_size(old, "memory", 32.0, 0.6)
+	equal(PcSearch.without(ids, now), ["memory"] as Array[String], "one more kit")
+	ids = search.with_size(old, "memory", 48.0, 0.6)
+	equal([ids.count("memory"), ids.count("kit_64")], [0, 1], "three kits need 6 slots, so the large kit replaces the old one")
+	equal(search.with_size(old, "memory", 200.0, 0.6), [] as Array[String], "the board has 4 slots")
+	ids = search.with_size(old, "storage", 1500.0, 0.6)
+	check(ids.has("drive_2000") and not ids.has("storage"), "the old drive goes, because it brings cash")
+
+
 func test_the_shop_changes_on_the_day_of_a_new_card() -> void:
 	var parts: Catalog = _parts()
 	equal(PcSearch.on("2020-02-09", parts).cards.size(), 1, "the day before")

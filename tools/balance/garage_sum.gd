@@ -78,13 +78,13 @@ func copy() -> GarageSum:
 
 
 func add_pc(machine: Machine) -> void:
-	speeds.append(machine.speed_tflops)
+	speeds.append(machine.work_tflops())
 	bands.append(machine.bandwidth_gbs)
 	watts.append(machine.load_watts)
 
 
 func change_pc(index: int, machine: Machine) -> void:
-	speeds[index] = machine.speed_tflops
+	speeds[index] = machine.work_tflops()
 	bands[index] = machine.bandwidth_gbs
 	watts[index] = machine.load_watts
 
