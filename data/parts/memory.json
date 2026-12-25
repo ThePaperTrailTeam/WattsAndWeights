@@ -149,5 +149,80 @@
 			"size_gb": 256,
 			"sticks": 8
 		}
+	},
+	{
+		"id": "vengeance_ddr5_64gb_2x32_4400",
+		"type": "memory",
+		"name": "Vengeance 64 GB (2 x 32 GB) DDR5-4400",
+		"maker": "Corsair",
+		"launch": "2021-10-27",
+		"price": 615,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/memory/cmk64gx5m2a4400c36/vengeancea-64gb-2x32gb-ddr5-dram-4400mhz-c36-memory-kit-a-black-cmk64gx5m2a4400c36",
+		"specs": {
+			"ddr": 5,
+			"size_gb": 64,
+			"sticks": 2
+		}
+	},
+	{
+		"id": "vengeance_rgb_ddr5_32gb_2x16_5200",
+		"type": "memory",
+		"name": "Vengeance RGB 32 GB (2 x 16 GB) DDR5-5200",
+		"maker": "Corsair",
+		"launch": "2022-07-27",
+		"price": 225,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/memory/cmh32gx5m2b5200c40/vengeance-rgb-32gb-2x16gb-ddr5-dram-5200mhz-c40-memory-kit-black-cmh32gx5m2b5200c40",
+		"specs": {
+			"ddr": 5,
+			"size_gb": 32,
+			"sticks": 2
+		}
+	},
+	{
+		"id": "vengeance_ddr5_48gb_2x24_5600",
+		"type": "memory",
+		"name": "Vengeance 48 GB (2 x 24 GB) DDR5-5600",
+		"maker": "Corsair",
+		"launch": "2023-02-21",
+		"price": 195,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/memory/cmk48gx5m2b5600c40/vengeance-48gb-2x24gb-ddr5-dram-5600mhz-c40-memory-kit-black-cmk48gx5m2b5600c40",
+		"specs": {
+			"ddr": 5,
+			"size_gb": 48,
+			"sticks": 2
+		}
+	},
+	{
+		"id": "vengeance_ddr5_96gb_2x48_5600",
+		"type": "memory",
+		"name": "Vengeance 96 GB (2 x 48 GB) DDR5-5600",
+		"maker": "Corsair",
+		"launch": "2023-02-21",
+		"price": 390,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/memory/cmk96gx5m2b5600c40/vengeance-96gb-2x48gb-ddr5-dram-5600mhz-c40-memory-kit-black-cmk96gx5m2b5600c40",
+		"specs": {
+			"ddr": 5,
+			"size_gb": 96,
+			"sticks": 2
+		}
+	},
+	{
+		"id": "vengeance_ddr5_192gb_4x48_5200",
+		"type": "memory",
+		"name": "Vengeance 192 GB (4 x 48 GB) DDR5-5200",
+		"maker": "Corsair",
+		"launch": "2023-03-06",
+		"price": 725,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/memory/cmk192gx5m4b5200c38/vengeance-192gb-4x48gb-ddr5-dram-5200mhz-c38-memory-kit-black-cmk192gx5m4b5200c38",
+		"specs": {
+			"ddr": 5,
+			"size_gb": 192,
+			"sticks": 4
+		}
 	}
 ]
