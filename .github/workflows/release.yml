@@ -11,6 +11,11 @@ on:
 permissions:
   contents: read
 
+# The runners are slower than the computer of a player. The slowest step took 51 ms on macOS, and the
+# limit is 16 ms. The time tests print each time.
+env:
+  TEST_TIME_FACTOR: "6"
+
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
