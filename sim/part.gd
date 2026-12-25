@@ -12,6 +12,8 @@ var source: String
 var price: float
 var watts: float
 var specs: Dictionary
+## True for a part of the first PC. The shop shows it first to a new player.
+var is_starter: bool = false
 
 
 ## A field that is absent becomes an empty text or zero.
@@ -25,6 +27,7 @@ static func from_dict(d: Dictionary) -> Part:
 	part.source = _to_text(d.get("source"))
 	part.price = _to_number(d.get("price"))
 	part.watts = _to_number(d.get("watts"))
+	part.is_starter = d.get("starter") == true
 	var new_specs: Variant = d.get("specs")
 	if new_specs is Dictionary:
 		part.specs = (new_specs as Dictionary).duplicate(true)
@@ -34,7 +37,8 @@ static func from_dict(d: Dictionary) -> Part:
 ## The same part with a different id.
 func copy(new_id: String) -> Part:
 	var part: Part = Part.new()
-	for field: String in ["type", "name", "maker", "launch", "source", "price", "watts"]:
+	for field: String in [
+			"type", "name", "maker", "launch", "source", "price", "watts", "is_starter"]:
 		part.set(field, get(field))
 	part.id = new_id
 	part.specs = specs.duplicate(true)

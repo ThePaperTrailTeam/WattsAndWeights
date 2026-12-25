@@ -218,3 +218,19 @@ func _specs() -> Dictionary:
 		},
 		"case": {"forms": ["ATX", "mATX"], "gpu_max_mm": 350, "cooler_max_mm": 165},
 	}
+
+
+func test_a_part_can_be_for_the_first_pc() -> void:
+	var part: Part = TestParts.make("cpu")
+	equal(part.is_starter, false, "not without the field")
+	var d: Dictionary = {
+		"id": "a", "type": "storage", "name": "A", "maker": "B", "launch": "2020-01-01",
+		"source": "https://example.com", "price": 1, "watts": 1, "specs": {"size_gb": 1},
+		"starter": true,
+	}
+	var catalog: Catalog = Catalog.from_text(JSON.stringify([d]))
+	equal(catalog.errors.size(), 0, ", ".join(catalog.errors))
+	equal(catalog.find("a").is_starter, true, "with the field")
+	equal(catalog.find("a").copy("b").is_starter, true, "a copy")
+	d["starter"] = "yes"
+	equal(Catalog.from_text(JSON.stringify([d])).errors.size(), 1, "only true or false")

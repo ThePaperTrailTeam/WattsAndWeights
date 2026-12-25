@@ -110,6 +110,8 @@ func _field_problem(d: Dictionary) -> String:
 	for key: String in NUMBER_FIELDS:
 		if not (d.get(key) is float or d.get(key) is int):
 			return "%s is absent or is not a number" % key
+	if not d.get("starter", false) is bool:
+		return "starter is not true or false"
 	if not d.get("specs") is Dictionary:
 		return "specs is absent or is not an object"
 	return ""

@@ -53,6 +53,13 @@ static func by_type(a: Part, b: Part) -> bool:
 	return a.price < b.price if a.price != b.price else a.id < b.id
 
 
+## As `by_type`, but the parts of the first PC come before the other parts of their type.
+static func by_starter(a: Part, b: Part) -> bool:
+	if a.type == b.type and a.is_starter != b.is_starter:
+		return a.is_starter
+	return by_type(a, b)
+
+
 static func by_name(a: Part, b: Part) -> bool:
 	var way: int = a.name.naturalnocasecmp_to(b.name)
 	return way < 0 if way != 0 else a.id < b.id

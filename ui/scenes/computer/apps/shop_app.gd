@@ -44,6 +44,8 @@ var _words: Dictionary[String, String] = {}
 var _is_reversed: bool = false
 var _sort: int = -1
 var _order: Array[Part] = []
+## True if the parts of the first PC are at the top of their type.
+var _is_first_pc: bool = false
 var _misfits: Dictionary[String, String] = {}
 var _draft_key: String = "?"
 ## What the list shows, so that a frame with no change does no work.
@@ -117,7 +119,10 @@ func refresh() -> void:
 	if page == Page.BASKET:
 		basket_page.refresh()
 		return
-	if _find_list_key() != _list_key:
+	if _sort < 0 and _is_first_pc != _state.machines.is_empty():
+		_sort_parts(-1)
+		_show_list()
+	elif _find_list_key() != _list_key:
 		_show_list()
 	_show_side()
 
@@ -191,6 +196,9 @@ func _sort_parts(column: int) -> void:
 	_order = _parts.duplicate()
 	_order.sort_custom([PartPicks.by_type, PartPicks.by_name, PartPicks.by_value,
 		PartPicks.by_price][column + 1])
+	_is_first_pc = _state.machines.is_empty()
+	if column < 0 and _is_first_pc:
+		_order.sort_custom(PartPicks.by_starter)
 	if _is_reversed:
 		_order.reverse()
 	list.sort_column = column

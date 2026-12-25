@@ -525,3 +525,27 @@ func test_a_part_in_a_pc_leads_to_the_workshop() -> void:
 	check(app.action_button.disabled, "a PC at work stays closed")
 	check(app.note_label.text.contains("Stop"), app.note_label.text)
 	app.free()
+
+
+## A new player sees the parts that fit each other first. Later, the cheap parts are first.
+func test_the_parts_of_the_first_pc_are_first_until_there_is_a_pc() -> void:
+	var good: Part = _part("gpu", "good", {"price": 150})
+	good.is_starter = true
+	var state: GameState = _state([good, _part("gpu", "cheap", {"price": 50})])
+	var shop: ShopApp = _shop(state)
+	shop.open("gpu")
+	equal(shop.shown_ids(), ["good", "cheap", "gpu"], "the part of the guide is first")
+	equal(shop.part().id, "good", "and it is selected")
+	shop.sort_by(2)
+	equal(shop.shown_ids(), ["cheap", "gpu", "good"], "a column has its own order")
+	shop.show_type("")
+	shop.bind(state)
+	shop.open("gpu")
+	var build: PcBuild = PcBuild.new()
+	for type: String in PcBuild.SLOTS:
+		state.inventory.append(type)
+		build.place(state.catalog.find(type))
+	equal(state.assemble(build, "Rig 1"), "", "a PC")
+	shop.refresh()
+	equal(shop.shown_ids(), ["cheap", "gpu", "good"], "the cheap part is first")
+	shop.free()
