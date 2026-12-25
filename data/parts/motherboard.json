@@ -254,5 +254,107 @@
 			"pcie_slots": 3,
 			"memory_slots": 4
 		}
+	},
+	{
+		"id": "ws_x299_sage",
+		"type": "motherboard",
+		"name": "WS X299 SAGE",
+		"maker": "ASUS",
+		"launch": "2018-01-31",
+		"price": 530,
+		"watts": 0,
+		"source": "https://www.asus.com/us/motherboards-components/motherboards/workstation/ws-x299-sage/techspec/",
+		"specs": {
+			"socket": "LGA2066",
+			"ddr": 4,
+			"form": "EATX",
+			"pcie_slots": 7,
+			"memory_slots": 8
+		}
+	},
+	{
+		"id": "prime_z390_a",
+		"type": "motherboard",
+		"name": "PRIME Z390-A",
+		"maker": "ASUS",
+		"launch": "2018-10-08",
+		"price": 190,
+		"watts": 0,
+		"source": "https://www.asus.com/us/motherboards-components/motherboards/prime/prime-z390-a/techspec/",
+		"specs": {
+			"socket": "LGA1151",
+			"ddr": 4,
+			"form": "ATX",
+			"pcie_slots": 3,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "strix_z390_i",
+		"type": "motherboard",
+		"name": "ROG STRIX Z390-I GAMING",
+		"maker": "ASUS",
+		"launch": "2018-10-08",
+		"price": 210,
+		"watts": 0,
+		"source": "https://rog.asus.com/us/motherboards/rog-strix/rog-strix-z390-i-gaming-model/spec/",
+		"specs": {
+			"socket": "LGA1151",
+			"ddr": 4,
+			"form": "ITX",
+			"pcie_slots": 1,
+			"memory_slots": 2
+		}
+	},
+	{
+		"id": "prime_b365m_a",
+		"type": "motherboard",
+		"name": "PRIME B365M-A",
+		"maker": "ASUS",
+		"launch": "2019-08-12",
+		"price": 90,
+		"watts": 0,
+		"source": "https://www.asus.com/us/motherboards-components/motherboards/prime/prime-b365m-a/techspec/",
+		"specs": {
+			"socket": "LGA1151",
+			"ddr": 4,
+			"form": "mATX",
+			"pcie_slots": 1,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "tuf_z490_plus",
+		"type": "motherboard",
+		"name": "TUF GAMING Z490-PLUS",
+		"maker": "ASUS",
+		"launch": "2020-05-18",
+		"price": 180,
+		"watts": 0,
+		"source": "https://www.asus.com/us/motherboards-components/motherboards/tuf-gaming/tuf-gaming-z490-plus/techspec/",
+		"specs": {
+			"socket": "LGA1200",
+			"ddr": 4,
+			"form": "ATX",
+			"pcie_slots": 2,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "tuf_b560m_plus_wifi",
+		"type": "motherboard",
+		"name": "TUF GAMING B560M-PLUS WIFI",
+		"maker": "ASUS",
+		"launch": "2021-06-19",
+		"price": 150,
+		"watts": 0,
+		"source": "https://www.asus.com/us/motherboards-components/motherboards/tuf-gaming/tuf-gaming-b560m-plus-wifi/techspec/",
+		"specs": {
+			"socket": "LGA1200",
+			"ddr": 4,
+			"form": "mATX",
+			"pcie_slots": 2,
+			"memory_slots": 4
+		}
 	}
 ]
