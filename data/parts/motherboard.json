@@ -16,5 +16,243 @@
 			"pcie_slots": 2,
 			"memory_slots": 4
 		}
+	},
+	{
+		"id": "tuf_b450m_plus",
+		"type": "motherboard",
+		"name": "TUF B450M-PLUS GAMING",
+		"maker": "ASUS",
+		"launch": "2018-07-31",
+		"price": 100,
+		"watts": 0,
+		"source": "https://www.asus.com/us/motherboards-components/motherboards/tuf-gaming/tuf-b450m-plus-gaming/techspec/",
+		"specs": {
+			"socket": "AM4",
+			"ddr": 4,
+			"form": "mATX",
+			"pcie_slots": 2,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "prime_b450_plus",
+		"type": "motherboard",
+		"name": "PRIME B450-PLUS",
+		"maker": "ASUS",
+		"launch": "2018-07-31",
+		"price": 110,
+		"watts": 0,
+		"source": "https://www.asus.com/us/motherboards-components/motherboards/prime/prime-b450-plus/techspec/",
+		"specs": {
+			"socket": "AM4",
+			"ddr": 4,
+			"form": "ATX",
+			"pcie_slots": 2,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "tuf_b450_pro",
+		"type": "motherboard",
+		"name": "TUF B450-PRO GAMING",
+		"maker": "ASUS",
+		"launch": "2018-07-31",
+		"price": 125,
+		"watts": 0,
+		"source": "https://www.asus.com/us/motherboards-components/motherboards/tuf-gaming/tuf-b450-pro-gaming/techspec/",
+		"specs": {
+			"socket": "AM4",
+			"ddr": 4,
+			"form": "ATX",
+			"pcie_slots": 2,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "strix_b450_i",
+		"type": "motherboard",
+		"name": "ROG STRIX B450-I GAMING",
+		"maker": "ASUS",
+		"launch": "2018-07-31",
+		"price": 150,
+		"watts": 0,
+		"source": "https://rog.asus.com/us/motherboards/rog-strix/rog-strix-b450-i-gaming-model/spec/",
+		"specs": {
+			"socket": "AM4",
+			"ddr": 4,
+			"form": "ITX",
+			"pcie_slots": 1,
+			"memory_slots": 2
+		}
+	},
+	{
+		"id": "prime_x570_p",
+		"type": "motherboard",
+		"name": "PRIME X570-P",
+		"maker": "ASUS",
+		"launch": "2019-07-07",
+		"price": 160,
+		"watts": 0,
+		"source": "https://www.asus.com/us/motherboards-components/motherboards/prime/prime-x570-p/techspec/",
+		"specs": {
+			"socket": "AM4",
+			"ddr": 4,
+			"form": "ATX",
+			"pcie_slots": 2,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "tuf_x570_plus_wifi",
+		"type": "motherboard",
+		"name": "TUF GAMING X570-PLUS (WI-FI)",
+		"maker": "ASUS",
+		"launch": "2019-07-07",
+		"price": 185,
+		"watts": 0,
+		"source": "https://www.asus.com/us/motherboards-components/motherboards/tuf-gaming/tuf-gaming-x570-plus-wi-fi/",
+		"specs": {
+			"socket": "AM4",
+			"ddr": 4,
+			"form": "ATX",
+			"pcie_slots": 2,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "strix_x570_i",
+		"type": "motherboard",
+		"name": "ROG STRIX X570-I GAMING",
+		"maker": "ASUS",
+		"launch": "2019-07-07",
+		"price": 260,
+		"watts": 0,
+		"source": "https://rog.asus.com/us/motherboards/rog-strix/rog-strix-x570-i-gaming-model/spec/",
+		"specs": {
+			"socket": "AM4",
+			"ddr": 4,
+			"form": "ITX",
+			"pcie_slots": 1,
+			"memory_slots": 2
+		}
+	},
+	{
+		"id": "pro_ws_x570_ace",
+		"type": "motherboard",
+		"name": "Pro WS X570-ACE",
+		"maker": "ASUS",
+		"launch": "2019-07-07",
+		"price": 375,
+		"watts": 0,
+		"source": "https://www.asus.com/us/motherboards-components/motherboards/workstation/pro-ws-x570-ace/techspec/",
+		"specs": {
+			"socket": "AM4",
+			"ddr": 4,
+			"form": "ATX",
+			"pcie_slots": 3,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "tuf_b550_plus",
+		"type": "motherboard",
+		"name": "TUF GAMING B550-PLUS",
+		"maker": "ASUS",
+		"launch": "2020-06-16",
+		"price": 170,
+		"watts": 0,
+		"source": "https://www.asus.com/us/motherboards-components/motherboards/tuf-gaming/tuf-gaming-b550-plus/techspec/",
+		"specs": {
+			"socket": "AM4",
+			"ddr": 4,
+			"form": "ATX",
+			"pcie_slots": 2,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "tuf_b550m_plus",
+		"type": "motherboard",
+		"name": "TUF GAMING B550M-PLUS",
+		"maker": "ASUS",
+		"launch": "2020-06-16",
+		"price": 160,
+		"watts": 0,
+		"source": "https://www.asus.com/us/motherboards-components/motherboards/tuf-gaming/tuf-gaming-b550m-plus/techspec/",
+		"specs": {
+			"socket": "AM4",
+			"ddr": 4,
+			"form": "mATX",
+			"pcie_slots": 2,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "strix_b550_i",
+		"type": "motherboard",
+		"name": "ROG STRIX B550-I GAMING",
+		"maker": "ASUS",
+		"launch": "2020-06-16",
+		"price": 230,
+		"watts": 0,
+		"source": "https://rog.asus.com/us/motherboards/rog-strix/rog-strix-b550-i-gaming-model/spec/",
+		"specs": {
+			"socket": "AM4",
+			"ddr": 4,
+			"form": "ITX",
+			"pcie_slots": 1,
+			"memory_slots": 2
+		}
+	},
+	{
+		"id": "prime_a520m_k",
+		"type": "motherboard",
+		"name": "PRIME A520M-K",
+		"maker": "ASUS",
+		"launch": "2020-08-18",
+		"price": 76,
+		"watts": 0,
+		"source": "https://www.asus.com/us/motherboards-components/motherboards/prime/prime-a520m-k/techspec/",
+		"specs": {
+			"socket": "AM4",
+			"ddr": 4,
+			"form": "mATX",
+			"pcie_slots": 1,
+			"memory_slots": 2
+		}
+	},
+	{
+		"id": "proart_b550_creator",
+		"type": "motherboard",
+		"name": "ProArt B550-CREATOR",
+		"maker": "ASUS",
+		"launch": "2021-04-10",
+		"price": 299,
+		"watts": 0,
+		"source": "https://www.asus.com/us/motherboards-components/motherboards/proart/proart-b550-creator/techspec/",
+		"specs": {
+			"socket": "AM4",
+			"ddr": 4,
+			"form": "ATX",
+			"pcie_slots": 3,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "proart_x570_creator",
+		"type": "motherboard",
+		"name": "ProArt X570-CREATOR WIFI",
+		"maker": "ASUS",
+		"launch": "2021-09-28",
+		"price": 430,
+		"watts": 0,
+		"source": "https://www.asus.com/us/motherboards-components/motherboards/proart/proart-x570-creator-wifi/techspec/",
+		"specs": {
+			"socket": "AM4",
+			"ddr": 4,
+			"form": "ATX",
+			"pcie_slots": 3,
+			"memory_slots": 4
+		}
 	}
 ]
