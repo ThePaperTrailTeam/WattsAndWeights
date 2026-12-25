@@ -6,7 +6,7 @@
 
 _A parody management game about building PCs and training AI models_
 
-**Watts & Weights puts you in a garage with 1,000 dollars and a dream.** Buy
+**Watts & Weights puts you in a garage with 850 dollars and a dream.** Buy
 real parts, build a PC that works, and train a small AI model on it. Sell
 access to the model, and pay the power bill. The simulation is serious. The
 world around it is not.
@@ -50,7 +50,7 @@ world around it is not.
 
 ## Overview
 
-**You start in January 2020 with 1,000 dollars and an empty garage.** You
+**You start in January 2020 with 850 dollars and an empty garage.** You
 stand in the garage and look at one place at a time: the PC, the rack, or
 the workshop. The PC runs Shutters 99, an old gray operating system with
 your shop, mail, money, and models.

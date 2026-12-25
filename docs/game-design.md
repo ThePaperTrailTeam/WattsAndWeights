@@ -7,7 +7,7 @@ change each one.
 
 ## 1. The game in one page
 
-You start with 1,000 dollars and an empty garage in January 2020. You build a PC
+You start with 850 dollars and an empty garage in January 2020. You build a PC
 from real parts, train a small AI model, and sell access to it. The money buys
 better parts. The garage becomes an office, then a data center.
 
@@ -163,10 +163,15 @@ comes after the garage loop, so that the balance of the loop is known first.
 | Puddle Cable, Cable 18 | 180 | $60 | $80 | One in 50 days, 3 to 12 hours |
 | Brookside Fiber, Fiber 30 | 300 | $130 | $250 | One in 60 days, 3 to 10 hours |
 | Waterfall Business Line, Business 120 | 1,200 | $280 | $600 | One in 90 days, 2 to 6 hours |
-| Teaspoon Mobile, Mobile 15 (second line) | 150 | $25 | $40 | None |
+| Teaspoon Mobile, Mobile 15 (second line) | 150 | $15 | $30 | None |
 
-The pacing test plays these numbers. The basic line is no limit before the second PC. It
-becomes the limit when the better model comes, at about day 150.
+At its fair price, a model has 10 possible users for each point of its quality. A PC gives 10
+percent of its memory bandwidth to its users, so a GTX 1060 serves 96 users of a model with 0.1
+billion parameters. More users need more PCs, and a fifth PC that serves needs the switch.
+
+The pacing test plays these numbers. The basic line is no limit before the second PC. A better
+line pays from about day 45. Later, Fiber 30 with the mobile line and Business 120 are both good
+answers: the first one is cheaper, and the second one carries more users.
 
 ## 5. Building a PC
 
