@@ -27,8 +27,9 @@ jobs:
             runner: ubuntu-24.04
           - system: windows
             runner: windows-2025
+          # An Intel runner, because GitHub often has no free arm64 runner.
           - system: macos
-            runner: macos-15
+            runner: macos-26-intel
     defaults:
       run:
         shell: bash
