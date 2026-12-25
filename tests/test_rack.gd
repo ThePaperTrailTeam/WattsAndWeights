@@ -199,7 +199,7 @@ func test_a_key_that_does_not_work_says_why() -> void:
 	equal(keys.serve_key.tooltip_text, main.state.serve_problem(machine.id), "the full reason")
 	main.state.release(_add_model(main, "Big", 5.0).id)
 	main.advance(0.0)
-	equal(keys.serve_key.reason, "not enough memory", "a model that is too large")
+	equal(keys.serve_key.reason, "needs card memory", "a model that is too large")
 	main.state.breaker_on = false
 	main.state.changed.emit()
 	main.advance(0.0)

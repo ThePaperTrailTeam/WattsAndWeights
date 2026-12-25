@@ -93,3 +93,104 @@ func test_the_first_pc_has_no_limit() -> void:
 	equal(m.work_tflops(), m.speed_tflops, "the full speed of the card")
 	var first: Vector2 = TrainForm.first_values(m, TrainForm.FIRST_HOURS)
 	equal(s.start_training(1, "Kevin", first.x, first.y), "", "the first run")
+
+
+## A PC with this memory on its cards and in the PC.
+func _memories(card_gb: float, pc_gb: float) -> Dictionary:
+	return {"gpu": {"vram_gb": card_gb}, "memory": {"size_gb": pc_gb}}
+
+
+func test_the_pc_memory_limits_the_card_memory() -> void:
+	for row: Array in [[23.0, 23.0], [24.0, 24.0], [32.0, 24.0]]:
+		var m: Machine = _state(_memories(24.0, row[0])).machines[0]
+		equal([m.memory_gb, m.pc_memory_gb], [24.0, row[0]], "the two memories")
+		equal(m.usable_memory_gb(), row[1], "for models with %s GB in the PC" % row[0])
+
+
+func test_two_kits_and_two_cards_add_up() -> void:
+	var m: Machine = _state({
+		"gpu": [{"vram_gb": 24}, {"vram_gb": 24}],
+		"memory": [{"size_gb": 16}, {"size_gb": 24}]}).machines[0]
+	equal([m.memory_gb, m.pc_memory_gb, m.usable_memory_gb()], [48.0, 40.0, 40.0], "the smaller sum")
+
+
+## 1 billion parameters need 19.2 GB for the training.
+func test_a_run_needs_the_memory_in_the_cards_and_in_the_pc() -> void:
+	for row: Array in [[24.0, 19.2, ""], [19.2, 24.0, ""], [24.0, 19.1, "PC memory"], [19.1, 24.0, "card memory"]]:
+		var problem: String = _state(_memories(row[0], row[1])).training_problem(1, "Kevin", 1.0, 2.0)
+		if row[2] == "":
+			equal(problem, "", "%s GB and %s GB" % [row[0], row[1]])
+		else:
+			equal(problem, "Kevin needs 19.2 GB to train, but Rig has 19.1 GB of %s." % row[2], "the part")
+	equal(_state(_memories(6.0, 16.0)).training_problem(1, "Kevin", 1.0, 2.0),
+			"Kevin needs 19.2 GB to train, but Rig has 6.0 GB of card memory and 16.0 GB of PC memory.", "both")
+
+
+func test_a_server_needs_the_memory_in_the_pc() -> void:
+	for row: Array in [[4.0, ""], [3.9, "Kevin needs 4.0 GB to serve, but Rig has 3.9 GB of PC memory."]]:
+		var s: GameState = _state(_memories(24.0, row[0]))
+		_release(s, 2.0)
+		equal(s.serve_problem(1), row[1], "%s GB" % row[0])
+		equal(s.serve(1), row[1], "the command")
+
+
+## An old game had no such rule, so its save can have a server and a run that break it.
+func test_an_old_save_with_too_little_memory_goes_on() -> void:
+	var s: GameState = _state(_memories(24.0, 2.0))
+	_add(s, _memories(24.0, 2.0))
+	_release(s, 2.0)
+	s.machines[0].job = Machine.Job.SERVE
+	_run(s, s.machines[1], 1.0, 2.0)
+	var loaded: GameState = GameState.from_dict(s.to_dict(), s.catalog, s.item_catalog)
+	check(loaded != null, "the save loads")
+	if loaded == null:
+		return
+	check(loaded.capacity() > 0.0, "the server goes on")
+	_end_the_run(loaded)
+	equal(loaded.machines[0].job, Machine.Job.SERVE, "still at work")
+	equal(loaded.stop(1), "", "stop")
+	check(loaded.serve_problem(1).contains("PC memory"), "the rule counts from the next start")
+
+
+## A run at work that no command allowed.
+func _run(s: GameState, machine: Machine, params_b: float, tokens_b: float) -> void:
+	var run: TrainingRun = TrainingRun.new()
+	run.model = AiModel.new()
+	run.model.id = s._take_id()
+	run.model.name = "Old"
+	run.model.params_b = params_b
+	run.model.tokens_b = tokens_b
+	run.machine_id = machine.id
+	run.total_hours = 5.0
+	s.runs.append(run)
+	machine.job = Machine.Job.TRAIN
+
+
+func _end_the_run(s: GameState) -> void:
+	var count: int = s.models.size()
+	for hour: int in 10:
+		s.step_hour()
+	equal([s.runs.size(), s.models.size()], [0, count + 1], "the run gave its model")
+
+
+func test_a_customer_does_not_ask_for_pc_memory() -> void:
+	var s: GameState = _state(_memories(24.0, 8.0))
+	s.repair = RepairJob.new()
+	s.repair.min_vram_gb = 24.0
+	equal(s._wish_problem(s.machines[0].build), "", "the cards are enough")
+
+
+func test_the_first_values_fit_in_the_pc_memory() -> void:
+	var s: GameState = _state({"gpu": {"vram_gb": 24, "tflops": 60}, "memory": {"size_gb": 8}, "cpu": {"cores": 64}})
+	var first: Vector2 = TrainForm.first_values(s.machines[0], TrainForm.LATER_HOURS)
+	near(first.x, 0.41, 0.0001, "8 / 19.2, rounded down")
+	equal(s.training_problem(1, "Kevin", first.x, first.y), "", "the first values are possible")
+
+
+func test_the_models_app_says_which_memory_is_too_small() -> void:
+	var s: GameState = _state(_memories(24.0, 2.0))
+	_release(s, 2.0)
+	var app: ModelsApp = ModelsApp.new()
+	app.bind(s)
+	check(app.step_label.text.contains("2.0 GB of PC memory"), app.step_label.text)
+	app.free()

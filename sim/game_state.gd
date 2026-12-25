@@ -671,9 +671,9 @@ func training_problem(machine_id: int, name: String, params_b: float, tokens_b: 
 	if not (is_finite(tokens_b) and tokens_b > 0.0):
 		return "The number of tokens must be above zero."
 	var machine: Machine = find_machine(machine_id)
-	var needed: float = ModelMath.train_memory_gb(params_b)
-	if needed > machine.memory_gb:
-		return _memory_text(name.strip_edges(), "train", needed, machine)
+	problem = _memory_problem(name.strip_edges(), "train", ModelMath.train_memory_gb(params_b), machine)
+	if not problem.is_empty():
+		return problem
 	var hours: float = ModelMath.train_hours(params_b, tokens_b, machine.work_tflops())
 	if not (is_finite(hours) and hours > 0.0):
 		return "This run is too long or too short to calculate."
@@ -1345,10 +1345,7 @@ func _job_problem(machine_id: int) -> String:
 
 ## Why the machine cannot hold the model to serve it, or an empty text.
 func _fit_problem(model: AiModel, machine: Machine) -> String:
-	var needed: float = ModelMath.serve_memory_gb(model.params_b)
-	if needed > machine.memory_gb:
-		return _memory_text(model.name, "serve", needed, machine)
-	return ""
+	return _memory_problem(model.name, "serve", ModelMath.serve_memory_gb(model.params_b), machine)
 
 
 func _start_job(machine: Machine, job: Machine.Job) -> void:
@@ -1374,10 +1371,18 @@ func _check_supply(machine: Machine) -> void:
 
 
 ## The need is rounded up, so it never looks equal to the memory of the machine.
-static func _memory_text(model_name: String, work: String, needed: float,
+## The memory that is too small for the work, or an empty text.
+static func _memory_problem(model_name: String, work: String, needed: float,
 		machine: Machine) -> String:
-	return "%s needs %.1f GB to %s, but %s has %.1f GB." % [
-		model_name, ceilf(needed * 10.0 - 0.0001) / 10.0, work, machine.name, machine.memory_gb]
+	var small: PackedStringArray = PackedStringArray()
+	if needed > machine.memory_gb:
+		small.append("%.1f GB of card memory" % machine.memory_gb)
+	if needed * ModelMath.PC_GB_FOR_CARD_GB > machine.pc_memory_gb:
+		small.append("%.1f GB of PC memory" % machine.pc_memory_gb)
+	if small.is_empty():
+		return ""
+	return "%s needs %.1f GB to %s, but %s has %s." % [
+		model_name, ceilf(needed * 10.0 - 0.0001) / 10.0, work, machine.name, " and ".join(small)]
 
 
 ## The end of each command that succeeds.
@@ -1594,8 +1599,9 @@ func _is_consistent() -> bool:
 			var run: TrainingRun = find_run(machine.id)
 			if run == null or run.done_hours >= run.total_hours:
 				return false
+		# An older game had no rule for the PC memory, so a server with too little of it goes on.
 		elif machine.job == Machine.Job.SERVE and (live_model() == null \
-				or not _fit_problem(live_model(), machine).is_empty()):
+				or ModelMath.serve_memory_gb(live_model().params_b) > machine.memory_gb):
 			return false
 	return training == runs.size()
 

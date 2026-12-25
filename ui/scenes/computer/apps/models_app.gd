@@ -328,10 +328,13 @@ func _show_step(model: AiModel, is_live: bool) -> void:
 	var best: Machine = null
 	var is_served: bool = false
 	var can_hold: bool = false
+	var problem: String = ""
 	for machine: Machine in _state.machines:
 		is_served = is_served or machine.job == Machine.Job.SERVE
 		can_hold = can_hold or (
-				machine.has_card() and machine.memory_gb >= ModelMath.serve_memory_gb(model.params_b))
+				machine.has_card() and machine.usable_memory_gb() >= ModelMath.serve_memory_gb(model.params_b))
+		if machine.has_card() and machine.job == Machine.Job.IDLE:
+			problem = _state.serve_problem(machine.id)
 		if _state.serve_problem(machine.id).is_empty() and (
 				best == null or machine.bandwidth_gbs > best.bandwidth_gbs):
 			best = machine
@@ -352,6 +355,8 @@ func _show_step(model: AiModel, is_live: bool) -> void:
 	elif can_hold:
 		step_label.text = start + "A PC must serve it, but your PCs are busy with training. " \
 				+ "Wait until a run ends, or build one more PC."
+	elif not problem.is_empty():
+		step_label.text = start + problem
 	else:
 		step_label.text = start + "A PC with a graphics card must serve it. Build one first."
 

@@ -300,8 +300,8 @@ func _show_note(machine: Machine) -> void:
 
 func _on_train() -> void:
 	var machine: Machine = _machine_at(selected)
-	form_paper.detail_label.text = "%s: %s TFLOPS, %s GB of card memory" % [
-		machine.name, UiKit.number(machine.work_tflops()), UiKit.number(machine.memory_gb)]
+	form_paper.detail_label.text = "%s: %s TFLOPS, %s GB for models" % [
+		machine.name, UiKit.number(machine.work_tflops()), UiKit.number(machine.usable_memory_gb())]
 	form.show_machine(_state, machine.id)
 	_show(Open.FORM)
 	if is_inside_tree():

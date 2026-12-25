@@ -8,6 +8,8 @@ extends RefCounted
 const START_LOSS: float = 10.0
 ## The speed in training that one core of the processor feeds with data.
 const TFLOPS_FOR_CORE: float = 1.25
+## The gigabytes of PC memory for each gigabyte of card memory that a model uses.
+const PC_GB_FOR_CARD_GB: float = 1.0
 
 
 ## Hours to train, from the parameters, the tokens, and the speed of the card.

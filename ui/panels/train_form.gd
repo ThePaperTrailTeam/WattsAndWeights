@@ -105,7 +105,7 @@ static func first_values(machine: Machine, hours: float) -> Vector2:
 	var one: float = ModelMath.train_hours(1.0, 1.0, machine.work_tflops())
 	if not is_finite(one):
 		return Vector2(SIZE_MIN, TOKENS_MIN)
-	var room: float = machine.memory_gb / ModelMath.train_memory_gb(1.0)
+	var room: float = machine.usable_memory_gb() / ModelMath.train_memory_gb(1.0)
 	var size: float = minf(sqrt(hours / (one * TOKENS_FOR_SIZE)), room)
 	size = clampf(floorf(size * 100.0 + 0.0001) / 100.0, SIZE_MIN, SIZE_MAX)
 	var tokens: float = floorf(hours / (one * size) / TOKENS_STEP) * TOKENS_STEP
@@ -157,11 +157,11 @@ func _show_memory(machine: Machine, size: float) -> void:
 	var need: float = ModelMath.train_memory_gb(size)
 	# The messages of the game round the need up in the same way.
 	memory_label.text = "%s of %s GB" % [
-		UiKit.number(ceilf(need * 10.0 - 0.0001) / 10.0, 1), UiKit.number(machine.memory_gb)]
-	UiKit.tint(memory_label, Tone.NIGHT_0 if need <= machine.memory_gb else Tone.RED_PRINT)
+		UiKit.number(ceilf(need * 10.0 - 0.0001) / 10.0, 1), UiKit.number(machine.usable_memory_gb())]
+	UiKit.tint(memory_label, Tone.NIGHT_0 if need <= machine.usable_memory_gb() else Tone.RED_PRINT)
 	UiKit.tip(memory_label, "%.2f billion parameters x %s GB = %s GB\nThe cards of %s have %s GB." % [
 		size, UiKit.number(ModelMath.train_memory_gb(1.0)), UiKit.number(need), machine.name,
-		UiKit.number(machine.memory_gb)])
+		UiKit.number(machine.usable_memory_gb())])
 
 
 ## A hot PC trains slower, so the time uses the heat of the garage with this PC at work.

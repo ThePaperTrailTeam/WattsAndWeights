@@ -35,6 +35,8 @@ var speed_tflops: float
 var fed_tflops: float
 ## The sum of the memory of all cards.
 var memory_gb: float
+## The sum of all memory kits of the PC.
+var pc_memory_gb: float
 var bandwidth_gbs: float
 ## The watts under load.
 var load_watts: float
@@ -44,6 +46,11 @@ var supply_watts: float
 ## The speed for training and for rental. The cards wait if the processor is too slow.
 func work_tflops() -> float:
 	return minf(speed_tflops, fed_tflops)
+
+
+## The card memory that models can use. A model goes through the memory of the PC to the cards.
+func usable_memory_gb() -> float:
+	return minf(memory_gb, pc_memory_gb / ModelMath.PC_GB_FOR_CARD_GB)
 
 
 ## A machine with no card cannot train or serve.
@@ -92,6 +99,9 @@ func _read_build() -> void:
 	fed_tflops = 0.0
 	for processor: Part in build.parts_in("cpu"):
 		fed_tflops += ModelMath.fed_tflops(processor.num("cores"))
+	pc_memory_gb = 0.0
+	for kit: Part in build.parts_in("memory"):
+		pc_memory_gb += kit.num("size_gb")
 	load_watts = build.load_watts()
 	supply_watts = 0.0
 	for supply: Part in build.parts_in("psu"):

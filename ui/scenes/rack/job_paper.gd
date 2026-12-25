@@ -183,7 +183,9 @@ static func short_reason(state: GameState, machine: Machine, is_serve: bool) -> 
 		if state.ports_used() >= state.ports():
 			return "no free port"
 		need = ModelMath.serve_memory_gb(model.params_b)
-	return "not enough memory" if need > machine.memory_gb else ""
+	if need > machine.memory_gb:
+		return "needs card memory"
+	return "needs PC memory" if need > machine.usable_memory_gb() else ""
 
 
 func _show_serve(machine: Machine) -> void:
