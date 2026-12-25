@@ -33,6 +33,9 @@ func test_the_last_goal_comes_before_day_500() -> void:
 	check(player.goal_days.has("day_200"), "%.0f dollars each day on day %d" % [
 		player.state.daily_profit(), player.state.hour / 24])
 	print("pacing: goals ", player.goal_days)
+	check(not player.line_days.is_empty() and player.line_days.values().min() > player.goal_days["second_pc"],
+			"the first line is no limit before the second PC: %s" % [player.line_days])
+	print("pacing: internet ", player.line_days)
 
 
 ## PCs 3 to 8 rent out, and so do the first two. The price has the equipment that comes with a PC.

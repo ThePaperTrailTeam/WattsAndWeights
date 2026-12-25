@@ -18,6 +18,8 @@ var rental: bool
 var second_pc_day: int = -1
 ## The day of each goal.
 var goal_days: Dictionary[String, int] = {}
+## The day of each order of a line, and of the switch.
+var line_days: Dictionary[String, int] = {}
 var problems: PackedStringArray = PackedStringArray()
 var _fixes: Dictionary[String, RepairFix] = {}
 var _fix_is_paid: bool = false
@@ -57,6 +59,7 @@ func _decide() -> void:
 	if second_pc_day < 0 and state.machines.size() == 1 \
 			and state.cash >= price_of(cheapest_pc(state.catalog), state.catalog):
 		second_pc_day = state.hour / 24
+	_connect()
 	_grow()
 	_work()
 
@@ -76,6 +79,33 @@ func _repair() -> void:
 			_fix_is_paid = true
 	elif state.orders.is_empty():
 		must(state.finish_repair(fix.build))
+
+
+## Orders the line that gives the most money, and buys a switch when a PC has no port.
+func _connect() -> void:
+	if not state.internet.ordered_id.is_empty() or state.live_model() == null:
+		return
+	var best: LinePlan = state.internet.plan()
+	for plan: LinePlan in state.internet.plans.all():
+		if _line_worth(plan) > _line_worth(best):
+			best = plan
+	if best.id != state.internet.plan_id and state.line_problem(best.id).is_empty():
+		must(state.order_line(best.id))
+		line_days[best.id] = state.hour / 24
+	if state.ports_used() >= state.ports() and _wants_server() and not state.items.has("garage_switch") \
+			and state.item_problem("garage_switch").is_empty():
+		must(state.buy_item("garage_switch"))
+		line_days["garage_switch"] = state.hour / 24
+
+
+## The dollars of one month that a line brings with the users and the PCs of now.
+func _line_worth(plan: LinePlan) -> float:
+	return minf(minf(state.target_users(), state.capacity()), plan.users()) * state.price - plan.fee
+
+
+## True if one more PC that serves brings more users.
+func _wants_server() -> bool:
+	return state.capacity() < minf(state.target_users(), state.internet.plan().users())
 
 
 func _grow() -> void:
@@ -117,8 +147,7 @@ func _work() -> void:
 			_train(machine, 0.1, FIRST_DAYS)
 		elif machine.speed_tflops > 5.0 and state.runs.is_empty() and state.models.size() < 2:
 			_train(machine, 0.3, NEXT_DAYS)
-		elif state.live_model() != null and (not rental
-				or state.capacity() < state.target_users()):
+		elif state.live_model() != null and state.ports_used() < state.ports() and (not rental or _wants_server()):
 			must(state.serve(machine.id))
 		elif rental:
 			must(state.rent_out(machine.id))
