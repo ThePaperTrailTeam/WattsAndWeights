@@ -334,3 +334,11 @@ func test_the_form_names_the_part_that_stops_the_run() -> void:
 	form.refresh()
 	check(form.reason_label.text.contains("need 260 GB of drives"), form.reason_label.text)
 	form.free()
+
+
+## The paper at the rack tells why a rental pays less than the cards could earn.
+func test_the_rental_help_names_the_processor() -> void:
+	for row: Array in [[4, true], [8, false]]:
+		var s: GameState = _state(_speeds(row[0], 9.0))
+		var help: String = JobPaper.rent_help(s.machines[0])
+		equal(help.contains("The processor feeds 5 of the 9 TFLOPS of the cards."), row[1], help)

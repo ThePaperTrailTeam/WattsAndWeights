@@ -227,6 +227,19 @@ static func rent_a_day(state: GameState, machine: Machine) -> float:
 			- Market.electricity(machine.load_watts))
 
 
+## How a rental pays, and the processor when it holds the cards back.
+static func rent_help(machine: Machine) -> String:
+	var help: String = "A company uses the card and pays for each hour. It needs no model.\n" \
+			+ "%s TFLOPS x $%.4f x 24 hours, minus $%.2f of electricity." % [
+				UiKit.number(machine.work_tflops()), Market.rent(1.0),
+				Market.electricity(machine.load_watts) * 24.0]
+	if machine.fed_tflops < machine.speed_tflops:
+		help += "\nThe processor feeds %s of the %s TFLOPS of the cards. %d cores feed them all." % [
+			UiKit.number(machine.fed_tflops), UiKit.number(machine.speed_tflops),
+			ModelMath.cores_for(machine.speed_tflops)]
+	return help
+
+
 func _show_rent(machine: Machine) -> void:
 	var problem: String = _state.rent_problem(machine_id)
 	rent_key.reason = ""
@@ -236,10 +249,7 @@ func _show_rent(machine: Machine) -> void:
 	rent_key.tooltip_text = problem
 	rent_key.detail = "%s a day" % UiKit.money(rent_a_day(_state, machine))
 	if problem.is_empty():
-		rent_key.tooltip_text = "A company uses the card and pays for each hour. It needs no model.\n" \
-				+ "%s TFLOPS x $%.4f x 24 hours, minus $%.2f of electricity." % [
-					UiKit.number(machine.work_tflops()), Market.rent(1.0),
-					Market.electricity(machine.load_watts) * 24.0]
+		rent_key.tooltip_text = rent_help(machine)
 		if machine.load_watts > machine.supply_watts:
 			rent_key.detail = "weak supply"
 			rent_key.tooltip_text = "The power supply gives %d W, but this PC needs %d W at work. It turns off." % [
