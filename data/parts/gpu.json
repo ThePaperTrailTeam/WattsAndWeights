@@ -56,5 +56,461 @@
 			"efficiency": 0.3,
 			"fans": 1
 		}
+	},
+	{
+		"id": "pny_rtx_2080_ti_blower",
+		"type": "gpu",
+		"name": "GeForce RTX 2080 Ti Blower",
+		"maker": "PNY",
+		"launch": "2018-09-20",
+		"price": 1000,
+		"watts": 250,
+		"source": "https://www.pny.com/geforce-rtx-2080-ti-11gb-blower",
+		"specs": {
+			"vram_gb": 11,
+			"tflops": 13.45,
+			"bandwidth_gbs": 616,
+			"length_mm": 266.7,
+			"slots": 2,
+			"efficiency": 0.35,
+			"fans": 1
+		}
+	},
+	{
+		"id": "pny_gtx_1660_ti",
+		"type": "gpu",
+		"name": "GeForce GTX 1660 Ti Dual Fan",
+		"maker": "PNY",
+		"launch": "2019-02-22",
+		"price": 280,
+		"watts": 120,
+		"source": "https://www.pny.com/geforce-gtx-1660-ti-6gb-dual-fan",
+		"specs": {
+			"vram_gb": 6,
+			"tflops": 5.44,
+			"bandwidth_gbs": 288,
+			"length_mm": 234.9,
+			"slots": 2,
+			"efficiency": 0.3,
+			"fans": 2
+		}
+	},
+	{
+		"id": "pny_gtx_1660_xlr8",
+		"type": "gpu",
+		"name": "GeForce GTX 1660 XLR8 Dual Fan",
+		"maker": "PNY",
+		"launch": "2019-03-14",
+		"price": 220,
+		"watts": 125,
+		"source": "https://www.pny.com/pny-geforce-gtx-1660-xlr8-gaming-overclocked-edition",
+		"specs": {
+			"vram_gb": 6,
+			"tflops": 5.15,
+			"bandwidth_gbs": 192,
+			"length_mm": 231.9,
+			"slots": 2,
+			"efficiency": 0.3,
+			"fans": 2
+		}
+	},
+	{
+		"id": "pny_gtx_1650",
+		"type": "gpu",
+		"name": "GeForce GTX 1650 Single Fan",
+		"maker": "PNY",
+		"launch": "2019-04-23",
+		"price": 150,
+		"watts": 75,
+		"source": "https://www.pny.com/pny-geforce-gtx-1650-single-fan",
+		"specs": {
+			"vram_gb": 4,
+			"tflops": 2.98,
+			"bandwidth_gbs": 128,
+			"length_mm": 158.0,
+			"slots": 2,
+			"efficiency": 0.3,
+			"fans": 1
+		}
+	},
+	{
+		"id": "pny_rtx_2060_super",
+		"type": "gpu",
+		"name": "GeForce RTX 2060 SUPER Dual Fan",
+		"maker": "PNY",
+		"launch": "2019-07-09",
+		"price": 400,
+		"watts": 175,
+		"source": "https://www.pny.com/geforce-rtx-2060-super-8gb-dual-fan",
+		"specs": {
+			"vram_gb": 8,
+			"tflops": 7.18,
+			"bandwidth_gbs": 448,
+			"length_mm": 234.9,
+			"slots": 2,
+			"efficiency": 0.35,
+			"fans": 2
+		}
+	},
+	{
+		"id": "pny_rtx_2070_super_blower",
+		"type": "gpu",
+		"name": "GeForce RTX 2070 SUPER Blower",
+		"maker": "PNY",
+		"launch": "2019-07-09",
+		"price": 500,
+		"watts": 215,
+		"source": "https://www.pny.com/geforce-rtx-2070-super-8gb-blower",
+		"specs": {
+			"vram_gb": 8,
+			"tflops": 9.06,
+			"bandwidth_gbs": 448,
+			"length_mm": 280.9,
+			"slots": 2,
+			"efficiency": 0.35,
+			"fans": 1
+		}
+	},
+	{
+		"id": "pny_rtx_2080_super_blower",
+		"type": "gpu",
+		"name": "GeForce RTX 2080 SUPER Blower",
+		"maker": "PNY",
+		"launch": "2019-07-23",
+		"price": 700,
+		"watts": 250,
+		"source": "https://www.pny.com/geforce-rtx-2080-super-8gb-blower",
+		"specs": {
+			"vram_gb": 8,
+			"tflops": 11.15,
+			"bandwidth_gbs": 496,
+			"length_mm": 266.7,
+			"slots": 2,
+			"efficiency": 0.35,
+			"fans": 1
+		}
+	},
+	{
+		"id": "pny_gtx_1660_super",
+		"type": "gpu",
+		"name": "GeForce GTX 1660 SUPER Dual Fan",
+		"maker": "PNY",
+		"launch": "2019-10-29",
+		"price": 230,
+		"watts": 125,
+		"source": "https://www.pny.com/pny-geforce-gtx-1660-super-6gb-dual-fan",
+		"specs": {
+			"vram_gb": 6,
+			"tflops": 5.03,
+			"bandwidth_gbs": 336,
+			"length_mm": 234.9,
+			"slots": 2,
+			"efficiency": 0.3,
+			"fans": 2
+		}
+	},
+	{
+		"id": "pny_gtx_1650_super",
+		"type": "gpu",
+		"name": "GeForce GTX 1650 SUPER Single Fan",
+		"maker": "PNY",
+		"launch": "2019-11-22",
+		"price": 160,
+		"watts": 100,
+		"source": "https://www.pny.com/pny-geforce-gtx-1650-super-single-fan",
+		"specs": {
+			"vram_gb": 4,
+			"tflops": 4.42,
+			"bandwidth_gbs": 192,
+			"length_mm": 167.9,
+			"slots": 2,
+			"efficiency": 0.3,
+			"fans": 1
+		}
+	},
+	{
+		"id": "pny_rtx_3080_xlr8",
+		"type": "gpu",
+		"name": "GeForce RTX 3080 XLR8 Triple Fan",
+		"maker": "PNY",
+		"launch": "2020-09-17",
+		"price": 699,
+		"watts": 320,
+		"source": "https://www.pny.com/geforce-rtx-3080-xlr8-gaming-epic-x-rgb-triple-fan-p",
+		"specs": {
+			"vram_gb": 10,
+			"tflops": 29.77,
+			"bandwidth_gbs": 760,
+			"length_mm": 293.9,
+			"slots": 2.7,
+			"efficiency": 0.4,
+			"fans": 3
+		}
+	},
+	{
+		"id": "pny_rtx_3090_xlr8",
+		"type": "gpu",
+		"name": "GeForce RTX 3090 XLR8 Triple Fan",
+		"maker": "PNY",
+		"launch": "2020-09-24",
+		"price": 1499,
+		"watts": 350,
+		"source": "https://www.pny.com/geforce-rtx-3090-xlr8-gaming-epic-x-rgb-triple-fan-m",
+		"specs": {
+			"vram_gb": 24,
+			"tflops": 35.58,
+			"bandwidth_gbs": 936,
+			"length_mm": 317.0,
+			"slots": 3,
+			"efficiency": 0.4,
+			"fans": 3
+		}
+	},
+	{
+		"id": "pny_rtx_3070",
+		"type": "gpu",
+		"name": "GeForce RTX 3070 Dual Fan",
+		"maker": "PNY",
+		"launch": "2020-10-29",
+		"price": 499,
+		"watts": 220,
+		"source": "https://www.pny.com/pny-geforce-rtx-3070-8gb-df",
+		"specs": {
+			"vram_gb": 8,
+			"tflops": 20.31,
+			"bandwidth_gbs": 448,
+			"length_mm": 264.9,
+			"slots": 3,
+			"efficiency": 0.4,
+			"fans": 2
+		}
+	},
+	{
+		"id": "rx_6800",
+		"type": "gpu",
+		"name": "Radeon RX 6800",
+		"maker": "AMD",
+		"launch": "2020-11-18",
+		"price": 579,
+		"watts": 250,
+		"source": "https://www.amd.com/en/products/graphics/desktops/radeon/6000-series/amd-radeon-rx-6800.html",
+		"specs": {
+			"vram_gb": 16,
+			"tflops": 16.17,
+			"bandwidth_gbs": 512,
+			"length_mm": 267,
+			"slots": 2,
+			"efficiency": 0.3,
+			"fans": 3
+		}
+	},
+	{
+		"id": "rx_6800_xt",
+		"type": "gpu",
+		"name": "Radeon RX 6800 XT",
+		"maker": "AMD",
+		"launch": "2020-11-18",
+		"price": 649,
+		"watts": 300,
+		"source": "https://www.amd.com/en/products/graphics/desktops/radeon/6000-series/amd-radeon-rx-6800-xt.html",
+		"specs": {
+			"vram_gb": 16,
+			"tflops": 20.74,
+			"bandwidth_gbs": 512,
+			"length_mm": 267,
+			"slots": 2.5,
+			"efficiency": 0.3,
+			"fans": 3
+		}
+	},
+	{
+		"id": "pny_rtx_3060_ti",
+		"type": "gpu",
+		"name": "GeForce RTX 3060 Ti UPRISING Dual Fan",
+		"maker": "PNY",
+		"launch": "2020-12-02",
+		"price": 399,
+		"watts": 200,
+		"source": "https://www.pny.com/geforce-rtx-3060-ti-8gb-uprising-df",
+		"specs": {
+			"vram_gb": 8,
+			"tflops": 16.2,
+			"bandwidth_gbs": 448,
+			"length_mm": 251.0,
+			"slots": 2,
+			"efficiency": 0.4,
+			"fans": 2
+		}
+	},
+	{
+		"id": "rx_6900_xt",
+		"type": "gpu",
+		"name": "Radeon RX 6900 XT",
+		"maker": "AMD",
+		"launch": "2020-12-08",
+		"price": 999,
+		"watts": 300,
+		"source": "https://www.amd.com/en/products/graphics/desktops/radeon/6000-series/amd-radeon-rx-6900-xt.html",
+		"specs": {
+			"vram_gb": 16,
+			"tflops": 23.04,
+			"bandwidth_gbs": 512,
+			"length_mm": 267,
+			"slots": 2.5,
+			"efficiency": 0.3,
+			"fans": 3
+		}
+	},
+	{
+		"id": "pny_rtx_3060",
+		"type": "gpu",
+		"name": "GeForce RTX 3060 12GB UPRISING Dual Fan",
+		"maker": "PNY",
+		"launch": "2021-02-25",
+		"price": 329,
+		"watts": 170,
+		"source": "https://www.pny.com/geforce-rtx-3060-12gb-uprising-df",
+		"specs": {
+			"vram_gb": 12,
+			"tflops": 12.74,
+			"bandwidth_gbs": 360,
+			"length_mm": 258.8,
+			"slots": 2,
+			"efficiency": 0.4,
+			"fans": 2
+		}
+	},
+	{
+		"id": "pny_rtx_3060_single",
+		"type": "gpu",
+		"name": "GeForce RTX 3060 12GB XLR8 Single Fan",
+		"maker": "PNY",
+		"launch": "2021-02-25",
+		"price": 329,
+		"watts": 170,
+		"source": "https://www.pny.com/pny-geforce-rtx-3060-12gb-xlr8-gaming-revel-epic-x-rgb-sf",
+		"specs": {
+			"vram_gb": 12,
+			"tflops": 12.74,
+			"bandwidth_gbs": 360,
+			"length_mm": 169.9,
+			"slots": 2,
+			"efficiency": 0.4,
+			"fans": 1
+		}
+	},
+	{
+		"id": "rx_6700_xt",
+		"type": "gpu",
+		"name": "Radeon RX 6700 XT",
+		"maker": "AMD",
+		"launch": "2021-03-18",
+		"price": 479,
+		"watts": 230,
+		"source": "https://www.amd.com/en/products/graphics/desktops/radeon/6000-series/amd-radeon-rx-6700-xt.html",
+		"specs": {
+			"vram_gb": 12,
+			"tflops": 13.21,
+			"bandwidth_gbs": 384,
+			"length_mm": 267,
+			"slots": 2,
+			"efficiency": 0.3,
+			"fans": 2
+		}
+	},
+	{
+		"id": "pny_rtx_3080_ti",
+		"type": "gpu",
+		"name": "GeForce RTX 3080 Ti XLR8 Triple Fan",
+		"maker": "PNY",
+		"launch": "2021-06-03",
+		"price": 1199,
+		"watts": 350,
+		"source": "https://www.pny.com/geforce-rtx-3080-ti-revel",
+		"specs": {
+			"vram_gb": 12,
+			"tflops": 34.1,
+			"bandwidth_gbs": 912,
+			"length_mm": 293.9,
+			"slots": 2.7,
+			"efficiency": 0.4,
+			"fans": 3
+		}
+	},
+	{
+		"id": "pny_rtx_3070_ti",
+		"type": "gpu",
+		"name": "GeForce RTX 3070 Ti XLR8 Triple Fan",
+		"maker": "PNY",
+		"launch": "2021-06-10",
+		"price": 599,
+		"watts": 290,
+		"source": "https://www.pny.com/geforce-rtx-3070-ti-revel",
+		"specs": {
+			"vram_gb": 8,
+			"tflops": 21.75,
+			"bandwidth_gbs": 608,
+			"length_mm": 293.9,
+			"slots": 2.7,
+			"efficiency": 0.4,
+			"fans": 3
+		}
+	},
+	{
+		"id": "pny_rtx_3050",
+		"type": "gpu",
+		"name": "GeForce RTX 3050 VERTO Dual Fan",
+		"maker": "PNY",
+		"launch": "2022-01-27",
+		"price": 249,
+		"watts": 130,
+		"source": "https://www.pny.com/pny-geforce-rtx-3050-8gb-verto-dual-fan",
+		"specs": {
+			"vram_gb": 8,
+			"tflops": 9.1,
+			"bandwidth_gbs": 224,
+			"length_mm": 228.3,
+			"slots": 2,
+			"efficiency": 0.4,
+			"fans": 2
+		}
+	},
+	{
+		"id": "pny_rtx_3090_ti",
+		"type": "gpu",
+		"name": "GeForce RTX 3090 Ti XLR8 Triple Fan",
+		"maker": "PNY",
+		"launch": "2022-03-29",
+		"price": 1999,
+		"watts": 450,
+		"source": "https://www.pny.com/geforce-rtx-3090ti-xlr8-gaming-uprising-epic-x-rgb-triple-fan",
+		"specs": {
+			"vram_gb": 24,
+			"tflops": 40.0,
+			"bandwidth_gbs": 1008,
+			"length_mm": 319.8,
+			"slots": 3,
+			"efficiency": 0.4,
+			"fans": 3
+		}
+	},
+	{
+		"id": "rx_6750_xt",
+		"type": "gpu",
+		"name": "Radeon RX 6750 XT",
+		"maker": "AMD",
+		"launch": "2022-05-10",
+		"price": 549,
+		"watts": 250,
+		"source": "https://www.amd.com/en/products/graphics/desktops/radeon/6000-series/amd-radeon-rx-6750-xt.html",
+		"specs": {
+			"vram_gb": 12,
+			"tflops": 13.31,
+			"bandwidth_gbs": 432,
+			"length_mm": 267,
+			"slots": 2,
+			"efficiency": 0.3,
+			"fans": 3
+		}
 	}
 ]
