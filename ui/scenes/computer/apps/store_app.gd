@@ -271,12 +271,14 @@ func _garage_facts(each: StoreItem) -> String:
 		texts.append(_change("Hottest PC", now["hottest_c"], then["hottest_c"], "°C"))
 	texts.append(_change("Power", now["watts"], then["watts"], "W"))
 	texts.append(_change("Breaker limit", now["limit_w"], then["limit_w"], "W"))
+	if each.ports > 0:
+		texts.append(_change("Ports of the router", now["ports"], then["ports"], ""))
 	return "\n".join(texts)
 
 
 func _change(name: String, now: float, then: float, unit: String) -> String:
-	var before: String = "%s %s" % [UiKit.count(roundi(now)), unit]
-	var after: String = "%s %s" % [UiKit.count(roundi(then)), unit]
+	var before: String = ("%s %s" % [UiKit.count(roundi(now)), unit]).strip_edges()
+	var after: String = ("%s %s" % [UiKit.count(roundi(then)), unit]).strip_edges()
 	return "%s: %s" % [name, before] if before == after \
 			else "%s: %s now, %s with it" % [name, before, after]
 

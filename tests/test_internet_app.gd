@@ -203,3 +203,12 @@ func test_the_paper_knows_the_limit_of_the_line() -> void:
 	equal(paper.serve_key.detail, "not needed", "one PC fills the line")
 	check(paper.serve_key.tooltip_text.contains("line"), paper.serve_key.tooltip_text)
 	paper.free()
+
+
+func test_the_store_shows_the_ports() -> void:
+	var state: GameState = _state()
+	var app: StoreApp = StoreApp.new()
+	app.bind(state)
+	app.select("switch")
+	check(app.facts_label.text.contains("Ports of the router: 4 now, 12 with it"), app.facts_label.text)
+	app.free()
