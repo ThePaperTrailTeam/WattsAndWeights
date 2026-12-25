@@ -210,5 +210,85 @@
 			"gpu_max_mm": 392,
 			"cooler_max_mm": 180.5
 		}
+	},
+	{
+		"id": "corsair_6500d_airflow",
+		"type": "case",
+		"name": "6500D AIRFLOW",
+		"maker": "Corsair",
+		"launch": "2024-02-27",
+		"price": 200,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/pc-cases/cc-9011259-ww/6500d-airflow-mid-tower-dual-chamber-pc-case-black-cc-9011259-ww",
+		"specs": {
+			"forms": [
+				"EATX",
+				"ATX",
+				"mATX",
+				"ITX"
+			],
+			"gpu_max_mm": 400,
+			"cooler_max_mm": 190
+		}
+	},
+	{
+		"id": "corsair_3500x",
+		"type": "case",
+		"name": "3500X",
+		"maker": "Corsair",
+		"launch": "2024-07-09",
+		"price": 90,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/pc-cases/cc-9011276-ww/3500x-mid-tower-pc-case-cc-9011276-ww",
+		"specs": {
+			"forms": [
+				"EATX",
+				"ATX",
+				"mATX",
+				"ITX"
+			],
+			"gpu_max_mm": 425,
+			"cooler_max_mm": 170
+		}
+	},
+	{
+		"id": "corsair_9000d_airflow",
+		"type": "case",
+		"name": "9000D RGB AIRFLOW",
+		"maker": "Corsair",
+		"launch": "2024-10-15",
+		"price": 500,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/pc-cases/cc-9011273-ww/9000d-rgb-airflow-super-full-tower-pc-case-cc-9011273-ww",
+		"specs": {
+			"forms": [
+				"EATX",
+				"ATX",
+				"mATX",
+				"ITX"
+			],
+			"gpu_max_mm": 580,
+			"cooler_max_mm": 180
+		}
+	},
+	{
+		"id": "corsair_frame_4000d",
+		"type": "case",
+		"name": "FRAME 4000D",
+		"maker": "Corsair",
+		"launch": "2025-01-07",
+		"price": 95,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/pc-cases/cc-9011290-ww/frame-4000d-modular-mid-tower-pc-case-cc-9011290-ww",
+		"specs": {
+			"forms": [
+				"EATX",
+				"ATX",
+				"mATX",
+				"ITX"
+			],
+			"gpu_max_mm": 430,
+			"cooler_max_mm": 170
+		}
 	}
 ]
