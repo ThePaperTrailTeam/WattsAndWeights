@@ -13,6 +13,8 @@ const RENT_PER_TFLOPS_HOUR: float = 0.20
 ## The users find a price from 85 to 120 percent of the best one fair.
 const FAIR_LOW: float = 0.85
 const FAIR_HIGH: float = 1.2
+## The share of the memory bandwidth that a PC gives to its users.
+const SERVE_SHARE: float = 0.1
 ## Fewer users than this while the users fall means that nobody is left.
 const NOBODY: float = 0.01
 
@@ -38,7 +40,7 @@ static func target_users(quality: float, price: float) -> float:
 static func capacity(bandwidth_gbs: float, params_b: float) -> float:
 	if not params_b > 0.0:
 		return 0.0
-	return bandwidth_gbs / (2.0 * params_b) * 0.5
+	return bandwidth_gbs / (2.0 * params_b) * SERVE_SHARE
 
 
 ## The users after one hour. `growth` is the buff of the rise. It does not change the fall.

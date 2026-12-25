@@ -35,7 +35,7 @@ func test_a_line_with_no_game() -> void:
 func test_the_line_limits_the_users() -> void:
 	var s: GameState = _serving(1)
 	near(s.target_users(), 40.0, 1e-6, "the demand")
-	near(s.capacity(), 480.0, 1e-6, "the PCs")
+	near(s.capacity(), 96.0, 1e-6, "the PCs")
 	equal([s.line_users(), s.user_limit()], [10.0, "line"], "the line")
 	s.users = 40.0
 	near(s.paying_users(), 10.0, 1e-9, "only the users of the line pay")
@@ -191,7 +191,7 @@ func test_an_outage_at_the_hour_of_other_events() -> void:
 	equal(events.map(func(e: Dictionary) -> String: return e["type"]), ["line_changed"], "one event")
 	equal([s.line_users(), s.internet.is_out()], [20.0, false], "the new line works")
 	equal(s.reset_breaker(), "", "the breaker")
-	near(s.capacity(), 480.0, 1e-6, "the PC serves again")
+	near(s.capacity(), 96.0, 1e-6, "the PC serves again")
 	var again: GameState = _load(s)
 	equal(again.to_dict() if again else {}, s.to_dict(), "it loads")
 

@@ -299,7 +299,8 @@ func _show_market(model: AiModel) -> void:
 	UiKit.tip(target_label, "Better models attract more users. A higher price attracts fewer users.")
 	capacity_label.text = UiKit.count(floori(_state.capacity()))
 	UiKit.tip(capacity_label, "The sum for all machines that serve:\n"
-			+ "memory speed in GB/s / (2 x %s billion parameters) x 0.5" % UiKit.number(model.params_b))
+			+ "memory speed in GB/s / (2 x %s billion parameters) x %s" % [
+				UiKit.number(model.params_b), Market.SERVE_SHARE])
 	line_label.text = UiKit.count(floori(_state.line_users()))
 	UiKit.tip(line_label, InternetApp.state_text(_state) + " Each user needs a part of its speed.")
 	var limit: String = _state.user_limit()

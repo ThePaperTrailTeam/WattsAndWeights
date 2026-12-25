@@ -45,7 +45,7 @@ func _add_model(state: GameState, quality: float, params_b: float) -> void:
 
 func test_the_sum_is_the_money_of_the_game() -> void:
 	var state: GameState = _state(3)
-	_add_model(state, 40.0, 0.3)
+	_add_model(state, 40.0, 0.01)
 	var sum: GarageSum = GarageSum.of(state)
 	var net: float = sum.net()
 	equal(sum.jobs.count(Machine.Job.SERVE), 1, "one PC holds all users")
@@ -89,7 +89,7 @@ func test_a_change_of_the_copy_does_not_change_the_sum() -> void:
 
 func test_a_full_line_makes_the_exact_price_higher() -> void:
 	var state: GameState = _state(1)
-	_add_model(state, 40.0, 0.3)
+	_add_model(state, 40.0, 0.01)
 	var sum: GarageSum = GarageSum.of(state)
 	sum.can_rent = false
 	sum.line = LineCatalog.from_text(JSON.stringify([
@@ -104,7 +104,7 @@ func test_a_full_line_makes_the_exact_price_higher() -> void:
 
 func test_an_outage_costs_money_and_the_second_line_saves_it() -> void:
 	var state: GameState = _state(1)
-	_add_model(state, 40.0, 0.3)
+	_add_model(state, 40.0, 0.01)
 	var sum: GarageSum = GarageSum.of(state)
 	sum.can_rent = false
 	var free: float = sum.net()

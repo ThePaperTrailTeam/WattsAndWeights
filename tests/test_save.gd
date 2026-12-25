@@ -524,8 +524,9 @@ func test_a_save_of_version_3_loses_nothing() -> void:
 			"no mail for a goal that was already done")
 
 
-## Eight PCs serve 238 users in this save. The basic line and the router are too small for them.
-func test_a_save_of_version_4_keeps_its_users() -> void:
+## Eight PCs have 238 users in this save. The basic line and the router are too small for them. The
+## PCs of today serve fewer users than the PCs of version 4, but the line and the ports are no limit.
+func test_a_save_of_version_4_stays_a_good_game() -> void:
 	var s: GameState = _load_old(4)
 	if s == null:
 		return
@@ -539,14 +540,17 @@ func test_a_save_of_version_4_keeps_its_users() -> void:
 	equal(s.to_dict(), want, "all values")
 	var users: float = s.users
 	near(users, 238.183, 0.001, "the users")
-	near(s.paying_users(), users, 1e-9, "all of them pay")
+	near(s.paying_users(), minf(users, s.capacity()), 1e-9, "the line carries all that the PCs serve")
+	check(s.paying_users() > 0.75 * users, "most of them pay: %s" % s.paying_users())
 	equal([s.ports_used(), s.ports()], [8, 12], "each PC has a port")
 	var gifts: Array = s.mailbox.mails().filter(
 			func(m: Dictionary) -> bool: return m["key"].begins_with("line_"))
 	equal(gifts.map(func(m: Dictionary) -> String: return m["key"]), ["line_gift_switch"], "one mail")
 	for i: int in 29 * 24:
 		s.step_hour()
-	check(s.users >= users and s.paying_users() == s.users, "no user goes away: %s" % s.users)
+	check(s.user_limit() != "line", "the line is no limit after 29 days")
+	near(s.users, minf(s.target_users(), s.capacity()), 1.0, "the users after 29 days")
+	check(s.daily_profit() > 0.0, "the garage makes money: %s" % s.daily_profit())
 	equal(_store.save(s), "", "save")
 	var again: GameState = _store.load_latest(s.catalog, s.item_catalog)
 	equal(again.to_dict() if again else {}, s.to_dict(), "the new save")

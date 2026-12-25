@@ -200,8 +200,8 @@ func _show_serve(machine: Machine) -> void:
 	if model == null or not problem.is_empty():
 		return
 	var room: float = Market.capacity(machine.bandwidth_gbs, model.params_b)
-	var help: String = "%s GB/s of card memory / (2 x %s billion parameters) x 0.5 = %s users" % [
-		UiKit.number(machine.bandwidth_gbs), UiKit.number(model.params_b), UiKit.count(floori(room))]
+	var help: String = "%s GB/s of card memory / (2 x %s billion parameters) x %s = %s users" % [
+		UiKit.number(machine.bandwidth_gbs), UiKit.number(model.params_b), Market.SERVE_SHARE, UiKit.count(floori(room))]
 	serve_key.detail = "%s users" % UiKit.count(floori(room))
 	# An outage ends after some hours, so the limit here is the line with no outage.
 	var carried: float = _state.internet.plan().users()

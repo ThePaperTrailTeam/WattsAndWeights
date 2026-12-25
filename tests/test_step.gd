@@ -213,9 +213,9 @@ func test_a_hot_machine_serves_fewer_users() -> void:
 	var hot: Machine = _add(s, {"gpu": {"watts": 645}, "psu": {"capacity_w": 1000}})
 	s.serve(hot.id)
 	near(hot.temperature(s.temperature()), 98.4, 0.0001, "temperature")
-	near(s.capacity(), 480.0 * 0.54, 0.0001, "54 percent of the capacity")
+	near(s.capacity(), 96.0 * 0.54, 0.0001, "54 percent of the capacity")
 	s.serve(_add(s).id)
-	near(s.capacity(), 480.0 * 0.5 + 480.0, 0.0001, "the cool machine serves all of its users")
+	near(s.capacity(), 96.0 * 0.5 + 96.0, 0.0001, "the cool machine serves all of its users")
 
 
 func test_a_model_that_is_too_large_is_refused() -> void:
@@ -332,7 +332,7 @@ func test_market_formulas() -> void:
 	equal(Market.target_users(10.0, 0.0), 0.0, "a price of zero")
 	equal(Market.target_users(10.0, -8.0), 0.0, "a negative price")
 	equal(Market.target_users(0.0, 8.0), 0.0, "no quality")
-	near(Market.capacity(192.0, 0.1), 480.0, 0.0001, "one card")
+	near(Market.capacity(192.0, 0.1), 96.0, 0.0001, "one card")
 	equal(Market.capacity(192.0, 0.0), 0.0, "no model")
 
 
@@ -430,20 +430,20 @@ func test_users_fall_20_percent_of_the_gap_each_day() -> void:
 func test_users_do_not_stay_above_the_capacity() -> void:
 	var s: GameState = _serving(100.0)
 	check(s.target_users() > 700.0, "the target is above the capacity")
-	near(s.capacity(), 480.0, 0.0001, "capacity")
+	near(s.capacity(), 96.0, 0.0001, "capacity")
 	_steps(s, 24 * 300)
-	check(s.users <= 480.0, "users %s" % s.users)
+	check(s.users <= 96.0, "users %s" % s.users)
 	s.users = 700.0
 	s.step_hour()
-	near(s.income_per_hour, 480.0 * 8.0 / 720.0, 0.0001, "only the capacity pays")
+	near(s.income_per_hour, 96.0 * 8.0 / 720.0, 0.0001, "only the capacity pays")
 	_steps(s, 24 * 30)
-	near(s.users, 480.0, 1.0, "back to the capacity")
+	near(s.users, 96.0, 1.0, "back to the capacity")
 
 
 func test_machines_that_serve_add_their_capacity() -> void:
 	var s: GameState = _serving(50.0)
 	s.serve(_add(s).id)
-	near(s.capacity(), 960.0, 0.0001, "two machines")
+	near(s.capacity(), 192.0, 0.0001, "two machines")
 
 
 func test_a_lower_price_gives_more_users() -> void:
@@ -581,7 +581,7 @@ func test_first_model_pays() -> void:
 	check(income > electricity * 2.0, "income %s, electricity %s" % [income, electricity])
 
 
-## One machine that serves a model of 0.1 billion parameters. Its capacity is 480 users.
+## One machine that serves a model of 0.1 billion parameters. Its capacity is 96 users.
 func _serving(quality: float) -> GameState:
 	var s: GameState = _state()
 	var m: Machine = _add(s)
