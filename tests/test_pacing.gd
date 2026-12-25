@@ -42,14 +42,15 @@ func test_the_last_goal_comes_before_day_500() -> void:
 func test_a_pc_that_rents_out_pays_back() -> void:
 	var s: GameState = GameState.create(Catalog.load_dir("res://data/parts"), 1)
 	s.cash = 1e6
+	var shop: Catalog = GaragePlayer.on_sale(s.catalog, s.iso_date())
+	var pc: Array[String] = GaragePlayer.best_pc(shop)
 	for i: int in 2:
-		_add_renting(s, GaragePlayer.cheapest_pc(s.catalog))
+		_add_renting(s, GaragePlayer.cheapest_pc(shop))
 	var text: PackedStringArray = PackedStringArray()
 	for number: int in range(3, 9):
 		var before: float = GaragePlayer.net_per_day(s)
 		var cost: float = 0.0
 		var bought: PackedStringArray = PackedStringArray()
-		var pc: Array[String] = GaragePlayer.best_pc(s.catalog)
 		if GaragePlayer.needs_circuit(s, pc):
 			bought.append("garage_circuit")
 			equal(s.buy_item("garage_circuit"), "", "buy")

@@ -23,7 +23,7 @@ func test_the_file_of_the_game_is_good() -> void:
 
 ## No repair can lose money for a player who buys the cheapest correct part.
 func test_each_repair_has_a_fix_that_pays() -> void:
-	var parts: Catalog = Catalog.load_dir("res://data/parts")
+	var parts: Catalog = GaragePlayer.on_sale(Catalog.load_dir("res://data/parts"), "2020-01-01")
 	for job: RepairJob in RepairBook.standard().all():
 		var price: float = RepairFix.cheapest(job, parts).price
 		check(is_finite(price), "%s: no fix" % job.id)

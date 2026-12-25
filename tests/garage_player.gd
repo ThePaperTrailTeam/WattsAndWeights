@@ -23,6 +23,11 @@ var line_days: Dictionary[String, int] = {}
 var problems: PackedStringArray = PackedStringArray()
 var _fixes: Dictionary[String, RepairFix] = {}
 var _fix_is_paid: bool = false
+## The parts that are in the shop today, and the two PCs that the strategy selects from them.
+var _shop: Catalog
+var _shop_size: int = -1
+var _cheapest_pc: Array[String] = []
+var _best_pc: Array[String] = []
 ## The parts of the PC that is on its way.
 var _next_pc: Array[String] = []
 
@@ -53,11 +58,26 @@ func must(problem: String) -> void:
 		problems.append("day %d: %s" % [state.hour / 24, problem])
 
 
+## New parts change the plan of the strategy.
+func _look_at_shop() -> void:
+	var size: int = 0
+	for type: String in PcBuild.SLOTS:
+		for part: Part in state.catalog.of_type(type):
+			size += int(part.is_on_sale(state.iso_date()))
+	if size == _shop_size:
+		return
+	_shop_size = size
+	_shop = on_sale(state.catalog, state.iso_date())
+	_cheapest_pc = cheapest_pc(_shop)
+	_best_pc = best_pc(_shop)
+
+
 func _decide() -> void:
+	_look_at_shop()
 	if repairs:
 		_repair()
 	if second_pc_day < 0 and state.machines.size() == 1 \
-			and state.cash >= price_of(cheapest_pc(state.catalog), state.catalog):
+			and state.cash >= price_of(_cheapest_pc, state.catalog):
 		second_pc_day = state.hour / 24
 	_connect()
 	_grow()
@@ -71,7 +91,7 @@ func _repair() -> void:
 	if state.repair == null:
 		return
 	if not _fixes.has(state.repair.id):
-		_fixes[state.repair.id] = RepairFix.cheapest(state.repair, state.catalog)
+		_fixes[state.repair.id] = RepairFix.cheapest(state.repair, _shop)
 	var fix: RepairFix = _fixes[state.repair.id]
 	if not _fix_is_paid:
 		if state.cash >= fix.price:
@@ -118,9 +138,7 @@ func _grow() -> void:
 	for id: String in useful_equipment(state):
 		if state.cash >= state.item_catalog.find(id).price:
 			must(state.buy_item(id))
-	var pc: Array[String] = cheapest_pc(state.catalog)
-	if state.machines.size() >= 2:
-		pc = best_pc(state.catalog)
+	var pc: Array[String] = _cheapest_pc if state.machines.size() < 2 else _best_pc
 	if not state.full_garage_problem().is_empty() \
 			or state.cash < price_of(pc, state.catalog) + 20.0:
 		return
@@ -211,9 +229,27 @@ static func build_of(pc: Array[String], parts: Catalog) -> PcBuild:
 	return build
 
 
+## The parts that are in the shop on this day.
+static func on_sale(parts: Catalog, date: String) -> Catalog:
+	var found: Catalog = Catalog.new()
+	for type: String in PcBuild.SLOTS:
+		for part: Part in parts.of_type(type):
+			if part.is_on_sale(date):
+				found.add(part)
+	return found
+
+
 ## The cheapest PC with one card.
 static func cheapest_pc(parts: Catalog) -> Array[String]:
-	return _pc_with([_cheapest(parts, "gpu")], parts)
+	var best: Array[String] = []
+	var best_price: float = INF
+	for card: Part in parts.of_type("gpu"):
+		if card.price < best_price:
+			var pc: Array[String] = _pc_with([card], parts)
+			if not pc.is_empty() and price_of(pc, parts) < best_price:
+				best = pc
+				best_price = price_of(pc, parts)
+	return best
 
 
 ## The PC with one or two cards that gives the most rent for its price, in a cool room.
@@ -226,6 +262,8 @@ static func best_pc(parts: Catalog) -> Array[String]:
 			for i: int in count:
 				cards.append(card)
 			var pc: Array[String] = _pc_with(cards, parts)
+			if pc.is_empty():
+				continue
 			var machine: Machine = Machine.new()
 			machine.build = build_of(pc, parts)
 			var gain: float = Market.rent(machine.speed_tflops) - Market.electricity(machine.load_watts)
@@ -235,21 +273,52 @@ static func best_pc(parts: Catalog) -> Array[String]:
 	return best
 
 
-## These cards with the cheapest other parts, and with a power supply that holds them.
+## These cards with the cheapest other parts that fit each other, and with a power supply that
+## holds them. It is empty if no PC takes the cards.
 static func _pc_with(cards: Array[Part], parts: Catalog) -> Array[String]:
+	var best: Array[Part] = []
+	var best_price: float = INF
+	for board: Part in parts.of_type("motherboard"):
+		var cpu: Part = _cheapest(parts, "cpu", func(part: Part) -> bool:
+			return part.text("socket") == board.text("socket"))
+		var kit: Part = _cheapest(parts, "memory", func(part: Part) -> bool:
+			return part.num("ddr") == board.num("ddr") and part.num("sticks") <= board.num("memory_slots"))
+		if cpu == null or kit == null or cards.size() > board.num("pcie_slots"):
+			continue
+		for cooler: Part in parts.of_type("cooler"):
+			if not (cooler.specs["sockets"] as Array).has(cpu.text("socket")) \
+					or board.price + cpu.price + kit.price + cooler.price >= best_price:
+				continue
+			var box: Part = _cheapest(parts, "case", func(part: Part) -> bool:
+				return (part.specs["forms"] as Array).has(board.text("form")) \
+						and part.num("cooler_max_mm") >= cooler.num("height_mm") \
+						and part.num("gpu_max_mm") >= cards[0].num("length_mm"))
+			if box == null:
+				continue
+			var price: float = board.price + cpu.price + kit.price + cooler.price + box.price
+			if price < best_price:
+				best = [box, board, cpu, cooler, kit]
+				best_price = price
+	if best.is_empty():
+		return []
+	best.append(_cheapest(parts, "storage", func(_part: Part) -> bool: return true))
+	best.append_array(cards)
 	var pc: Array[String] = []
-	for type: String in PcBuild.SLOTS:
-		if type != "gpu" and type != "psu":
-			pc.append(_cheapest(parts, type).id)
-	for card: Part in cards:
-		pc.append(card.id)
-	pc.append(_cheapest(parts, "psu", build_of(pc, parts).load_watts()).id)
+	for part: Part in best:
+		pc.append(part.id)
+	var watts: float = build_of(pc, parts).load_watts()
+	var supply: Part = _cheapest(parts, "psu", func(part: Part) -> bool:
+		return part.num("capacity_w") >= watts)
+	if supply == null:
+		return []
+	pc.append(supply.id)
 	return pc
 
 
-static func _cheapest(parts: Catalog, type: String, capacity: float = 0.0) -> Part:
+## Null if no part of the type is good.
+static func _cheapest(parts: Catalog, type: String, is_good: Callable) -> Part:
 	var best: Part = null
 	for part: Part in parts.of_type(type):
-		if part.num("capacity_w") >= capacity and (best == null or part.price < best.price):
+		if (best == null or part.price < best.price) and is_good.call(part):
 			best = part
 	return best
