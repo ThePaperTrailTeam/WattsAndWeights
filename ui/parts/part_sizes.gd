@@ -28,7 +28,7 @@ const MEMORY_Y: float = 26.0
 ## The height of a card that lies flat, and of one card slot at the back of a case.
 const CARD_HIGH: float = 120.0
 const SLOT_MM: float = 20.32
-## The distance between two cards. A card covers two slots.
+## The smallest distance between two cards: the room of two slots.
 const CARD_PITCH: float = SLOT_MM * 2.0
 ## The bracket of an installed card is this far to the left of the board.
 const CARD_BACK: float = 21.0
@@ -157,17 +157,25 @@ static func first_card_y(board: Part) -> float:
 static func card_slot_bar(board: Part, index: int) -> Rect2:
 	var high: float = size_mm(board, View.FREE).y
 	var first: float = first_card_y(board)
-	var is_wide: bool = first + float(card_count(board) - 1) * CARD_PITCH <= high - 14.0
+	var pitch: float = card_pitch(board)
+	var is_wide: bool = first + float(card_count(board) - 1) * pitch <= high - 14.0
 	return Rect2(
-			Vector2(CARD_SLOT.position.x, first + float(index) * (CARD_PITCH if is_wide else SLOT_MM)),
+			Vector2(CARD_SLOT.position.x, first + float(index) * (pitch if is_wide else SLOT_MM)),
 			CARD_SLOT.size)
+
+
+## The distance between two cards of a board. A board with the room has three slots for each
+## card, so that a thick card does not cover the next slot. A smaller board has two.
+static func card_pitch(board: Part) -> float:
+	var last: float = first_card_y(board) + float(card_count(board) - 1) * SLOT_MM * 3.0
+	return SLOT_MM * 3.0 if last + CARD_PITCH <= size_mm(board, View.FREE).y else CARD_PITCH
 
 
 ## The top left of an installed card. A person sees the edge of the card below its slot.
 ## Its bracket is at the back of the case. Card `index` is the card with that number, and
-## each card has the room of two slots.
+## each card has the room of two slots or more.
 static func card_slot(board: Part, index: int) -> Vector2:
-	return Vector2(-CARD_BACK, first_card_y(board) + float(index) * CARD_PITCH)
+	return Vector2(-CARD_BACK, first_card_y(board) + float(index) * card_pitch(board))
 
 
 ## The place of a cooler. Its center is on the socket, but it does not cover a memory

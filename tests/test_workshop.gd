@@ -48,6 +48,26 @@ func test_a_small_case_has_room_for_a_thick_card() -> void:
 	_put(desk, ["case", "motherboard", "gpu"])
 
 
+func test_a_thick_card_covers_the_next_slot_of_a_small_board() -> void:
+	var small: Dictionary[String, Dictionary] = {
+		"case": {"forms": ["mATX"]}, "motherboard": {"form": "mATX", "pcie_slots": 2}}
+	var more: Array[Part] = [
+		_part("gpu", "thick", {"name": "Thick card", "slots": 2.7}), _part("gpu", "thin", {"slots": 2})]
+	var desk: BuildDesk = _desk(more, small)
+	_put(desk, ["case", "motherboard", "thick"])
+	desk.take("thin")
+	check(not desk.fits("gpu", 1), "no light on the covered slot")
+	equal(desk.drop("gpu", 1), "Thick card is 2.7 slots thick. It covers the next card slot.", "the reason")
+	desk = _desk(more, small)
+	_put(desk, ["case", "motherboard", "thin"])
+	desk.take("thick")
+	equal(desk.drop("gpu", 1), "Thick card is 2.7 slots thick, but the case has room for 2 slots here.", "the last card")
+	desk = _desk(more, {"motherboard": {"form": "ATX", "pcie_slots": 2}})
+	_put(desk, ["case", "motherboard", "thick"])
+	desk.take("thin")
+	equal(desk.drop("gpu", 1), "", "a large board has the room")
+
+
 func test_each_memory_slot_is_a_place() -> void:
 	for count: int in [2, 4, 8]:
 		var desk: BuildDesk = _desk([_part("memory", "kit_2")], {"motherboard": {"memory_slots": count}})

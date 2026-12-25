@@ -259,6 +259,21 @@ func drop_problem(part: Part, slot: String, index: int = 0) -> String:
 		return "The case has no free place for this part."
 	if is_many and slot != "memory" and part_at(slot, index) != null:
 		return "%s is in this place. Use a free place." % part_at(slot, index).name
+	return _thick_problem(part) if slot == "gpu" else ""
+
+
+## Why a card is too thick for the first free card slot, or an empty text.
+func _thick_problem(card: Part) -> String:
+	var cards: Array[Part] = build.parts_in("gpu")
+	var board: Part = _one("motherboard")
+	if not cards.is_empty() and PartSizes.card_thick(cards.back()) > PartSizes.card_pitch(board):
+		return "%s is %s slots thick. It covers the next card slot." % [
+			cards.back().name, UiKit.number(cards.back().num("slots"))]
+	var top: float = PartSizes.BOARD_AT.y + PartSizes.card_slot(board, cards.size()).y
+	var room: float = PartSizes.size_mm(_one("case"), PartSizes.View.FREE).y - PartSizes.BASEMENT + 2.0 - top
+	if PartSizes.card_thick(card) > room:
+		return "%s is %s slots thick, but the case has room for %d slots here." % [
+			card.name, UiKit.number(card.num("slots")), int(room / PartSizes.SLOT_MM)]
 	return ""
 
 
