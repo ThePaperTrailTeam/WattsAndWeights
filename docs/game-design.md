@@ -253,6 +253,8 @@ for each real part.
 
 - **Launch date:** the first day of sale from the page or the news of the maker. If the
   maker gives no day, it is the first day on which archive.org holds the product page.
+  A graphics card without its own day can have the launch day of its chip. A motherboard can
+  have the launch day of its chipset.
 - **Price:** a part from 2020 or later has its launch price in USD. An older part has a
   reasonable price for January 2020. A price does not change with time.
 - **Source:** a person reads each specification on the page of the maker. A part with a
@@ -261,6 +263,7 @@ for each real part.
   of the Intel processors is Wikipedia.
 - **Form of a board:** a board with the CEB form counts as EATX, because it is wider than ATX.
 - **Speed of a card:** 32-bit TFLOPS at the boost clock.
+  The RX 7000 cards have the number of the AMD page, which counts two operations at a time.
 - **Efficiency of a card:** a game value, and one value for each family:
 
 | Family | Efficiency |
