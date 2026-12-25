@@ -43,7 +43,7 @@ func test_large_numbers_fit() -> void:
 	equal(StatusBar.short_money(123456.78, 10), "$123,456", "no cents")
 	equal(StatusBar.short_money(-12345.6, 10), "-$12,345", "below zero")
 	equal(StatusBar.short_money(1234567890.0, 10), "$1234.5M", "millions")
-	var state: GameState = GameState.create(Catalog.new(), 1)
+	var state: GameState = GameState.create(Catalog.new(), 1, null, TestLines.unlimited())
 	state.cash = 98765432.1
 	var bar: StatusBar = _bar(state)
 	var room: float = bar.value_rect("cash").size.x - StatusSkin.NUMBER_X
@@ -53,7 +53,7 @@ func test_large_numbers_fit() -> void:
 
 
 func test_bar_shows_the_state() -> void:
-	var state: GameState = GameState.create(Catalog.new(), 1)
+	var state: GameState = GameState.create(Catalog.new(), 1, null, TestLines.unlimited())
 	state.hour = 31 * 24 + 22
 	var bar: StatusBar = _bar(state)
 	equal(bar.number("cash"), "$1,000.00", "cash")
@@ -70,7 +70,7 @@ func test_bar_shows_the_state() -> void:
 
 
 func test_cash_reaches_its_value_during_a_pause() -> void:
-	var state: GameState = GameState.create(Catalog.new(), 1)
+	var state: GameState = GameState.create(Catalog.new(), 1, null, TestLines.unlimited())
 	var bar: StatusBar = _bar(state)
 	bar.clock.select(0)
 	state.cash = -20.0

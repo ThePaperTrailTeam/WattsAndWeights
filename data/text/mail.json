@@ -238,6 +238,33 @@
 			"body": "You bought {item}.\n\nOur system sorts customers into 'practical' and 'interesting'. After this purchase you are in a new group, and the system has asked us what to call it.\n\nThank you for your business. It is a large part of our business.\n\nShutters Store"
 		}
 	],
+	"line_out": [
+		{
+			"from": "Your internet provider",
+			"subject": "No internet until {until}",
+			"body": "Your line is out for {hours} hours, until {until}. An excavator cut our cable at the end of your street.\n\nThe driver is fine. He says that the cable was not on his map. We looked at the map. It is a map of a different town, but it is a very good map.\n\nWe pull a new cable through now. You do not need to do anything.\n\n{provider}"
+		},
+		{
+			"from": "Your internet provider",
+			"subject": "Out of service until {until}",
+			"body": "Your line is out for {hours} hours, until {until}. Our station lost its power, and its battery was empty.\n\nThe battery is there for exactly this case. It has a small light that shows when it is empty. The light uses the battery.\n\nThe power company works on it. Your router finds the line again by itself.\n\n{provider}"
+		},
+		{
+			"from": "Your internet provider",
+			"subject": "An update, and no line until {until}",
+			"body": "Your line is out for {hours} hours, until {until}. We installed new software in our network, and it did not start again.\n\nThe software is called 'Stable'. The version before it was also called 'Stable'. We now go back to that one, by hand, one box at a time.\n\nPlease do not press the reset button of your router. It did nothing wrong.\n\n{provider}"
+		},
+		{
+			"from": "Your internet provider",
+			"subject": "Water in our cabinet. Back at {until}",
+			"body": "Your line is out for {hours} hours, until {until}. Rain got into our gray cabinet on the corner, and the contacts are wet.\n\nA technician is there with a hair dryer. This is not a joke. It is a tool with a number in our system, and the number is 7.\n\nThe line returns when the cabinet is dry.\n\n{provider}"
+		},
+		{
+			"from": "Your internet provider",
+			"subject": "Teeth marks. Back at {until}",
+			"body": "Your line is out for {hours} hours, until {until}. A squirrel bit through the cable on the pole near your house.\n\nWe replace this piece of cable now. We also put a metal sleeve on it. The squirrel watches the work from the next pole, and our technician says that it takes notes.\n\nIt is not a customer, so we cannot end its contract.\n\n{provider}"
+		}
+	],
 	"goal_second_pc": [
 		{
 			"from": "Mom",

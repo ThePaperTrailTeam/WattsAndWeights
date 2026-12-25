@@ -251,7 +251,8 @@ func test_a_rental_shows_its_real_profit() -> void:
 	var cash: float = main.state.cash
 	for hour: int in 24:
 		main.state.step_hour()
-	near(main.state.cash - cash, want, 0.02, "one day brings this money")
+	near(main.state.cash - cash + 24.0 * main.state.internet.fee_per_hour(), want, 0.02,
+			"one day brings this money, with no internet fee")
 	keys.stop_key.pressed.emit()
 	equal(machine.job, Machine.Job.IDLE, "the rental ends")
 	var bare: Machine = _add_machine(main, {"no_card": true})

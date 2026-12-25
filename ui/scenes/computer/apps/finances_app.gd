@@ -5,7 +5,7 @@ extends OsApp
 
 const NAMES: Dictionary[String, String] = {
 	"income": "Income from users", "rent": "Rental of cards", "repairs": "Pay for repairs",
-	"electricity": "Electricity", "parts": "New parts",
+	"electricity": "Electricity", "internet": "Internet", "parts": "New parts",
 	"sales": "Sales of parts", "items": "Items from the store",
 	"total": "Change of the cash",
 }
@@ -24,8 +24,8 @@ var _key: String = ""
 func _init() -> void:
 	app_id = "finances"
 	title = "Finances"
-	first_size = Vector2(700.0, 540.0)
-	smallest = Vector2(560.0, 500.0)
+	first_size = Vector2(700.0, 560.0)
+	smallest = Vector2(560.0, 520.0)
 	var margin: MarginContainer = MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side: String in ["left", "right", "top", "bottom"]:
@@ -67,8 +67,8 @@ func bind(state: GameState) -> void:
 
 
 func refresh() -> void:
-	var key: String = "%d %.4f %.6f %.6f" % [
-		_state.hour, _state.cash, _state.income_per_hour, _state.cost_per_hour]
+	var key: String = "%d %.4f %.6f %.6f %.6f" % [_state.hour, _state.cash, _state.income_per_hour,
+		_state.cost_per_hour, _state.internet.fee_per_hour()]
 	for machine: Machine in _state.machines:
 		key += " %s%d%s" % [machine.name, machine.job, machine.is_on]
 	if key == _key:

@@ -178,8 +178,8 @@ func value_tip(name: String) -> String:
 		"cash":
 			return "\n".join([
 				"The money that you can spend now: %s" % UiKit.cash(_state.cash),
-				"This hour: %s income - $%.4f electricity" % [
-					UiKit.money(_state.income_per_hour), _state.cost_per_hour],
+				"This hour: %s income - $%.4f electricity - $%.4f internet" % [
+					UiKit.money(_state.income_per_hour), _state.cost_per_hour, _state.internet.fee_per_hour()],
 				"All income from users: %s" % UiKit.money(_state.earned),
 			])
 		"rate":
@@ -187,10 +187,13 @@ func value_tip(name: String) -> String:
 				"Income: %s each hour, from %s users who pay %s a month" % [
 					UiKit.money(_state.income_per_hour),
 					UiKit.count(floori(_state.paying_users())), UiKit.money(_state.price)],
+				"Rental of cards: %s each hour" % UiKit.money(_state.rent_per_hour()),
 				"Electricity: $%.4f each hour" % _state.cost_per_hour,
+				"Internet: $%.4f each hour" % _state.internet.fee_per_hour(),
 				"One second at 1x is %s game hours" % SimClock.HOURS_PER_SECOND,
-				"(%.4f - %.4f) x %s = %s each second" % [
-					_state.income_per_hour, _state.cost_per_hour, SimClock.HOURS_PER_SECOND,
+				"(%.4f + %.4f - %.4f - %.4f) x %s = %s each second" % [
+					_state.income_per_hour, _state.rent_per_hour(), _state.cost_per_hour,
+					_state.internet.fee_per_hour(), SimClock.HOURS_PER_SECOND,
 					UiKit.rate(_state.net_per_second())],
 			])
 		"power":

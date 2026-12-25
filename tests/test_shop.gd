@@ -469,7 +469,7 @@ func _state(more: Array[Part] = []) -> GameState:
 	for part: Part in more:
 		c.add(part)
 	equal(c.errors.size(), 0, "the test catalog is valid")
-	var s: GameState = GameState.create(c, 7)
+	var s: GameState = GameState.create(c, 7, null, TestLines.unlimited())
 	s.changed.connect(func() -> void: _changed += 1)
 	s.happened.connect(func(event: Dictionary) -> void: _events.append(event))
 	return s

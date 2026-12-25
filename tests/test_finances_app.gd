@@ -9,7 +9,7 @@ func _state() -> GameState:
 	var catalog: Catalog = Catalog.new()
 	for type: String in PcBuild.SLOTS:
 		catalog.add(TestParts.make(type, {"launch": PAST}))
-	return GameState.create(catalog, 1)
+	return GameState.create(catalog, 1, null, TestLines.unlimited())
 
 
 func _app(state: GameState) -> FinancesApp:
@@ -158,6 +158,18 @@ func test_the_days_that_the_cash_lasts() -> void:
 	state.hour += 1
 	app.refresh()
 	check(app.last_label.text.contains("no cash"), app.last_label.text)
+	app.free()
+
+
+func test_the_internet_is_a_cost() -> void:
+	var state: GameState = _state()
+	state.internet = Internet.create(TestLines.three())
+	state.cash = 24.0
+	near(MoneyReport.days_left(state), 10.0, 1e-9, "0.1 dollars each hour")
+	state.step_hour()
+	var app: FinancesApp = _app(state)
+	equal(app.cell("internet", 0), "-$0.10", "the fee of one hour")
+	check(app.last_label.text.contains("9 days"), app.last_label.text)
 	app.free()
 
 

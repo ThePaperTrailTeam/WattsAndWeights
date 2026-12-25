@@ -11,6 +11,7 @@ const MAIL_FIELDS: Dictionary = {
 	"cash_low": ["cash"],
 	"breaker": ["watts", "limit"],
 	"item": ["item"],
+	"line_out": ["provider", "hours", "until"],
 }
 const MAIL_VERSIONS: int = 4
 const SUBJECT_MAX: int = 48

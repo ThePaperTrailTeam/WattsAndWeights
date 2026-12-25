@@ -164,5 +164,82 @@
 			"The PCs held a small party. It added two degrees to the room.",
 			"A brass band came to the garage. It was the wrong garage, but it played."
 		]
+	},
+	"line_out": {
+		"fact": "The internet of {provider} is out for {hours} hours, until {until}. No user reaches your model, but rentals and repairs go on.",
+		"dry": [
+			"The router blinks. It is the kind of blink that a doctor would use.",
+			"Your model is still correct about the same number of things. Now nobody can check.",
+			"The status page of {provider} says that all is well. The status page has a different provider.",
+			"For {hours} hours, your model works for the pleasure of the work.",
+			"You turned the router off and on. This is the full repair manual, and it did not help.",
+			"The cable is connected at your end. That is the end that you can see."
+		],
+		"absurd": [
+			"Your model still answers. It answers itself, and it finds the conversation excellent.",
+			"A user wrote a question on paper and put it under the garage door. The question is 'hello?'.",
+			"With no internet, the street is outside. The street did not expect so many people."
+		]
+	},
+	"line_second": {
+		"fact": "The internet of {provider} is out for {hours} hours, until {until}. {second} carries your users now.",
+		"dry": [
+			"You paid each month for this one evening. It is a good evening.",
+			"The router changed to the second line in less than a second. Nobody clapped.",
+			"This is what a plan looks like when it works. It looks like nothing.",
+			"{second} has waited for this moment with great patience and a monthly fee."
+		],
+		"absurd": [
+			"{provider} saw that you did not call. It is a little hurt.",
+			"The router now has a favourite, and it is not {provider}."
+		]
+	},
+	"line_back": {
+		"fact": "The internet of {provider} works again. Your users can come back.",
+		"dry": [
+			"The light on the router is still. So are you, for the first time today.",
+			"{provider} thanks you for your patience. You did not have a choice about it.",
+			"The users come back one by one, and each of them asks if you were hacked.",
+			"Your model has 600 questions in the queue. 580 of them are 'are you back?'."
+		],
+		"absurd": [
+			"Your model asks what happened outside. You say 'nothing'. It writes 400 words about it.",
+			"Your router has a small new scar, and it does not want to talk about it."
+		]
+	},
+	"line_changed": {
+		"fact": "The new line of {provider} works. It carries {users} users.",
+		"dry": [
+			"The technician drilled one hole. The wall now has one hole more than the plan.",
+			"The new cable looks the same as the old cable. The invoice does not.",
+			"The technician asked what all these computers do. You said 'mostly words'.",
+			"The speed test shows the promised number. You run it two more times, for the pleasure."
+		],
+		"absurd": [
+			"The old cable is still in the wall. At night, it carries one page from 1999.",
+			"The data now moves so fast that some answers arrive before the user regrets the question."
+		]
+	},
+	"second_ready": {
+		"fact": "The second line of {provider} is ready. It carries your users while the first line is out.",
+		"dry": [
+			"It has nothing to do now. This is the best that you can say about a second line.",
+			"Two bills now arrive for one internet. The garage calls this safety.",
+			"A small box with one antenna sits next to the router. It looks at the first line, and it waits."
+		],
+		"absurd": [
+			"The box hums a tune. {provider} says that this is not one of the functions."
+		]
+	},
+	"second_ended": {
+		"fact": "The second line of {provider} has ended, and so has its fee.",
+		"dry": [
+			"You now trust one cable. People have trusted worse things, but not for long.",
+			"The small box is back in its bag. It did not ask why.",
+			"One bill less. The first line does not know that it is alone now."
+		],
+		"absurd": [
+			"The antenna waved when it left. It was probably the wind."
+		]
 	}
 }

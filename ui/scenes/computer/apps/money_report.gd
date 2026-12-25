@@ -98,9 +98,9 @@ static func days_left_text(state: GameState) -> String:
 	if state.cash <= 0.0 and net <= 0.0:
 		return "You have no cash left."
 	if net > 0.0:
-		return "Your cash grows. You earn more than the electricity costs."
+		return "Your cash grows. You earn more than the electricity and the internet cost."
 	if net == 0.0:
-		return "You earn nothing and use no electricity, so your cash does not change."
+		return "You earn as much as you pay, so your cash does not change."
 	var days: float = days_left(state)
 	if days < 2.0:
 		return "At the loss of now, your cash lasts less than 2 days."
@@ -108,7 +108,8 @@ static func days_left_text(state: GameState) -> String:
 
 
 static func _net_per_hour(state: GameState) -> float:
-	return state.income_per_hour + state.rent_per_hour() - state.cost_per_hour
+	return state.income_per_hour + state.rent_per_hour() - state.cost_per_hour \
+			- state.internet.fee_per_hour()
 
 
 ## Money with a minus sign for a cost.

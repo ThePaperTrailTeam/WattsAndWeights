@@ -103,7 +103,7 @@ func _state(card_watts: float = 120.0) -> GameState:
 		if type == "gpu":
 			d["watts"] = card_watts
 		parts.add(TestParts.make(type, d))
-	var s: GameState = GameState.create(parts, 1)
+	var s: GameState = GameState.create(parts, 1, null, TestLines.unlimited())
 	var build: PcBuild = PcBuild.new()
 	for type: String in PcBuild.SLOTS:
 		s.inventory.append(type)

@@ -12,6 +12,12 @@ const EVENT_FIELDS: Dictionary = {
 	"cash_negative": ["cash"],
 	"delivery": ["count", "names"],
 	"goal_done": ["name"],
+	"line_out": ["provider", "hours", "until"],
+	"line_second": ["provider", "hours", "until", "second"],
+	"line_back": ["provider"],
+	"line_changed": ["provider", "users"],
+	"second_ready": ["provider"],
+	"second_ended": ["provider"],
 }
 const CHAT_RANGES: Array[String] = ["0", "20", "40", "60", "80"]
 const REPAIRS_FILE: String = "res://data/text/repairs.json"

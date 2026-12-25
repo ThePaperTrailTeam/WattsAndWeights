@@ -292,7 +292,7 @@ func test_shop_buys_and_the_inventory_sells() -> void:
 	equal(main.state.inventory.size(), 1, "a question comes first")
 	_computer(main).desktop.box.buttons[0].pressed.emit()
 	main.advance(0.0)
-	equal(main.state.cash, 960.0, "60 percent comes back")
+	near(main.state.cash, 960.0 + main.state.ledger.day_total(0, "internet"), 1e-6, "60 percent comes back")
 	equal(inventory.shown().size(), 0, "there is nothing to sell")
 	_close(main)
 

@@ -15,6 +15,10 @@ signal changed
 ## `cash_negative`: `cash`. It comes again only after the cash was above zero.
 ## `goal_done`: `goal`, an id of `Goals.LIST`. It comes one time for each goal.
 ## `delivery`: `count` of all parts of this morning, and `names` as one text.
+## `line_out`: `provider`, `hours`, `until` as a time of the day. With a second line, it is
+## `line_second`, also with the provider `second`.
+## `line_back`, `second_ready`, `second_ended`: `provider`.
+## `line_changed`: `provider`, `users`.
 signal happened(event: Dictionary)
 
 ## Limits for the values in a save.
@@ -38,7 +42,7 @@ const LAST_BILL_PARTS: int = 3
 ## `daily_profit` uses this many days and these kinds of `Ledger.KINDS`. The pay of a repair is not
 ## one of them, because most of it is the price of the parts.
 const PROFIT_DAYS: int = 7
-const PROFIT_KINDS: Array[String] = ["income", "rent", "electricity"]
+const PROFIT_KINDS: Array[String] = ["income", "rent", "electricity", "internet"]
 const PRICE_MIN: float = 1.0
 const PRICE_MAX: float = 1000.0
 ## 1 January 2020, 00:00 UTC.
@@ -78,6 +82,8 @@ var earned: float = 0.0
 ## The money of the last 90 days. Each change of the cash has an entry.
 var ledger: Ledger = Ledger.new()
 
+## The line, its outages, and the router. Use the commands to change it.
+var internet: Internet
 ## The ids of the items that the player owns, in the order of the purchases. Only the commands
 ## change this list.
 var items: Array[String] = []
@@ -118,13 +124,16 @@ var _events: Array[Dictionary] = []
 var _next_id: int = 1
 
 
-## `shop` has the items of the store. With null, these are the items of the game.
-static func create(parts: Catalog, seed_value: int, shop: ItemCatalog = null) -> GameState:
+## `shop` has the items of the store, and `lines` has the internet lines. With null, these are the
+## items and the lines of the game.
+static func create(parts: Catalog, seed_value: int, shop: ItemCatalog = null,
+		lines: LineCatalog = null) -> GameState:
 	var state: GameState = GameState.new()
 	state.catalog = parts
 	state.item_catalog = ItemCatalog.standard() if shop == null else shop
 	state.rng.seed = seed_value
 	state.mailbox = Mailbox.create(seed_value)
+	state.internet = Internet.create(LineCatalog.standard() if lines == null else lines)
 	state._update_buffs()
 	state._send_story()
 	return state
@@ -152,7 +161,8 @@ func to_dict() -> Dictionary:
 
 ## Null if a value is absent, has the wrong type, or does not agree with the other values.
 ## An item that does not exist any more gives its price back, and `load_notice` says so.
-static func from_dict(d: Dictionary, parts: Catalog, shop: ItemCatalog = null) -> GameState:
+static func from_dict(d: Dictionary, parts: Catalog, shop: ItemCatalog = null,
+		lines: LineCatalog = null) -> GameState:
 	var state: GameState = GameState.new()
 	state.catalog = parts
 	state.item_catalog = ItemCatalog.standard() if shop == null else shop
@@ -193,6 +203,7 @@ static func from_dict(d: Dictionary, parts: Catalog, shop: ItemCatalog = null) -
 	state.mailbox = Mailbox.from_dict(read.dictionary(d, "mailbox"), state.hour, read)
 	state._story = read.integer(d, "story", 0, STORY_DAYS.size())
 	state._read_repair(read.dictionary(d, "repair"), read)
+	state.internet = Internet.create(LineCatalog.standard() if lines == null else lines)
 	state._repair_day = read.integer(d, "repair_day", 0, state.hour / 24)
 	state.repairs_done = read.integer(d, "repairs_done", 0, MAX_COUNT)
 	if d.has("goals_done"):
@@ -324,6 +335,100 @@ func sell_part(part_id: String) -> String:
 	return _done()
 
 
+## Why the player cannot order this internet plan now, or an empty text.
+func line_problem(id: String) -> String:
+	var plan: LinePlan = internet.plans.find(id)
+	if plan == null:
+		return "There is no internet plan with the id %s." % id
+	if not internet.ordered_id.is_empty():
+		return "The line of %s starts at %02d:00. You can order a new one after that." % [
+			internet.plans.find(internet.ordered_id).provider, DELIVERY_HOUR]
+	if id == internet.plan_id:
+		return "You already have the line of %s." % plan.provider
+	return _install_problem(plan)
+
+
+## The new line works from the next morning. The technician costs money now.
+func order_line(id: String) -> String:
+	var problem: String = line_problem(id)
+	if not problem.is_empty():
+		return problem
+	_pay("internet", -internet.plans.find(id).install)
+	internet.ordered_id = id
+	return _done()
+
+
+## Why the player cannot order the second line now, or an empty text.
+func second_line_problem() -> String:
+	var plan: LinePlan = internet.plans.second()
+	if internet.changes_second:
+		return "The change of the second line starts at %02d:00." % DELIVERY_HOUR
+	if internet.has_second:
+		return "You already have the line of %s." % plan.provider
+	return _install_problem(plan)
+
+
+## The second line works from the next morning. It carries the users while the first line is out.
+func order_second_line() -> String:
+	var problem: String = second_line_problem()
+	if not problem.is_empty():
+		return problem
+	_pay("internet", -internet.plans.second().install)
+	internet.changes_second = true
+	return _done()
+
+
+## Why the player cannot end the second line now, or an empty text.
+func end_second_line_problem() -> String:
+	if internet.changes_second:
+		return "The change of the second line starts at %02d:00." % DELIVERY_HOUR
+	return "" if internet.has_second else "You have no second line."
+
+
+## The second line works, and costs money, until the next morning.
+func end_second_line() -> String:
+	var problem: String = end_second_line_problem()
+	if not problem.is_empty():
+		return problem
+	internet.changes_second = true
+	return _done()
+
+
+func _install_problem(plan: LinePlan) -> String:
+	# A line with no price for the technician is also there for a player with a debt.
+	if plan.install <= maxf(cash, 0.0):
+		return ""
+	return "The technician of %s costs %s. You need %s more." % [
+		plan.provider, Money.text(plan.install), Money.missing(plan.install, cash)]
+
+
+## The users that the internet can carry now. 0 if the line is out and there is no second one.
+func line_users() -> float:
+	return internet.users()
+
+
+## What stops more users from paying: `demand`, `pcs`, or `line`.
+func user_limit() -> String:
+	var demand: float = target_users()
+	var pcs: float = capacity()
+	if demand <= minf(pcs, line_users()):
+		return "demand"
+	return "pcs" if pcs < line_users() else "line"
+
+
+## The PCs that can serve at the same time.
+func ports() -> int:
+	return Internet.ROUTER_PORTS + _equipment.ports
+
+
+func ports_used() -> int:
+	var used: int = 0
+	for machine: Machine in machines:
+		if machine.job == Machine.Job.SERVE:
+			used += 1
+	return used
+
+
 ## Why the player cannot buy this item now, or an empty text.
 func item_problem(id: String) -> String:
 	var item: StoreItem = item_catalog.find(id)
@@ -420,7 +525,7 @@ func equipment_preview(id: String) -> Dictionary:
 	for machine: Machine in machines:
 		hottest = maxf(hottest, machine.temperature(room_c))
 	var result: Dictionary = {
-		"hottest_c": hottest, "watts": power_watts(), "limit_w": power_limit(),
+		"hottest_c": hottest, "watts": power_watts(), "limit_w": power_limit(), "ports": ports(),
 	}
 	_set_equipment(present)
 	return result
@@ -587,6 +692,8 @@ func serve_problem(machine_id: int) -> String:
 	var model: AiModel = live_model()
 	if model == null:
 		return "You must release a model first."
+	if ports_used() >= ports():
+		return "The router has no free port. Buy a network switch in the store, or stop a PC that serves."
 	return _fit_problem(model, find_machine(machine_id))
 
 
@@ -866,7 +973,7 @@ func step_hour() -> void:
 	_step_training(temperature_at(watts))
 	# The room is the same for the users and for the rentals, so the step reads it one time.
 	var room_c: float = temperature()
-	var limit: float = minf(target_users(), _capacity_in(room_c))
+	var limit: float = minf(minf(target_users(), _capacity_in(room_c)), line_users())
 	users = Market.next_users(users, limit, buff("user_growth"))
 	_step_money(watts, limit, _rent_in(room_c))
 	hour += 1
@@ -875,6 +982,7 @@ func step_hour() -> void:
 		_send_story()
 		_check_goals()
 	_take_delivery()
+	_step_internet()
 	_send()
 
 
@@ -911,17 +1019,19 @@ func _capacity_in(room_c: float) -> float:
 	return Market.capacity(bandwidth, model.params_b)
 
 
-## The users that pay now. A user pays only if a machine has room and the price is acceptable.
+## The users that pay now. A user pays only if a machine has room, the line has room, and the price
+## is acceptable.
 func paying_users() -> float:
 	return minf(users, _user_limit())
 
 
 ## The profit for each real second at 1x, at each speed of the clock.
 func net_per_second() -> float:
-	return (income_per_hour + rent_per_hour() - cost_per_hour) * SimClock.HOURS_PER_SECOND
+	return (income_per_hour + rent_per_hour() - cost_per_hour - internet.fee_per_hour()) * SimClock.HOURS_PER_SECOND
 
 
-## The mean profit of the last seven full days: users and rental, minus electricity.
+## The mean profit of the last seven full days: users and rental, minus the
+## electricity and the internet.
 func daily_profit() -> float:
 	var today: int = hour / 24
 	var sum: float = 0.0
@@ -954,7 +1064,7 @@ func temperature() -> float:
 
 ## No more users than this can pay.
 func _user_limit() -> float:
-	return minf(target_users(), capacity())
+	return minf(minf(target_users(), capacity()), line_users())
 
 
 ## The watts of this hour. A garage that needs too many of them gets none.
@@ -996,7 +1106,18 @@ func _step_money(watts: float, limit: float, rent: float) -> void:
 	ledger.add(hour / 24, "income", income_per_hour)
 	ledger.add(hour / 24, "rent", rent)
 	ledger.add(hour / 24, "electricity", -cost_per_hour)
-	_add_cash(income_per_hour + rent - cost_per_hour)
+	var fee: float = internet.fee_per_hour()
+	ledger.add(hour / 24, "internet", -fee)
+	_add_cash(income_per_hour + rent - cost_per_hour - fee)
+
+
+func _step_internet() -> void:
+	var events: Array[Dictionary] = internet.step(hour, rng.seed, DELIVERY_HOUR)
+	if events.is_empty():
+		return
+	_events.append_array(events)
+	_set_rates(power_watts(), _user_limit())
+	_check_goals()
 
 
 func _set_rates(watts: float, limit: float) -> void:
@@ -1148,6 +1269,10 @@ func _mail_event(event: Dictionary) -> void:
 			mailbox.add("cash_low", {"cash": event["cash"]}, hour)
 		"breaker_tripped":
 			mailbox.add("breaker", {"watts": event["watts"], "limit": event["limit"]}, hour)
+		"line_out", "line_second":
+			mailbox.add("line_out", {
+				"provider": event["provider"], "hours": event["hours"], "until": event["until"],
+			}, hour)
 		"goal_done":
 			mailbox.add("goal_" + event["goal"], {}, hour)
 

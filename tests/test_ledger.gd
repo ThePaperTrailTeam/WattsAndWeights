@@ -94,7 +94,7 @@ func _state() -> GameState:
 	var c: Catalog = Catalog.new()
 	for type: String in PcBuild.SLOTS:
 		c.add(TestParts.make(type, {"launch": PAST}))
-	var s: GameState = GameState.create(c, 7)
+	var s: GameState = GameState.create(c, 7, null, TestLines.unlimited())
 	s.cash = 5000.0
 	return s
 
