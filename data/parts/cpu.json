@@ -433,5 +433,229 @@
 			"socket": "LGA1200",
 			"cores": 6
 		}
+	},
+	{
+		"id": "ryzen_5_7600x",
+		"type": "cpu",
+		"name": "Ryzen 5 7600X",
+		"maker": "AMD",
+		"launch": "2022-09-27",
+		"price": 299,
+		"watts": 105,
+		"source": "https://www.amd.com/en/products/processors/desktops/ryzen/7000-series/amd-ryzen-5-7600x.html",
+		"specs": {
+			"socket": "AM5",
+			"cores": 6
+		}
+	},
+	{
+		"id": "ryzen_7_7700x",
+		"type": "cpu",
+		"name": "Ryzen 7 7700X",
+		"maker": "AMD",
+		"launch": "2022-09-27",
+		"price": 399,
+		"watts": 105,
+		"source": "https://www.amd.com/en/products/processors/desktops/ryzen/7000-series/amd-ryzen-7-7700x.html",
+		"specs": {
+			"socket": "AM5",
+			"cores": 8
+		}
+	},
+	{
+		"id": "ryzen_9_7950x",
+		"type": "cpu",
+		"name": "Ryzen 9 7950X",
+		"maker": "AMD",
+		"launch": "2022-09-27",
+		"price": 699,
+		"watts": 170,
+		"source": "https://www.amd.com/en/products/processors/desktops/ryzen/7000-series/amd-ryzen-9-7950x.html",
+		"specs": {
+			"socket": "AM5",
+			"cores": 16
+		}
+	},
+	{
+		"id": "ryzen_5_7600",
+		"type": "cpu",
+		"name": "Ryzen 5 7600",
+		"maker": "AMD",
+		"launch": "2023-01-10",
+		"price": 229,
+		"watts": 65,
+		"source": "https://www.amd.com/en/products/processors/desktops/ryzen/7000-series/amd-ryzen-5-7600.html",
+		"specs": {
+			"socket": "AM5",
+			"cores": 6
+		}
+	},
+	{
+		"id": "ryzen_7_7800x3d",
+		"type": "cpu",
+		"name": "Ryzen 7 7800X3D",
+		"maker": "AMD",
+		"launch": "2023-04-06",
+		"price": 449,
+		"watts": 120,
+		"source": "https://www.amd.com/en/products/processors/desktops/ryzen/7000-series/amd-ryzen-7-7800x3d.html",
+		"specs": {
+			"socket": "AM5",
+			"cores": 8
+		}
+	},
+	{
+		"id": "ryzen_5_9600x",
+		"type": "cpu",
+		"name": "Ryzen 5 9600X",
+		"maker": "AMD",
+		"launch": "2024-08-08",
+		"price": 279,
+		"watts": 65,
+		"source": "https://www.amd.com/en/products/processors/desktops/ryzen/9000-series/amd-ryzen-5-9600x.html",
+		"specs": {
+			"socket": "AM5",
+			"cores": 6
+		}
+	},
+	{
+		"id": "ryzen_9_9950x",
+		"type": "cpu",
+		"name": "Ryzen 9 9950X",
+		"maker": "AMD",
+		"launch": "2024-08-15",
+		"price": 649,
+		"watts": 170,
+		"source": "https://www.amd.com/en/products/processors/desktops/ryzen/9000-series/amd-ryzen-9-9950x.html",
+		"specs": {
+			"socket": "AM5",
+			"cores": 16
+		}
+	},
+	{
+		"id": "ryzen_7_9800x3d",
+		"type": "cpu",
+		"name": "Ryzen 7 9800X3D",
+		"maker": "AMD",
+		"launch": "2024-11-07",
+		"price": 479,
+		"watts": 120,
+		"source": "https://www.amd.com/en/products/processors/desktops/ryzen/9000-series/amd-ryzen-7-9800x3d.html",
+		"specs": {
+			"socket": "AM5",
+			"cores": 8
+		}
+	},
+	{
+		"id": "core_i5_12600k",
+		"type": "cpu",
+		"name": "Core i5-12600K",
+		"maker": "Intel",
+		"launch": "2021-11-04",
+		"price": 289,
+		"watts": 125,
+		"source": "https://en.wikipedia.org/wiki/Alder_Lake",
+		"specs": {
+			"socket": "LGA1700",
+			"cores": 10
+		}
+	},
+	{
+		"id": "core_i9_12900k",
+		"type": "cpu",
+		"name": "Core i9-12900K",
+		"maker": "Intel",
+		"launch": "2021-11-04",
+		"price": 589,
+		"watts": 125,
+		"source": "https://en.wikipedia.org/wiki/Alder_Lake",
+		"specs": {
+			"socket": "LGA1700",
+			"cores": 16
+		}
+	},
+	{
+		"id": "core_i3_12100f",
+		"type": "cpu",
+		"name": "Core i3-12100F",
+		"maker": "Intel",
+		"launch": "2022-01-04",
+		"price": 97,
+		"watts": 58,
+		"source": "https://en.wikipedia.org/wiki/Alder_Lake",
+		"specs": {
+			"socket": "LGA1700",
+			"cores": 4
+		}
+	},
+	{
+		"id": "core_i5_12400f",
+		"type": "cpu",
+		"name": "Core i5-12400F",
+		"maker": "Intel",
+		"launch": "2022-01-04",
+		"price": 167,
+		"watts": 65,
+		"source": "https://en.wikipedia.org/wiki/Alder_Lake",
+		"specs": {
+			"socket": "LGA1700",
+			"cores": 6
+		}
+	},
+	{
+		"id": "core_i5_13600k",
+		"type": "cpu",
+		"name": "Core i5-13600K",
+		"maker": "Intel",
+		"launch": "2022-10-20",
+		"price": 319,
+		"watts": 125,
+		"source": "https://en.wikipedia.org/wiki/Raptor_Lake",
+		"specs": {
+			"socket": "LGA1700",
+			"cores": 14
+		}
+	},
+	{
+		"id": "core_i7_13700k",
+		"type": "cpu",
+		"name": "Core i7-13700K",
+		"maker": "Intel",
+		"launch": "2022-10-20",
+		"price": 409,
+		"watts": 125,
+		"source": "https://en.wikipedia.org/wiki/Raptor_Lake",
+		"specs": {
+			"socket": "LGA1700",
+			"cores": 16
+		}
+	},
+	{
+		"id": "core_i9_13900k",
+		"type": "cpu",
+		"name": "Core i9-13900K",
+		"maker": "Intel",
+		"launch": "2022-10-20",
+		"price": 589,
+		"watts": 125,
+		"source": "https://en.wikipedia.org/wiki/Raptor_Lake",
+		"specs": {
+			"socket": "LGA1700",
+			"cores": 24
+		}
+	},
+	{
+		"id": "core_i9_14900k",
+		"type": "cpu",
+		"name": "Core i9-14900K",
+		"maker": "Intel",
+		"launch": "2023-10-17",
+		"price": 589,
+		"watts": 125,
+		"source": "https://en.wikipedia.org/wiki/Raptor_Lake",
+		"specs": {
+			"socket": "LGA1700",
+			"cores": 24
+		}
 	}
 ]
