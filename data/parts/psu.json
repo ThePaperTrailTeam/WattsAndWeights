@@ -181,5 +181,57 @@
 		"specs": {
 			"capacity_w": 1250
 		}
+	},
+	{
+		"id": "corsair_hx1500i",
+		"type": "psu",
+		"name": "HX1500i",
+		"maker": "Corsair",
+		"launch": "2022-07-12",
+		"price": 400,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/psu/cp-9020261-na/hx1500i-fully-modular-ultra-low-noise-platinum-atx-1500-watt-pc-power-supply-cp-9020261-na",
+		"specs": {
+			"capacity_w": 1500
+		}
+	},
+	{
+		"id": "corsair_rm750e",
+		"type": "psu",
+		"name": "RM750e",
+		"maker": "Corsair",
+		"launch": "2023-04-27",
+		"price": 139,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/psu/cp-9020262-na/rme-series-rm750e-fully-modular-low-noise-atx-power-supply-cp-9020262-na",
+		"specs": {
+			"capacity_w": 750
+		}
+	},
+	{
+		"id": "corsair_rm850e",
+		"type": "psu",
+		"name": "RM850e",
+		"maker": "Corsair",
+		"launch": "2023-04-27",
+		"price": 169,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/psu/cp-9020263-na/rme-series-rm850e-fully-modular-low-noise-atx-power-supply-cp-9020263-na",
+		"specs": {
+			"capacity_w": 850
+		}
+	},
+	{
+		"id": "corsair_rm1000e",
+		"type": "psu",
+		"name": "RM1000e",
+		"maker": "Corsair",
+		"launch": "2023-04-27",
+		"price": 242,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/psu/cp-9020264-na/rme-series-rm1000e-fully-modular-low-noise-atx-power-supply-cp-9020264-na",
+		"specs": {
+			"capacity_w": 1000
+		}
 	}
 ]
