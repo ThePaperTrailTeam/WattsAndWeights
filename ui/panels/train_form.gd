@@ -33,6 +33,8 @@ var time_label: Label
 var real_label: Label
 var cost_label: Label
 var quality_label: Label
+## Names the processor when it feeds less than the speed of the cards.
+var slow_label: Label
 var better_label: Label
 var warning_label: Label
 var reason_label: Label
@@ -79,6 +81,7 @@ func _init() -> void:
 	cost_label = _value(values, "Electricity")
 	quality_label = _value(values, "Expected quality")
 
+	slow_label = _note()
 	better_label = _note()
 	warning_label = _note()
 	reason_label = _note()
@@ -130,6 +133,7 @@ func refresh() -> void:
 	_tokens_label.text = "%.1f billion tokens" % tokens
 	_show_memory(machine, size)
 	_show_time(machine, size, tokens)
+	_show_slow(machine)
 	var guess: Vector2i = quality_range(size, tokens)
 	quality_label.text = "%d to %d of 100" % [guess.x, guess.y]
 	_show_best(ModelMath.quality(ModelMath.loss(size, tokens, 1.0)))
@@ -160,9 +164,19 @@ func _show_memory(machine: Machine, size: float) -> void:
 	memory_label.text = "%s of %s GB" % [
 		UiKit.number(ceilf(need * 10.0 - 0.0001) / 10.0, 1), UiKit.number(machine.usable_memory_gb())]
 	UiKit.tint(memory_label, Tone.NIGHT_0 if need <= machine.usable_memory_gb() else Tone.RED_PRINT)
-	UiKit.tip(memory_label, "%.2f billion parameters x %s GB = %s GB\nThe cards of %s have %s GB." % [
-		size, UiKit.number(ModelMath.train_memory_gb(1.0)), UiKit.number(need), machine.name,
-		UiKit.number(machine.usable_memory_gb())])
+	UiKit.tip(memory_label, "%.2f billion parameters x %s GB = %s GB\n" % [
+		size, UiKit.number(ModelMath.train_memory_gb(1.0)), UiKit.number(need)]
+			+ "%s has %s GB of card memory and %s GB of PC memory. The smaller one counts." % [
+				machine.name, UiKit.number(machine.memory_gb), UiKit.number(machine.pc_memory_gb)])
+
+
+## Says that the processor slows the run, and how many cores do not.
+func _show_slow(machine: Machine) -> void:
+	slow_label.visible = machine.fed_tflops < machine.speed_tflops
+	if slow_label.visible:
+		slow_label.text = "The processor slows this run. Its %s cores feed %s TFLOPS, but the cards have %s. %d cores feed them all." % [
+			UiKit.number(machine.build.parts_in("cpu")[0].num("cores")), UiKit.number(machine.fed_tflops),
+			UiKit.number(machine.speed_tflops), ModelMath.cores_for(machine.speed_tflops)]
 
 
 ## A hot PC trains slower, so the time uses the heat of the garage with this PC at work.

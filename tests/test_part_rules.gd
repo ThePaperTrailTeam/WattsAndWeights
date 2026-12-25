@@ -299,3 +299,38 @@ func test_the_sheet_of_a_pc_that_is_not_complete() -> void:
 	check(sheet.tip_of("memory").contains("No PC memory yet. These cards need 6 GB."), sheet.tip_of("memory"))
 	equal(sheet.text_of("tokens"), "no drive", "no drive")
 	sheet.free()
+
+
+## The form for a run on the first PC of this garage.
+func _form(changes: Dictionary) -> TrainForm:
+	var form: TrainForm = TrainForm.new()
+	form.show_machine(_state(changes), 1)
+	return form
+
+
+func test_the_form_names_the_processor_that_slows_the_run() -> void:
+	var form: TrainForm = _form(_speeds(4, 7.0))
+	check(form.slow_label.visible, "the note shows")
+	equal(form.slow_label.text, "The processor slows this run. Its 4 cores feed 5 TFLOPS, but the cards have 7. "
+			+ "6 cores feed them all.", "the part, and the fix")
+	check(not form.start_button.disabled, "the run can start")
+	form.free()
+	form = _form(_speeds(4, 5.0))
+	check(not form.slow_label.visible, "no note at the limit")
+	form.free()
+
+
+func test_the_form_names_the_part_that_stops_the_run() -> void:
+	var form: TrainForm = _form({"gpu": {"vram_gb": 24}, "memory": {"size_gb": 8}, "storage": {"size_gb": 100}})
+	check(not form.start_button.disabled, "the first guess fits: " + form.reason_label.text)
+	check(form.memory_label.tooltip_text.contains("24 GB of card memory and 8 GB of PC memory. The smaller one counts."),
+			form.memory_label.tooltip_text)
+	# A form that is not in a scene does not hear its sliders.
+	form.size_slider.value = 0.5
+	form.refresh()
+	check(form.reason_label.text.contains("8.0 GB of PC memory"), form.reason_label.text)
+	form.size_slider.value = 0.1
+	form.tokens_slider.value = 10.0
+	form.refresh()
+	check(form.reason_label.text.contains("need 260 GB of drives"), form.reason_label.text)
+	form.free()
