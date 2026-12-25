@@ -28,10 +28,12 @@ windows) EDITOR_FILE="Godot_v${VERSION}-stable_win64.exe.zip" ;;
 esac
 TEMPLATES_FILE="Godot_v${VERSION}-stable_export_templates.tpz"
 
+# The program reads the file from its input, and not by its name. If a name has a backslash, as on
+# Windows, sha512sum puts a backslash before the sum.
 if command -v sha512sum >/dev/null 2>&1; then
-	hash_of() { sha512sum "$1" | cut -d' ' -f1; }
+	hash_of() { sha512sum <"$1" | cut -d' ' -f1; }
 else
-	hash_of() { shasum -a 512 "$1" | cut -d' ' -f1; }
+	hash_of() { shasum -a 512 <"$1" | cut -d' ' -f1; }
 fi
 
 # Download one file if it is not in the cache, then check it. A wrong file is deleted.
