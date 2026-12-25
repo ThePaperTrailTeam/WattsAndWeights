@@ -30,5 +30,240 @@
 			],
 			"height_mm": 158.8
 		}
+	},
+	{
+		"id": "true_spirit_140_power",
+		"type": "cooler",
+		"name": "True Spirit 140 Power",
+		"maker": "Thermalright",
+		"launch": "2017-01-03",
+		"price": 50,
+		"watts": 0,
+		"source": "https://www.thermalright.com/product/true-spirit-140-power/",
+		"specs": {
+			"sockets": [
+				"LGA775",
+				"LGA1150",
+				"LGA1151",
+				"LGA1155",
+				"LGA1156",
+				"LGA1200",
+				"LGA1366",
+				"LGA2011",
+				"LGA2011-v3",
+				"LGA2066",
+				"AM2",
+				"AM2+",
+				"AM3",
+				"AM3+",
+				"AM4",
+				"FM1",
+				"FM2"
+			],
+			"height_mm": 171.2
+		}
+	},
+	{
+		"id": "le_grand_macho_rt",
+		"type": "cooler",
+		"name": "Le GRAND MACHO RT",
+		"maker": "Thermalright",
+		"launch": "2017-01-04",
+		"price": 80,
+		"watts": 0,
+		"source": "https://www.thermalright.com/product/le-grand-macho-rt/",
+		"specs": {
+			"sockets": [
+				"LGA775",
+				"LGA1150",
+				"LGA1151",
+				"LGA1155",
+				"LGA1156",
+				"LGA1200",
+				"LGA1366",
+				"LGA2011",
+				"LGA2011-v3",
+				"LGA2066",
+				"AM2",
+				"AM2+",
+				"AM3",
+				"AM3+",
+				"AM4",
+				"FM1",
+				"FM2"
+			],
+			"height_mm": 159
+		}
+	},
+	{
+		"id": "freezer_34_esports_duo",
+		"type": "cooler",
+		"name": "Freezer 34 eSports DUO",
+		"maker": "ARCTIC",
+		"launch": "2019-07-20",
+		"price": 45,
+		"watts": 3.12,
+		"source": "https://www.arctic.de/en/Freezer-34-eSports-DUO/ACFRE00060A",
+		"specs": {
+			"sockets": [
+				"LGA1851",
+				"LGA1700",
+				"LGA1200",
+				"LGA1156",
+				"LGA1155",
+				"LGA1151",
+				"LGA1150",
+				"LGA2066",
+				"LGA2011",
+				"LGA2011-v3",
+				"AM5",
+				"AM4"
+			],
+			"height_mm": 157
+		}
+	},
+	{
+		"id": "freezer_34",
+		"type": "cooler",
+		"name": "Freezer 34",
+		"maker": "ARCTIC",
+		"launch": "2019-08-09",
+		"price": 36,
+		"watts": 0.96,
+		"source": "https://www.arctic.de/en/Freezer-34/ACFRE00052A",
+		"specs": {
+			"sockets": [
+				"LGA1200",
+				"LGA1155",
+				"LGA1151",
+				"LGA1150",
+				"LGA2066",
+				"LGA2011",
+				"LGA2011-v3",
+				"AM5",
+				"AM4"
+			],
+			"height_mm": 157
+		}
+	},
+	{
+		"id": "axp90_x47",
+		"type": "cooler",
+		"name": "AXP90-X47",
+		"maker": "Thermalright",
+		"launch": "2021-04-09",
+		"price": 45,
+		"watts": 2.16,
+		"source": "https://www.thermalright.com/product/axp90-x47/",
+		"specs": {
+			"sockets": [
+				"LGA1150",
+				"LGA1151",
+				"LGA1155",
+				"LGA1156",
+				"LGA1200",
+				"LGA1700",
+				"LGA1851",
+				"AM4",
+				"AM5"
+			],
+			"height_mm": 47
+		}
+	},
+	{
+		"id": "hyper_212_halo_black",
+		"type": "cooler",
+		"name": "Hyper 212 Halo Black",
+		"maker": "Cooler Master",
+		"launch": "2023-03-21",
+		"price": 45,
+		"watts": 3.36,
+		"source": "https://www.coolermaster.com/en-global/products/hyper-212-halo-black.html",
+		"specs": {
+			"sockets": [
+				"LGA1851",
+				"LGA1700",
+				"LGA1200",
+				"LGA1151",
+				"LGA1150",
+				"LGA1155",
+				"LGA1156",
+				"AM5",
+				"AM4"
+			],
+			"height_mm": 154
+		}
+	},
+	{
+		"id": "hyper_212_spectrum_v3",
+		"type": "cooler",
+		"name": "Hyper 212 Spectrum V3",
+		"maker": "Cooler Master",
+		"launch": "2023-04-18",
+		"price": 30,
+		"watts": 3.12,
+		"source": "https://www.coolermaster.com/en-global/products/hyper-212-spectrum-v3.html",
+		"specs": {
+			"sockets": [
+				"LGA1851",
+				"LGA1700",
+				"LGA1200",
+				"LGA1151",
+				"LGA1150",
+				"LGA1155",
+				"LGA1156",
+				"AM5",
+				"AM4"
+			],
+			"height_mm": 152
+		}
+	},
+	{
+		"id": "hyper_622_halo_black",
+		"type": "cooler",
+		"name": "Hyper 622 Halo Black",
+		"maker": "Cooler Master",
+		"launch": "2023-05-24",
+		"price": 65,
+		"watts": 3.36,
+		"source": "https://www.coolermaster.com/en-global/products/hyper-622-halo-black.html",
+		"specs": {
+			"sockets": [
+				"LGA1851",
+				"LGA1700",
+				"LGA1200",
+				"LGA1151",
+				"LGA1150",
+				"LGA1155",
+				"LGA1156",
+				"AM5",
+				"AM4"
+			],
+			"height_mm": 157
+		}
+	},
+	{
+		"id": "masterair_ma824_stealth",
+		"type": "cooler",
+		"name": "MasterAir MA824 Stealth",
+		"maker": "Cooler Master",
+		"launch": "2023-07-05",
+		"price": 100,
+		"watts": 5.4,
+		"source": "https://www.coolermaster.com/en-global/products/masterair-ma824-stealth.html",
+		"specs": {
+			"sockets": [
+				"LGA1851",
+				"LGA1700",
+				"LGA1200",
+				"LGA1151",
+				"LGA1150",
+				"LGA1155",
+				"LGA1156",
+				"AM5",
+				"AM4"
+			],
+			"height_mm": 165.6
+		}
 	}
 ]
