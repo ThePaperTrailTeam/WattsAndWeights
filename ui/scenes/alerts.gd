@@ -5,7 +5,7 @@ extends RefCounted
 
 ## One thing, and the place where the player can correct it.
 class Alert:
-	## `breaker`, `hot`, `cash`, `off`, `idle`, or `delivery`.
+	## `breaker`, `hot`, `cash`, `line`, `off`, `idle`, or `delivery`.
 	var kind: String
 	## The machine of this alert, or 0.
 	var machine_id: int = 0
@@ -33,6 +33,8 @@ static func list(state: GameState) -> Array[Alert]:
 	if state.cash < 0.0:
 		found.append(_make("cash", "The cash is below zero: %s." % UiKit.cash(state.cash),
 				"computer/models", "Go to the models", true))
+	if state.internet.is_out():
+		found.append(_make("line", InternetApp.state_text(state), "computer/internet", "Show the line", false))
 	if state.breaker_on:
 		for machine: Machine in state.machines:
 			if machine.job != Machine.Job.IDLE:

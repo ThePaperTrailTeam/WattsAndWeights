@@ -6,7 +6,7 @@ extends GameScene
 ##
 ## A topic is the id of a program, and then a topic of this program: `shop`, `shop/<type of
 ## part>`, `models`, `models/<id of a model>`, `chat/<id of a model>`,
-## `mail`, `mail/<id of a mail>`, `news`, `store`, `jobs`, `goals`, `display`, or the id of a program
+## `mail`, `mail/<id of a mail>`, `news`, `store`, `jobs`, `goals`, `internet`, `display`, or the id of a program
 ## that the player bought.
 
 ## The player opened a shop, or bought a thing.
@@ -37,6 +37,7 @@ var mail: MailApp
 var news: NewsApp
 var store: StoreApp
 var jobs: JobsApp
+var internet: InternetApp
 var goals: GoalsApp
 var display: DisplayApp
 ## The programs of the store, by the id of the item.
@@ -97,6 +98,9 @@ func _init() -> void:
 	store.bought.connect(func() -> void: shopping.emit())
 	store.preview_changed.connect(_on_preview_changed)
 	_add_app(store)
+	internet = InternetApp.new()
+	internet.ordered.connect(func() -> void: shopping.emit())
+	_add_app(internet)
 	goals = GoalsApp.new()
 	_add_app(goals)
 	desktop.saver.ended.connect(_on_saver_ended)

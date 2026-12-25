@@ -743,6 +743,10 @@ func test_each_text_of_each_window_is_easy_to_read_in_each_scheme() -> void:
 	_check_contrast(main, "finances", "the sums")
 	main.go("computer/mail/%d" % main.state.mailbox.mails()[0]["id"])
 	_check_contrast(main, "mail", "a mail")
+	main.go("computer/internet")
+	for id: String in computer.internet.list.ids():
+		computer.internet.select(id)
+		_check_contrast(main, "internet", id)
 	main.go("computer/news")
 	computer.news.show_text("A headline", "A paper", "A text")
 	_check_contrast(main, "news", "one item")
