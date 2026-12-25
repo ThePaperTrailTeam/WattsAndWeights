@@ -307,5 +307,131 @@
 			"socket": "AM4",
 			"cores": 8
 		}
+	},
+	{
+		"id": "core_i7_9700k",
+		"type": "cpu",
+		"name": "Core i7-9700K",
+		"maker": "Intel",
+		"launch": "2018-10-19",
+		"price": 374,
+		"watts": 95,
+		"source": "https://en.wikipedia.org/wiki/Coffee_Lake",
+		"specs": {
+			"socket": "LGA1151",
+			"cores": 8
+		}
+	},
+	{
+		"id": "core_i9_9900k",
+		"type": "cpu",
+		"name": "Core i9-9900K",
+		"maker": "Intel",
+		"launch": "2018-10-19",
+		"price": 488,
+		"watts": 95,
+		"source": "https://en.wikipedia.org/wiki/Coffee_Lake",
+		"specs": {
+			"socket": "LGA1151",
+			"cores": 8
+		}
+	},
+	{
+		"id": "core_i5_9400f",
+		"type": "cpu",
+		"name": "Core i5-9400F",
+		"maker": "Intel",
+		"launch": "2019-01-09",
+		"price": 157,
+		"watts": 65,
+		"source": "https://en.wikipedia.org/wiki/Coffee_Lake",
+		"specs": {
+			"socket": "LGA1151",
+			"cores": 6
+		}
+	},
+	{
+		"id": "core_i9_10900x",
+		"type": "cpu",
+		"name": "Core i9-10900X",
+		"maker": "Intel",
+		"launch": "2019-11-25",
+		"price": 590,
+		"watts": 165,
+		"source": "https://en.wikipedia.org/wiki/Cascade_Lake",
+		"specs": {
+			"socket": "LGA2066",
+			"cores": 10
+		}
+	},
+	{
+		"id": "core_i9_10980xe",
+		"type": "cpu",
+		"name": "Core i9-10980XE",
+		"maker": "Intel",
+		"launch": "2019-11-25",
+		"price": 979,
+		"watts": 165,
+		"source": "https://en.wikipedia.org/wiki/Cascade_Lake",
+		"specs": {
+			"socket": "LGA2066",
+			"cores": 18
+		}
+	},
+	{
+		"id": "core_i5_10400f",
+		"type": "cpu",
+		"name": "Core i5-10400F",
+		"maker": "Intel",
+		"launch": "2020-05-20",
+		"price": 157,
+		"watts": 65,
+		"source": "https://en.wikipedia.org/wiki/Comet_Lake",
+		"specs": {
+			"socket": "LGA1200",
+			"cores": 6
+		}
+	},
+	{
+		"id": "core_i7_10700k",
+		"type": "cpu",
+		"name": "Core i7-10700K",
+		"maker": "Intel",
+		"launch": "2020-05-20",
+		"price": 374,
+		"watts": 125,
+		"source": "https://en.wikipedia.org/wiki/Comet_Lake",
+		"specs": {
+			"socket": "LGA1200",
+			"cores": 8
+		}
+	},
+	{
+		"id": "core_i9_10900k",
+		"type": "cpu",
+		"name": "Core i9-10900K",
+		"maker": "Intel",
+		"launch": "2020-05-20",
+		"price": 488,
+		"watts": 125,
+		"source": "https://en.wikipedia.org/wiki/Comet_Lake",
+		"specs": {
+			"socket": "LGA1200",
+			"cores": 10
+		}
+	},
+	{
+		"id": "core_i5_11400f",
+		"type": "cpu",
+		"name": "Core i5-11400F",
+		"maker": "Intel",
+		"launch": "2021-03-30",
+		"price": 157,
+		"watts": 65,
+		"source": "https://en.wikipedia.org/wiki/Rocket_Lake",
+		"specs": {
+			"socket": "LGA1200",
+			"cores": 6
+		}
 	}
 ]
