@@ -228,3 +228,21 @@ func test_the_first_values_fit_on_the_drive() -> void:
 	var first: Vector2 = TrainForm.first_values(s.machines[0], TrainForm.LATER_HOURS)
 	equal(first.y, 2.0, "the tokens that 40 GB hold")
 	equal(s.training_problem(1, "Kevin", first.x, first.y), "", "the first values are possible")
+
+
+## The help of one value in the shop.
+func _help(type: String, key: String, value: float) -> String:
+	for fact: PartFacts.Fact in PartFacts.all(TestParts.make(type, {key: value})):
+		if fact.key == key:
+			return fact.help
+	return ""
+
+
+func test_the_shop_says_what_the_parts_do() -> void:
+	var cores: String = _help("cpu", "cores", 6)
+	check(cores.contains("6 cores feed cards with %s TFLOPS" % UiKit.number(6.0 * ModelMath.TFLOPS_FOR_CORE)), cores)
+	check(not cores.contains("at the same time"), "the old line is gone")
+	var kit: String = _help("memory", "size_gb", 16)
+	check(kit.contains("16 GB feed 16 GB of card memory"), kit)
+	var drive: String = _help("storage", "size_gb", 500)
+	check(drive.contains("500 GB hold the system and 22 billion tokens"), drive)

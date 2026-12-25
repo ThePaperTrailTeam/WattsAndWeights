@@ -118,7 +118,9 @@ static func _spec(part: Part, key: String) -> Fact:
 					"The processor, the motherboard, and the cooler need the same socket.")
 		"cores":
 			return Fact.make(key, "Cores", UiKit.number(value),
-					"More cores do more work at the same time.")
+					"The cores prepare the data for the cards in training and rental.\n"
+					+ "%s cores feed cards with %s TFLOPS in training. More than the cards need gives nothing." % [
+						UiKit.number(value), UiKit.number(ModelMath.fed_tflops(value))])
 		"ddr":
 			return Fact.make(key, "Type", "DDR%d" % int(value),
 					"The memory and the motherboard need the same type.")
@@ -144,8 +146,7 @@ static func _spec(part: Part, key: String) -> Fact:
 			return Fact.make(key, "Height", _mm(value), "The case must have space for this height.")
 		"size_gb":
 			return Fact.make(key, "Size", "%s GB" % UiKit.count(int(value)),
-					"The space of all sticks together." if part.type == "memory"
-					else "The space for the system and the training data.")
+					_memory_help(value) if part.type == "memory" else _drive_help(value))
 		"sticks":
 			return Fact.make(key, "Sticks", UiKit.number(value),
 					"Each stick uses one memory slot of the motherboard.")
@@ -173,6 +174,22 @@ static func _spec(part: Part, key: String) -> Fact:
 			return Fact.make(key, "Capacity", "%s W" % UiKit.count(int(value)),
 					"The PC turns off if its parts need more watts under load.")
 	return Fact.make(key, key.capitalize(), str(part.specs[key]), "A value from the maker.")
+
+
+static func _memory_help(size_gb: float) -> String:
+	return "A model goes through this memory to the cards.\n" \
+			+ "%s GB feed %s GB of card memory. More than the cards have gives nothing." % [
+				UiKit.number(size_gb), UiKit.number(size_gb / ModelMath.PC_GB_FOR_CARD_GB)]
+
+
+static func _drive_help(size_gb: float) -> String:
+	return "The training text must fit on the drives.\n%s GB hold the system and %s billion tokens." % [
+		UiKit.number(size_gb), tokens_text(ModelMath.most_tokens(size_gb))]
+
+
+## Tokens in billions, rounded down so that they always fit.
+static func tokens_text(tokens_b: float) -> String:
+	return UiKit.number(floorf(tokens_b * 10.0 + 0.0001) / 10.0, 1)
 
 
 static func _named(fact: Fact, name: String) -> Fact:
