@@ -40,7 +40,7 @@ func _init(style_name: String, seed_value: int, parts: Catalog, shop: ItemCatalo
 	state = GameState.create(parts, seed_value, shop, lines)
 	style = PlayStyle.make(style_name, seed_value)
 	log = {
-		"style": style_name, "seed": seed_value, "goals": {}, "second_pc": -1,
+		"style": style_name, "seed": seed_value, "goals": {}, "first_pc": -1, "second_pc": -1,
 		"days": 0, "nothing": 0, "longest_nothing": 0, "waiting": 0, "no_cash": 0, "debt": 0,
 		"dead_end": -1, "stuck": 0, "trips": 0, "profit": {}, "cash": {}, "money": {},
 		"parts": {}, "items": {}, "lines": {}, "line_days": {}, "best_line_days": {},
@@ -182,39 +182,63 @@ func _beginner_parts() -> Array[String]:
 	return ids
 
 
-## Places the parts that came. A player who has a part that does not fit sells it and buys the
-## starter part, or the cheapest one that fits.
+## Builds the first PC. A player with a part that does not fit sells one or two parts and buys the
+## cheapest ones that fit. This way must cost the least of all ways. With no such way, the game is at
+## a dead end, because no customer brings a repair to a garage with no PC.
 func _build_first() -> void:
+	var best: Dictionary = {}
+	for sold: Array[String] in _first_sales():
+		var plan: Dictionary = _first_plan(sold)
+		if not plan.is_empty() and (best.is_empty() or plan["cost"] < best["cost"] - 0.01):
+			best = plan
+	if best.is_empty():
+		if log["dead_end"] < 0:
+			log["dead_end"] = today()
+		return
+	for id: String in best["sold"]:
+		must(state.sell_part(id))
+	if not (best["new"] as Array).is_empty():
+		_order(best["new"])
+	elif must(state.assemble(best["build"], "Rig 1")):
+		log["pcs"] += 1
+		log["first_pc"] = today()
+
+
+## No part, each part, and each two parts of the inventory.
+func _first_sales() -> Array[Array]:
+	var ids: Array[String] = state.inventory
+	var found: Array[Array] = [[] as Array[String]]
+	for i: int in ids.size():
+		found.append([ids[i]] as Array[String])
+		for j: int in range(i + 1, ids.size()):
+			found.append([ids[i], ids[j]] as Array[String])
+	return found
+
+
+## The first PC without the `sold` parts, or an empty dictionary if the player cannot get it.
+func _first_plan(sold: Array[String]) -> Dictionary:
 	var build: PcBuild = PcBuild.new()
-	for type: String in PcBuild.SLOTS:
-		for id: String in state.inventory.duplicate():
-			var part: Part = state.catalog.find(id)
-			if part.type == type and build.parts_in(type).is_empty() and build.place(part) != null:
-				must(state.sell_part(id))
-	if not build.parts_in("psu").is_empty() \
-			and build.load_watts() > build.parts_in("psu")[0].num("capacity_w"):
-		must(state.sell_part(build.remove("psu", 0).id))
+	var back: float = 0.0
+	for id: String in sold:
+		back += state.catalog.find(id).price * state.sell_share()
+	for id: String in PcSearch.without(state.inventory, sold):
+		if build.place(state.catalog.find(id)) != null:
+			return {}
 	var wanted: Array[String] = []
 	for type: String in PcBuild.SLOTS:
 		if not build.parts_in(type).is_empty():
 			continue
-		var best: Part = null
-		for part: Part in _search.shop.of_type(type):
-			if (best == null or part.price < best.price) and _fits(build, part):
-				best = part
-		if best != null and build.place(best) == null:
-			wanted.append(best.id)
-	if wanted.is_empty():
-		if must(state.assemble(build, "Rig 1")):
-			log["pcs"] += 1
-	elif not state.buy_all_problem(wanted).is_empty():
-		if log["dead_end"] < 0:
-			log["dead_end"] = today()
-	else:
-		_order(wanted)
+		var part: Part = GaragePlayer.cheapest(_search.shop, type, _fits.bind(build))
+		if part == null or build.place(part) != null:
+			return {}
+		wanted.append(part.id)
+	var price: float = PcSearch.price_of(wanted, state.catalog)
+	if build.load_watts() > build.parts_in("psu")[0].num("capacity_w") or price > state.cash + back:
+		return {}
+	return {"sold": sold, "new": wanted, "build": build, "cost": price - back}
 
 
-func _fits(build: PcBuild, part: Part) -> bool:
+func _fits(part: Part, build: PcBuild) -> bool:
 	var trial: PcBuild = PcBuild.new()
 	for old: Part in build.all_parts():
 		trial.place(old)
@@ -657,10 +681,16 @@ func _count_day(key: String, name: String) -> void:
 
 ## No cash, and no way to get it: each PC with a card can rent it out, and a repair brings money.
 func _is_dead_end() -> bool:
-	if state.cash >= NO_CASH or not state.orders.is_empty() or state.repair != null:
+	if state.cash >= NO_CASH or not state.orders.is_empty() or state.repair != null or _has_repair_to_do():
 		return false
 	var sum: GarageSum = GarageSum.of(state)
 	return sum.training < 0 and sum.net() <= 0.0
+
+
+## True if a repair brings money and the cash is enough for its parts.
+func _has_repair_to_do() -> bool:
+	return state.repair_book.all().any(func(job: RepairJob) -> bool:
+		return _fix(job).price <= state.cash and _fix(job).price < job.pay)
 
 
 func _count_money() -> void:

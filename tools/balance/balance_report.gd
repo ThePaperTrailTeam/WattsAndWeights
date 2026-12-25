@@ -130,6 +130,7 @@ func _goals() -> void:
 func _pace() -> void:
 	_style_head("Pace, in days of one game", "Value")
 	for entry: Array in [
+			["The first PC, day", "first_pc"],
 			["Cash for a second PC, day", "second_pc"],
 			["Days with nothing useful to buy", "nothing"],
 			["Longest row of such days", "longest_nothing"],

@@ -189,6 +189,34 @@ func test_a_new_part_does_not_change_a_repair_that_is_paid() -> void:
 	near(player.log["repairs"]["one"]["profit"], 120.0, 0.001, "profit")
 
 
+## A player who bought these parts, and has this cash.
+func _with_first_parts(ids: Array[String], cash: float, more: Array[Part] = []) -> StylePlayer:
+	var parts: Catalog = _parts()
+	for part: Part in more:
+		parts.add(part)
+	var player: StylePlayer = StylePlayer.new("new", 1, parts, _shop(), TestLines.three())
+	player.state.repair_book = RepairBook.from_text("[]")
+	player.state.inventory = ids
+	player.state.cash = cash
+	return player
+
+
+func test_a_new_player_sells_the_part_that_blocks_the_first_pc() -> void:
+	var board: Part = TestParts.make("motherboard", {
+		"id": "other_board", "socket": "LGA1200", "price": 200, "launch": "2019-01-01"})
+	var ids: Array[String] = ["case", "other_board", "cpu", "cooler", "memory", "storage", "gpu", "psu"]
+	var player: StylePlayer = _with_first_parts(ids, 0.0, [board])
+	player.play(3)
+	equal(player.problems, PackedStringArray(), "commands")
+	equal(player.log["dead_end"], -1, "the old board pays for the new one")
+	equal(player.log["first_pc"], 1, "the first PC")
+	player = _with_first_parts(["case", "cpu", "cooler", "memory", "storage", "gpu", "psu"], 0.0)
+	player.state.catalog.find("motherboard").price = 5000.0
+	player.play(3)
+	equal(player.log["dead_end"], 0, "no cash for a board")
+	equal(player.log["first_pc"], -1, "no PC")
+
+
 func test_the_shop_table_finds_the_best_card_of_each_day() -> void:
 	var use: PartUse = PartUse.of(_parts(), 60)
 	equal(use.days_on_sale["strong"], 20, "days on sale")
