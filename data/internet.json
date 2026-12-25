@@ -3,5 +3,5 @@
 	{"id": "puddle", "provider": "Puddle Cable", "name": "Cable 18", "mbit": 18, "fee": 60, "install": 80, "outage_days": 50, "outage_low": 3, "outage_high": 12},
 	{"id": "brookside", "provider": "Brookside Fiber", "name": "Fiber 30", "mbit": 30, "fee": 130, "install": 250, "outage_days": 60, "outage_low": 3, "outage_high": 10},
 	{"id": "waterfall", "provider": "Waterfall Business Line", "name": "Business 120", "mbit": 120, "fee": 280, "install": 600, "outage_days": 90, "outage_low": 2, "outage_high": 6},
-	{"id": "pigeon", "provider": "Pigeon Mobile", "name": "Mobile 15", "mbit": 15, "fee": 25, "install": 40, "is_second": true}
+	{"id": "teaspoon", "provider": "Teaspoon Mobile", "name": "Mobile 15", "mbit": 15, "fee": 25, "install": 40, "is_second": true}
 ]
