@@ -270,10 +270,12 @@ for each real part.
 |---|---|
 | GTX 10 and GTX 16 | 0.30 |
 | RTX 20 | 0.35 |
-| RTX 30 | 0.40 |
-| RTX 40 and RTX 50 | 0.40 |
+| RTX 30, RTX 40 and RTX 50 | 0.24 |
 | RX 6000 | 0.30 |
-| RX 7000 | 0.40 |
+| RX 7000 | 0.18 |
+
+  From the RTX 30 and the RX 7000 on, the value is lower, because the makers count
+  operations that a card seldom does at the same time.
 
 - **Start:** the shop shows the parts of the guide first until the player has a PC.
 - **On sale:** the shop hides a part before its launch date. A mail tells the player about
