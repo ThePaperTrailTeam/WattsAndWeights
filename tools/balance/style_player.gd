@@ -12,8 +12,10 @@ const SWITCH: String = "garage_switch"
 const USEFUL_DAYS: float = 90.0
 ## Below this many dollars, a player has no cash.
 const NO_CASH: float = 50.0
-const SIZES: Array[float] = [0.1, 0.2, 0.3, 0.45, 0.6, 0.8, 1.0]
-const TOKENS: Array[float] = [2.0, 5.0, 10.0, 20.0, 35.0, 50.0]
+const SIZES: Array[float] = [0.1, 0.15, 0.2, 0.25, 0.3, 0.37, 0.45, 0.52, 0.6, 0.7, 0.85, 1.0]
+const TOKENS: Array[float] = [2.0, 3.0, 5.0, 7.0, 10.0, 12.0, 14.0, 17.0, 20.0, 25.0, 35.0, 50.0]
+## The quality of the goal `quality_50`. The screens and the goal use whole numbers.
+const GOAL_QUALITY: float = 49.5
 const MONEY_DAYS: Array[int] = [30, 60, 90, 120, 180, 240, 300, 364]
 
 var state: GameState
@@ -292,6 +294,8 @@ func _train() -> void:
 	if not style.does_train or not state.runs.is_empty():
 		return
 	var run: Dictionary = _note_run() if style.follows_notes and state.models.size() < 2 else _best_run()
+	if run.is_empty() and state.models.size() > 1:
+		run = _goal_run()
 	if run.is_empty():
 		return
 	var machine: Machine = state.find_machine(run["machine"])
@@ -348,6 +352,28 @@ func _best_run() -> Dictionary:
 				if worth > maxf(best_worth, 0.05 * style.horizon * maxf(now, 0.0)):
 					best = {"machine": machine.id, "size": size, "tokens": tokens}
 					best_worth = worth
+	return best
+
+
+## The shortest run that reaches the last quality goal, when no run brings more money. The player
+## gives it no more than half of the horizon. It is empty if the goal is done or too far.
+func _goal_run() -> Dictionary:
+	var best: Dictionary = {}
+	var least: float = style.horizon / 2.0
+	if state.goals_done.has("quality_50"):
+		return best
+	var room_c: float = state.temperature()
+	for machine: Machine in state.machines:
+		if not machine.has_card():
+			continue
+		var speed: float = machine.speed_tflops * state.training_speed(machine.busy_temperature(room_c))
+		for size: float in SIZES:
+			for tokens: float in TOKENS:
+				var days: float = ModelMath.train_hours(size, tokens, speed) / 24.0
+				if ModelMath.train_memory_gb(size) <= machine.memory_gb and days < least \
+						and ModelMath.quality(ModelMath.loss(size, tokens, 1.0)) >= GOAL_QUALITY:
+					best = {"machine": machine.id, "size": size, "tokens": tokens}
+					least = days
 	return best
 
 

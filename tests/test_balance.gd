@@ -168,6 +168,21 @@ func test_the_same_seed_gives_the_same_game() -> void:
 		check(JSON.stringify(_play(style, 8, 80).log) != first, style + ": a different seed")
 
 
+func test_a_player_trains_for_the_last_quality_goal() -> void:
+	var player: StylePlayer = StylePlayer.new("careful", 1, _parts(), _shop(), TestLines.three())
+	player.state = _state(1)
+	player.style.horizon = 100000.0
+	var run: Dictionary = player._goal_run()
+	check(not run.is_empty(), "a run")
+	var quality: float = ModelMath.quality(ModelMath.loss(run["size"], run["tokens"], 1.0))
+	check(quality >= StylePlayer.GOAL_QUALITY, "quality %.1f" % quality)
+	player.style.horizon = 0.1
+	equal(player._goal_run(), {}, "no run is that short")
+	player.style.horizon = 100000.0
+	player.state.goals_done.append("quality_50")
+	equal(player._goal_run(), {}, "the goal is done")
+
+
 func test_a_player_with_rentals_only_uses_no_other_income() -> void:
 	var player: StylePlayer = _play("rental", 1, 100)
 	check(player.log["money"]["rent"] > 0.0, "rent")
