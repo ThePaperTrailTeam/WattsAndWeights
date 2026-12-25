@@ -86,6 +86,66 @@ func test_the_story() -> void:
 	equal(days, [1, 10, 25, 45, 70, 100, 130, 165, 200, 240, 290, 350] as Array[int], "days")
 
 
+func test_a_mail_tells_of_a_new_graphics_card() -> void:
+	var s: GameState = _state_with([
+		TestParts.make("gpu", {"id": "a", "name": "Card A", "launch": "2020-01-03", "price": 300}),
+		TestParts.make("gpu", {"id": "old", "launch": "2020-01-01"}),
+		TestParts.make("cpu", {"id": "chip", "launch": "2020-01-02"}),
+	])
+	equal(_new_cards(s), [], "no mail for a card that is there at the start")
+	_run_hours(s, 47)
+	equal(_new_cards(s), [], "not one hour before the day, and not for a processor")
+	_run_hours(s, 1)
+	equal(_new_cards(s), [{"names": "Card A", "price": 300}], "on the first hour of the day")
+	equal(s.mailbox.mails()[-1]["hour"], 48, "its hour")
+	_run_hours(s, 48)
+	equal(_new_cards(s).size(), 1, "one time only")
+
+
+func test_one_mail_tells_of_all_cards_of_a_day() -> void:
+	var cards: Array[Part] = []
+	for i: int in 5:
+		cards.append(TestParts.make("gpu", {
+			"id": "card_%d" % i, "name": "Card %d" % i, "launch": "2020-01-02", "price": 500 - i,
+		}))
+	var s: GameState = _state_with(cards)
+	_run_hours(s, 24)
+	equal(_new_cards(s), [{"names": "Card 0, Card 1, Card 2, and 2 more", "price": 496}],
+			"three names and the lowest price")
+	s = _state_with(cards.slice(0, 2))
+	_run_hours(s, 24)
+	equal(_new_cards(s), [{"names": "Card 0, Card 1", "price": 499}], "two names")
+
+
+func test_a_save_does_not_repeat_the_mail_of_a_card() -> void:
+	var s: GameState = _state_with([TestParts.make("gpu", {"launch": "2020-01-02"})])
+	_run_hours(s, 24)
+	var loaded: GameState = GameState.from_dict(s.to_dict(), s.catalog, s.item_catalog)
+	_run_hours(loaded, 24)
+	equal(_new_cards(loaded).size(), 1, "one mail")
+
+
+func _state_with(parts: Array[Part]) -> GameState:
+	var catalog: Catalog = Catalog.new()
+	for part: Part in parts:
+		catalog.add(part)
+	return GameState.create(catalog, 1)
+
+
+func _run_hours(s: GameState, hours: int) -> void:
+	for i: int in hours:
+		s.step_hour()
+
+
+## The values of each mail about new graphics cards.
+func _new_cards(s: GameState) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	for mail: Dictionary in s.mailbox.mails():
+		if mail["key"] == "new_card":
+			found.append(mail["values"])
+	return found
+
+
 func test_the_power_company() -> void:
 	var s: GameState = _state()
 	_add(s)

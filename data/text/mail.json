@@ -407,5 +407,32 @@
 			"subject": "Your garage is full",
 			"body": "I did the sums at my window last night. Your garage makes 200 dollars of profit each day. That room was built for one small car and some paint.\n\nIt is also full, and I can hear it. The hum does not get louder any more. It only gets longer. You have no more shelf and no more air in there, and you know it.\n\nThe old print shop on Mill Road is to let. It has real power, and a door that a rack goes through. I only say what I saw.\n\nYou were the first on this street. Now be the first to leave it. I will keep my light on.\n\nRobin\n\nP.S. I still have your screwdriver. This is not the mail about that."
 		}
+	],
+	"new_card": [
+		{
+			"from": "Parts Barn",
+			"subject": "New graphics cards today",
+			"body": "New in the shop today: {names}. Prices start at {price} dollars.\n\nA new card gives more pictures per second than your eyes can use. We know that you will not look at pictures.\n\nParts Barn"
+		},
+		{
+			"from": "Robin, Garage 2",
+			"subject": "Did you see it",
+			"body": "Did you see it? New in the shop from today: {names}. From {price} dollars.\n\nI do not need one. I made a list of reasons why I do not need one. The list is short, and I lost it.\n\nDo not buy one before me. Or do, and tell me if it is loud.\n\nRobin"
+		},
+		{
+			"from": "Mom",
+			"subject": "Is this one of yours?",
+			"body": "The man on the television talked about a new graphics card today: {names}. From {price} dollars, he said, and he did not laugh.\n\nIs that one of the things in the garage? Your first bicycle was 80 dollars, and it had a bell.\n\nLove, Mom"
+		},
+		{
+			"from": "Weekly Silicon",
+			"subject": "On sale today: more silicon",
+			"body": "On sale from today: {names}. From {price} dollars.\n\nOur test team measured the speed, the heat, and the noise. Then the team asked for a second card, 'to be sure'. The team is still sure.\n\nOur advice: look at the memory, the watts, and the length of your case. In that order.\n\nWeekly Silicon"
+		},
+		{
+			"from": "Number 14",
+			"subject": "The van will come again",
+			"body": "My nephew tells me that new graphics cards are on sale from today: {names}. From {price} dollars.\n\nI tell you this only because I know what comes next. First the van comes. Then the humming gets lower and longer.\n\nMy dog likes the van. I want that in writing.\n\nNumber 14"
+		}
 	]
 }

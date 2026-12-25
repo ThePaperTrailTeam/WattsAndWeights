@@ -33,6 +33,8 @@ const MAX_MACHINES: int = 8
 const DELIVERY_HOUR: int = 8
 ## A delivery with more types of parts than this does not name each one.
 const MAX_DELIVERY_NAMES: int = 3
+## The mail about new graphics cards names no more than this.
+const MAX_CARD_NAMES: int = 3
 ## The days on which a mail of the story comes. The first day of the game is day 1.
 const STORY_DAYS: Array[int] = [1, 10, 25, 45, 70, 100, 130, 165, 200, 240, 290, 350]
 ## The texts of the power bills tell one story in this many parts. After it, one of the last
@@ -995,6 +997,7 @@ func step_hour() -> void:
 	if hour % 24 == 0:
 		_send_bill()
 		_send_story()
+		_send_new_cards()
 		_check_goals()
 	_take_delivery()
 	_step_internet()
@@ -1258,6 +1261,23 @@ func _send_story() -> void:
 	if due > _story:
 		_story = due
 		mailbox.add("story_%02d" % due, {}, hour)
+
+
+## One mail for all graphics cards that go on sale today, with the lowest price of them.
+func _send_new_cards() -> void:
+	var names: PackedStringArray = PackedStringArray()
+	var price: float = INF
+	for part: Part in catalog.of_type("gpu"):
+		if part.launch == iso_date():
+			names.append(part.name)
+			price = minf(price, part.price)
+	if names.is_empty():
+		return
+	var rest: int = names.size() - MAX_CARD_NAMES
+	var text: String = ", ".join(names.slice(0, MAX_CARD_NAMES))
+	if rest > 0:
+		text += ", and %d more" % rest
+	mailbox.add("new_card", {"names": text, "price": roundi(price)}, hour)
 
 
 ## The goals that are true now and were not reached before.

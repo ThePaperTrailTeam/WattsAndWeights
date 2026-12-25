@@ -15,6 +15,7 @@ const MAIL_FIELDS: Dictionary = {
 	"line_start": ["provider", "users"],
 	"line_gift": ["provider", "users"],
 	"line_gift_switch": ["provider", "users"],
+	"new_card": ["names", "price"],
 }
 const MAIL_VERSIONS: int = 4
 const SUBJECT_MAX: int = 48
