@@ -40,6 +40,44 @@ func test_the_network_has_its_own_place_on_the_wall() -> void:
 			and not NetLayout.SECOND.intersects(NetLayout.ROUTER), "each box has its own place")
 
 
+func test_each_light_has_its_own_place() -> void:
+	var places: Array[Vector2] = []
+	var lamps: Array[Vector3] = [NetLayout.lamp("power"), NetLayout.lamp("line"), NetLayout.lamp("out"), NetLayout.lamp("second")]
+	for port: int in Internet.ROUTER_PORTS + 8:
+		lamps.append(NetLayout.port_lamp(port))
+	for lamp: Vector3 in lamps:
+		var at: Vector2 = GarageLayout.project(lamp, WINDOWS[0])
+		for other: Vector2 in places:
+			check(at.distance_to(other) >= 5.0, "two lights are apart: %s and %s" % [at, other])
+		places.append(at)
+
+
+func test_the_lights_of_the_router_show_the_state() -> void:
+	var state: GameState = _state(2, 1)
+	var scene: GarageScene = _scene(state)
+	var room: GarageRoom = scene.room
+	equal(room.router_lights(), ["power", "line", "port_0", "port_1"] as Array[String], "two PCs serve")
+	state.internet.out_until = state.hour + 5
+	scene.refresh()
+	equal(room.router_lights(), ["power", "out"] as Array[String], "an outage: a different light, and no traffic")
+	state.internet.has_second = true
+	scene.refresh()
+	equal(room.router_lights(), ["power", "out", "second", "port_0", "port_1"] as Array[String], "the second line carries the users")
+	state.breaker_on = false
+	scene.refresh()
+	equal(room.router_lights(), [] as Array[String], "no power, no light")
+	scene.free()
+
+
+func test_the_light_of_an_outage_has_its_own_rhythm() -> void:
+	var levels: Array[float] = []
+	for step: int in 40:
+		levels.append(GarageRoom.rhythm("out", float(step) * 0.05))
+	check(levels.min() < 0.2 and levels.max() > 0.9, "it blinks")
+	equal(GarageRoom.rhythm("line", 0.0), GarageRoom.rhythm("line", 0.7), "the light of a line that works is steady")
+	equal(GarageRoom.rhythm("out", 0.6, true), 1.0, "with less motion, it is steady at its own place")
+
+
 func test_the_room_shows_the_second_line_only_if_the_player_has_it() -> void:
 	var state: GameState = _state(1)
 	var scene: GarageScene = _scene(state)

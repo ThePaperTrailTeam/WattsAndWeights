@@ -53,6 +53,12 @@ const DESK_ITEMS: Array[String] = GarageLayout.DESK_ITEMS
 ## The turns in one second of the fans of the equipment, and of a PC at full load.
 const GEAR_TURNS: Dictionary[String, float] = {"garage_fan": 1.1, "garage_vent": 0.7, "garage_rackfans": 1.7}
 const PC_TURNS: float = 1.6
+## The lights of the router. `line` and `out` are never on at the same time, and they have their own places.
+const ROUTER_COLORS: Dictionary[String, Color] = {
+	"power": Color(0.35, 1.0, 0.5), "line": Color(0.3, 0.95, 1.0), "out": Color(1.0, 0.22, 0.16),
+	"second": Color(1.0, 0.72, 0.2),
+}
+const PORT_COLOR: Color = Color(0.35, 1.0, 0.5)
 
 ## False with the setting for less motion: the view does not walk, and no blade turns.
 var motion: bool = true:
@@ -106,6 +112,8 @@ var _laid_size: Vector2 = Vector2(-1.0, -1.0)
 var _desk_items: Array[String] = []
 var _desk_changes: int = 0
 var _equipment: Array[String] = []
+## The port of each PC that serves, by the id of the PC.
+var _cables: Dictionary[int, int] = {}
 var _equipment_changes: int = 0
 ## The part of their full speed that the fans of the equipment have, and their angle.
 var _gear_level: float = 0.0
@@ -540,6 +548,10 @@ static func rhythm(light: String, seconds: float, is_still: bool = false) -> flo
 		"hot":
 			# On and off, two times each second.
 			return 1.0 if fposmod(seconds, 0.5) < 0.25 else 0.0
+		"out":
+			# Two short flashes, and then a long gap.
+			var part: float = fposmod(seconds, 1.6)
+			return 1.0 if part < 0.14 or (part > 0.3 and part < 0.44) else 0.08
 		"wait":
 			# The light of a message that waits: a long and soft pulse.
 			return 0.12 + 0.88 * (0.5 + 0.5 * sin(seconds * TAU / 2.6))
@@ -584,6 +596,23 @@ func breaker_lights() -> Array[String]:
 		out.append("trip")
 	elif _is_near_limit:
 		out.append("warn")
+	return out
+
+
+## The lights of the network that are on: `power`, `line` or `out`, `second`, and `port_` with a
+## number for each cable that has traffic.
+func router_lights() -> Array[String]:
+	var out: Array[String] = []
+	if _state == null or not _has_power:
+		return out
+	var net: Internet = _state.internet
+	out.append("power")
+	out.append("out" if net.is_out() else "line")
+	if net.has_second and net.is_out():
+		out.append("second")
+	if net.active() != null:
+		for port: int in _cables.values():
+			out.append("port_%d" % port)
 	return out
 
 
@@ -826,6 +855,10 @@ func _show_things() -> void:
 			gear.append(id)
 	if _state.internet.has_second:
 		gear.append(NetLayout.SECOND_ID)
+	_cables.clear()
+	for machine: Machine in _state.machines:
+		if machine.job == Machine.Job.SERVE:
+			_cables[machine.id] = _cables.size()
 	if desk != _desk_items:
 		_desk_items = desk
 		_desk_changes += 1
@@ -882,6 +915,7 @@ func paint_live(item: CanvasItem) -> void:
 					_paint_air(item, _units[machine.id])
 	_paint_clock(item, level)
 	_paint_breaker(item)
+	_paint_router(item)
 	for id: String in _equipment:
 		var fans: Array[Transform3D] = GarageLayout.equipment_fans(id)
 		for index: int in fans.size():
@@ -1022,6 +1056,20 @@ func _paint_breaker(item: CanvasItem) -> void:
 	var warn: float = (1.0 if not motion or fposmod(_seconds, 1.0) < 0.5 else 0.12) if on.has("warn") else 0.0
 	_lamp(item, GarageLayout.breaker_lamp("warn"), Tone.SPOT, warn, 0.011)
 	_lamp(item, GarageLayout.breaker_lamp("trip"), Tone.RED, 1.0 if on.has("trip") else 0.0, 0.013)
+
+
+## The small lights of the router, of the switch, and of the second line.
+func _paint_router(item: CanvasItem) -> void:
+	if _state == null or not _shows(NetLayout.BOARD.get_center()):
+		return
+	var on: Array[String] = router_lights()
+	for kind: String in ROUTER_COLORS:
+		if kind != "second" or _equipment.has(NetLayout.SECOND_ID):
+			_lamp(item, NetLayout.lamp(kind), ROUTER_COLORS[kind], rhythm(kind, _seconds, not motion) if on.has(kind) else 0.0,
+					0.012 if kind == "out" else 0.008)
+	for port: int in Internet.ROUTER_PORTS + (NetLayout.SWITCH_PORTS if _equipment.has("garage_switch") else 0):
+		var level: float = rhythm("serve", _seconds + float(port) * 0.37, not motion) if on.has("port_%d" % port) else 0.0
+		_lamp(item, NetLayout.port_lamp(port), PORT_COLOR, level, 0.006)
 
 
 ## True if the glass of the monitor is in front of the camera. At the bench, the monitor
