@@ -167,7 +167,9 @@ func with_size(old: PcBuild, type: String, size_gb: float, share: float) -> Arra
 			if size_of(build, type) >= size_gb and cost < best_cost:
 				best = build
 				best_cost = cost
-	return [] if best == null else _with_supply(best)
+	if best == null:
+		return []
+	return _with_supply(best)
 
 
 ## The gigabytes of all parts of the type.

@@ -185,6 +185,7 @@ func test_a_player_buys_the_drive_that_a_run_needs() -> void:
 func test_the_parts_for_a_better_run_are_useful() -> void:
 	var parts: Catalog = _parts()
 	parts.find("storage").specs["size_gb"] = 80.0
+	parts.find("memory").specs["size_gb"] = 64.0
 	parts.add(TestParts.make("storage", {"id": "drive_2000", "launch": "2019-01-31", "price": 1, "size_gb": 2000}))
 	var player: StylePlayer = StylePlayer.new("careful", 1, parts, _shop(), TestLines.unlimited())
 	player.state = GameState.create(parts, 1, _shop(), TestLines.unlimited())
@@ -235,6 +236,7 @@ func test_a_player_trains_for_the_last_quality_goal() -> void:
 	var player: StylePlayer = StylePlayer.new("careful", 1, _parts(), _shop(), TestLines.three())
 	player.state = _state(1)
 	player._search = PcSearch.on("2020-01-01", player.state.catalog)
+	player.state.catalog.find("memory").specs["size_gb"] = 64.0
 	player.style.horizon = 100000.0
 	var run: Dictionary = player._goal_run()
 	check(not run.is_empty(), "a run")
