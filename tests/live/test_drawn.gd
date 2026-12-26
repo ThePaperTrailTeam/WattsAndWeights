@@ -99,6 +99,27 @@ func test_the_old_pictures_stay_until_the_copy_has_them() -> void:
 	await _close_view(view)
 
 
+func test_a_view_at_rest_keeps_no_memory_and_draws_again() -> void:
+	var view: StillView = _view()
+	view.show_place("rack")
+	_draw_all(view)
+	while not view.is_ready():
+		view.advance(0.1)
+	view.rest()
+	tree.root.remove_child(view)
+	for store: SubViewport in view._stores.values() + [view._view, view._live_view]:
+		equal(store.size, DrawnFrame.IDLE_SIZE, "each picture gives its memory back")
+	equal([view.shown_place(), view.is_ready(), view.has_view("garage")], ["garage", false, false], "the view starts from black again")
+	tree.root.add_child(view)
+	view.refresh()
+	_draw_all(view)
+	while view.is_covered():
+		view.advance(0.1)
+	check(view.is_ready() and view.has_view("garage") and view.has_view("computer"), "all pictures are there again")
+	equal(view._stores["garage/day"].size, view.picture_size(), "with their full size")
+	await _close_view(view)
+
+
 func test_the_bench_draws_nothing_after_the_player_left() -> void:
 	var bench: WorldBench = WorldBench.new()
 	bench.size = Vector2(640.0, 360.0)

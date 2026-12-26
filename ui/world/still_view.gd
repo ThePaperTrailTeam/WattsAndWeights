@@ -293,6 +293,46 @@ func pause_live() -> void:
 		_live_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 
 
+## Gives all video memory back. The owner calls this when it takes the view out of the tree. The next pictures
+## come from black, as at the first time.
+func rest() -> void:
+	set_live(false)
+	_queue.clear()
+	_valid.clear()
+	_pending = ""
+	_must_drop = false
+	_wanted = ""
+	_last = ""
+	_has_pictures = false
+	_is_warm = false
+	_warm_left = 0
+	_shown_key = ""
+	_stage = 0
+	_is_fading = false
+	live.modulate.a = 1.0
+	_cover.visible = false
+	_cover.texture = _black
+	_step = DrawnFrame.new()
+	_copy = DrawnFrame.new()
+	if _view != null:
+		DrawnFrame.rest(_view)
+		_view.positional_shadow_atlas_size = 0
+		DrawnFrame.rest(_live_view)
+		_live_view.positional_shadow_atlas_size = 0
+		world.drop_mirrors()
+	if _hold != null:
+		DrawnFrame.rest(_hold)
+	for store: SubViewport in _stores.values():
+		DrawnFrame.rest(store)
+	if world != null:
+		world.near_index = -1
+		_shown = world.main_view()
+		_cover_from = _shown
+		_shown_near = -1
+		for place: String in _pictures:
+			_pictures[place].visible = place == _shown
+
+
 # ------------------------------------------------------------------- the places and the moves
 
 ## Shows the still picture of one place.
@@ -637,6 +677,7 @@ func _set_up() -> void:
 	_view.msaa_3d = Viewport.MSAA_DISABLED if is_low else (Viewport.MSAA_2X if is_large else Viewport.MSAA_4X)
 	_view.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
 	_view.positional_shadow_atlas_size = 2048
+	_live_view.positional_shadow_atlas_size = 2048
 	_view.size = pixels
 	_size_live()
 	# A place that the player did not see yet has no pictures, and its stores stay small.
