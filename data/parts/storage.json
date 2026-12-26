@@ -233,5 +233,18 @@
 		"specs": {
 			"size_gb": 4000
 		}
+	},
+	{
+		"id": "crucial_bx500_960gb",
+		"type": "storage",
+		"name": "BX500 960 GB",
+		"maker": "Crucial",
+		"launch": "2019-07-18",
+		"price": 100,
+		"watts": 3.0,
+		"source": "https://web.archive.org/web/20191014181833/https://www.crucial.com/usa/en/ct960bx500ssd1",
+		"specs": {
+			"size_gb": 960
+		}
 	}
 ]
