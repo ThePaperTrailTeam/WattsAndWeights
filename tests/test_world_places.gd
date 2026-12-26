@@ -415,6 +415,18 @@ func test_a_tag_and_a_lamp_lie_on_the_bench_during_a_move() -> void:
 	bench.free()
 
 
+## The office has the same bench at a different place of its room.
+func test_the_bench_of_the_office_has_the_shapes_of_the_garage() -> void:
+	var bench: WorldBench = _bench()
+	var lamp: Vector3 = BenchLayout.lamp_point("bad")
+	bench.way = OfficeLayout.BENCH_WAY
+	bench.follow(OfficeLayout.view("office"), OfficeLayout.FOV)
+	near(bench.see(lamp).distance_to(OfficeLayout.project("office", lamp + OfficeLayout.BENCH_WAY, bench.size)), 0.0, 0.05, "from the middle of the room")
+	bench.stand()
+	near(bench.see(lamp).distance_to(OfficeLayout.project("workshop", lamp + OfficeLayout.BENCH_WAY, bench.size)), 0.0, 0.05, "and at the bench")
+	bench.free()
+
+
 ## A tag draws above the parts. From the side, a part must cover the tag behind it, so the tags go when the
 ## camera leaves, before anybody sees this. They do not go at once.
 func test_the_tags_fade_when_the_camera_leaves_the_bench() -> void:

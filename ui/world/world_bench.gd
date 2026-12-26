@@ -33,6 +33,14 @@ const CABLE_SECONDS: float = 0.32
 var light_source: StillView
 ## False with the setting for less motion: no mark pulses.
 var motion: bool = true
+## The way from the bench of the garage to the bench of the room that shows. All shapes of this class are at
+## the place of the garage.
+var way: Vector3 = Vector3.ZERO:
+	set(value):
+		_has_new_eye = _has_new_eye or way != value
+		way = value
+## How much power the lamps of the room have, from 0 to 1.
+var lamp_power: float = 1.0
 ## The part of the control that shows the bench. The stage makes it smaller while the player is outside of
 ## the door.
 var window: Rect2 = Rect2():
@@ -93,6 +101,7 @@ var _free_holder: Node3D
 ## The bench draws above the room. The vise and the posts of the rack can be nearer to the camera than the
 ## things on the bench, so the picture of the bench has holes there. A person at the bench does not see them.
 var _near_things: Node3D
+var _posts: Array[Node3D] = []
 var _hand_node: Node3D
 var _hand_part: Part
 var _slot_nodes: Dictionary[String, MeshInstance3D] = {}
@@ -177,7 +186,8 @@ func has_things() -> bool:
 
 ## Draws the bench as the camera of a move sees it. The stage calls this in each frame of a move. The
 ## areas for the pointer stay those of a person at the bench.
-func follow(eye: Transform3D, fov: float) -> void:
+func follow(room_eye: Transform3D, fov: float) -> void:
+	var eye: Transform3D = Transform3D(room_eye.basis, room_eye.origin - way)
 	if _is_followed and _eye == eye and _fov == fov:
 		return
 	_is_followed = true
@@ -639,7 +649,8 @@ func _set_up() -> void:
 	world.add_child(_free_holder)
 	_near_things = Node3D.new()
 	_near_things.add_child(make_vise())
-	for post: Node3D in make_posts():
+	_posts = make_posts()
+	for post: Node3D in _posts:
 		_near_things.add_child(post)
 	_near_things.visible = _is_followed
 	world.add_child(_near_things)
@@ -721,7 +732,7 @@ func _use_light() -> void:
 	var dusk: float = 0.0
 	var night: float = 1.0
 	if light_source != null:
-		power = light_source.weight("power").r
+		power = light_source.weight("power").r * lamp_power
 		day = light_source.weight("day").r
 		dusk = light_source.weight("dusk").r
 		night = light_source.weight("night").r
@@ -833,6 +844,9 @@ func _draw_scene() -> void:
 		_view.size = pixels
 		_is_dirty = true
 	_near_things.visible = _is_followed
+	for post: Node3D in _posts:
+		# Only the rack of the garage is at the side of the bench.
+		post.visible = way == Vector3.ZERO
 	_camera.fov = _fov if _is_followed else BenchLayout.fov(size.x / size.y)
 	_camera.transform = _eye if _is_followed else BenchLayout.eye(size.x / size.y)
 	_use_light()
