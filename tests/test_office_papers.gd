@@ -216,6 +216,34 @@ func test_a_run_says_what_it_waits_for() -> void:
 	paper.free()
 
 
+func test_the_alerts_of_the_office_lead_to_the_office() -> void:
+	var s: GameState = _state(2)
+	_add(s, "Garage PC", Site.GARAGE)
+	var office: Site = s.find_site(Site.OFFICE)
+	var kinds: Callable = func() -> Array: return Alerts.list(s).map(func(a: Alerts.Alert) -> String: return a.kind)
+	equal(kinds.call(), ["idle", "idle"], "one line for the idle PCs of the office")
+	check(Alerts.list(s)[0].text.contains("2 PCs"), Alerts.list(s)[0].text)
+	equal(Alerts.list(s)[0].path, "office/%d" % s.machines[0].id, "a PC of the office")
+	equal(Alerts.list(s)[1].path, "rack/%d" % s.machines[2].id, "a PC of the garage")
+	s.breaker_on = false
+	equal(kinds.call(), ["breaker", "idle"], "the garage is dark")
+	s.breaker_on = true
+	office.rack(1).breaker_on = false
+	equal(kinds.call(), ["breaker", "idle"], "the rack is off")
+	check(Alerts.list(s)[0].is_red and Alerts.list(s)[0].path == "office", Alerts.list(s)[0].text)
+	office.breaker_on = false
+	equal(kinds.call(), ["breaker", "idle"], "one line for the main breaker and the racks")
+	office.breaker_on = true
+	office.rack(1).breaker_on = true
+	office.cut_until = 24 * 9 + 5
+	equal(kinds.call(), ["cut", "idle"], "the cut")
+	office.cut_until = 0
+	s.machines[0].dead_part = "gpu"
+	s.machines[0].is_on = false
+	equal(kinds.call(), ["dead", "idle", "idle"], "the dead part")
+	check(Alerts.list(s)[0].text.contains(s.catalog.find("gpu").name), Alerts.list(s)[0].text)
+
+
 func test_the_paper_shows_the_power_of_the_rack() -> void:
 	var s: GameState = _state(1)
 	s.breaker_on = false
