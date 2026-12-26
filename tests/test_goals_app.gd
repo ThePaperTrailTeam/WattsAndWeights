@@ -53,6 +53,9 @@ func test_the_goals_of_the_office_show_after_the_offer() -> void:
 	app.refresh()
 	equal(app.list.ids(), Goals.LIST + Goals.OFFICE, "all goals")
 	check(not app.end_label.visible, "this is not the end now")
+	app.select("second_pc")
+	app.open("")
+	equal(app.list.selected, "office", "the present goal shows when the program opens")
 	app.free()
 
 

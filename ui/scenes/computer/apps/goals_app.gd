@@ -99,7 +99,11 @@ func refresh() -> void:
 	_show_goal()
 
 
+## The list is longer than its window after the offer of the office, so the present goal shows.
 func open(_topic: String) -> void:
+	var present: String = GoalWords.next(_state)
+	if not present.is_empty():
+		select(present)
 	if is_inside_tree() and list.is_visible_in_tree():
 		list.grab_focus()
 
