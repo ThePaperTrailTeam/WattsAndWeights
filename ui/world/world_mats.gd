@@ -652,7 +652,6 @@ static func corner_dust() -> StandardMaterial3D:
 	made.albedo_texture = ImageTexture.create_from_image(image)
 	made.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	made.roughness = 1.0
-	made.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_made["corner dust"] = made
 	return made
 

@@ -249,6 +249,33 @@ func test_a_picture_takes_the_color_of_a_light() -> void:
 		near(made.get_pixel(1, 0)[channel], 0.0, 0.01, "a black point stays black")
 
 
+func test_the_dust_is_in_each_corner_of_the_monitor_and_shows_its_front() -> void:
+	var batch: WorldBatch = WorldBatch.new()
+	WorldProps.monitor(batch, Transform3D.IDENTITY, WorldMats.lamp(Color.GREEN, 1.0))
+	var mesh: ArrayMesh = batch.commit()
+	var corners: Dictionary[Vector2, bool] = {}
+	for surface: int in mesh.get_surface_count():
+		if mesh.surface_get_material(surface) != WorldMats.corner_dust():
+			continue
+		var tool: MeshDataTool = MeshDataTool.new()
+		tool.create_from_surface(mesh, surface)
+		equal(tool.get_face_count(), 8, "four sheets have eight triangles")
+		for face: int in tool.get_face_count():
+			var a: Vector3 = tool.get_vertex(tool.get_face_vertex(face, 0))
+			var b: Vector3 = tool.get_vertex(tool.get_face_vertex(face, 1))
+			var c: Vector3 = tool.get_vertex(tool.get_face_vertex(face, 2))
+			# The points of a front face go around with the clock.
+			check((c - a).cross(b - a).z > 0.0, "the front of each sheet looks at the player")
+		for point: int in tool.get_vertex_count():
+			# The start of the picture has the most dust.
+			if tool.get_vertex_uv(point).length() < 0.01:
+				var at: Vector3 = tool.get_vertex(point)
+				near(absf(at.x), 0.1745, 0.001, "the most dust is at the side edge")
+				near(absf(at.y - 0.272), 0.1345, 0.001, "and at the top or bottom edge")
+				corners[Vector2(signf(at.x), signf(at.y - 0.272))] = true
+	equal(corners.size(), 4, "each corner has dust")
+
+
 func test_a_batch_joins_boxes_and_rods_in_one_mesh() -> void:
 	var steel: StandardMaterial3D = WorldMats.paint(Color(0.2, 0.2, 0.2), 0.5, 0.7)
 	var wood: StandardMaterial3D = WorldMats.paint(Color(0.5, 0.4, 0.3), 0.6)

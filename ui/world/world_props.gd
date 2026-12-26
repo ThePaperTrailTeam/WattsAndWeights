@@ -52,7 +52,8 @@ static func monitor(batch: WorldBatch, base: Transform3D, lamp: Material) -> voi
 	for x: float in [-1.0, 1.0]:
 		for y: float in [-1.0, 1.0]:
 			# The sheet has its dust at the top left. A turn puts the dust into each corner.
-			var turned: Basis = Basis.from_scale(Vector3(-x, y, 1.0))
+			# A mirror also does this, but it shows the back of the sheet, and the back is not drawn.
+			var turned: Basis = Basis(Vector3.BACK, Vector2(-1.0, 1.0).angle_to(Vector2(x, y)))
 			batch.add(corner, WorldMats.corner_dust(), up * Transform3D(turned, Vector3(x * (0.1745 - 0.025), 0.01 + y * (0.1345 - 0.025), 0.2006)))
 	# The glass is flat, so that the picture of the system sits on it with no error.
 	batch.add(WorldKit.round_sheet(GarageLayout.GLASS, 0.0), WorldMats.screen_glass(),
