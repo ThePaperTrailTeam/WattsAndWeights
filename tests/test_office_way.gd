@@ -192,6 +192,7 @@ func test_the_task_bar_shows_the_power_of_its_room() -> void:
 func test_the_whole_screen_of_the_office_takes_clicks() -> void:
 	var main: Main = _open()
 	var computer: ComputerScene = main.scenes["computer"] as ComputerScene
+	computer.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	computer.size = SIZE
 	var note: Vector2 = GarageLayout.note_rect("computer", SIZE).get_center()
 	check(not computer._has_point(note), "the note in the garage takes its own clicks")
@@ -203,6 +204,7 @@ func test_the_whole_screen_of_the_office_takes_clicks() -> void:
 
 func test_the_stage_shows_the_room_and_a_new_game_starts_in_the_garage() -> void:
 	var main: Main = _open()
+	main.scenes["garage"].set_anchors_preset(Control.PRESET_TOP_LEFT)
 	main.scenes["garage"].size = SIZE
 	main.go("office/%d" % main.state.machine_at(1, 1).id)
 	equal([main.stage.place, main.stage.site_id], ["rack_1", Site.OFFICE], "the near view")
