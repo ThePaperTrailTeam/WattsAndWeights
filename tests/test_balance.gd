@@ -249,6 +249,18 @@ func test_a_player_trains_for_the_last_quality_goal() -> void:
 	equal(player._goal_run(), {}, "the goal is done")
 
 
+func test_a_new_player_finds_the_rental_with_the_mail() -> void:
+	var mail_day: int = GameState.STORY_DAYS[2] - 1
+	var first: int = 1000
+	var last: int = 0
+	for seed_value: int in 50:
+		var day: int = PlayStyle.make("new", seed_value).rent_day
+		first = mini(first, day)
+		last = maxi(last, day)
+	check(first < last, "each player waits for the mail")
+	equal(last, mail_day + PlayStyle.MAIL_DAYS, "the last player")
+
+
 func test_a_player_with_rentals_only_uses_no_other_income() -> void:
 	var player: StylePlayer = _play("rental", 1, 100)
 	check(player.log["money"]["rent"] > 0.0, "rent")

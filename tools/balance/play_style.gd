@@ -4,6 +4,9 @@ extends RefCounted
 ## 40 different persons.
 
 const NAMES: Array[String] = ["careful", "greedy", "rental", "repairs", "new"]
+## The third mail of the story tells about the rental. A new player reads it and tries the rental in
+## this many days.
+const MAIL_DAYS: int = 7
 
 var name: String
 ## The random numbers of this player. The game has its own.
@@ -25,7 +28,7 @@ var is_price_exact: bool = false
 var price_share: float = 1.0
 ## The error of the player about the worth of a thing: 0.5 is a guess from about half to double.
 var error: float = 0.0
-## A new player follows the notes, and finds the rental on this day.
+## A new player follows the notes, and finds the rental on this day. Day 0 is the first day.
 var follows_notes: bool = false
 var rent_day: int = 0
 
@@ -65,5 +68,5 @@ static func make(style: String, seed_value: int) -> PlayStyle:
 			made.price_share = rng.randf_range(0.8, 1.3)
 			made.error = 0.5
 			made.follows_notes = true
-			made.rent_day = rng.randi_range(20, 120)
+			made.rent_day = mini(rng.randi_range(20, 120), GameState.STORY_DAYS[2] - 1 + MAIL_DAYS)
 	return made
