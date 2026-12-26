@@ -139,8 +139,7 @@ func shows_letter() -> bool:
 
 ## True if the cables of the room have power.
 func has_power() -> bool:
-	var site: Site = _state.find_site(Site.OFFICE) if _state != null else null
-	return site != null and site.breaker_on and not site.is_cut()
+	return _state != null and _state.has_light(Site.OFFICE)
 
 
 func lamp_power() -> float:

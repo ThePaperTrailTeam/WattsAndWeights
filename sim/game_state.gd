@@ -1723,6 +1723,12 @@ func has_power(machine: Machine) -> bool:
 	return site != null and machine.dead_part.is_empty() and site.has_power(machine.rack)
 
 
+## True if the lamps and the work computer of this place get power. A UPS is only for the PCs of its rack.
+func has_light(site_id: String = Site.GARAGE) -> bool:
+	var site: Site = find_site(site_id)
+	return site != null and site.has_power(0)
+
+
 ## The step asks for a room many times, so each place keeps its temperature.
 func _read_rooms() -> void:
 	for site: Site in sites:

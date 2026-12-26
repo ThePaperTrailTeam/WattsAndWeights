@@ -358,6 +358,23 @@ func test_a_pc_can_join_and_leave_a_run() -> void:
 	equal(s.runs.size(), 0, "the run ends")
 
 
+func test_the_light_of_a_place_follows_its_main_breaker_and_the_street() -> void:
+	var s: GameState = GameState.create(Catalog.new(), 1)
+	equal([s.has_light(), s.has_light(Site.OFFICE)], [true, false], "no office, no light in it")
+	s.open_office()
+	var office: Site = s.find_site(Site.OFFICE)
+	office.racks[0].ups_wh = Site.UPS_WH
+	office.racks[0].breaker_on = false
+	equal(s.has_light(Site.OFFICE), true, "the breaker of a rack is only for the rack")
+	office.cut_until = 10
+	equal([s.has_light(), s.has_light(Site.OFFICE)], [true, false], "a cut hits the office, and the UPS gives no light")
+	office.cut_until = 0
+	office.breaker_on = false
+	equal(s.has_light(Site.OFFICE), false, "the main breaker")
+	s.breaker_on = false
+	equal(s.has_light(), false, "the breaker of the garage")
+
+
 func test_a_run_goes_on_when_one_rack_has_no_power() -> void:
 	var s: GameState = _team(7)
 	var ids: Array[int] = _all_ids(s)
