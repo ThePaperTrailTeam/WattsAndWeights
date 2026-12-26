@@ -224,5 +224,65 @@
 			"size_gb": 192,
 			"sticks": 4
 		}
+	},
+	{
+		"id": "vengeance_ddr5_64gb_2x32_5600",
+		"type": "memory",
+		"name": "Vengeance 64 GB (2 x 32 GB) DDR5-5600",
+		"maker": "Corsair",
+		"launch": "2023-08-25",
+		"price": 180,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/memory/cmk64gx5m2b5600c40/vengeancea-64gb-2x32gb-ddr5-dram-5600mhz-c40-memory-kit-a-black-cmk64gx5m2b5600c40",
+		"specs": {
+			"ddr": 5,
+			"size_gb": 64,
+			"sticks": 2
+		}
+	},
+	{
+		"id": "vengeance_rgb_ddr5_128gb_4x32_5600",
+		"type": "memory",
+		"name": "Vengeance RGB 128 GB (4 x 32 GB) DDR5-5600",
+		"maker": "Corsair",
+		"launch": "2023-10-06",
+		"price": 445,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/memory/cmh128gx5m4b5600c40/vengeance-rgb-128gb-4x32gb-ddr5-dram-5600mt-s-cl40-memory-kit-black-cmh128gx5m4b5600c40",
+		"specs": {
+			"ddr": 5,
+			"size_gb": 128,
+			"sticks": 4
+		}
+	},
+	{
+		"id": "vengeance_ddr5_16gb_1x16_5200",
+		"type": "memory",
+		"name": "Vengeance 16 GB (1 x 16 GB) DDR5-5200",
+		"maker": "Corsair",
+		"launch": "2024-01-19",
+		"price": 55,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/memory/cmk16gx5m1b5200c40/vengeance-16gb-1x16gb-ddr5-dram-5200mhz-c40-memory-kit-black-cmk16gx5m1b5200c40",
+		"specs": {
+			"ddr": 5,
+			"size_gb": 16,
+			"sticks": 1
+		}
+	},
+	{
+		"id": "vengeance_ddr5_128gb_2x64_6000",
+		"type": "memory",
+		"name": "Vengeance 128 GB (2 x 64 GB) DDR5-6000",
+		"maker": "Corsair",
+		"launch": "2025-09-07",
+		"price": 390,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/memory/cmk128gx5m2d6000c40/vengeance-128gb-2x64gb-ddr5-dram-6000mts-cl40-memory-kit-black-cmk128gx5m2d6000c40",
+		"specs": {
+			"ddr": 5,
+			"size_gb": 128,
+			"sticks": 2
+		}
 	}
 ]
