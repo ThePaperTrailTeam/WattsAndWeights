@@ -39,15 +39,15 @@ func test_it_shows_the_racks_and_the_switches() -> void:
 	_add_pc(state, Site.OFFICE, 1, 17.08)
 	var app: NetworkApp = _app(state)
 	equal(app.racks.ids(), ["rack_1", "rack_2"] as Array[String], "one rack and the space for the next")
-	equal(app.racks.rows[0].cells, PackedStringArray(["Rack 1", "1 of 6", "0 of 7,300", "None", "On"]), "the rack")
-	equal(app.racks.rows[1].cells[4], "$900.00", "the price of the next")
+	equal(app.racks.rows[0].cells, PackedStringArray(["Rack 1", "1 of 6", "0 of 7,300", "None", "None", "On"]), "the rack")
+	equal(app.racks.rows[1].cells[5], "$900.00", "the price of the next")
 	equal(app.switches.rows.map(func(row: OsList.Row) -> String: return row.cells[2]),
 			["1.1 PCs", "3.2 PCs", "3.9 PCs"], "what each switch gives")
 	equal(app.switches.rows[0].cells[3], "Your switch", "the present one")
 	equal(app.power_label.text, "0 of 30,000 W", "the power")
 	state.find_site(Site.OFFICE).rack(1).breaker_on = false
 	app.refresh()
-	equal(app.racks.rows[0].cells[4], "Breaker off", "no power")
+	equal(app.racks.rows[0].cells[5], "Breaker off", "no power")
 	app.free()
 
 
@@ -85,6 +85,33 @@ func test_it_sells_a_cooling_unit_a_rack_and_a_switch() -> void:
 	app.select("switch_1")
 	check(not app.button.visible, "no way back")
 	equal(sales.size(), 3, "a sound for each")
+	app.free()
+
+
+func test_it_sells_a_ups_and_shows_the_battery_in_a_power_cut() -> void:
+	var state: GameState = _state()
+	var app: NetworkApp = _app(state)
+	var sales: Array[bool] = []
+	app.bought.connect(func() -> void: sales.append(true))
+	check(app.ups_button.visible and app.ups_button.text.contains("$1,800.00"), app.ups_button.text)
+	app.ups_button.pressed.emit()
+	check(state.find_site(Site.OFFICE).rack(1).has_ups and sales.size() == 1, "it has one")
+	check(not app.ups_button.visible and app.button.visible, "the cooling unit is still for sale")
+	equal(app.racks.rows[0].cells[4], "100 %", "a full battery")
+	state.find_site(Site.OFFICE).cut_until = 24
+	state.find_site(Site.OFFICE).rack(1).ups_wh = Site.UPS_WH / 2.0
+	app.refresh()
+	equal(app.racks.rows[0].cells.slice(4), PackedStringArray(["50 %", "On battery"]), "the cut")
+	state.find_site(Site.OFFICE).rack(1).ups_wh = 0.0
+	app.refresh()
+	equal(app.racks.rows[0].cells.slice(4), PackedStringArray(["0 %", "Power cut"]), "an empty battery")
+	app.select("rack_2")
+	check(not app.ups_button.visible, "no UPS for a rack that is not there")
+	state.cash = 10.0
+	state.buy_rack()
+	state.find_site(Site.OFFICE).racks.append(Site.Rack.new())
+	app.refresh()
+	check(app.ups_button.disabled and app.reason_label.visible, "too little cash")
 	app.free()
 
 

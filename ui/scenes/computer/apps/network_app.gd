@@ -1,7 +1,7 @@
 class_name NetworkApp
 extends OsApp
 ## The racks of the office and the switch between their PCs. The player buys racks, cooling units,
-## and faster switches here. The program is on the computer only after the move to the office.
+## batteries, and faster switches here. The program is on the computer only after the move to the office.
 
 ## The player bought something.
 signal bought
@@ -18,6 +18,8 @@ var switches: OsList
 var detail_label: Label
 var reason_label: Label
 var button: Button
+## The second thing for a rack: a UPS.
+var ups_button: Button
 
 var _state: GameState
 var _key: String = ""
@@ -46,8 +48,9 @@ func _init() -> void:
 	rent_label = _add_value(top, "Rent each month")
 	racks = OsList.new()
 	racks.columns = [
-		OsList.Column.make("Rack", 110.0, 1.0), OsList.Column.make("PCs", 84.0, 0.0, true),
-		OsList.Column.make("Watts", 172.0, 0.0, true), OsList.Column.make("Cooling", 84.0, 0.0),
+		OsList.Column.make("Rack", 100.0, 1.0), OsList.Column.make("PCs", 70.0, 0.0, true),
+		OsList.Column.make("Watts", 140.0, 0.0, true), OsList.Column.make("Cooling", 78.0, 0.0),
+		OsList.Column.make("UPS", 84.0, 0.0),
 		OsList.Column.make("State", 96.0, 0.0)]
 	racks.custom_minimum_size.y = _height(Site.MAX_RACKS)
 	racks.picked.connect(func(_id: String) -> void: _pick(racks, switches))
@@ -71,6 +74,9 @@ func _init() -> void:
 	button = UiKit.button("", "", "PrimaryButton")
 	button.pressed.connect(_on_pressed)
 	side.add_child(button)
+	ups_button = UiKit.button("Buy a UPS for %s" % UiKit.money(Site.UPS_PRICE))
+	ups_button.pressed.connect(_on_ups_pressed)
+	side.add_child(ups_button)
 
 
 func bind(state: GameState) -> void:
@@ -135,12 +141,23 @@ func _rack_rows(office: Site) -> Array[OsList.Row]:
 		rows.append(OsList.Row.make("rack_%d" % number, PackedStringArray([
 			"Rack %d" % number, "%d of %d" % [count, Site.RACK_PLACES],
 			"%s of %s" % [UiKit.count(roundi(_state.rack_watts(number))), UiKit.count(roundi(Site.RACK_LIMIT_W))],
-			"Yes" if rack.has_cooling else "None",
-			"On" if office.has_power(number) else "Breaker off"])))
+			"Yes" if rack.has_cooling else "None", _ups_text(rack), _state_text(office, number)])))
 	if office.racks.size() < Site.MAX_RACKS:
 		rows.append(OsList.Row.make("rack_%d" % (office.racks.size() + 1), PackedStringArray([
-			"Space for a rack", "", "", "", UiKit.money(office.rack_price())]), true))
+			"Space for a rack", "", "", "", "", UiKit.money(office.rack_price())]), true))
 	return rows
+
+
+static func _ups_text(rack: Site.Rack) -> String:
+	return "%d %%" % ceili(rack.ups_wh / Site.UPS_WH * 100.0) if rack.has_ups else "None"
+
+
+static func _state_text(office: Site, number: int) -> String:
+	if not office.breaker_on or not office.rack(number).breaker_on:
+		return "Breaker off"
+	if not office.is_cut():
+		return "On"
+	return "On battery" if office.has_power(number) else "Power cut"
 
 
 func _switch_rows(office: Site) -> Array[OsList.Row]:
@@ -173,6 +190,7 @@ func _show_item() -> void:
 	var office: Site = _state.find_site(Site.OFFICE)
 	var id: String = racks.selected if not racks.selected.is_empty() else switches.selected
 	button.visible = false
+	ups_button.visible = false
 	reason_label.visible = false
 	if office == null or id.is_empty():
 		detail_label.text = "Select a rack or a switch."
@@ -187,13 +205,30 @@ func _show_item() -> void:
 		detail_label.text = "A rack holds %d PCs in rack cases. It has its own breaker of %s W, and a network card for each place." % [
 			Site.RACK_PLACES, UiKit.count(roundi(Site.RACK_LIMIT_W))]
 		_offer("Buy for %s" % UiKit.money(office.rack_price()), _state.rack_problem())
-	elif office.rack(number).has_cooling:
-		detail_label.text = "Rack %d has a cooling unit. The units take up to %s W of heat out of the room, and they draw %d percent of it as power." % [
-			number, UiKit.count(roundi(Site.COOLING_W)), roundi(Site.COOLING_DRAW * 100.0)]
 	else:
-		detail_label.text = "Rack %d has no cooling unit. One takes up to %s W of heat out of the room, and it draws %d percent of it as power." % [
-			number, UiKit.count(roundi(Site.COOLING_W)), roundi(Site.COOLING_DRAW * 100.0)]
+		_show_rack(number, office.rack(number))
+
+
+## The cooling unit and the UPS of one rack. The reason below is for the first one that the player
+## cannot buy.
+func _show_rack(number: int, rack: Site.Rack) -> void:
+	detail_label.text = ("Rack %d has a cooling unit. It takes" if rack.has_cooling else "Rack %d has no cooling unit. One takes") % number \
+			+ " up to %s W of heat out of the room, and it draws %d percent of it as power." % [
+				UiKit.count(roundi(Site.COOLING_W)), roundi(Site.COOLING_DRAW * 100.0)]
+	if not rack.has_cooling:
 		_offer("Buy a cooling unit for %s" % UiKit.money(Site.COOLING_PRICE), _state.cooling_problem(number))
+	var watts: float = _state.rack_watts(number)
+	var time: String = " for %d hours" % Site.ups_hours(watts) if watts > 0.0 else ""
+	detail_label.text += "\n" + ("The UPS is a battery. In a power cut, it holds the PCs of this rack%s." % time
+			if rack.has_ups else "A UPS is a battery. In a power cut, it would hold the PCs of this rack%s." % time)
+	if rack.has_ups:
+		return
+	var problem: String = _state.ups_problem(number)
+	ups_button.visible = true
+	ups_button.disabled = not problem.is_empty()
+	if not reason_label.visible and not problem.is_empty():
+		reason_label.text = problem
+		reason_label.visible = true
 
 
 func _offer(text: String, problem: String) -> void:
@@ -214,6 +249,13 @@ func _on_pressed() -> void:
 		problem = _state.buy_rack()
 	else:
 		problem = _state.buy_cooling(number)
+	refresh()
+	if problem.is_empty():
+		bought.emit()
+
+
+func _on_ups_pressed() -> void:
+	var problem: String = _state.buy_ups(racks.selected.get_slice("_", 1).to_int())
 	refresh()
 	if problem.is_empty():
 		bought.emit()
