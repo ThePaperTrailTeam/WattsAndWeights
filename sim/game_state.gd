@@ -226,6 +226,10 @@ static func from_dict(d: Dictionary, parts: Catalog, shop: ItemCatalog = null,
 		state._give_line()
 	elif state.internet.plan_id.is_empty():
 		state._replace_line()
+	var gift: String = state._give_switch()
+	if not gift.is_empty():
+		state.load_notice = (state.load_notice + " Your router now has %d free ports. You get this for nothing: %s."
+				% [Internet.ROUTER_PORTS, gift]).strip_edges()
 	if not d.has("goals_done"):
 		# A save before version 4. A mail for each goal that is already done would be too much.
 		state.goals_done = state._new_goals()
@@ -1538,17 +1542,25 @@ func _give_line() -> void:
 	internet.since = hour
 	internet.plan_id = internet.plans.smallest_for(_needed_users()).id
 	var key: String = "line_start" if internet.plan_id == internet.plans.first().id else "line_gift"
-	if ports_used() > ports():
-		for item: StoreItem in item_catalog.all():
-			if item.ports > 0 and not items.has(item.id):
-				items.append(item.id)
-				_receipts[item.id] = {"name": item.name, "price": 0.0}
-				_update_buffs()
-				key = "line_gift_switch"
-				break
+	if not _give_switch().is_empty():
+		key = "line_gift_switch"
 	mailbox.add(key, {
 		"provider": internet.plan().provider, "users": floori(internet.plan().users()),
 	}, hour)
+
+
+## A save with more PCs that serve than ports gets the switch as a gift. The answer is its name, or an
+## empty text.
+func _give_switch() -> String:
+	if ports_used() <= ports():
+		return ""
+	for item: StoreItem in item_catalog.all():
+		if item.ports > 0 and not items.has(item.id):
+			items.append(item.id)
+			_receipts[item.id] = {"name": item.name, "price": 0.0}
+			_update_buffs()
+			return item.name
+	return ""
 
 
 ## The game does not have the plan of this save any more.

@@ -268,6 +268,26 @@ func test_a_lost_plan_becomes_a_different_one() -> void:
 	equal([again.internet.plan_id, again.internet.ordered_id] if again else [], ["large", ""], "the line")
 
 
+## A save from the days when the router had more ports.
+func test_a_save_with_too_many_servers_gets_the_switch() -> void:
+	var s: GameState = _serving(2)
+	for i: int in 2:
+		_add(s)
+		s.machines[-1].job = Machine.Job.SERVE
+	var cash: float = s.cash
+	var again: GameState = _load(s)
+	if again == null:
+		check(false, "it loads")
+		return
+	equal([again.ports_used(), again.ports(), again.cash], [4, 10, cash], "all PCs serve, and the switch is free")
+	check(again.load_notice.contains("Switch"), again.load_notice)
+	for i: int in 48:
+		again.step_hour()
+	equal(again.ports_used(), 4, "they go on")
+	equal(_load(again).load_notice, "", "one gift only")
+	equal(_load(_serving(2)).ports(), 2, "a save with enough ports gets nothing")
+
+
 ## Eight PCs serve 40 users in a save from before the internet.
 func test_an_old_save_keeps_its_users() -> void:
 	var s: GameState = _serving(2)
