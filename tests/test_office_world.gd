@@ -188,17 +188,44 @@ func test_the_power_of_the_room_and_of_one_rack() -> void:
 	var state: OfficeWorld.State = _state([2, 2, 2])
 	state.racks[0].has_ups = true
 	state.racks[1].has_ups = true
-	state.racks[1].has_power = false
+	state.racks[1].breaker_on = false
 	var world: OfficeWorld = _world(state)
 	equal([world.rack_runs(0), world.rack_runs(1), world.rack_runs(2)], [true, false, true], "one rack is off")
 	equal(world.shown_light(1, 0), RackModel.Light.OFF, "a PC with no power has no light")
-	state.has_power = false
+	state.is_power_cut = true
 	world.set_state(state)
 	_finish(world)
 	equal([world.rack_runs(0), world.rack_runs(1), world.rack_runs(2)], [true, false, false], "only the UPS helps in a power cut")
 	equal(world.shown_light(0, 0), RackModel.Light.GOOD, "the UPS keeps the PC on")
 	equal(world.shown_light(2, 0), RackModel.Light.OFF, "no UPS, no light")
+	state.racks[0].ups_charge = 0.0
+	world.set_state(state)
+	_finish(world)
+	check(not world.rack_runs(0), "an empty UPS gives no power")
 	world.free()
+
+
+func test_a_power_cut_comes_to_an_end() -> void:
+	var state: OfficeWorld.State = _state([1])
+	var world: OfficeWorld = _world(state)
+	var before: String = world.key()
+	for is_cut: bool in [true, false]:
+		var next: OfficeWorld.State = _state([1])
+		next.is_power_cut = is_cut
+		world.set_state(next)
+		_finish(world)
+		equal(world.key() == before, not is_cut, "the pictures of the room with power come back after the cut")
+		equal(_lights_on(world)[1] > 0, is_cut, "the emergency lamp works in the cut only")
+	world.free()
+
+
+func test_the_display_of_the_ups_shows_its_charge() -> void:
+	var rack: OfficeWorld.RackState = OfficeWorld.RackState.new()
+	equal(rack.ups_bars(), 0, "no UPS")
+	rack.has_ups = true
+	for part: Array in [[1.0, 5], [0.5, 3], [0.01, 1], [0.0, 0]]:
+		rack.ups_charge = part[0]
+		equal(rack.ups_bars(), part[1], "the bars at %s" % part[0])
 
 
 ## The lights that show in the layer of the lamps: the usual ones, and those of the emergency lamp.
@@ -217,7 +244,7 @@ func test_the_emergency_lamp_works_only_in_a_power_cut() -> void:
 	var on: Array[int] = _lights_on(world)
 	check(on[0] > 0, "the lamps are on")
 	equal(on[1], 0, "the emergency lamp waits")
-	state.has_power = false
+	state.breaker_on = false
 	world.set_state(state)
 	_finish(world)
 	on = _lights_on(world)
@@ -244,12 +271,12 @@ func test_the_other_desks() -> void:
 
 
 func test_the_cooling_units() -> void:
-	var state: OfficeWorld.State = _state([])
-	state.cooling_units = 2
+	var state: OfficeWorld.State = _state([1, 1])
+	state.racks[1].has_cooling = true
 	var world: OfficeWorld = _world(state)
-	check(world.pieces().has("cooling"), "the units are there")
-	world.set_state(_state([]))
-	check(not world.pieces().has("cooling"), "the units are not there")
+	check(world.pieces().has("cooling 1") and not world.pieces().has("cooling 0"), "only the second rack has a unit")
+	world.set_state(_state([1, 1]))
+	check(not world.pieces().has("cooling 1"), "the unit is not there")
 	world.free()
 
 
@@ -284,7 +311,8 @@ func test_the_office_adds_no_kind_of_material() -> void:
 	state.has_dentist_chair = true
 	state.racks[0].has_ups = true
 	state.desks = [OfficeWorld.Desk.USED, OfficeWorld.Desk.USED] as Array[OfficeWorld.Desk]
-	state.cooling_units = 3
+	for rack: OfficeWorld.RackState in state.racks:
+		rack.has_cooling = true
 	var office: OfficeWorld = _world(state)
 	var garage: GarageWorld = GarageWorld.new()
 	garage.build()

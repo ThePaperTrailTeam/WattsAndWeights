@@ -51,13 +51,20 @@ class RackPc:
 ## One rack. `pcs` has one entry for each place, and null is a free place. The place 0 is the lowest one.
 class RackState:
 	var pcs: Array[RackPc] = []
-	var has_power: bool = true
+	var breaker_on: bool = true
+	## The cooling unit of this rack.
+	var has_cooling: bool = false
 	var has_ups: bool = false
+	## The charge of the UPS, from 0 to 1. The five bars of its display show it. With 0, the UPS gives no power.
+	var ups_charge: float = 1.0
 	## The network switch: 0 is the old one, 1 is a fast one, and 2 is the fastest one.
 	var switch_level: int = 0
 
 	func _init() -> void:
 		pcs.resize(OfficeLayout.PC_PLACES)
+
+	func ups_bars() -> int:
+		return clampi(ceili(ups_charge * 5.0), 0, 5) if has_ups else 0
 
 
 ## All that the room needs to know.
@@ -67,11 +74,17 @@ class State:
 	## The chair of the dentist, with the poster. It goes when the owner needs its place. Its mark on the
 	## floor stays.
 	var has_dentist_chair: bool = false
-	var has_power: bool = true
+	## The main breaker.
+	var breaker_on: bool = true
+	## True while the street gives no power. The owner sets it to false when the power comes back.
+	var is_power_cut: bool = false
 	var racks: Array[RackState] = []
 	## The two desks for other people.
 	var desks: Array[Desk] = [Desk.NONE, Desk.NONE]
-	var cooling_units: int = 0
+
+	## True if the cables of the room have power.
+	func has_power() -> bool:
+		return breaker_on and not is_power_cut
 
 
 ## True for the low light quality: no fog, no soft contact shadow, simple shadows.
@@ -133,7 +146,7 @@ func key() -> String:
 	var parts: PackedStringArray = PackedStringArray()
 	for name: String in wanted:
 		parts.append("%s=%s" % [name, wanted[name]])
-	return "%s | %s | %s" % [",".join(parts), _state.has_power, is_low]
+	return "%s | %s | %s" % [",".join(parts), _state.has_power(), is_low]
 
 
 ## True if the PCs of a rack have power now: from the room, or from the UPS of the rack.
@@ -141,7 +154,7 @@ func rack_runs(rack: int) -> bool:
 	if rack >= _state.racks.size():
 		return false
 	var it: RackState = _state.racks[rack]
-	return it.has_power and (_state.has_power or it.has_ups)
+	return it.breaker_on and (_state.has_power() or it.ups_bars() > 0)
 
 
 ## The light that a PC shows now. With no power, it is off.
@@ -163,12 +176,12 @@ func _wanted() -> Dictionary[String, String]:
 			var pc: RackPc = it.pcs[place]
 			if pc != null:
 				out["pc %d %d" % [rack, place]] = "%s/%s/%d" % [pc.name, pc.box.id, shown_light(rack, place)]
-		out["rack %d" % rack] = "%s/%d/%s/%s" % [it.has_ups, it.switch_level, rack_runs(rack), _taken(rack)]
+		out["rack %d" % rack] = "%s/%d/%d/%s/%s" % [it.has_ups, it.ups_bars(), it.switch_level, rack_runs(rack), _taken(rack)]
+		if it.has_cooling:
+			out["cooling %d" % rack] = ""
 	for desk: int in _state.desks.size():
 		if _state.desks[desk] != Desk.NONE:
 			out["desk %d" % (desk + 1)] = str(_state.desks[desk])
-	if _state.cooling_units > 0:
-		out["cooling"] = str(mini(_state.cooling_units, OfficeLayout.COOLERS))
 	return out
 
 
@@ -242,7 +255,7 @@ func do_work() -> void:
 		"desk":
 			_make_desk(piece, words[1].to_int())
 		"cooling":
-			_make_cooling(piece)
+			_make_cooling(piece, words[1].to_int())
 	show_layer(_layer)
 
 
@@ -821,7 +834,7 @@ func _make_rack(piece: Node3D, rack: int) -> void:
 	if used > 0:
 		OfficeProps.cable_ties(b, rack, 1.5)
 	if it.has_ups:
-		OfficeProps.ups(b, OfficeLayout.unit_place(rack, OfficeLayout.UPS_UNIT), _led("display" if it.has_power else "none"))
+		OfficeProps.ups(b, OfficeLayout.unit_place(rack, OfficeLayout.UPS_UNIT), _led("display"), _led("none"), it.ups_bars() if it.breaker_on else 0)
 	OfficeProps.sheet(b, Vector2(0.56, 0.8), WorldMats.dust(), OfficeProps.lies(Vector3(OfficeLayout.RACK_X[rack], OfficeLayout.RACK.y + 0.0025, OfficeLayout.RACK_FRONT - OfficeLayout.RACK.z / 2.0)))
 	# The letter of the rack on a piece of tape.
 	var tape: Transform3D = WorldBatch.place(Vector3(OfficeLayout.RACK_X[rack] - 0.2, OfficeLayout.RACK.y - 0.029, OfficeLayout.RACK_FRONT - 0.0036), Vector3(0.0, 0.0, [1.5, -2.0, 0.8][rack]))
@@ -906,10 +919,9 @@ func _desk_lamp(parent: Node3D, at: Vector3, turn: float, size: float) -> Node3D
 	return lamp
 
 
-func _make_cooling(piece: Node3D) -> void:
+func _make_cooling(piece: Node3D, rack: int) -> void:
 	var b: WorldBatch = WorldBatch.new()
-	for index: int in mini(_state.cooling_units, OfficeLayout.COOLERS):
-		OfficeProps.cooler(b, Transform3D(Basis.IDENTITY, Vector3(OfficeLayout.COOLER_X[index], OfficeLayout.COOLER_Y, 0.0)), _lamp("cooler", Color(0.35, 1.0, 0.5), 3.0))
+	OfficeProps.cooler(b, Transform3D(Basis.IDENTITY, Vector3(OfficeLayout.COOLER_X[rack], OfficeLayout.COOLER_Y, 0.0)), _lamp("cooler", Color(0.35, 1.0, 0.5), 3.0))
 	b.node(piece)
 
 
@@ -1121,22 +1133,22 @@ static func mix(hour: float) -> Dictionary[String, Color]:
 
 ## True if a light of the layer has power now. The emergency lamp has a battery, and it starts when the power fails.
 func _burns(light: Light3D, layer: String) -> bool:
-	return layer != "power" or _state.has_power != light.has_meta("is_emergency")
+	return layer != "power" or _state.has_power() != light.has_meta("is_emergency")
 
 
 func _show_blooms(layer: String, level: float) -> void:
 	for made: MeshInstance3D in _blooms[layer]:
-		made.visible = level > 0.0 and not is_low and (_state.has_power or bool(made.get_meta("is_led")))
+		made.visible = level > 0.0 and not is_low and (_state.has_power() or bool(made.get_meta("is_led")))
 		(made.material_override as StandardMaterial3D).albedo_color = (made.get_meta("color") as Color) * level
 
 
 ## Gives each surface that has its own light the part `power` of its light, and the far window the part `night`.
 func _show_lamps(power: float, night: float) -> void:
 	for name: String in _lamps:
-		_lamps[name].emission_energy_multiplier = float(_lamps[name].get_meta("energy")) * (power if _state.has_power else 0.0)
+		_lamps[name].emission_energy_multiplier = float(_lamps[name].get_meta("energy")) * (power if _state.has_power() else 0.0)
 	for name: String in _leds:
 		_leds[name].emission_energy_multiplier = float(_leds[name].get_meta("energy")) * power
-	_emergency.emission_energy_multiplier = 0.0 if _state.has_power else float(_emergency.get_meta("energy")) * power
+	_emergency.emission_energy_multiplier = 0.0 if _state.has_power() else float(_emergency.get_meta("energy")) * power
 	_far_lamp.emission_energy_multiplier = float(_far_lamp.get_meta("energy")) * night
 	WorldMats.masking_tape().emission_energy_multiplier = WorldMats.NOTE_GLOW * 0.25 * night
 
@@ -1161,8 +1173,8 @@ func show_layer(layer: String) -> void:
 		_env.ambient_light_energy = SKY_LIGHT[layer][3]
 	else:
 		_env.ambient_light_color = LAMP_AMBIENT
-		_env.ambient_light_energy = LAMP_AMBIENT_ENERGY if _state.has_power else 0.0
-	_show_mirror(layer, 1.0 if layer != "power" or _state.has_power else 0.0)
+		_env.ambient_light_energy = LAMP_AMBIENT_ENERGY if _state.has_power() else 0.0
+	_show_mirror(layer, 1.0 if layer != "power" or _state.has_power() else 0.0)
 	for name: String in _blooms:
 		_show_blooms(name, 1.0 if name == layer else 0.0)
 
@@ -1192,7 +1204,7 @@ func show_live(weights: Dictionary[String, Color]) -> void:
 	_env.background_energy_multiplier = 3.0 * part["day"] + 0.6 * part["dusk"] if is_day else 0.25 * part["night"]
 	for name: String in _blooms:
 		_show_blooms(name, part[name])
-	var room_power: float = part["power"] if _state.has_power else 0.0
+	var room_power: float = part["power"] if _state.has_power() else 0.0
 	var sum: Color = LAMP_AMBIENT * (LAMP_AMBIENT_ENERGY * room_power)
 	for name: String in SKY_LIGHT:
 		var weight: Color = weights.get(name, Color.BLACK)
@@ -1235,7 +1247,7 @@ func _show_mirror(name: String, level: float) -> void:
 
 ## True while the room has no complete reflection. The one of the lamps needs power in the room.
 func has_mirror_work() -> bool:
-	return _is_built and not is_low and _mirrors_done < MIRRORS.size() and (MIRRORS[_mirrors_done] != "power" or _state.has_power)
+	return _is_built and not is_low and _mirrors_done < MIRRORS.size() and (MIRRORS[_mirrors_done] != "power" or _state.has_power())
 
 
 ## One drawn frame of the reflection. The owner draws the room from the inside after each step.

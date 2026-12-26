@@ -442,8 +442,8 @@ static func pc_body(deep: float, high: float) -> ArrayMesh:
 	return _meshes[key]
 
 
-## The UPS at the foot of a rack: a heavy box of 3 units with a small display.
-static func ups(b: WorldBatch, base: Transform3D, lit: Material) -> void:
+## The UPS at the foot of a rack: a heavy box of 3 units with a small display. `bars` of its 5 bars are lit.
+static func ups(b: WorldBatch, base: Transform3D, lit: Material, none: Material, bars: int) -> void:
 	var tall: float = OfficeLayout.UNIT * float(OfficeLayout.UPS_UNITS) - 0.0015
 	var mid: float = tall / 2.0
 	b.box(Vector3(0.43, tall, 0.62), steel_dark(), Vector3(0.0, mid, -0.315), 0.002, Vector3.ZERO, base)
@@ -454,10 +454,10 @@ static func ups(b: WorldBatch, base: Transform3D, lit: Material) -> void:
 	b.box(Vector3(0.13, 0.1, 0.004), steel_dark(), Vector3(0.0, mid, 0.0115), 0.002, Vector3.ZERO, base)
 	b.box(Vector3(0.085, 0.04, 0.002), WorldMats.screen_glass(), Vector3(-0.008, mid + 0.018, 0.0138), 0.001, Vector3.ZERO, base)
 	for bar: int in 5:
-		b.box(Vector3(0.0095, 0.02, 0.001), lit, Vector3(-0.038 + float(bar) * 0.013, mid + 0.017, 0.0152), 0.0003, Vector3.ZERO, base)
+		b.box(Vector3(0.0095, 0.02, 0.001), lit if bar < bars else none, Vector3(-0.038 + float(bar) * 0.013, mid + 0.017, 0.0152), 0.0003, Vector3.ZERO, base)
 	for button: int in 3:
 		b.rod(0.006, 0.003, zinc(), Vector3(-0.03 + float(button) * 0.024, mid - 0.026, 0.0145), Vector3(90.0, 0.0, 0.0), 14, base)
-	b.box(Vector3(0.012, 0.004, 0.002), lit, Vector3(0.048, mid - 0.026, 0.0142), 0.0006, Vector3.ZERO, base)
+	b.box(Vector3(0.012, 0.004, 0.002), lit if bars > 0 else none, Vector3(0.048, mid - 0.026, 0.0142), 0.0006, Vector3.ZERO, base)
 
 
 static func _screw_at(b: WorldBatch, base: Transform3D, at: Vector3) -> void:
