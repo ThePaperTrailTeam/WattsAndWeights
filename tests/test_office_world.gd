@@ -1,0 +1,76 @@
+extends TestCase
+## The 3D office: the places of its things, and the areas that the player clicks.
+
+const WINDOWS: Array[Vector2] = [Vector2(1280.0, 720.0), Vector2(1280.0, 800.0), Vector2(1706.67, 720.0), Vector2(2560.0, 1440.0)]
+
+
+# ------------------------------------------------------------------- the layout
+
+func test_no_large_thing_overlaps_another_one() -> void:
+	var boxes: Dictionary[String, AABB] = {"bench": OfficeLayout.bench_box(), "breaker": OfficeLayout.BREAKER}
+	for rack: int in OfficeLayout.RACKS:
+		boxes["rack %d" % rack] = OfficeLayout.rack_box(rack)
+	for desk: int in OfficeLayout.DESKS:
+		boxes["desk %d" % desk] = OfficeLayout.desk_box(desk)
+	for index: int in OfficeLayout.COOLERS:
+		boxes["cooler %d" % index] = OfficeLayout.cooler_box(index)
+	var names: Array[String] = boxes.keys()
+	for index: int in names.size():
+		check(OfficeLayout.ROOM.grow(0.001).encloses(boxes[names[index]]), "%s is in the room: %s" % [names[index], boxes[names[index]]])
+		for other: int in index:
+			check(not boxes[names[index]].intersects(boxes[names[other]]), "%s and %s do not overlap" % [names[index], names[other]])
+
+
+func test_nothing_hangs_above_a_rack() -> void:
+	for rack: int in OfficeLayout.RACKS:
+		var box: AABB = OfficeLayout.rack_box(rack)
+		for index: int in OfficeLayout.COOLERS:
+			var cooler: AABB = OfficeLayout.cooler_box(index)
+			check(cooler.position.y >= box.end.y, "the cooling unit %d is higher than the rack %d" % [index, rack])
+			for window: Vector2 in WINDOWS:
+				check(not OfficeLayout.box_rect("office", cooler, window).grow(-2.0).intersects(OfficeLayout.spot_rect("rack_%d" % (rack + 1), window)),
+						"the rack %d does not hide the cooling unit %d at %s" % [rack, index, window])
+
+
+func test_eighteen_pcs_fit() -> void:
+	equal(OfficeLayout.RACKS * OfficeLayout.PC_PLACES, 18, "three racks have 18 places")
+	near(OfficeLayout.pc_size().y, 0.1778, 0.0001, "a PC is 4 units high")
+	near(OfficeLayout.pc_size().x, 0.4826, 0.0001, "a PC is 19 inches wide")
+	for rack: int in OfficeLayout.RACKS:
+		var frame: AABB = OfficeLayout.rack_box(rack)
+		for place: int in OfficeLayout.PC_PLACES:
+			var box: AABB = OfficeLayout.pc_box(rack, place)
+			check(frame.grow(0.001).encloses(box), "the PC %d is in the rack %d" % [place, rack])
+			check(OfficeLayout.pc_unit(place) >= OfficeLayout.UPS_UNIT + OfficeLayout.UPS_UNITS, "the PC %d is above the UPS" % place)
+			check(OfficeLayout.pc_unit(place) + OfficeLayout.PC_UNITS <= OfficeLayout.SWITCH_UNIT, "the PC %d is below the switch" % place)
+			if place > 0:
+				check(box.position.y >= OfficeLayout.pc_box(rack, place - 1).end.y, "the PC %d is above the PC %d" % [place, place - 1])
+
+
+func test_each_thing_that_the_player_clicks_is_in_the_view() -> void:
+	for window: Vector2 in WINDOWS:
+		for name: String in OfficeLayout.SPOTS:
+			var area: Rect2 = OfficeLayout.spot_rect(name, window)
+			check(area.size.x >= 40.0 and area.size.y >= 40.0, "%s has an area at %s: %s" % [name, window, area])
+			check(Rect2(Vector2.ZERO, window).encloses(area), "%s is in the view at %s" % [name, window])
+			for other: String in OfficeLayout.SPOTS:
+				if other < name:
+					check(not area.grow(-2.0).intersects(OfficeLayout.spot_rect(other, window).grow(-2.0)), "%s and %s have their own areas at %s" % [name, other, window])
+
+
+func test_each_pc_place_is_in_the_view_of_its_rack() -> void:
+	for window: Vector2 in WINDOWS:
+		for rack: int in OfficeLayout.RACKS:
+			for place: int in OfficeLayout.PC_PLACES:
+				var cell: Rect2 = OfficeLayout.cell_rect(rack, place, window)
+				check(Rect2(Vector2.ZERO, window).encloses(cell), "the place %d of the rack %d is in its view at %s: %s" % [place, rack, window, cell])
+				if place > 0:
+					check(not cell.intersects(OfficeLayout.cell_rect(rack, place - 1, window)), "the places %d and %d do not overlap" % [place, place - 1])
+
+
+func test_the_glass_of_the_monitor_fills_the_view_of_the_computer() -> void:
+	var window: Vector2 = Vector2(1280.0, 720.0)
+	for corner: Vector3 in OfficeLayout.glass_corners():
+		var at: Vector2 = OfficeLayout.project("computer", corner, window)
+		check(Rect2(Vector2.ZERO, window).has_point(at), "the corner is in the view: %s" % at)
+		check(absf(at.y - window.y / 2.0) > window.y * 0.4, "the glass is large: %s" % at)
