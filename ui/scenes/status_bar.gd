@@ -251,7 +251,7 @@ func _power_tip() -> String:
 	var watts: float = _state.power_watts() - _state.equipment_watts()
 	var room_c: float = _state.temperature()
 	var lines: PackedStringArray = PackedStringArray()
-	for machine: Machine in _state.machines:
+	for machine: Machine in _state.machines_in(Site.GARAGE):
 		var reason: String = "at work"
 		if not machine.is_on:
 			reason = "off"
