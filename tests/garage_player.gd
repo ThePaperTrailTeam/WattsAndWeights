@@ -171,9 +171,13 @@ func _work() -> void:
 			must(state.rent_out(machine.id))
 
 
+## Trains a model of this size for these days, or the largest one that the memory and the drives of
+## the PC hold.
 func _train(machine: Machine, size: float, days: float) -> void:
+	size = minf(size, machine.usable_memory_gb() / ModelMath.train_memory_gb(1.0))
+	var tokens: float = days * 24.0 / ModelMath.train_hours(size, 1.0, machine.work_tflops())
 	must(state.start_training(machine.id, "Model %d" % state.models.size(), size,
-			days * 24.0 / ModelMath.train_hours(size, 1.0, machine.work_tflops())))
+			minf(tokens, machine.most_tokens_b())))
 
 
 static func net_per_day(s: GameState) -> float:

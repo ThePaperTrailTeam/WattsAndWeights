@@ -284,5 +284,20 @@
 			"size_gb": 128,
 			"sticks": 2
 		}
+	},
+	{
+		"id": "vengeance_lpx_8gb_2x4_2666",
+		"type": "memory",
+		"name": "Vengeance LPX 8 GB (2 x 4 GB) DDR4-2666",
+		"maker": "Corsair",
+		"launch": "2019-12-22",
+		"price": 50,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/memory/cmk8gx4m2a2666c16/vengeancea-lpx-8gb-2-x-4gb-ddr4-dram-2666mhz-c16-memory-kit-black-cmk8gx4m2a2666c16",
+		"specs": {
+			"ddr": 4,
+			"size_gb": 8,
+			"sticks": 2
+		}
 	}
 ]

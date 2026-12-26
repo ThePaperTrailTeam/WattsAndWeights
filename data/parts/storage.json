@@ -246,5 +246,18 @@
 		"specs": {
 			"size_gb": 960
 		}
+	},
+	{
+		"id": "samsung_860_evo_250gb",
+		"type": "storage",
+		"name": "860 EVO 250 GB",
+		"maker": "Samsung",
+		"launch": "2018-01-23",
+		"price": 55,
+		"watts": 2.2,
+		"source": "https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_SSD_860_EVO_Data_Sheet_Rev1.pdf",
+		"specs": {
+			"size_gb": 250
+		}
 	}
 ]

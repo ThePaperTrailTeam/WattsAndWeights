@@ -369,5 +369,21 @@
 			],
 			"height_mm": 67
 		}
+	},
+	{
+		"id": "alpine_am4",
+		"type": "cooler",
+		"name": "Alpine AM4",
+		"maker": "ARCTIC",
+		"launch": "2019-08-21",
+		"price": 10,
+		"watts": 0.72,
+		"source": "https://www.arctic.de/en/Alpine-AM4/ACALP00025A",
+		"specs": {
+			"sockets": [
+				"AM4"
+			],
+			"height_mm": 69
+		}
 	}
 ]

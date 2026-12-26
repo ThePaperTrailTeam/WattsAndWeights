@@ -290,5 +290,23 @@
 			"gpu_max_mm": 430,
 			"cooler_max_mm": 170
 		}
+	},
+	{
+		"id": "masterbox_nr400",
+		"type": "case",
+		"name": "MasterBox NR400 with ODD",
+		"maker": "Cooler Master",
+		"launch": "2019-07-18",
+		"price": 60,
+		"watts": 0,
+		"source": "https://www.coolermaster.com/en-global/products/masterbox-nr400-with-odd.html",
+		"specs": {
+			"forms": [
+				"mATX",
+				"ITX"
+			],
+			"gpu_max_mm": 346,
+			"cooler_max_mm": 166
+		}
 	}
 ]
