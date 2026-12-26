@@ -1638,7 +1638,7 @@ func _offer_contract() -> void:
 	made.id = _take_id()
 	made.until = 0 if _offer_count == 0 else hour + ContractBook.OPEN_DAYS * 24
 	contracts.append(made)
-	_next_offer = hour + ContractBook.days_to_next(rng.seed, _offer_count) * 24
+	_next_offer = hour + ContractBook.days_to_next(rng.seed, _offer_count, _offer_days()) * 24
 	_offer_count += 1
 	_events.append({
 		"type": "contract_offer", "customer": made.customer, "users": made.users, "quality": made.quality})
@@ -1721,6 +1721,11 @@ func hire_problem(job: String) -> String:
 	return ""
 
 
+## The days between two offers of contracts, before the spread.
+func _offer_days() -> int:
+	return ContractBook.EVERY_DAYS if person(Staff.SALES) == null else Staff.OFFER_DAYS
+
+
 ## The person starts at once. The wages are a part of the costs of each hour.
 func hire(job: String) -> String:
 	var problem: String = hire_problem(job)
@@ -1731,6 +1736,8 @@ func hire(job: String) -> String:
 	made.key = applicant(job)
 	made.since = hour
 	staff.append(made)
+	if job == Staff.SALES and _offer_count > 0:
+		_next_offer = mini(_next_offer, hour + ContractBook.days_to_next(rng.seed, _offer_count - 1, _offer_days()) * 24)
 	return _done()
 
 

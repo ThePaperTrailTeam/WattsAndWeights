@@ -132,6 +132,33 @@ func test_with_no_technician_a_dead_part_stays() -> void:
 	check(not s.machines[0].dead_part.is_empty(), "nobody changes it")
 
 
+func test_a_salesperson_brings_an_offer_each_20_days() -> void:
+	var s: GameState = _office(0)
+	_steps(s, 24 * 5)
+	equal(_count("contract_offer"), 1, "the first offer")
+	var late: int = s.to_dict()["next_offer"]
+	s.hire(Staff.SALES)
+	var soon: int = s.to_dict()["next_offer"]
+	check(soon < late and soon <= s.hour + 24 * 24, "the next one comes sooner")
+	_steps(s, 24 * 200)
+	check(_count("contract_offer") >= 9 and _count("contract_offer") <= 13, "one in 20 days: %d" % _count("contract_offer"))
+	var other: GameState = _office(0)
+	_steps(other, 24 * 205)
+	check(_count("contract_offer") <= 6, "one in 45 days with nobody: %d" % _count("contract_offer"))
+
+
+func test_a_new_salesperson_never_moves_an_offer_to_a_later_day() -> void:
+	var s: GameState = _office(0)
+	s.hire(Staff.SALES)
+	_steps(s, 24 * 5)
+	equal(_count("contract_offer"), 1, "the first offer comes as before")
+	_steps(s, 24 * 10)
+	var due: int = s.to_dict()["next_offer"]
+	s.let_go(Staff.SALES)
+	s.hire(Staff.SALES)
+	check(int(s.to_dict()["next_offer"]) <= due, "not later")
+
+
 func test_a_save_keeps_the_people_and_their_work() -> void:
 	var s: GameState = _office(1)
 	s.hire(Staff.SALES)

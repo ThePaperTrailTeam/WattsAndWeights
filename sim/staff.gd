@@ -10,6 +10,8 @@ const JOBS: Array[String] = [TECHNICIAN, SALES]
 const WAGES: Dictionary[String, float] = {TECHNICIAN: 140.0, SALES: 120.0}
 ## The technician needs this many hours to change a dead part.
 const REPAIR_HOURS: int = 4
+## With a salesperson, the days between two offers of contracts are these, and not `ContractBook.EVERY_DAYS`.
+const OFFER_DAYS: int = 20
 ## A person who must go gets the wages of this many days.
 const NOTICE_DAYS: int = 7
 ## The keys of `people.json`: the people who want each job.
