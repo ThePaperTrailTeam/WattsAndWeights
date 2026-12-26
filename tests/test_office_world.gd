@@ -108,6 +108,55 @@ func test_the_glass_of_the_monitor_fills_the_view_of_the_computer() -> void:
 
 # ------------------------------------------------------------------- the states
 
+func test_each_number_of_racks_and_pcs() -> void:
+	for counts: Array[int] in [[] as Array[int], [0] as Array[int], [3] as Array[int], [6, 1] as Array[int], [6, 6, 6] as Array[int]]:
+		var world: OfficeWorld = _world(_state(counts))
+		var racks: int = 0
+		var pcs: int = 0
+		for name: String in world.pieces():
+			racks += 1 if name.begins_with("rack ") else 0
+			pcs += 1 if name.begins_with("pc ") else 0
+		var sum: int = 0
+		for count: int in counts:
+			sum += count
+		equal(racks, counts.size(), "the racks of %s" % [counts])
+		equal(pcs, sum, "the PCs of %s" % [counts])
+		for rack: int in OfficeLayout.RACKS:
+			equal(world.has_view("rack_%d" % (rack + 1)), rack < counts.size(), "a rack that is there has a view")
+		world.free()
+
+
+func test_a_change_of_one_pc_makes_one_part_new() -> void:
+	var world: OfficeWorld = _world(_state([6, 6, 6]))
+	var before: String = world.key()
+	var next: OfficeWorld.State = _state([6, 6, 6])
+	next.racks[1].pcs[2].light = OfficeWorld.Light.FAULT
+	world.set_state(next)
+	check(world.key() != before, "the key is new")
+	equal(_finish(world), 1, "one step")
+	world.set_state(_state([6, 6, 6]))
+	_finish(world)
+	equal(world.key(), before, "the same state has the same key")
+	world.free()
+
+
+func test_the_power_of_the_room_and_of_one_rack() -> void:
+	var state: OfficeWorld.State = _state([2, 2, 2])
+	state.racks[0].has_ups = true
+	state.racks[1].has_ups = true
+	state.racks[1].has_power = false
+	var world: OfficeWorld = _world(state)
+	equal([world.rack_runs(0), world.rack_runs(1), world.rack_runs(2)], [true, false, true], "one rack is off")
+	equal(world.shown_light(1, 0), OfficeWorld.Light.OFF, "a PC with no power has no light")
+	state.has_power = false
+	world.set_state(state)
+	_finish(world)
+	equal([world.rack_runs(0), world.rack_runs(1), world.rack_runs(2)], [true, false, false], "only the UPS helps in a power cut")
+	equal(world.shown_light(0, 0), OfficeWorld.Light.BUSY, "the UPS keeps the PC on")
+	equal(world.shown_light(2, 0), OfficeWorld.Light.OFF, "no UPS, no light")
+	world.free()
+
+
 ## The lights that show in the layer of the lamps: the usual ones, and those of the emergency lamp.
 func _lights_on(world: OfficeWorld) -> Array[int]:
 	world.show_layer("power")

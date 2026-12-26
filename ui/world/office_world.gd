@@ -153,7 +153,27 @@ func shown_light(rack: int, place: int) -> Light:
 ## The parts of the room that the state asks for, and a text for the state of each part.
 func _wanted() -> Dictionary[String, String]:
 	var out: Dictionary[String, String] = {}
+	for rack: int in mini(_state.racks.size(), OfficeLayout.RACKS):
+		var it: RackState = _state.racks[rack]
+		for place: int in OfficeLayout.PC_PLACES:
+			var pc: RackPc = it.pcs[place]
+			if pc != null:
+				out["pc %d %d" % [rack, place]] = "%s/%d/%d" % [pc.name, shown_light(rack, place), pc_look(rack, place)]
+		out["rack %d" % rack] = "%s/%d/%s/%s" % [it.has_ups, it.switch_level, rack_runs(rack), _taken(rack)]
 	return out
+
+
+## The places of a rack that have a PC, as a text: one letter for each place.
+func _taken(rack: int) -> String:
+	var out: String = ""
+	for pc: RackPc in _state.racks[rack].pcs:
+		out += "-" if pc == null else "x"
+	return out
+
+
+func pc_look(rack: int, place: int) -> int:
+	var look: int = _state.racks[rack].pcs[place].look
+	return posmod(look if look >= 0 else [0, 1, 0, 2, 0, 1, 1, 0, 2, 0, 1, 0, 0, 2, 1, 0, 1, 0][rack * OfficeLayout.PC_PLACES + place], OfficeProps.PC_LOOKS)
 
 
 ## Lists the parts that are new or that changed. A part that goes away goes now.
@@ -203,6 +223,12 @@ func do_work() -> void:
 	add_child(piece)
 	_pieces[name] = piece
 	_shown[name] = _wanted()[name]
+	var words: PackedStringArray = name.split(" ")
+	match words[0]:
+		"rack":
+			_make_rack(piece, words[1].to_int())
+		"pc":
+			_make_pc(piece, words[1].to_int(), words[2].to_int())
 	show_layer(_layer)
 
 
@@ -691,6 +717,70 @@ func _make_emergency() -> void:
 		light.spot_angle_attenuation = 1.6
 		light.set_meta("is_emergency", true)
 		light.light_volumetric_fog_energy = 0.3
+
+
+# ------------------------------------------------------------------- the parts of the state
+
+func _make_rack(piece: Node3D, rack: int) -> void:
+	var it: RackState = _state.racks[rack]
+	var frame: MeshInstance3D = MeshInstance3D.new()
+	frame.mesh = OfficeProps.rack_frame()
+	frame.position = Vector3(OfficeLayout.RACK_X[rack], 0.0, OfficeLayout.RACK_FRONT)
+	piece.add_child(frame)
+	var runs: bool = rack_runs(rack)
+	var b: WorldBatch = WorldBatch.new()
+	var used: int = 0
+	var highest: float = 0.0
+	for place: int in OfficeLayout.PC_PLACES:
+		if it.pcs[place] != null:
+			used = place + 1
+			highest = OfficeLayout.pc_box(rack, place).end.y
+			OfficeProps.rack_cable(b, rack, place)
+	var glow: String = "green" if runs else "none"
+	OfficeProps.switch_box(b, OfficeLayout.unit_place(rack, OfficeLayout.SWITCH_UNIT), it.switch_level, used, _led(glow), _led("none"))
+	if used > 0:
+		OfficeProps.cable_ties(b, rack, 1.5)
+	if it.has_ups:
+		OfficeProps.ups(b, OfficeLayout.unit_place(rack, OfficeLayout.UPS_UNIT), _led("display" if it.has_power else "none"))
+	OfficeProps.sheet(b, Vector2(0.56, 0.8), WorldMats.dust(), OfficeProps.lies(Vector3(OfficeLayout.RACK_X[rack], OfficeLayout.RACK.y + 0.0025, OfficeLayout.RACK_FRONT - OfficeLayout.RACK.z / 2.0)))
+	# The letter of the rack on a piece of tape.
+	var tape: Transform3D = WorldBatch.place(Vector3(OfficeLayout.RACK_X[rack] - 0.2, OfficeLayout.RACK.y - 0.029, OfficeLayout.RACK_FRONT - 0.0036), Vector3(0.0, 0.0, [1.5, -2.0, 0.8][rack]))
+	OfficeProps.sheet(b, Vector2(0.09, 0.034), WorldMats.masking_tape(), tape)
+	b.node(piece)
+	_text(piece, "rack %s" % ["A", "B", "C"][rack], tape * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, 0.0009)), 0.00024)
+	# A free place in a rack with PCs has a plate. An empty rack is open.
+	for place: int in (OfficeLayout.PC_PLACES if used > 0 else 0):
+		if it.pcs[place] == null:
+			var plate: MeshInstance3D = MeshInstance3D.new()
+			plate.mesh = OfficeProps.blank_plate()
+			plate.transform = OfficeLayout.pc_place(rack, place)
+			piece.add_child(plate)
+
+
+## One PC in its rack: its shapes, its lights, and the tape with its name.
+func _make_pc(piece: Node3D, rack: int, place: int) -> void:
+	var pc: RackPc = _state.racks[rack].pcs[place]
+	piece.transform = OfficeLayout.pc_place(rack, place)
+	var front: MeshInstance3D = MeshInstance3D.new()
+	front.mesh = OfficeProps.pc_front(pc_look(rack, place))
+	piece.add_child(front)
+	var light: Light = shown_light(rack, place)
+	var lights: MeshInstance3D = MeshInstance3D.new()
+	lights.mesh = OfficeProps.pc_lights(OfficeProps.LIGHTS[light], _led)
+	lights.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	piece.add_child(lights)
+	if light != Light.OFF:
+		_bloom("power", Transform3D(Basis.IDENTITY, OfficeLayout.pc_light() + Vector3(0.0, 0.0, 0.004)),
+				(Color(1.0, 0.12, 0.05) if light == Light.FAULT else Color(0.15, 1.0, 0.35) * 0.45) * 0.7, Vector2(0.11, 0.11) if light == Light.FAULT else Vector2(0.06, 0.06), null, piece)
+	if pc.name.is_empty():
+		return
+	var lean: float = (GaragePlan.chance(rack * 6 + place, 4) - 0.5) * 5.0
+	var tape: Transform3D = WorldBatch.place(Vector3(0.128, OfficeLayout.UNIT * 2.0 + 0.066, 0.0035), Vector3(0.0, 0.0, lean))
+	var b: WorldBatch = WorldBatch.new()
+	OfficeProps.sheet(b, Vector2(0.104, 0.028), WorldMats.masking_tape(), tape)
+	b.node(piece, false)
+	var wide: float = ArtFonts.hand().get_string_size(pc.name, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 96).x
+	_text(piece, pc.name, tape * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, 0.0009)), minf(0.00026, 0.09 / maxf(wide, 1.0)))
 
 
 func _desk_lamp(parent: Node3D, at: Vector3, turn: float, size: float) -> Node3D:
