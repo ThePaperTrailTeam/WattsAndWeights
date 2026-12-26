@@ -475,8 +475,9 @@ func _gap(world: GarageWorld) -> void:
 	lit.set_meta("energy", 4.0)
 	_lit = lit
 	# Things on the floor of the garage are in front of the light at some places.
-	lit.emission_texture = WorldMats.noise("grime", 46.0, 9)
-	lit.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	# The picture has the color of the light in it, so this material has the common settings.
+	lit.emission = Color.BLACK
+	lit.emission_texture = WorldMats.tinted(WorldMats.noise("grime", 46.0, 9), GAP_COLOR)
 	lit.uv1_scale = Vector3(2.6, 1.0, 1.0)
 	for is_flat: bool in [true, false]:
 		var strip: MeshInstance3D = MeshInstance3D.new()

@@ -82,6 +82,19 @@ static func noise(kind: String, cell: float, seed_value: int = 1) -> Texture2D:
 	return _maps[key]
 
 
+## A copy of a picture in the color of a light.
+static func tinted(map: Texture2D, color: Color) -> Texture2D:
+	var image: Image = map.get_image()
+	image.clear_mipmaps()
+	image.convert(Image.FORMAT_RGB8)
+	var light: Color = color.srgb_to_linear()
+	for y: int in image.get_height():
+		for x: int in image.get_width():
+			image.set_pixel(x, y, (image.get_pixel(x, y).srgb_to_linear() * light).linear_to_srgb())
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
+
+
 ## A material of our own. `grain` is the size of the marks, and `uv` the repeats in a meter.
 ## `dirt` from 0 to 1 gives patches in the color.
 static func paint(color: Color, rough: float, metal: float = 0.0, grain: float = 24.0, bump: float = 0.25,

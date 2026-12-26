@@ -238,6 +238,17 @@ func test_the_solid_materials_of_a_scanned_model_share_the_program() -> void:
 	model.free()
 
 
+func test_a_picture_takes_the_color_of_a_light() -> void:
+	var image: Image = Image.create(2, 1, false, Image.FORMAT_RGBA8)
+	image.set_pixel(0, 0, Color.WHITE)
+	image.set_pixel(1, 0, Color.BLACK)
+	var color: Color = Color(1.0, 0.8, 0.55)
+	var made: Image = WorldMats.tinted(ImageTexture.create_from_image(image), color).get_image()
+	for channel: int in 3:
+		near(made.get_pixel(0, 0)[channel], color[channel], 0.01, "a white point gets the color of the light")
+		near(made.get_pixel(1, 0)[channel], 0.0, 0.01, "a black point stays black")
+
+
 func test_a_batch_joins_boxes_and_rods_in_one_mesh() -> void:
 	var steel: StandardMaterial3D = WorldMats.paint(Color(0.2, 0.2, 0.2), 0.5, 0.7)
 	var wood: StandardMaterial3D = WorldMats.paint(Color(0.5, 0.4, 0.3), 0.6)
