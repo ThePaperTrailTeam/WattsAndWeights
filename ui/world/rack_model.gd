@@ -299,3 +299,112 @@ static func _lid(batch: WorldBatch, pc: PcModel) -> void:
 	for y: float in [-0.19, 0.0, 0.19]:
 		PartModel.tally["thumb_screw"] = PartModel.tally.get("thumb_screw", 0) + 1
 		batch.rod(0.0045, 0.007, PartModel.bright(), Vector3(-d / 2.0 - 0.0035, mid + y, top - 0.007), Vector3(0.0, 0.0, 90.0), 12)
+
+
+# ------------------------------------------------------------------- the cables
+
+## The cables of a PC in a rack case. The supply is at the side of the board, so the
+## cables go along the bottom, and the cables of the cards go over their tops.
+static func add_cables(batch: WorldBatch, pc: PcModel, board: Part, is_near: bool = true) -> void:
+	var size: Vector2 = PartSizes.size_mm(board, PartSizes.View.FREE)
+	var socket: Vector2 = PartSizes.socket(board)
+	var sleeve: Material = PartModel.sleeve()
+	var ground: float = -pc.width / 2.0 + T
+	# The lane of the cables is between the board and the drives. A very wide board has no lane there.
+	var edge: float = pc.from_board(size.x, 0.0).x
+	var lane: float = minf(edge + 0.014, pc.slot_center("storage", 0).x - 0.035 - 0.03)
+	var low: float = ground + 0.0045 if lane > edge + 0.008 else pc.board_z() + 0.011
+	# The wide cable of the board.
+	var plug_y: float = socket.y + 12.0
+	batch.box(Vector3(0.0105, 0.053, 0.011), PartModel.plastic(), pc.from_board(size.x - 8.0, plug_y, 0.0185), 0.001)
+	var wires: int = 4 if is_near else 1
+	var wide: float = 0.0036 if is_near else 0.0075
+	for wire: int in wires:
+		var step: float = float(wire) - float(wires - 1) / 2.0
+		var start: Vector3 = pc.from_board(size.x - 8.0, plug_y + step * 10.0, 0.022)
+		var end: Vector3 = _supply_plug(pc, 6)
+		var x: float = lane + 0.012 + step * 0.0045 * (1.0 if is_near else 0.0)
+		var z: float = low + (0.0042 if wire % 2 == 1 else 0.0) + (0.004 if not is_near else 0.0)
+		batch.add(WorldKit.tube(PackedVector3Array([
+			start, start + Vector3(0.008, -0.002, 0.012), Vector3(x, start.y - 0.02, start.z + 0.004), Vector3(x, start.y - 0.036, z + 0.012), Vector3(x, start.y - 0.05, z + 0.001),
+			Vector3(x, end.y + 0.075, z + 0.0005), Vector3(x - 0.004, end.y + 0.05, z + 0.006), Vector3(maxf(end.x + 0.04, x - 0.05), end.y + 0.012, lerpf(z, end.z, 0.5)),
+			end + Vector3(0.022, step * 0.003, step * 0.003), end + Vector3(0.0, step * 0.003, step * 0.003),
+		]), wide, 6, 0.015), sleeve)
+	# The cable of the processor goes along the side of the case and then along the same lane.
+	batch.box(Vector3(0.019, 0.0105, 0.011), PartModel.plastic(), pc.from_board(45.0, 7.0, 0.0185), 0.001)
+	wires = 2 if is_near else 1
+	wide = 0.0032 if is_near else 0.0048
+	for wire: int in wires:
+		var step: float = float(wire) - float(wires - 1) / 2.0
+		var start: Vector3 = pc.from_board(45.0 + step * 8.0, 7.0, 0.022)
+		var end: Vector3 = _supply_plug(pc, 4)
+		var top: float = pc.from_board(0.0, -2.5).y
+		var x: float = lane - 0.004 + step * 0.0064
+		var z: float = pc.board_z() + 0.009 + step * 0.0064
+		batch.add(WorldKit.tube(PackedVector3Array([
+			start, start + Vector3(0.004, 0.004, 0.012), Vector3(start.x + 0.03, top, z + 0.004), Vector3(start.x + 0.06, top, z),
+			Vector3(x - 0.014, top, z), Vector3(x, top - 0.016, low + 0.006), Vector3(x, top - 0.04, low + 0.001), Vector3(x, end.y + 0.07, low + 0.001),
+			Vector3(x - 0.004, end.y + 0.045, low + 0.007),
+			Vector3(maxf(end.x + 0.036, x - 0.05), end.y + 0.01, lerpf(low, end.z, 0.5)), end + Vector3(0.02, step * 0.0066, 0.0), end + Vector3(0.0, step * 0.0066, 0.0),
+		]), wide, 5, 0.015), sleeve)
+	# The cable of each card goes over the cards that are nearer to the supply.
+	var cards: Array[Part] = pc.build.parts_in("gpu")
+	for index: int in cards.size():
+		PartModel.tally["card_cable"] = PartModel.tally.get("card_cable", 0) + 1
+		var length: float = PartSizes.size_mm(cards[index], PartSizes.View.INSTALLED).x
+		var at: Vector2 = PartSizes.card_slot(board, index)
+		var plug: Vector3 = pc.from_board(at.x + length * 0.8, at.y + 6.0, 0.12)
+		batch.box(Vector3(0.019, 0.0105, 0.012), PartModel.plastic(), plug + Vector3(0.0, -0.004, 0.006), 0.001)
+		var end: Vector3 = _supply_plug(pc, index % 4)
+		var over: float = minf(plug.z + 0.023, pc.width / 2.0 - 0.009)
+		# The cables lie side by side, so the cable of the first card is not on the plug of the next one.
+		var shift: float = 0.026 * float(cards.size() - 1 - index)
+		for wire: int in wires:
+			var step: float = float(wire) - float(wires - 1) / 2.0
+			var move: Vector3 = Vector3(step * 0.0068, 0.0, 0.0)
+			var down: float = pc.floor_y() - 0.004
+			batch.add(WorldKit.tube(PackedVector3Array([
+				plug + move + Vector3(0.0, -0.004, 0.01), plug + move + Vector3(shift * 0.2, -0.007, over - plug.z - 0.003),
+				Vector3(plug.x + shift + move.x, plug.y - 0.028, over), Vector3(plug.x + shift + move.x, minf(plug.y - 0.04, down + 0.012), over),
+				Vector3(lerpf(plug.x + shift, end.x + 0.03, 0.5) + move.x, down - 0.02, lerpf(over, end.z, 0.3)),
+				end + Vector3(0.03, step * 0.0066, (over - end.z) * 0.12), end + Vector3(0.0, step * 0.0066, 0.0),
+			]), wide, 5, 0.015), sleeve)
+	# The thin cable of each drive goes to a port at the edge of the board.
+	var data: StandardMaterial3D = WorldMats.paint(Color(0.32, 0.05, 0.04), 0.6, 0.0, 8.0, 0.2, 60.0)
+	for index: int in mini(pc.build.parts_in("storage").size(), 2):
+		PartModel.tally["drive_cable"] = PartModel.tally.get("drive_cable", 0) + 1
+		var drive: Vector3 = pc.slot_center("storage", index) + Vector3(0.008, -0.05, -0.001)
+		var port: Vector3 = pc.from_board(size.x - 2.0, size.y - 100.0 + float(index) * 21.0, 0.0035)
+		var over: float = maxf(low, pc.board_z()) + 0.012
+		batch.add(WorldKit.tube(PackedVector3Array([
+			drive, drive + Vector3(0.0, -0.006, 0.001), drive + Vector3(-0.012, -0.0075, 0.003), Vector3(drive.x - 0.045, drive.y - 0.012, over),
+			Vector3(port.x + 0.02, port.y, over), port + Vector3(0.008, 0.0, 0.003), port,
+		]), 0.0024, 5, 0.012), data)
+	# The thin wires of the front go behind the drives to the lower corner of the board.
+	var colors: Array[Color] = [Color(0.4, 0.05, 0.04), Color(0.4, 0.4, 0.38), Color(0.05, 0.16, 0.4)]
+	var front: float = pc.depth / 2.0 - 0.0325
+	var under: float = pc.slot_center("storage", 1).y - 0.064
+	for index: int in 3:
+		var move: float = float(index) * 0.003
+		var pin: Vector3 = pc.from_board(size.x - 29.0 + move * 1000.0, size.y - 12.0, 0.006)
+		batch.add(WorldKit.tube(PackedVector3Array([
+			Vector3(pc.depth / 2.0 - PLATE_DEEP, pc.base_y + pc.height - 0.018, 0.045 - move), Vector3(front, pc.base_y + pc.height - 0.018, 0.03 - move),
+			Vector3(front, pc.base_y + pc.height - 0.018, ground + 0.03), Vector3(front, pc.base_y + pc.height - 0.021, ground + 0.014 + move),
+			Vector3(front, pc.base_y + pc.height - 0.03, ground + 0.006 + move),
+			Vector3(front, pc.base_y + pc.height - 0.05, ground + 0.004 + move * 0.7), Vector3(front, under + 0.02, ground + 0.004 + move * 0.7),
+			Vector3(front - 0.03, under - move, ground + 0.004), Vector3(lane + 0.03, pin.y - 0.008 - move, ground + 0.0055),
+			pin + Vector3(0.016, -0.004, 0.012), pin,
+		]), 0.0011, 3, 0.02), WorldMats.paint(colors[index], 0.5))
+
+
+## The place of one cable at the front of the power supply. A strong supply has eight
+## plugs in two rows, and a weak one has three fixed cables.
+static func _supply_plug(pc: PcModel, index: int) -> Vector3:
+	var supply: Part = pc.part("psu")
+	var box: AABB = pc.slot_box("psu")
+	var middle: Vector3 = box.get_center()
+	var front: float = box.position.x + (PartSizes.supply_depth(supply) if supply != null else 160.0) / 1000.0
+	if supply != null and supply.num("capacity_w") < 650.0:
+		return Vector3(front + 0.058, middle.y + 0.034, middle.z + 0.036 - 0.04 * float(index % 3))
+	@warning_ignore("integer_division")
+	return Vector3(front - 0.004, middle.y + (0.017 if index < 4 else -0.015), middle.z + 0.046 - 0.03 * float(index % 4))

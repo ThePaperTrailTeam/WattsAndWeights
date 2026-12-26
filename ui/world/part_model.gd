@@ -1328,6 +1328,9 @@ static func add_supply(batch: WorldBatch, supply: Part, at: Transform3D = Transf
 ## The cables of a PC with a board and a power supply. A cable for the power has a
 ## plug at the part and some thick wires, and each drive has a thin cable to the board.
 static func add_cables(batch: WorldBatch, pc: PcModel, board: Part, is_near: bool = true) -> void:
+	if pc.is_rack():
+		RackModel.add_cables(batch, pc, board, is_near)
+		return
 	var size: Vector2 = PartSizes.size_mm(board, PartSizes.View.FREE)
 	var socket: Vector2 = PartSizes.socket(board)
 	var tray: float = pc.tray_z() - pc.board_z()

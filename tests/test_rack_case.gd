@@ -195,6 +195,20 @@ func test_the_shape_of_a_rack_case_has_its_fans_and_its_handles() -> void:
 		pc.free()
 
 
+func test_the_cables_of_a_rack_pc_stay_in_the_case() -> void:
+	for form: String in ["ITX", "ATX", "EATX"]:
+		for capacity: int in [450, 1000]:
+			var pc: PcModel = _pc(_rack({"forms": ["ITX", "ATX", "EATX"]}), 2, capacity, form)
+			var body: AABB = AABB(Vector3(-pc.depth / 2.0, pc.base_y, -pc.width / 2.0), Vector3(pc.depth, pc.height, pc.width))
+			PartModel.tally = {}
+			var cables: WorldBatch = WorldBatch.new()
+			PartModel.add_cables(cables, pc, pc.part("motherboard"))
+			var box: AABB = cables.commit().get_aabb()
+			check(body.encloses(box), "the cables of a board %s with %d W are in the case: %s in %s" % [form, capacity, box, body])
+			equal([PartModel.tally.get("card_cable", 0), PartModel.tally.get("drive_cable", 0)], [2, 2], "each card and each drive has its cable")
+			pc.free()
+
+
 func test_a_free_rack_case_has_the_size_that_the_bench_expects() -> void:
 	var box: Part = _rack()
 	var model: Node3D = PartModel.make(box, false)
