@@ -54,6 +54,7 @@ func show_place(place: String, used: String, has_office: bool = false) -> void:
 		letters.append("g")
 	for letter: String in keys:
 		keys[letter].visible = letters.has(letter)
+		keys[letter].queue_redraw()
 	_layout()
 
 
@@ -68,10 +69,18 @@ func spot(letter: String) -> Vector2:
 		"a":
 			return Vector2(46.0, size.y / 2.0)
 		"w":
+			if _place == "office":
+				# Above the first rack.
+				return Vector2(OfficeLayout.spot_rect("rack_1", size).get_center().x, 150.0)
 			# On the top shelf of the rack, below the name of the shop on the wall.
 			return Vector2(size.x / 2.0, 150.0)
 		"d":
 			return Vector2(size.x - 46.0, size.y / 2.0)
+		"g":
+			# On the mat of the office, or on the floor of the garage.
+			if _place == "office":
+				return OfficeLayout.spot_rect("garage", size).get_center()
+			return Vector2(size.x / 2.0, size.y - 40.0)
 	match _place:
 		"computer":
 			# The screen fills the middle, so the letter stands beside it.
