@@ -1104,49 +1104,12 @@ func screen_shows() -> bool:
 
 ## The desktop of Shutters 99 on the glass of the monitor, in the colors that the player uses.
 func _paint_screen(item: CanvasItem) -> void:
-	var scheme: OsScheme = OsScheme.standard()
-	if _state != null and _state.active.has("scheme") and OsScheme.find(_state.active["scheme"]) != null:
-		scheme = OsScheme.find(_state.active["scheme"])
-	var glass: PackedVector3Array = GarageLayout.glass_corners()
 	var corners: PackedVector2Array = PackedVector2Array()
-	for corner: Vector3 in glass:
+	for corner: Vector3 in GarageLayout.glass_corners():
 		corners.append(_see(corner))
-	_on_glass(item, corners, Rect2(0.0, 0.0, 1.0, 1.0), scheme.wall)
-	_on_glass(item, corners, Rect2(0.0, 0.9, 1.0, 0.1), scheme.face)
-	_on_glass(item, corners, Rect2(0.02, 0.92, 0.14, 0.06), scheme.light)
-	_on_glass(item, corners, Rect2(0.22, 0.14, 0.56, 0.62), scheme.face)
-	_on_glass(item, corners, Rect2(0.22, 0.14, 0.56, 0.08), scheme.title)
-	_on_glass(item, corners, Rect2(0.26, 0.28, 0.48, 0.42), scheme.field)
-	_on_glass(item, corners, Rect2(0.56, 0.4, 0.36, 0.4), scheme.face)
-	_on_glass(item, corners, Rect2(0.56, 0.4, 0.36, 0.07), scheme.title)
-	for icon: int in 4:
-		_on_glass(item, corners, Rect2(0.05, 0.08 + float(icon) * 0.19, 0.08, 0.1), scheme.wall_text)
+	GlassInk.desktop(item, corners, GlassInk.scheme_of(_state))
 	if is_waiting:
-		# A letter that is closed, at the top right: a message waits. It pulses with the light.
-		var level: float = 0.45 + 0.55 * rhythm("wait", _seconds, not motion)
-		_on_glass(item, corners, Rect2(0.7, 0.05, 0.25, 0.22), Color(Tone.SPOT.r, Tone.SPOT.g, Tone.SPOT.b, level))
-		_on_glass(item, corners, Rect2(0.72, 0.075, 0.21, 0.17), Color(Tone.BONE.r, Tone.BONE.g, Tone.BONE.b, level))
-		var flap: PackedVector2Array = PackedVector2Array()
-		for uv: Vector2 in [Vector2(0.72, 0.075), Vector2(0.93, 0.075), Vector2(0.825, 0.175)]:
-			flap.append(corners[0].lerp(corners[1], uv.x).lerp(corners[3].lerp(corners[2], uv.x), uv.y))
-		item.draw_colored_polygon(flap, Color(Tone.SPOT_LOW.r, Tone.SPOT_LOW.g, Tone.SPOT_LOW.b, level))
-
-
-## Draws a rectangle of the screen, from 0 to 1, on the four corners of the glass.
-func _on_glass(item: CanvasItem, corners: PackedVector2Array, part: Rect2, color: Color) -> void:
-	var points: PackedVector2Array = PackedVector2Array()
-	for uv: Vector2 in [part.position, Vector2(part.end.x, part.position.y), part.end, Vector2(part.position.x, part.end.y)]:
-		var top: Vector2 = corners[0].lerp(corners[1], uv.x)
-		var low: Vector2 = corners[3].lerp(corners[2], uv.x)
-		points.append(top.lerp(low, uv.y))
-	if can_fill(points):
-		item.draw_colored_polygon(points, color)
-
-
-## False for a shape that the engine cannot fill. During a turn, the camera can pass the glass,
-## and then two sides of its shape cross.
-static func can_fill(points: PackedVector2Array) -> bool:
-	return not Geometry2D.triangulate_polygon(points).is_empty()
+		GlassInk.letter(item, corners, 0.45 + 0.55 * rhythm("wait", _seconds, not motion))
 
 
 # ------------------------------------------------------------------- the label below the pointer
