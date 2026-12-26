@@ -302,7 +302,7 @@ func bind(state: GameState) -> void:
 	_waiting.clear()
 	_trip_left = 0.0
 	_has_power = state.breaker_on
-	for machine: Machine in state.machines:
+	for machine: Machine in _pcs():
 		_known[machine.id] = true
 	refresh()
 	settle()
@@ -317,8 +317,9 @@ func refresh() -> void:
 		_layout()
 	var ids: Dictionary[int, bool] = {}
 	var builds: Array[PcBuild] = []
-	for index: int in _state.machines.size():
-		var machine: Machine = _state.machines[index]
+	var pcs: Array[Machine] = _pcs()
+	for index: int in pcs.size():
+		var machine: Machine = pcs[index]
 		ids[machine.id] = true
 		builds.append(machine.build)
 		if not _units.has(machine.id):
@@ -335,7 +336,7 @@ func refresh() -> void:
 			_reset()
 		else:
 			_trip()
-	for machine: Machine in _state.machines:
+	for machine: Machine in _pcs():
 		_show_machine(machine)
 	_clock.advance(0.0, _state.hour, _speed)
 	if _state.hour != _clock_hour:
@@ -351,13 +352,18 @@ func refresh() -> void:
 	_place_machines()
 
 
+## The PCs that stand here. The office has its own room.
+func _pcs() -> Array[Machine]:
+	return _state.machines_in(Site.GARAGE)
+
+
 ## Ends each move at once: a trip is over, and each machine has its last state.
 func settle() -> void:
 	_trip_left = 0.0
 	_waiting.clear()
 	if _state == null:
 		return
-	for machine: Machine in _state.machines:
+	for machine: Machine in _pcs():
 		var unit: Unit = _units[machine.id]
 		unit.powered = _is_on(machine)
 		unit.dark = not _has_power
@@ -656,7 +662,7 @@ func label_text(thing: String) -> PackedStringArray:
 			var state_now: String = "On" if _has_power else "No power"
 			return PackedStringArray(["Work computer", state_now if _note_text.is_empty() else _note_text])
 		"rack":
-			return PackedStringArray(["Rack", "%d of %d places in use" % [_state.machines.size(), GarageLayout.place_count()]])
+			return PackedStringArray(["Rack", "%d of %d places in use" % [_pcs().size(), GarageLayout.place_count()]])
 		"workshop":
 			return PackedStringArray(["Workbench", ""])
 		"breaker":
@@ -669,7 +675,7 @@ func label_text(thing: String) -> PackedStringArray:
 ## The number of machines that work, and so show a second light.
 func lit_machines() -> int:
 	var count: int = 0
-	for machine: Machine in _state.machines:
+	for machine: Machine in _pcs():
 		if _gives_light(machine):
 			count += 1
 	return count
@@ -793,7 +799,7 @@ func _trip() -> void:
 func _reset() -> void:
 	_trip_left = 0.0
 	var turn: int = 0
-	for machine: Machine in _state.machines:
+	for machine: Machine in _pcs():
 		_units[machine.id].dark = false
 		if machine.is_on:
 			_waiting[machine.id] = RESET_FIRST + float(turn) * RESET_STEP
@@ -830,8 +836,9 @@ func _show_light(at_once: bool = false) -> void:
 	var hour: int = _clock.hour
 	var key: String = "%d %s" % [hour, _has_power]
 	if _state != null:
-		for index: int in _state.machines.size():
-			key += " %d" % index if _gives_light(_state.machines[index]) else ""
+		var pcs: Array[Machine] = _pcs()
+		for index: int in pcs.size():
+			key += " %d" % index if _gives_light(pcs[index]) else ""
 	if key == _light_key and not at_once:
 		return
 	# A trip or a reset shows at once. The light of the day changes in a soft way.
@@ -865,7 +872,7 @@ func _show_things() -> void:
 	if _state.internet.has_second:
 		gear.append(NetLayout.SECOND_ID)
 	_cables.clear()
-	for machine: Machine in _state.machines:
+	for machine: Machine in _pcs():
 		if machine.job == Machine.Job.SERVE:
 			_cables[machine.id] = _cables.size()
 	if desk != _desk_items:
@@ -916,7 +923,7 @@ func paint_live(item: CanvasItem) -> void:
 		for fan: Transform3D in unit_now.fans:
 			item.draw_mesh(_blades, null, _disc(place * fan) * Transform2D(unit_now.angle, Vector2.ZERO), blade)
 	if _state != null:
-		for machine: Machine in _state.machines:
+		for machine: Machine in _pcs():
 			if _units.has(machine.id) and _shows(GarageLayout.pc_place(_units[machine.id].index).origin):
 				_paint_tape(item, machine, level)
 				_paint_lights(item, machine.id)
@@ -1087,7 +1094,7 @@ func _paint_router(item: CanvasItem) -> void:
 func _paint_cables(item: CanvasItem, level: float) -> void:
 	if _cables.is_empty() or _state == null:
 		return
-	var key: Array = [size, _still.is_flat(), _still.eye(), _still.fov(), _cables.duplicate(), _state.machines.size()]
+	var key: Array = [size, _still.is_flat(), _still.eye(), _still.fov(), _cables.duplicate(), _pcs().size()]
 	if key != _cable_key:
 		_cable_key = key
 		_cable_lines.clear()
@@ -1173,7 +1180,7 @@ static func can_fill(points: PackedVector2Array) -> bool:
 ## Draws the 2D things again only if a name, a state, or the power changed.
 func _show_tags() -> void:
 	var key: String = "%s %s" % [_has_power, _is_near_limit]
-	for machine: Machine in _state.machines:
+	for machine: Machine in _pcs():
 		key += "|" + "/".join(state_text(machine.id))
 	if key != _tags_key:
 		_tags_key = key

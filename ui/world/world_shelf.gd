@@ -27,8 +27,8 @@ func bind(state: GameState) -> void:
 ## The place in the rack of one PC, from 0, or -1.
 func place_of(machine_id: int) -> int:
 	if _state != null:
-		for index: int in mini(_state.machines.size(), GarageLayout.place_count()):
-			if _state.machines[index].id == machine_id:
+		for index: int in mini(_pcs().size(), GarageLayout.place_count()):
+			if _pcs()[index].id == machine_id:
 				return index
 	return -1
 
@@ -71,7 +71,7 @@ func machine_rect(machine_id: int) -> Rect2:
 
 ## The area of one place of the rack that has no PC: where a new PC goes.
 func free_rect(index: int) -> Rect2:
-	if index < 0 or index >= GarageLayout.place_count() or (_state != null and index < _state.machines.size()):
+	if index < 0 or index >= GarageLayout.place_count() or (_state != null and index < _pcs().size()):
 		return Rect2()
 	var body: Vector3 = BenchLayout.USUAL_CASE
 	return _box_rect(AABB(Vector3(-body.x / 2.0, 0.0, -body.z / 2.0), body), GarageLayout.pc_place(index))
@@ -82,9 +82,14 @@ func near_rect() -> Rect2:
 	return machine_rect(near_id()) if near_id() != 0 else Rect2()
 
 
+## The PCs of the garage, in the order of their places.
+func _pcs() -> Array[Machine]:
+	return _state.machines_in(Site.GARAGE)
+
+
 func _body(place: int) -> Vector3:
 	var model: PcModel = PcModel.new()
-	model.set_build(_state.machines[place].build)
+	model.set_build(_pcs()[place].build)
 	var body: Vector3 = model.size_m()
 	model.free()
 	return body

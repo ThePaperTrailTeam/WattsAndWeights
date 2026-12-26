@@ -39,6 +39,17 @@ func _scene(state: GameState) -> GarageScene:
 
 
 
+func test_the_garage_shows_no_pc_of_the_office() -> void:
+	var state: GameState = _state(3)
+	state.machines[1].site_id = Site.OFFICE
+	var scene: GarageScene = _scene(state)
+	var shelf: WorldShelf = scene.stage.shelf
+	check(scene.room.unit(1) != null and scene.room.unit(2) == null and scene.room.unit(3) != null, "two PCs stand in the garage")
+	equal([shelf.place_of(1), shelf.place_of(2), shelf.place_of(3)], [0, -1, 1], "and they have the first two places")
+	check(shelf.free_rect(2).has_area(), "the third place is free")
+	scene.free()
+
+
 # ------------------------------------------------------------------- the light
 
 func test_the_light_follows_each_hour_at_a_low_speed() -> void:

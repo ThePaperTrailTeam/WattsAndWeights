@@ -160,8 +160,9 @@ func _process(_delta: float) -> void:
 func open(topic: String) -> void:
 	if not topic.is_valid_int() or is_at(topic):
 		return
-	for index: int in _state.machines.size():
-		if _state.machines[index].id == topic.to_int():
+	var pcs: Array[Machine] = _pcs()
+	for index: int in pcs.size():
+		if pcs[index].id == topic.to_int():
 			_select(index)
 			_show(Open.KEYS)
 
@@ -340,7 +341,13 @@ func _select(index: int) -> void:
 
 
 func _machine_at(index: int) -> Machine:
-	return null if _state == null or index >= _state.machines.size() else _state.machines[index]
+	var pcs: Array[Machine] = [] if _state == null else _pcs()
+	return null if index >= pcs.size() else pcs[index]
+
+
+## The PCs of the garage, in the order of their places.
+func _pcs() -> Array[Machine]:
+	return _state.machines_in(Site.GARAGE)
 
 
 ## Remembers since when each machine has no job.
