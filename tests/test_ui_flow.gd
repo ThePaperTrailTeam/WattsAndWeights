@@ -531,8 +531,8 @@ func test_summary_shows_what_the_pc_can_do() -> void:
 	_put_all(main, ORDER)
 	var block: BuildSheet = _bench(main).sheet
 	equal(block.text_of("price"), "$800.00", "eight parts of 100 dollars")
-	equal(block.text_of("now"), "275 W", "65 + 120 + 4 x 10 + 50")
-	equal(block.text_of("full"), "275 of 450 W", "the same for a full PC")
+	equal(block.text_of("now"), "275", "65 + 120 + 4 x 10 + 50")
+	equal(block.text_of("full"), "275 of 450", "the same for a full PC")
 	equal(block.text_of("speed"), "1.32", "4.4 x 30 percent")
 	equal(block.text_of("memory"), "6", "the memory of the card")
 	equal(block.text_of("model"), "0.31", "6 / 19.2, rounded down")

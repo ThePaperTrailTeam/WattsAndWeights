@@ -207,7 +207,7 @@ func test_nothing_on_the_wall_sheet_touches_the_tape() -> void:
 	var main: Main = await start()
 	var workshop: WorkshopScene = main.scenes["workshop"]
 	# The longest values of a PC with the best parts.
-	var many: Dictionary[String, String] = {"now": "1,115 W", "full": "1,239 of 1,450 W", "speed": "120 of 123.4",
+	var many: Dictionary[String, String] = {"now": "1,115", "full": "1,239 of 1,450", "speed": "120 of 123.4",
 			"memory": "96 of 128", "model": "12.5", "tokens": "397", "price": "$12,460.00"}
 	main.show_scene("workshop")
 	await arrive(main)
@@ -225,6 +225,15 @@ func test_nothing_on_the_wall_sheet_touches_the_tape() -> void:
 				var value: Label = workshop.sheet._labels[name]
 				check(value.global_position.x + value.size.x <= paper.end.x + main.stage.global_position.x, "the value %s is on the paper at %s, large %s" % [name, window, is_large])
 				check(value.get_theme_font_size("font_size") >= 12, "and a person can read it: %d" % value.get_theme_font_size("font_size"))
+			var before: Label = null
+			for name: String in many:
+				var value: Label = workshop.sheet._labels[name]
+				if before != null:
+					var wide: float = before.get_theme_font("font").get_string_size(before.text,
+							HORIZONTAL_ALIGNMENT_LEFT, -1.0, before.get_theme_font_size("font_size")).x
+					var gap: float = value.global_position.x - before.global_position.x - wide
+					check(gap >= 14.0, "a clear gap before %s at %s, large %s: %.1f" % [name, window, is_large, gap])
+				before = value
 			var things: Array[Control] = [workshop.sheet.name_field, workshop.hint_label]
 			things.append_array(workshop.sheet._labels.values())
 			for button: Button in [workshop.buy_button, workshop.finish_button]:

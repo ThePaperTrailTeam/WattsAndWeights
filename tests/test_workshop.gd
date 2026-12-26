@@ -297,10 +297,10 @@ func test_values_change_with_the_parts() -> void:
 	var main: Main = _open()
 	var block: BuildSheet = _shop_floor(main).sheet
 	equal(block.text_of("speed"), "no card", "no card")
-	equal(block.text_of("now"), "0 W", "no part draws power")
-	equal(block.text_of("full"), "275 of 450 W", "the free parts make a full PC")
+	equal(block.text_of("now"), "0", "no part draws power")
+	equal(block.text_of("full"), "275 of 450", "the free parts make a full PC")
 	_build_all(main, ["case", "motherboard"])
-	equal(block.text_of("now"), "60 W", "50 W and the board")
+	equal(block.text_of("now"), "60", "50 W and the board")
 	_close(main)
 
 
@@ -310,7 +310,7 @@ func test_a_part_of_a_watt_counts_as_a_full_watt() -> void:
 	_build_all(main, ["case", "motherboard", "cpu", "cooler", "memory", "storage", "psu", "thirsty"])
 	var scene: WorkshopScene = _shop_floor(main)
 	var need: String = "%d W" % ceili(scene.desk.build.load_watts())
-	equal(scene.sheet.text_of("now"), need, "the parts in place")
+	equal(scene.sheet.text_of("now"), need.trim_suffix(" W"), "the parts in place")
 	check(scene.sheet.text_of("full").begins_with(need.trim_suffix("W")), scene.sheet.text_of("full"))
 	scene.start_test()
 	scene.bench.advance(2.1)

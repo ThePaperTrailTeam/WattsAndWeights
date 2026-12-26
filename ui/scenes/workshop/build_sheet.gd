@@ -7,7 +7,7 @@ extends PanelContainer
 const HIGH: float = 90.0
 ## The values from left to right, and their heads.
 const CELLS: Dictionary[String, String] = {
-	"now": "Power now", "full": "With all parts", "speed": "Speed, TFLOPS", "memory": "Memory, GB",
+	"now": "Now, W", "full": "All parts, W", "speed": "Speed, TFLOPS", "memory": "Memory, GB",
 	"model": "Model, billion", "tokens": "Text, billion", "price": "Price",
 }
 
@@ -17,7 +17,7 @@ var hint_label: Label
 var row: HBoxContainer
 
 ## The gap between two values, and how much smaller their letters are, from the best look to the last one.
-const LOOKS: Array[Vector2i] = [Vector2i(10, 0), Vector2i(6, 0), Vector2i(6, 1), Vector2i(6, 2), Vector2i(5, 3), Vector2i(5, 4)]
+const LOOKS: Array[Vector2i] = [Vector2i(22, 0), Vector2i(18, 0), Vector2i(16, 1), Vector2i(14, 2), Vector2i(14, 3), Vector2i(14, 4)]
 
 var _low: MarginContainer
 var _top: HBoxContainer
@@ -37,7 +37,7 @@ func _init() -> void:
 	_top = UiKit.row(10)
 	body.add_child(_top)
 	name_field = LineEdit.new()
-	name_field.custom_minimum_size = Vector2(116.0, 34.0)
+	name_field.custom_minimum_size = Vector2(92.0, 34.0)
 	name_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_field.max_length = 20
 	name_field.placeholder_text = "Name"
@@ -247,10 +247,10 @@ func _show_power(build: PcBuild, plan: PcBuild) -> void:
 	var supplies: Array[Part] = plan.parts_in("psu")
 	var capacity: float = 0.0 if supplies.is_empty() else supplies[0].num("capacity_w")
 	_mark("full", capacity > 0.0 and full > capacity)
-	_show("now", "%s W" % UiKit.count(ceili(now)), "The parts in place at full load.\n" + _watts(build))
-	var text: String = "%s W" % UiKit.count(ceili(full))
+	_show("now", UiKit.count(ceili(now)), "The parts in place at full load.\n" + _watts(build))
+	var text: String = UiKit.count(ceili(full))
 	if capacity > 0.0:
-		text = "%s of %s W" % [UiKit.count(ceili(full)), UiKit.count(floori(capacity))]
+		text = "%s of %s" % [UiKit.count(ceili(full)), UiKit.count(floori(capacity))]
 	var tip: String = "The full PC at work, with a free part for each type that is not in place.\n" \
 			+ _watts(plan)
 	tip += "\nNo power supply yet." if capacity <= 0.0 else "\nThe power supply gives %s W.%s" % [
