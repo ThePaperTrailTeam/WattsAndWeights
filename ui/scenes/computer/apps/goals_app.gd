@@ -29,7 +29,7 @@ func _init() -> void:
 	app_id = "goals"
 	title = "Goals"
 	first_size = Vector2(560.0, 470.0)
-	smallest = Vector2(440.0, 440.0)
+	smallest = Vector2(440.0, 462.0)
 	var margin: MarginContainer = MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side: String in ["left", "right", "top", "bottom"]:
