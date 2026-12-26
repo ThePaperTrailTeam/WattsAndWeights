@@ -109,6 +109,15 @@ func test_each_pc_place_is_in_the_view_of_its_rack() -> void:
 					check(not cell.intersects(OfficeLayout.cell_rect(rack, place - 1, window)), "the places %d and %d do not overlap" % [place, place - 1])
 
 
+func test_the_glass_is_at_the_same_place_of_the_screen_as_in_the_garage() -> void:
+	for window: Vector2 in WINDOWS:
+		var glass: Rect2 = GarageLayout.glass_rect(window)
+		var corners: Array[Vector2] = [glass.position, Vector2(glass.end.x, glass.position.y), glass.end, Vector2(glass.position.x, glass.end.y)]
+		for index: int in 4:
+			var at: Vector2 = OfficeLayout.project("computer", OfficeLayout.glass_corners()[index], window)
+			check(at.distance_to(corners[index]) < 1.5, "corner %d at %s: %s and %s" % [index, window, at, corners[index]])
+
+
 func test_the_glass_of_the_monitor_fills_the_view_of_the_computer() -> void:
 	var window: Vector2 = Vector2(1280.0, 720.0)
 	for corner: Vector3 in OfficeLayout.glass_corners():

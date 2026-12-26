@@ -45,7 +45,6 @@ const DESK_TURN: Array[float] = [90.0, 90.0, 0.0]
 ## The monitor on a desk, in the space of the desk, and its turn.
 const MONITOR_AT: Vector3 = Vector3(0.12, 0.745, -0.1)
 const MONITOR_TURN: float = -18.0
-const COMPUTER_FOV: float = 30.0
 
 ## The workbench has the size of the one in the garage, so the workshop of the game fits on it. A point of
 ## the garage bench plus this way is the point of the office bench.
@@ -172,9 +171,8 @@ static func view(name: String, aspect: float = 16.0 / 9.0) -> Transform3D:
 		at = Vector3(RACK_X[rack] + 0.42, 1.24, RACK_FRONT + 2.0)
 		to = Vector3(RACK_X[rack] + 0.26, 1.0, RACK_FRONT)
 	elif name == "computer":
-		var base: Transform3D = monitor_place()
-		to = base * GarageLayout.GLASS_AT
-		at = to + base.basis.z * (GarageLayout.GLASS.y / 2.0 / (tan(deg_to_rad(COMPUTER_FOV) / 2.0) * GarageLayout.GLASS_PART))
+		# The system fills the glass at the same place of the screen as in the garage.
+		return monitor_place() * GarageLayout.monitor_place().affine_inverse() * GarageLayout.view(name)
 	elif name == "workshop":
 		return BenchLayout.eye(aspect).translated(BENCH_WAY)
 	return Transform3D.IDENTITY.translated(at).looking_at(to, Vector3.UP)
@@ -184,7 +182,7 @@ static func view_fov(name: String, aspect: float = 16.0 / 9.0) -> float:
 	if rack_of(name) >= 0:
 		return 48.0
 	if name == "computer":
-		return COMPUTER_FOV
+		return GarageLayout.view_fov(name)
 	if name == "workshop":
 		return BenchLayout.fov(aspect)
 	return FOV
