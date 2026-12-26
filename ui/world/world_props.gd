@@ -272,6 +272,13 @@ static func bench(batch: WorldBatch) -> void:
 		batch.box(Vector3(0.035, 0.07, box.size.z - 0.12), leg, Vector3(x, 0.22, box.get_center().z), 0.003)
 	batch.box(Vector3(box.size.x - 0.08, 0.018, box.size.z - 0.1), WorldMats.scan("plywood", "1k", 0.5),
 			Vector3(box.get_center().x, 0.264, box.get_center().z), 0.002)
+	bench_things(batch)
+
+
+## The things of the workshop on the workbench: the mat, the papers, and the box of the power switch. The
+## office has them too, on a bench of its own.
+static func bench_things(batch: WorldBatch) -> void:
+	var box: AABB = GarageLayout.BENCH
 	# A pale mat against static, where the case and the free parts lie. Dark parts show well on it.
 	var mat_from: float = BenchLayout.free_place(0).z - BenchLayout.FREE_CELL.x / 2.0 - 0.02
 	var mat_to: float = BenchLayout.case_z() + BenchLayout.USUAL_CASE.x / 2.0 + 0.035
