@@ -400,7 +400,7 @@ func _ask(question: String, yes: String, action: Callable) -> void:
 	_question.visible = true
 
 
-## The test uses the garage as it is, with its equipment.
+## The test uses the place where the PC goes, as this place is now.
 func _on_switch() -> void:
 	if bench.step != PowerTest.Step.WAIT:
 		bench.reset()
@@ -416,13 +416,9 @@ func start_test() -> void:
 	var dead: Array[String] = []
 	if desk.is_repair:
 		dead = _state.repair.dead_ids()
-	bench.start(desk.build, _room_c(), _state.heat_change(), _state.machine_cut(), dead)
-
-
-## The temperature of the garage without the PC on the bench.
-func _room_c() -> float:
-	var own: Machine = _state.find_machine(desk.machine_id)
-	return _state.temperature_at(_state.power_watts() - (0.0 if own == null else own.watts()))
+	var goal: String = GameState.place_of(desk.build)
+	bench.start(desk.build, _state.temperature_without(desk.machine_id, goal), _state.heat_change(goal),
+			_state.machine_cut(goal), dead)
 
 
 func _process(delta: float) -> void:

@@ -549,13 +549,24 @@ func temperature_at(watts: float) -> float:
 
 ## The change of the heat that the watts of the PCs add to the room, from the items and the
 ## equipment together. -0.325 is 32.5 percent less.
-func heat_change() -> float:
+func heat_change(site_id: String = Site.GARAGE) -> float:
+	if site_id == Site.OFFICE:
+		return Site.OFFICE_C_PER_WATT / RoomPower.C_PER_WATT - 1.0
 	return (1.0 + buff("room_heat")) * (1.0 - _equipment.room_cut) - 1.0
 
 
-## The share that the equipment takes from the heat of the watts of each PC.
-func machine_cut() -> float:
-	return _equipment.machine_cut
+## The share that the equipment, or a rack, takes from the heat of the watts of each PC.
+func machine_cut(site_id: String = Site.GARAGE) -> float:
+	return Site.RACK_CUT if site_id == Site.OFFICE else _equipment.machine_cut
+
+
+## The temperature of a place without one of its PCs.
+func temperature_without(machine_id: int, site_id: String = Site.GARAGE) -> float:
+	var one: Machine = find_machine(machine_id)
+	var own: float = one.watts() if one != null and one.site_id == site_id else 0.0
+	if site_id == Site.OFFICE and has_office():
+		return find_site(site_id).office_temperature(_pc_watts(site_id) - own)
+	return temperature_at(power_watts() - own)
 
 
 ## The watts that the equipment draws now.
@@ -1937,7 +1948,7 @@ func _set_equipment(all: Equipment) -> void:
 
 
 func _set_heat_cut(machine: Machine) -> void:
-	machine.heat_cut = Site.RACK_CUT if machine.site_id == Site.OFFICE else _equipment.machine_cut
+	machine.heat_cut = machine_cut(machine.site_id)
 
 
 ## The kind of a look that the player can use, or an empty text.

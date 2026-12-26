@@ -46,7 +46,7 @@ func reset() -> void:
 	changed.emit()
 
 
-## Turns this PC on. `room_c` is the temperature of the garage without it, `heat_change` and
+## Turns this PC on. `room_c` is the temperature of its place without it, `heat_change` and
 ## `machine_cut` are the ones of the state, and `dead` has the ids of the dead parts.
 func start(build: PcBuild, room_c: float, heat_change: float = 0.0, machine_cut: float = 0.0,
 		dead: Array[String] = []) -> void:

@@ -375,6 +375,22 @@ func test_the_light_of_a_place_follows_its_main_breaker_and_the_street() -> void
 	equal(s.has_light(), false, "the breaker of the garage")
 
 
+func test_a_place_knows_its_heat_without_one_pc() -> void:
+	var s: GameState = _state()
+	s.open_office()
+	_add(s, Site.GARAGE)
+	_add(s, Site.OFFICE)
+	_add(s, Site.OFFICE)
+	var garage: Machine = s.machines_in(Site.GARAGE)[0]
+	var office: Machine = s.machines_in(Site.OFFICE)[0]
+	near(s.temperature_without(0, Site.OFFICE), s.temperature(Site.OFFICE), 1e-9, "all PCs of the office")
+	near(s.temperature(Site.OFFICE) - s.temperature_without(office.id, Site.OFFICE), office.watts() * Site.OFFICE_C_PER_WATT, 1e-9, "without one")
+	near(s.temperature_without(office.id), s.temperature(), 1e-9, "a PC of the office does not heat the garage")
+	check(s.temperature_without(garage.id) < s.temperature(), "the garage without its PC")
+	equal([s.machine_cut(Site.OFFICE), office.heat_cut], [Site.RACK_CUT, Site.RACK_CUT], "a rack cools its PCs")
+	near(RoomPower.C_PER_WATT * (1.0 + s.heat_change(Site.OFFICE)), Site.OFFICE_C_PER_WATT, 1e-9, "the heat of one watt")
+
+
 func test_a_run_goes_on_when_one_rack_has_no_power() -> void:
 	var s: GameState = _team(7)
 	var ids: Array[int] = _all_ids(s)
