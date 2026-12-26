@@ -212,10 +212,11 @@ func _show_memory(machine: Machine, cards: String) -> void:
 	var usable: float = machine.usable_memory_gb() if has_kit else machine.memory_gb
 	var is_limit: bool = usable < machine.memory_gb
 	var text: String = UiKit.number(machine.memory_gb)
-	var help: String = "No PC memory yet. These cards need %s GB." % needed
+	var help: String = "No PC memory yet. These cards need %s GB of it." % needed
 	if has_kit:
-		help = "The PC memory has %s GB.\n" % UiKit.number(machine.pc_memory_gb)
-		help += "The PC memory is the limit. These cards need %s GB." % needed if is_limit \
+		help = "%s GB of PC memory feed %s GB of card memory.\n" % [
+			UiKit.number(machine.pc_memory_gb), UiKit.number(machine.pc_memory_gb / ModelMath.PC_GB_FOR_CARD_GB)]
+		help += "The PC memory is the limit. These cards need %s GB of it." % needed if is_limit \
 				else "The cards are the limit. More PC memory gives nothing."
 	_show("memory", "%s of %s" % [UiKit.number(usable), text] if is_limit else text, cards + "\n" + help)
 	_mark("memory", is_limit)

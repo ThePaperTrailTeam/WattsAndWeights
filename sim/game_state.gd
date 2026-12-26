@@ -1374,19 +1374,27 @@ func _check_supply(machine: Machine) -> void:
 	})
 
 
-## The need is rounded up, so it never looks equal to the memory of the machine.
-## The memory that is too small for the work, or an empty text.
+## The need of each memory that is too small for the work, or an empty text. A need is rounded
+## up, so it never looks equal to the memory of the machine.
 static func _memory_problem(model_name: String, work: String, needed: float,
 		machine: Machine) -> String:
-	var small: PackedStringArray = PackedStringArray()
+	var needs: PackedStringArray = PackedStringArray()
+	var has: PackedStringArray = PackedStringArray()
 	if needed > machine.memory_gb:
-		small.append("%.1f GB of card memory" % machine.memory_gb)
-	if needed * ModelMath.PC_GB_FOR_CARD_GB > machine.pc_memory_gb:
-		small.append("%.1f GB of PC memory" % machine.pc_memory_gb)
-	if small.is_empty():
+		needs.append("%.1f GB of card memory" % _rounded_up(needed))
+		has.append("%.1f GB" % machine.memory_gb)
+	var pc_needed: float = needed * ModelMath.PC_GB_FOR_CARD_GB
+	if pc_needed > machine.pc_memory_gb:
+		needs.append("%.1f GB of PC memory" % _rounded_up(pc_needed))
+		has.append("%.1f GB" % machine.pc_memory_gb)
+	if needs.is_empty():
 		return ""
-	return "%s needs %.1f GB to %s, but %s has %s." % [
-		model_name, ceilf(needed * 10.0 - 0.0001) / 10.0, work, machine.name, " and ".join(small)]
+	return "%s needs %s to %s, but %s has %s." % [
+		model_name, " and ".join(needs), work, machine.name, " and ".join(has)]
+
+
+static func _rounded_up(gigabytes: float) -> float:
+	return ceilf(gigabytes * 10.0 - 0.0001) / 10.0
 
 
 ## The end of each command that succeeds.

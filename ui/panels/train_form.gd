@@ -166,8 +166,9 @@ func _show_memory(machine: Machine, size: float) -> void:
 	UiKit.tint(memory_label, Tone.NIGHT_0 if need <= machine.usable_memory_gb() else Tone.RED_PRINT)
 	UiKit.tip(memory_label, "%.2f billion parameters x %s GB = %s GB\n" % [
 		size, UiKit.number(ModelMath.train_memory_gb(1.0)), UiKit.number(need)]
-			+ "%s has %s GB of card memory and %s GB of PC memory. The smaller one counts." % [
-				machine.name, UiKit.number(machine.memory_gb), UiKit.number(machine.pc_memory_gb)])
+			+ "%s has %s GB of card memory.\nIts %s GB of PC memory feed %s GB of card memory. The smaller one counts." % [
+				machine.name, UiKit.number(machine.memory_gb), UiKit.number(machine.pc_memory_gb),
+				UiKit.number(machine.pc_memory_gb / ModelMath.PC_GB_FOR_CARD_GB)])
 
 
 ## Says that the processor slows the run, and how many cores do not.

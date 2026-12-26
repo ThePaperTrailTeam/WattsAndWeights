@@ -152,7 +152,9 @@ static func _spec(part: Part, key: String) -> Fact:
 					"Each stick uses one memory slot of the motherboard.")
 		"vram_gb":
 			return Fact.make(key, "Card memory", "%s GB" % UiKit.number(value),
-					"The memory of the card limits the size of a model.\n" + model_help(value))
+					"The memory of the card limits the size of a model.\n" + model_help(value)
+					+ "\nThe PC needs %s GB of memory to use all of it." % UiKit.number(
+							value * ModelMath.PC_GB_FOR_CARD_GB))
 		"tflops":
 			return Fact.make(key, "Peak speed", "%s TFLOPS" % UiKit.number(value),
 					"The largest speed on paper. In training, this card reaches %s of it."

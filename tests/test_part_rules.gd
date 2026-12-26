@@ -1,6 +1,9 @@
 extends TestCase
 ## The processor, the memory, and the drives of a PC limit the work of its cards.
 
+## The gigabytes of PC memory for each gigabyte of card memory.
+const PC: float = ModelMath.PC_GB_FOR_CARD_GB
+
 
 ## A garage with one PC. A list of changes adds one part for each entry.
 func _state(changes: Dictionary = {}) -> GameState:
@@ -95,39 +98,39 @@ func test_the_first_pc_has_no_limit() -> void:
 	equal(s.start_training(1, "Kevin", first.x, first.y), "", "the first run")
 
 
-## A PC with this memory on its cards and in the PC.
-func _memories(card_gb: float, pc_gb: float) -> Dictionary:
-	return {"gpu": {"vram_gb": card_gb}, "memory": {"size_gb": pc_gb}}
+## A PC with this memory on its cards, and with PC memory that feeds `fed_gb` of card memory.
+func _memories(card_gb: float, fed_gb: float) -> Dictionary:
+	return {"gpu": {"vram_gb": card_gb}, "memory": {"size_gb": fed_gb * PC}}
 
 
 func test_the_pc_memory_limits_the_card_memory() -> void:
 	for row: Array in [[23.0, 23.0], [24.0, 24.0], [32.0, 24.0]]:
 		var m: Machine = _state(_memories(24.0, row[0])).machines[0]
-		equal([m.memory_gb, m.pc_memory_gb], [24.0, row[0]], "the two memories")
-		equal(m.usable_memory_gb(), row[1], "for models with %s GB in the PC" % row[0])
+		equal([m.memory_gb, m.pc_memory_gb], [24.0, row[0] * PC], "the two memories")
+		equal(m.usable_memory_gb(), row[1], "for models with PC memory for %s GB" % row[0])
 
 
 func test_two_kits_and_two_cards_add_up() -> void:
 	var m: Machine = _state({
 		"gpu": [{"vram_gb": 24}, {"vram_gb": 24}],
-		"memory": [{"size_gb": 16}, {"size_gb": 24}]}).machines[0]
-	equal([m.memory_gb, m.pc_memory_gb, m.usable_memory_gb()], [48.0, 40.0, 40.0], "the smaller sum")
+		"memory": [{"size_gb": 16.0 * PC}, {"size_gb": 24.0 * PC}]}).machines[0]
+	equal([m.memory_gb, m.pc_memory_gb, m.usable_memory_gb()], [48.0, 40.0 * PC, 40.0], "the smaller sum")
 
 
 ## 1 billion parameters need 19.2 GB for the training.
 func test_a_run_needs_the_memory_in_the_cards_and_in_the_pc() -> void:
-	for row: Array in [[24.0, 19.2, ""], [19.2, 24.0, ""], [24.0, 19.1, "PC memory"], [19.1, 24.0, "card memory"]]:
-		var problem: String = _state(_memories(row[0], row[1])).training_problem(1, "Kevin", 1.0, 2.0)
-		if row[2] == "":
-			equal(problem, "", "%s GB and %s GB" % [row[0], row[1]])
-		else:
-			equal(problem, "Kevin needs 19.2 GB to train, but Rig has 19.1 GB of %s." % row[2], "the part")
+	var pc_need: String = "Kevin needs %.1f GB of PC memory to train, but Rig has %.1f GB." % [19.2 * PC, 19.1 * PC]
+	for row: Array in [[24.0, 19.2, ""], [19.2, 24.0, ""], [24.0, 19.1, pc_need],
+			[19.1, 24.0, "Kevin needs 19.2 GB of card memory to train, but Rig has 19.1 GB."]]:
+		equal(_state(_memories(row[0], row[1])).training_problem(1, "Kevin", 1.0, 2.0), row[2],
+				"%s GB on the cards, and PC memory for %s GB" % [row[0], row[1]])
 	equal(_state(_memories(6.0, 16.0)).training_problem(1, "Kevin", 1.0, 2.0),
-			"Kevin needs 19.2 GB to train, but Rig has 6.0 GB of card memory and 16.0 GB of PC memory.", "both")
+			"Kevin needs 19.2 GB of card memory and %.1f GB of PC memory to train, but Rig has 6.0 GB and %.1f GB." % [
+				19.2 * PC, 16.0 * PC], "both")
 
 
 func test_a_server_needs_the_memory_in_the_pc() -> void:
-	for row: Array in [[4.0, ""], [3.9, "Kevin needs 4.0 GB to serve, but Rig has 3.9 GB of PC memory."]]:
+	for row: Array in [[4.0, ""], [3.9, "Kevin needs %.1f GB of PC memory to serve, but Rig has %.1f GB." % [4.0 * PC, 3.9 * PC]]]:
 		var s: GameState = _state(_memories(24.0, row[0]))
 		_release(s, 2.0)
 		equal(s.serve_problem(1), row[1], "%s GB" % row[0])
@@ -181,7 +184,7 @@ func test_a_customer_does_not_ask_for_pc_memory() -> void:
 
 
 func test_the_first_values_fit_in_the_pc_memory() -> void:
-	var s: GameState = _state({"gpu": {"vram_gb": 24, "tflops": 60}, "memory": {"size_gb": 8}, "cpu": {"cores": 64}})
+	var s: GameState = _state({"gpu": {"vram_gb": 24, "tflops": 60}, "memory": {"size_gb": 8.0 * PC}, "cpu": {"cores": 64}})
 	var first: Vector2 = TrainForm.first_values(s.machines[0], TrainForm.LATER_HOURS)
 	near(first.x, 0.41, 0.0001, "8 / 19.2, rounded down")
 	equal(s.training_problem(1, "Kevin", first.x, first.y), "", "the first values are possible")
@@ -192,7 +195,7 @@ func test_the_models_app_says_which_memory_is_too_small() -> void:
 	_release(s, 2.0)
 	var app: ModelsApp = ModelsApp.new()
 	app.bind(s)
-	check(app.step_label.text.contains("2.0 GB of PC memory"), app.step_label.text)
+	check(app.step_label.text.contains("%.1f GB of PC memory" % (4.0 * PC)), app.step_label.text)
 	app.free()
 
 
@@ -243,7 +246,9 @@ func test_the_shop_says_what_the_parts_do() -> void:
 	check(cores.contains("6 cores feed cards with %s TFLOPS" % UiKit.number(6.0 * ModelMath.TFLOPS_FOR_CORE)), cores)
 	check(not cores.contains("at the same time"), "the old line is gone")
 	var kit: String = _help("memory", "size_gb", 16)
-	check(kit.contains("16 GB feed 16 GB of card memory"), kit)
+	check(kit.contains("16 GB feed %s GB of card memory" % UiKit.number(16.0 / PC)), kit)
+	var card: String = _help("gpu", "vram_gb", 24)
+	check(card.contains("The PC needs %s GB of memory to use all of it" % UiKit.number(24.0 * PC)), card)
 	var drive: String = _help("storage", "size_gb", 500)
 	check(drive.contains("500 GB hold the system and 22 billion tokens"), drive)
 
@@ -275,7 +280,8 @@ func test_the_sheet_shows_the_limit_of_the_memory() -> void:
 	var sheet: BuildSheet = _sheet(_memories(24.0, 16.0))
 	equal(sheet.text_of("memory"), "16 of 24", "the memory for models")
 	equal(sheet.text_of("model"), "0.83", "16 / 19.2, rounded down")
-	check(sheet.tip_of("memory").contains("The PC memory is the limit. These cards need 24 GB."), sheet.tip_of("memory"))
+	check(sheet.tip_of("memory").contains("%s GB of PC memory feed 16 GB of card memory." % UiKit.number(16.0 * PC)), sheet.tip_of("memory"))
+	check(sheet.tip_of("memory").contains("The PC memory is the limit. These cards need %s GB of it." % UiKit.number(24.0 * PC)), sheet.tip_of("memory"))
 	sheet.free()
 	sheet = _sheet(_memories(6.0, 16.0))
 	equal(sheet.text_of("memory"), "6", "no limit")
@@ -296,7 +302,7 @@ func test_the_sheet_of_a_pc_that_is_not_complete() -> void:
 	equal(sheet.text_of("speed"), "9", "the cards")
 	check(sheet.tip_of("speed").contains("No processor yet. These cards need 8 cores."), sheet.tip_of("speed"))
 	equal(sheet.text_of("memory"), "6", "the cards")
-	check(sheet.tip_of("memory").contains("No PC memory yet. These cards need 6 GB."), sheet.tip_of("memory"))
+	check(sheet.tip_of("memory").contains("No PC memory yet. These cards need %s GB of it." % UiKit.number(6.0 * PC)), sheet.tip_of("memory"))
 	equal(sheet.text_of("tokens"), "no drive", "no drive")
 	sheet.free()
 
@@ -321,14 +327,14 @@ func test_the_form_names_the_processor_that_slows_the_run() -> void:
 
 
 func test_the_form_names_the_part_that_stops_the_run() -> void:
-	var form: TrainForm = _form({"gpu": {"vram_gb": 24}, "memory": {"size_gb": 8}, "storage": {"size_gb": 100}})
+	var form: TrainForm = _form({"gpu": {"vram_gb": 24}, "memory": {"size_gb": 8.0 * PC}, "storage": {"size_gb": 100}})
 	check(not form.start_button.disabled, "the first guess fits: " + form.reason_label.text)
-	check(form.memory_label.tooltip_text.contains("24 GB of card memory and 8 GB of PC memory. The smaller one counts."),
+	check(form.memory_label.tooltip_text.contains("has 24 GB of card memory.\nIts %s GB of PC memory feed 8 GB of card memory." % UiKit.number(8.0 * PC)),
 			form.memory_label.tooltip_text)
 	# A form that is not in a scene does not hear its sliders.
 	form.size_slider.value = 0.5
 	form.refresh()
-	check(form.reason_label.text.contains("8.0 GB of PC memory"), form.reason_label.text)
+	check(form.reason_label.text.contains("needs %.1f GB of PC memory" % (9.6 * PC)), form.reason_label.text)
 	form.size_slider.value = 0.1
 	form.tokens_slider.value = 10.0
 	form.refresh()
