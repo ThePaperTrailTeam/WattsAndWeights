@@ -609,7 +609,7 @@ func _add_places(want: Dictionary) -> void:
 	want["sites"] = []
 	want["office_offered"] = false
 	for machine: Dictionary in want["machines"]:
-		machine.merge({"site": "garage", "rack": 0, "slot": 0})
+		machine.merge({"site": "garage", "rack": 0, "slot": 0, "dead": ""})
 	for run: Dictionary in want["runs"]:
 		run["machines"] = [run["machine_id"]]
 		run.erase("machine_id")

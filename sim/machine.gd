@@ -28,6 +28,8 @@ var is_on: bool = true
 var site_id: String = Site.GARAGE
 var rack: int = 0
 var slot: int = 0
+## The id of the part that died, or an empty text. The PC has no power until this part is a new one.
+var dead_part: String = ""
 ## The buff of the idle watts. `GameState` sets it.
 var idle_buff: float = 0.0
 ## The share that the garage equipment or the rack takes from the heat of the watts. `GameState` sets it.

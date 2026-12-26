@@ -14,6 +14,7 @@ signal changed
 ## `training_done`: `name`, `quality`, `model_id`.
 ## `first_dollar`: `name` of the model.
 ## `cash_negative`: `cash`. It comes again only after the cash was above zero.
+## `pc_fault`: a part of a PC in the office died. `machine`, `machine_id`, `part`, and `has_spare`.
 ## `office_offer`: the mail with the offer of the office is there. It has no values.
 ## `goal_done`: `goal`, an id of `Goals`. It comes one time for each goal.
 ## `delivery`: `count` of all parts of this morning, and `names` as one text.
@@ -670,16 +671,57 @@ func rebuild(machine_id: int, build: PcBuild, name: String) -> String:
 	inventory = left
 	machine.name = clean_name
 	machine.build = own_build
+	machine.dead_part = ""
 	machine.is_on = has_power(machine)
 	return _done()
 
 
-## The ids of the free parts, and then the ids of the parts in this machine.
+## The ids of the free parts, and then the ids of the parts in this machine. A dead part is waste.
 func _parts_for(machine: Machine) -> Array[String]:
 	var ids: Array[String] = inventory.duplicate()
+	ids.append_array(_good_parts(machine))
+	return ids
+
+
+## The ids of the parts of this machine that work.
+func _good_parts(machine: Machine) -> Array[String]:
+	var ids: Array[String] = []
 	for part: Part in machine.build.all_parts():
 		ids.append(part.id)
+	ids.erase(machine.dead_part)
 	return ids
+
+
+## Why the player cannot put a new part of the same kind in the place of the dead one, or an empty text.
+func swap_problem(machine_id: int) -> String:
+	var machine: Machine = find_machine(machine_id)
+	if machine == null:
+		return _no_machine(machine_id)
+	if machine.dead_part.is_empty():
+		return "%s has no dead part." % machine.name
+	if inventory.has(machine.dead_part):
+		return ""
+	var part: Part = catalog.find(machine.dead_part)
+	return _way_text(part) if ordered_count(part.id) > 0 else "You have no spare %s." % part.name
+
+
+## Puts a spare part in the place of the dead one. The PC goes on with the job that it had. For a
+## part of another kind, the player uses `rebuild`.
+func swap_part(machine_id: int) -> String:
+	var problem: String = swap_problem(machine_id)
+	if not problem.is_empty():
+		return problem
+	var machine: Machine = find_machine(machine_id)
+	inventory.erase(machine.dead_part)
+	machine.dead_part = ""
+	machine.is_on = has_power(machine)
+	return _done()
+
+
+## The money for a machine with all of its parts. A dead part brings nothing.
+func machine_value(machine: Machine) -> float:
+	var dead: Part = catalog.find(machine.dead_part)
+	return (machine.build.price() - (0.0 if dead == null else dead.price)) * sell_share()
 
 
 func sell_machine(machine_id: int) -> String:
@@ -689,7 +731,7 @@ func sell_machine(machine_id: int) -> String:
 	if machine.job != Machine.Job.IDLE:
 		return "%s is busy. You must stop it before you sell it." % machine.name
 	machines.erase(machine)
-	_pay("sales", machine.build.price() * sell_share())
+	_pay("sales", machine_value(machine))
 	return _done()
 
 
@@ -978,15 +1020,14 @@ func take_apart_problem(machine_id: int) -> String:
 	return ""
 
 
-## Moves all parts of a machine back to the inventory.
+## Moves all parts of a machine back to the inventory. A dead part goes away.
 func take_apart(machine_id: int) -> String:
 	var problem: String = take_apart_problem(machine_id)
 	if not problem.is_empty():
 		return problem
 	var machine: Machine = find_machine(machine_id)
 	machines.erase(machine)
-	for part: Part in machine.build.all_parts():
-		inventory.append(part.id)
+	inventory.append_array(_good_parts(machine))
 	return _done()
 
 
@@ -1159,7 +1200,7 @@ func reset_breaker(site_id: String = Site.GARAGE, rack: int = 0) -> String:
 		site.breaker_on = true
 	for machine: Machine in machines:
 		if machine.site_id == site_id and (rack == 0 or machine.rack == rack):
-			machine.is_on = site.has_power(machine.rack)
+			machine.is_on = has_power(machine)
 	return _done()
 
 
@@ -1187,6 +1228,7 @@ func step_hour() -> void:
 		_offer_office()
 	_take_delivery()
 	_step_internet()
+	_step_faults()
 	_send()
 
 
@@ -1458,10 +1500,10 @@ func _all_watts() -> float:
 	return total
 
 
-## True if the breakers of the place and of the rack give power to this machine.
+## True if the place and the rack give power to this machine, and no part of it is dead.
 func has_power(machine: Machine) -> bool:
 	var site: Site = find_site(machine.site_id)
-	return site != null and site.has_power(machine.rack)
+	return site != null and machine.dead_part.is_empty() and site.has_power(machine.rack)
 
 
 ## The step asks for a room many times, so each place keeps its temperature.
@@ -1513,6 +1555,31 @@ func _step_office_power(site: Site) -> float:
 		watts = 0.0
 	site.room_c = temperature(site.id)
 	return watts
+
+
+## The faults of the office, at the end of the hour.
+func _step_faults() -> void:
+	if not has_office():
+		return
+	var count: int = _events.size()
+	for machine: Machine in machines:
+		if machine.site_id == Site.OFFICE and machine.is_on and FaultBook.is_fault(rng.seed, machine.id, hour):
+			_break_part(machine)
+	if _events.size() > count:
+		_set_rates(_all_watts(), _user_limit())
+
+
+## One part of this machine dies. The machine keeps its job for the time after the repair.
+func _break_part(machine: Machine) -> void:
+	var part: Part = FaultBook.dead_part(machine.build, rng.seed, machine.id, hour)
+	if part == null:
+		return
+	machine.dead_part = part.id
+	machine.is_on = false
+	_events.append({
+		"type": "pc_fault", "machine": machine.name, "machine_id": machine.id, "part": part.name,
+		"has_spare": inventory.has(part.id),
+	})
 
 
 func _turn_off(site_id: String, rack: int = 0) -> void:
@@ -1783,6 +1850,8 @@ func _job_problem(machine_id: int) -> String:
 		return "%s is busy. You must stop it first." % machine.name
 	if not machine.has_card():
 		return "%s has no graphics card, so it cannot train or serve a model." % machine.name
+	if not machine.dead_part.is_empty():
+		return "A part of %s is dead: %s. Change it first." % [machine.name, catalog.find(machine.dead_part).name]
 	if not has_power(machine):
 		return "The breaker is off. Reset it first."
 	return ""
@@ -1875,6 +1944,7 @@ static func _machine_to_dict(machine: Machine) -> Dictionary:
 	return {
 		"id": machine.id, "name": machine.name, "job": int(machine.job), "is_on": machine.is_on,
 		"site": machine.site_id, "rack": machine.rack, "slot": machine.slot,
+		"dead": machine.dead_part,
 		"parts": machine.build.all_parts().map(func(part: Part) -> String: return part.id),
 	}
 
@@ -1902,6 +1972,7 @@ static func _machine_from_dict(d: Dictionary, parts: Catalog, read: Reader) -> M
 	machine.site_id = read.text(d, "site")
 	machine.rack = read.integer(d, "rack", 0, Site.MAX_RACKS)
 	machine.slot = read.integer(d, "slot", 0, Site.RACK_PLACES)
+	machine.dead_part = read.text(d, "dead")
 	var build: PcBuild = _build_from(read.texts(d, "parts"), parts)
 	if build == null or not build.can_start():
 		read.ok = false
@@ -2070,7 +2141,7 @@ func _is_consistent() -> bool:
 			return false
 		if machine.job == Machine.Job.IDLE:
 			continue
-		# Only the breaker turns off a machine that keeps its job.
+		# Only a power fault or a dead part turns off a machine that keeps its job.
 		if not machine.has_card() or machine.is_on != has_power:
 			return false
 		if machine.job == Machine.Job.TRAIN:
@@ -2094,9 +2165,12 @@ func _is_placed() -> bool:
 		return false
 	for machine: Machine in machines:
 		if machine.site_id == Site.GARAGE:
-			if machine.rack != 0 or machine.slot != 0:
+			if machine.rack != 0 or machine.slot != 0 or not machine.dead_part.is_empty():
 				return false
 			continue
+		if not machine.dead_part.is_empty() and not machine.build.all_parts().any(
+				func(part: Part) -> bool: return part.id == machine.dead_part):
+			return false
 		var site: Site = find_site(machine.site_id)
 		if site == null or site.rack(machine.rack) == null or machine.slot < 1 \
 				or machine_at(machine.rack, machine.slot) != machine:
