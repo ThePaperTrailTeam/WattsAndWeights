@@ -87,7 +87,7 @@ func refresh() -> void:
 	for one: Contract in _state.offers() + _state.signed_contracts():
 		var row: OsList.Row = OsList.Row.make(str(one.id), PackedStringArray([
 			company(one), UiKit.count(one.users), str(one.quality),
-			UiKit.money(one.pay_per_hour() * 24.0), _state_word(one)]))
+			UiKit.money(_state.contract_pay(one) * 24.0), _state_word(one)]))
 		row.is_strong = one.start == 0
 		rows.append(row)
 		key += "|%s %d" % [" ".join(row.cells), one.down_hours]
@@ -147,9 +147,9 @@ func _show_item() -> void:
 	name_label.text = company(one)
 	letter_label.text = (texts.get(one.customer, {}) as Dictionary).get("letter", "")
 	terms_label.text = ("The PCs of the office serve %s users at all hours, with a model of quality %d or more. " \
-			+ "The company pays %s a day for %d days. In each month of 30 days, %d hours down are free. " \
+			+ "The company pays %s a day for %d days, and more for a better model. In each month of 30 days, %d hours down are free. " \
 			+ "Each hour after that costs %s. After %d hours down, the company leaves.") % [
-				UiKit.count(one.users), one.quality, UiKit.money(one.pay_per_hour() * 24.0), Contract.TERM_DAYS,
+				UiKit.count(one.users), one.quality, UiKit.money(_state.contract_pay(one) * 24.0), Contract.TERM_DAYS,
 				Contract.FREE_HOURS, UiKit.money(one.penalty_per_hour()), Contract.LEAVE_HOURS]
 	state_label.text = _state_text(one)
 	var reason: String = _state.sign_problem(one.id) if is_offer else ""

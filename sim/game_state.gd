@@ -1588,8 +1588,17 @@ func contract_money_per_hour() -> float:
 	var total: float = 0.0
 	for one: Contract in contracts:
 		if one.is_running(hour):
-			total += one.money_now()
+			total += one.money_now(_live_quality())
 	return total
+
+
+## The money that this contract, or this offer, pays for one hour with the live model.
+func contract_pay(one: Contract) -> float:
+	return one.pay_per_hour(_live_quality())
+
+
+func _live_quality() -> float:
+	return 0.0 if live_model() == null else live_model().quality
 
 
 ## Why the player cannot sign this offer, or an empty text.
@@ -1672,7 +1681,7 @@ func _step_contracts() -> void:
 		one.is_down = float(one.users) > room
 		if not one.is_down:
 			room -= float(one.users)
-			_pay("contracts", one.pay_per_hour())
+			_pay("contracts", contract_pay(one))
 			continue
 		one.down_hours += 1
 		if not was_down:

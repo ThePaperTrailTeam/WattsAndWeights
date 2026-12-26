@@ -54,7 +54,7 @@ func test_an_offer_shows_its_words_and_what_is_missing() -> void:
 	var one: Contract = _offer(state)
 	var app: ContractsApp = _app(state)
 	equal(app.list.rows[0].cells, PackedStringArray(["The carpet shop", "200", "45",
-		UiKit.money(one.pay_per_hour() * 24.0), "New offer"]), "the row")
+		UiKit.money(state.contract_pay(one) * 24.0), "New offer"]), "the row")
 	equal(app.letter_label.text, "We sell carpets.", "the letter")
 	check(app.terms_label.text.contains(UiKit.money(one.penalty_per_hour())), app.terms_label.text)
 	check(app.state_label.text.contains("no end"), app.state_label.text)

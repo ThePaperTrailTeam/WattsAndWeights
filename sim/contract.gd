@@ -31,11 +31,14 @@ var down_hours: int = 0
 var is_down: bool = false
 
 
-## The money of one hour. A better model must pay more, because it needs more cards.
-func pay_per_hour() -> float:
-	return float(users) * SHARE * Market.fair_price(quality) * pow(float(quality) / BASE, 3.0) / Market.HOURS_PER_MONTH
+## The money of one hour. A better model must pay more, because it needs more cards. `live` is the
+## quality of the model that serves. The company pays for it if it is better than the contract asks.
+func pay_per_hour(live: float = 0.0) -> float:
+	var paid: float = maxf(float(quality), roundf(live))
+	return float(users) * SHARE * Market.fair_price(paid) * pow(paid / BASE, 3.0) / Market.HOURS_PER_MONTH
 
 
+## The penalty never grows with the model, so the player knows it before the signature.
 func penalty_per_hour() -> float:
 	return PENALTY * pay_per_hour()
 
@@ -50,9 +53,9 @@ func free_hours() -> int:
 
 
 ## The money of the hour that is now, below zero for a penalty.
-func money_now() -> float:
+func money_now(live: float = 0.0) -> float:
 	if not is_down:
-		return pay_per_hour()
+		return pay_per_hour(live)
 	return -penalty_per_hour() if down_hours > FREE_HOURS else 0.0
 
 

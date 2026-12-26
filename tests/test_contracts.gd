@@ -170,10 +170,23 @@ func test_a_contract_pays_each_hour_and_takes_the_room_of_users() -> void:
 	_steps(s, 24)
 	check(_is_quiet(s) and not one.is_down, "it is up")
 	var paid: float = s.ledger.day_total(200, "contracts")
-	near(paid, one.pay_per_hour() * 24.0, 0.01, "the money")
-	near(s.contract_money_per_hour(), one.pay_per_hour(), 0.0001, "the rate")
-	near(s.net_per_hour(), s.income_per_hour + one.pay_per_hour() - s.cost_per_hour - s.internet.fee_per_hour()
+	near(paid, s.contract_pay(one) * 24.0, 0.01, "the money")
+	near(s.contract_money_per_hour(), s.contract_pay(one), 0.0001, "the rate")
+	near(s.net_per_hour(), s.income_per_hour + s.contract_pay(one) - s.cost_per_hour - s.internet.fee_per_hour()
 			- s.office_rent_per_hour(), 0.0001, "the profit of an hour")
+
+
+func test_a_company_pays_for_a_better_model_than_it_asked_for() -> void:
+	var s: GameState = _office(2)
+	var one: Contract = _run(s, 200, 45)
+	near(s.contract_pay(one), one.pay_per_hour(50.0), 1e-9, "the model has the quality 50")
+	check(s.contract_pay(one) > one.pay_per_hour(), "more than for the quality 45")
+	near(one.pay_per_hour(40.0), one.pay_per_hour(), 1e-9, "never less than the contract says")
+	near(one.penalty_per_hour(), one.pay_per_hour() * 3.0, 1e-9, "the penalty stays")
+	s.live_model().quality = 60.0
+	var before: float = s.ledger.day_total(200, "contracts")
+	s.step_hour()
+	near(s.ledger.day_total(200, "contracts") - before, one.pay_per_hour(60.0), 0.001, "the money of an hour")
 
 
 func test_only_the_pcs_of_the_office_count() -> void:
