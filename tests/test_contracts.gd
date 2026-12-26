@@ -265,3 +265,16 @@ func test_the_alert_tells_of_the_free_hours_and_then_of_the_cost() -> void:
 	_steps(s, 6)
 	equal(texts.call(), ["2 contracts have no service. It costs %s each hour." % UiKit.money(one.penalty_per_hour())],
 			"one of them costs money")
+
+
+func test_a_pc_of_the_office_is_needed_while_a_contract_needs_it() -> void:
+	var s: GameState = _office(3)
+	equal(s.stop(s.machines[0].id), "", "one PC is free")
+	var paper: JobPaper = JobPaper.new()
+	paper.bind(s)
+	for want: Array in [[0, "not needed"], [500, "192 users"]]:
+		if want[0] > 0:
+			_run(s, want[0])
+		paper.show_machine(s.machines[0].id)
+		equal(paper.serve_key.detail, want[1], "%d promised users" % want[0])
+	paper.free()

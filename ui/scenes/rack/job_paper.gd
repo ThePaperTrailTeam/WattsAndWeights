@@ -220,11 +220,15 @@ func _show_serve(machine: Machine) -> void:
 	serve_key.detail = "%s users" % UiKit.count(floori(room))
 	# An outage ends after some hours, so the limit here is the line with no outage.
 	var carried: float = _state.internet.plan().users()
-	if _state.capacity() >= minf(_state.target_users(), carried):
+	# The users of the contracts need the PCs of the office, also when the line is full.
+	var is_short: bool = machine.site_id == Site.OFFICE and _state.office_capacity() < float(_state.promised_users())
+	if is_short:
+		help = "Your contracts need more PCs of the office that serve.\n" + help
+	elif _state.capacity() >= minf(_state.target_users(), carried):
 		serve_key.detail = "not needed"
-	if _state.capacity() >= carried and carried < _state.target_users():
+	if not is_short and _state.capacity() >= carried and carried < _state.target_users():
 		help = "Your PCs already serve all users that your internet line carries. A better line brings more users.\n" + help
-	elif _state.capacity() >= _state.target_users():
+	elif not is_short and _state.capacity() >= _state.target_users():
 		help = "Your PCs already serve all users who want %s. A better model brings more users.\n" % \
 				model.name + help
 	if machine.load_watts > machine.supply_watts:
