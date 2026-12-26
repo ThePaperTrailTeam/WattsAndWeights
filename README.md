@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/media/banner.png" alt="Watts & Weights: a lit garage with the name on the wall above the rack, an old PC on the left, and the breaker box with no red light" width="760">
+<img src="docs/media/banner.png" alt="Watts & Weights: a lit garage with the name on the wall above the rack, an old PC and the breaker boxes on the left, and a router with a network switch above the window" width="760">
 
 ### Try not to trip the breaker.
 
@@ -68,11 +68,11 @@ The game is free, offline, and has no account. It sends nothing to anyone.
 
 ![The closed garage door at night, with the name of the game on it, a sheet with the menu, a yellow demo note, and light below the door](docs/media/door.png)
 
-![The lit garage: the PC on the left, the rack of 8 PCs ahead, and the workshop on the right, with the keys A, W, and D](docs/media/garage-night.png)
+![The lit garage: the PC on the left, the router and the switch above the window, the rack of 8 PCs ahead, and the workshop on the right, with the keys A, W, and D](docs/media/garage-night.png)
 
 | | |
 |:---:|:---:|
-| ![The shop of Shutters 99 on the PC, with 12 parts and a sticky note with the next goal](docs/media/pc.png) | ![The workshop seen from above: an open case with a board, and the parts on the table](docs/media/bench.png) |
+| ![The shop of Shutters 99 on the PC in December 2022, with a list of graphics cards, the values of one card, and a sticky note with the next step](docs/media/pc.png) | ![The workshop seen from above: an open case with a board, a graphics card, and a drive, two parts on the table, and the sheet with the values of the PC on the wall](docs/media/bench.png) |
 | The shop on the PC | The workshop |
 | ![The near view of a PC on the rack that trains a model, with a paper to show or stop the training](docs/media/rack.png) | ![The dark garage after a breaker trip, with a red light on the breaker box](docs/media/breaker-off.png) |
 | A PC on the rack | The breaker is off |
