@@ -11,7 +11,7 @@ real parts, build a PC that works, and train a small AI model on it. Sell
 access to the model, and pay the power bill. The simulation is serious. The
 world around it is not.
 
-| 12 | 8 | 12 | 10 | 10 |
+| 225 | 8 | 12 | 11 | 11 |
 |:---:|:---:|:---:|:---:|:---:|
 | real parts | PCs in the garage | repair jobs | goals | items for the desk and the garage |
 
@@ -40,7 +40,7 @@ world around it is not.
 ---
 
 > [!NOTE]
-> **Version 0.2.4 is an early demo.** Expect faults.
+> **Version 0.3.0 is an early demo.** Expect faults.
 > Only the **garage** stage exists, and saves of the demo can stop working in a later version.
 > The Windows and Linux files were made on a Mac and
 > have **never run** on Windows or Linux. Scripts tested the game on macOS,
@@ -56,9 +56,11 @@ the workshop. The PC runs Shutters 99, an old gray operating system with
 your shop, mail, money, and models.
 
 Build a PC at the workshop. The game refuses a part that does not fit, and
-says why. Train a model at the rack, set a price at the PC, and watch the
+says why. The processor, the memory, and the drives limit the graphics cards,
+so a balanced PC is better than one large card. Train a model at the rack, set a price at the PC, and watch the
 electricity. If the PCs draw too much power, the breaker trips and the room
-goes dark. You must go to the garage and reset it.
+goes dark. You must go to the garage and reset it. Your users come through the
+internet line of the garage, and that line also has a limit and bad days.
 
 The game is free, offline, and has no account. It sends nothing to anyone.
 
@@ -80,14 +82,18 @@ The game is free, offline, and has no account. It sends nothing to anyone.
 1. **Open the garage.** Select New game on the sheet on the door.
 2. **Look at the sticky note** on the monitor. It holds the guide and your
    next goal.
-3. **Buy parts** in the shop on the PC. It sells 12 real parts.
-4. **Build a PC** at the workshop, and test it on the bench.
+3. **Buy parts** in the shop on the PC. It sells 77 real parts at the start.
+   Each later part goes on sale on its real launch date.
+4. **Build a PC** at the workshop, and test it on the bench. The sheet on the
+   wall shows a value in red if another part limits the cards.
 5. **Train a model** at the rack. A bigger model needs more memory and more
    time.
 6. **Set a price** at the PC and sell access, or rent a PC out.
 7. **Watch the power.** Reset the breaker in the garage if it trips.
 8. **Watch the internet line.** It carries only some users, and it can go
    out for some hours. Order a better line in the program Internet.
+9. **Connect the PCs that serve.** The router on the wall has 2 free ports, and
+   each PC that serves needs one. A network switch from the store adds 8.
 
 The game saves by itself and when you quit.
 
@@ -143,17 +149,28 @@ is slow, lower the light in the video options.
 
 - A 3D garage with a PC, a rack, a workshop, and a breaker box, seen as
   a person who stands there sees it
-- 12 real parts, with real names and specifications, and the real rules:
-  socket, memory type, card length, cooler height, case form, and power
+- 225 real parts, with real names and specifications: 60 graphics cards, 47
+  processors, 29 motherboards, 20 memory kits, 20 drives, 18 power supplies, 16
+  cases, and 15 coolers. The newest part is from September 2025
+- The real rules: socket, memory type, card length, thick cards, cooler height,
+  case form, and power
+- The other parts limit the cards. In training and rental, each processor core
+  feeds 1.25 TFLOPS. Each GB of card memory that a model uses needs 2 GB of
+  memory in the PC. The drives need 60 GB for the system, and 20 GB for each
+  billion tokens of training text
 - A test bench: a weak power supply or a hot card fails there, and costs no
   training run
 - Training, serving, and renting out models, with the formulas for the size
   of the model, the data, and the speed of the card
+- An internet line with a router on the wall. Four lines carry 100 to 1,200
+  users, and each has a fee and outages of some hours. The mail tells the cause.
+  A second, mobile line has no outages and keeps up to 150 users online
+- Rental and repairs need no fast line, so an outage never stops all income
 - 12 repair jobs: take a broken PC, find the fault, and give it back
-- 10 goals on the sticky note
+- 11 goals on the sticky note
 - Shutters 99: shop, inventory, finances, models, chat, mail, news, store,
-  and display settings
-- 27 things in the store, 92 news items, and 27 mails. Most jokes are dry
+  odd jobs, internet, goals, and display settings
+- 28 things in the store, 92 news items, and 33 mails. Most jokes are dry
 - 7 speeds, from paused to 100 times
 - A garage door as the main menu. It rolls up, and you walk in. The light below
   it grows with the number of your PCs
@@ -165,7 +182,7 @@ is slow, lower the light in the video options.
 
 ## What is not there yet
 
-- The full catalog of parts. This version has 12
+- The full catalog of parts. The design plans 720, and this version has 225
 - The stages after the garage: the office and the data center
 - Rivals, research, and people
 - A run on Windows and Linux. We only checked the files
@@ -207,7 +224,7 @@ To make a release:
 
 1. Set `config/version` in `project.godot`, and commit it to `main`.
 2. Make a tag `v` plus the version, on that commit, and push the tag. For
-   example, the version `0.2.4` has the tag `v0.2.4`.
+   example, the version `0.3.0` has the tag `v0.3.0`.
 3. The workflow stops if the tag and `config/version` differ, if the commit is
    not on `main`, or if a release with this tag exists. Then it runs the check
    on three systems, runs `tools/release.sh` on macOS, and makes a **draft**
