@@ -145,3 +145,36 @@ func test_the_parts_have_their_own_places_in_a_rack_case() -> void:
 			check(shell.encloses(card), "card %d of three slots is in the case" % index)
 			check(card.end.y <= PartSizes.floor_mm(box), "card %d is not in the place of the supply" % index)
 	equal(PartSizes.board_at(TestParts.make("case")), PartSizes.BOARD_AT, "a tower keeps the place of its board")
+
+
+func test_the_front_of_a_rack_pc_is_cheap_and_shows_its_state() -> void:
+	for fans: int in [1, 2, 3]:
+		var box: Part = _rack({"id": "front_%d" % fans, "front_fans": fans, "front_bays": 3 - fans})
+		var front: ArrayMesh = RackModel.front_mesh(box, RackModel.Light.GOOD, "PC 12")
+		var size: AABB = front.get_aabb()
+		near(size.size.x, 0.4826, 0.0002, "the front has the width of a rack")
+		near(size.size.y, 0.1768, 0.0002, "and a height of almost four units")
+		near(size.get_center().x, 0.0, 0.0002, "its middle is the origin")
+		near(size.get_center().y, 0.0, 0.0002, "in the two directions")
+		near(size.end.z, RackModel.HANDLE, 0.001, "the handles come to the person")
+		var triangles: int = 0
+		for surface: int in front.get_surface_count():
+			var index: int = front.surface_get_array_index_len(surface)
+			@warning_ignore("integer_division")
+			triangles += (index if index > 0 else front.surface_get_array_len(surface)) / 3
+		check(triangles < 3000, "18 fronts are cheap: %d triangles" % triangles)
+		check(front.get_surface_count() <= 9, "and few materials: %d" % front.get_surface_count())
+		check(RackModel.front_mesh(box, RackModel.Light.GOOD, "PC 12") == front, "the same front is made one time")
+		equal(_glow(front), 2, "a good PC has the light of the power and the light of the drives")
+		equal(_glow(RackModel.front_mesh(box, RackModel.Light.BAD)), 1, "a PC with a fault has one light")
+		equal(_glow(RackModel.front_mesh(box)), 0, "a PC with no power has none")
+
+
+## The number of materials of a mesh that give light.
+func _glow(mesh: ArrayMesh) -> int:
+	var count: int = 0
+	for surface: int in mesh.get_surface_count():
+		var material: StandardMaterial3D = mesh.surface_get_material(surface) as StandardMaterial3D
+		if material.has_meta("energy") and material.emission_energy_multiplier > 0.0:
+			count += 1
+	return count
