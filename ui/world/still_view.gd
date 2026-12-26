@@ -7,14 +7,16 @@ extends Control
 ## While the layers draw again, the view shows a copy of the last full picture. The new
 ## room comes with a short fade, and never in parts.
 ##
-## The view has still pictures for each place of `GarageWorld.STILLS`. A push shows a part
-## of the picture of the garage. For a real turn of the camera, the world draws in each
+## The view has still pictures for each view of its world: a place where the player can be. A push
+## shows a part of the picture of the full room. For a real turn of the camera, the world draws in each
 ## frame at half the size, and the owner gives the camera its place in each frame.
 
 const SHADER: Shader = preload("res://ui/world/still_mix.gdshader")
 const PACK: Shader = preload("res://ui/world/still_pack.gdshader")
 ## The bytes of one point of a store: 8 bits for each color, not 16.
 const STORE_BYTES: int = 4
+## The number of the light layers of a room.
+const LAYER_COUNT: int = 4
 ## The weights go to their new values at this speed, in parts of the way in one second.
 const FADE: float = 4.0
 ## The seconds in which a new room comes in, and the wait after the last change of the size.
@@ -22,15 +24,15 @@ const COVER_SECONDS: float = 0.3
 const SIZE_WAIT: float = 0.2
 ## Each side of a 3D picture is a multiple of this number of pixels.
 const SIZE_STEP: int = 4
-## The places whose pictures are always ready. The view makes the pictures of each other
+## The places whose pictures are always ready: the full room, and the computer. The view makes the pictures of each other
 ## place when the player goes there, so that they use no video memory before.
 const EAGER: Array[String] = ["garage", "computer"]
 ## The places that the player sees only for a short time. Such a place gives its pictures
 ## back when a different place shows, and not one place later.
 const BRIEF: Array[String] = ["door"]
 
-## The world with `LAYERS`, `key()`, `build()` and `show_layer()`.
-var world: GarageWorld
+## The room that the view shows.
+var world: StillWorld
 ## True for the low light quality: the pictures have half the size.
 var is_low: bool = false
 ## The things that move with the picture are children of this control.
@@ -40,7 +42,7 @@ var live: Control
 var requests: int = 0
 var layers_drawn: int = 0
 
-## The part of the picture of the garage that fills the view, from 0 to 1.
+## The part of the picture of the full room that fills the view, from 0 to 1.
 var window: Rect2 = Rect2(0.0, 0.0, 1.0, 1.0)
 ## The number of frames that the world drew for a camera that moves. A test reads it.
 var live_frames: int = 0
@@ -50,7 +52,6 @@ var _view: SubViewport
 var _stores: Dictionary[String, SubViewport] = {}
 ## The picture of each place, and its mix.
 var _pictures: Dictionary[String, ColorRect] = {}
-var _picture: ColorRect
 var _mix: ShaderMaterial
 var _queue: Array[String] = []
 ## The place whose still picture shows, and how much of the picture of the computer shows.
@@ -106,14 +107,6 @@ var _must_drop: bool = false
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip_contents = true
-	for place: String in GarageWorld.STILLS:
-		var picture: ColorRect = ColorRect.new()
-		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		picture.color = Color.BLACK
-		picture.visible = place == "garage"
-		add_child(picture)
-		_pictures[place] = picture
-	_picture = _pictures["garage"]
 	_black = ImageTexture.create_from_image(Image.create_empty(2, 2, false, Image.FORMAT_RGB8))
 	_cover = TextureRect.new()
 	_cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -148,8 +141,24 @@ func can_draw() -> bool:
 	return is_inside_tree() and is_visible_in_tree() and DisplayServer.get_name() != "headless" and size.x > 8.0 and size.y > 8.0
 
 
-func set_world(new_world: GarageWorld) -> void:
+## Gives the view its room, one time. The view shows the full room first.
+func set_world(new_world: StillWorld) -> void:
 	world = new_world
+	_shown = world.main_view()
+	_cover_from = _shown
+	for place: String in world.views():
+		var picture: ColorRect = ColorRect.new()
+		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		picture.color = Color.BLACK
+		picture.visible = place == _shown
+		add_child(picture)
+		move_child(picture, _pictures.size())
+		_pictures[place] = picture
+
+
+## The places whose pictures are always ready.
+func _eager() -> Array[String]:
+	return [world.main_view(), "computer"]
 
 
 ## Sets the weights of the layers and the exposure. With `at_once`, there is no soft change.
@@ -205,11 +214,11 @@ func _fill_queue() -> void:
 	if world == null:
 		return
 	var places: Array[String] = [_shown, _wanted]
-	places.append_array(EAGER)
+	places.append_array(_eager())
 	for place: String in places:
-		if place.is_empty() or not world.has_view(place) or _valid.get(place, "") == _place_key(place) or _queue.has("%s/%s" % [place, world.LAYERS[0]]):
+		if place.is_empty() or not world.has_view(place) or _valid.get(place, "") == _place_key(place) or _queue.has("%s/%s" % [place, world.layers()[0]]):
 			continue
-		for layer: String in world.LAYERS:
+		for layer: String in world.layers():
 			if not _queue.has("%s/%s" % [place, layer]):
 				_queue.append("%s/%s" % [place, layer])
 	# The place that shows goes before a place that waited longer.
@@ -229,8 +238,8 @@ func want_view(place: String) -> void:
 ## wants. The pictures of each other place go when the player leaves it.
 func kept_places() -> Array[String]:
 	var out: Array[String] = []
-	for place: String in GarageWorld.STILLS:
-		if EAGER.has(place) or place == _shown or place == _wanted or (place == _last and not BRIEF.has(place)):
+	for place: String in world.views():
+		if _eager().has(place) or place == _shown or place == _wanted or (place == _last and not BRIEF.has(place)):
 			out.append(place)
 	return out
 
@@ -243,7 +252,7 @@ static func most_places() -> int:
 
 ## The video memory that the pictures of one place need at a size, in bytes.
 static func place_bytes(pixels: Vector2i) -> int:
-	return pixels.x * pixels.y * STORE_BYTES * GarageWorld.LAYERS.size()
+	return pixels.x * pixels.y * STORE_BYTES * LAYER_COUNT
 
 
 ## Gives back the video memory of the places that do not keep their pictures.
@@ -254,10 +263,10 @@ func _drop_old() -> void:
 	if _must_drop:
 		return
 	var kept: Array[String] = kept_places()
-	for place: String in GarageWorld.STILLS:
-		if kept.has(place) or (_stores["%s/%s" % [place, world.LAYERS[0]]] as SubViewport).size == DrawnFrame.IDLE_SIZE:
+	for place: String in world.views():
+		if kept.has(place) or (_stores["%s/%s" % [place, world.layers()[0]]] as SubViewport).size == DrawnFrame.IDLE_SIZE:
 			continue
-		for layer: String in world.LAYERS:
+		for layer: String in world.layers():
 			DrawnFrame.rest(_stores["%s/%s" % [place, layer]])
 			_queue.erase("%s/%s" % [place, layer])
 		_valid.erase(place)
@@ -286,7 +295,7 @@ func pause_live() -> void:
 
 # ------------------------------------------------------------------- the places and the moves
 
-## Shows the still picture of one place of `GarageWorld.STILLS`.
+## Shows the still picture of one place.
 func show_place(place: String) -> void:
 	if not _pictures.has(place):
 		return
@@ -421,9 +430,9 @@ func fov() -> float:
 
 
 ## True if the 2D things must follow the part of the picture themselves:
-## the still picture of the garage shows, and they are children of `live`.
+## the still picture of the full room shows, and they are children of `live`.
 func is_flat() -> bool:
-	return not _is_live and _live_alpha <= 0.0 and _shown == "garage"
+	return not _is_live and _live_alpha <= 0.0 and world != null and _shown == world.main_view()
 
 
 ## True if the layers are complete and the cover is gone.
@@ -506,7 +515,7 @@ static func whole_size(pixels: Vector2) -> Vector2i:
 	return Vector2i(maxi(roundi(pixels.x / float(SIZE_STEP)) * SIZE_STEP, 8), maxi(roundi(pixels.y / float(SIZE_STEP)) * SIZE_STEP, 8))
 
 
-## The place of a point of the view of the garage on the screen, with the part that shows.
+## The place of a point of the view of the full room on the screen, with the part that shows.
 func window_scale() -> float:
 	return 1.0 / maxf(window.size.y, 0.01)
 
@@ -517,13 +526,14 @@ func _place() -> void:
 	var corner: Vector2 = -window.position * size * grow
 	for place: String in _pictures:
 		var frame: Rect2 = frame_of(_pixels_of(place), size)
-		var is_pushed: bool = place == "garage"
+		var is_pushed: bool = place == world.main_view()
 		_pictures[place].scale = Vector2(grow, grow) if is_pushed else Vector2.ONE
 		_pictures[place].position = corner + frame.position * grow if is_pushed else frame.position
 		_pictures[place].size = frame.size
 	var cover: Rect2 = frame_of(_hold.size if _hold != null else picture_size(), size)
-	_cover.scale = Vector2(grow, grow) if _cover_from == "garage" else Vector2.ONE
-	_cover.position = corner + cover.position * grow if _cover_from == "garage" else cover.position
+	var is_main: bool = world != null and _cover_from == world.main_view()
+	_cover.scale = Vector2(grow, grow) if is_main else Vector2.ONE
+	_cover.position = corner + cover.position * grow if is_main else cover.position
 	_cover.size = cover.size
 	var moving: Rect2 = frame_of(_live_view.size if _live_view != null else picture_size(), size)
 	_live_picture.position = moving.position
@@ -541,7 +551,7 @@ func _place() -> void:
 func _pixels_of(place: String) -> Vector2i:
 	if _stores.is_empty():
 		return picture_size()
-	var pixels: Vector2i = _stores["%s/%s" % [place, world.LAYERS[0]]].size
+	var pixels: Vector2i = _stores["%s/%s" % [place, world.layers()[0]]].size
 	return pixels if pixels != DrawnFrame.IDLE_SIZE else picture_size()
 
 
@@ -551,8 +561,8 @@ func _show_mix() -> void:
 	var names: Array[String] = ["a", "b", "c", "d"]
 	for picture: ColorRect in _pictures.values():
 		var mix: ShaderMaterial = picture.material
-		for index: int in world.LAYERS.size():
-			var color: Color = _now.get(world.LAYERS[index], Color.BLACK)
+		for index: int in world.layers().size():
+			var color: Color = _now.get(world.layers()[index], Color.BLACK)
 			mix.set_shader_parameter("weight_" + names[index], Vector3(color.r, color.g, color.b))
 		mix.set_shader_parameter("exposure", _exposure)
 	(_live_picture.material as ShaderMaterial).set_shader_parameter("exposure", _exposure)
@@ -572,10 +582,10 @@ func _set_up() -> void:
 		world.build()
 		_view.add_child(world)
 		var names: Array[String] = ["a", "b", "c", "d"]
-		for place: String in GarageWorld.STILLS:
+		for place: String in world.views():
 			var mix: ShaderMaterial = ShaderMaterial.new()
 			mix.shader = SHADER
-			for index: int in world.LAYERS.size():
+			for index: int in world.layers().size():
 				var store: SubViewport = SubViewport.new()
 				store.size = DrawnFrame.IDLE_SIZE
 				store.disable_3d = true
@@ -591,11 +601,11 @@ func _set_up() -> void:
 				copy.stretch_mode = TextureRect.STRETCH_SCALE
 				store.add_child(copy)
 				add_child(store)
-				_stores["%s/%s" % [place, world.LAYERS[index]]] = store
+				_stores["%s/%s" % [place, world.layers()[index]]] = store
 				mix.set_shader_parameter("layer_" + names[index], store.get_texture())
 			mix.set_shader_parameter("packed", 1.0)
 			_pictures[place].material = mix
-		_mix = _pictures["garage"].material
+		_mix = _pictures[world.main_view()].material
 		# The camera that moves has its own small viewport in the same world, so that its
 		# buffers and its shadows are ready before a move starts.
 		_live_view = SubViewport.new()
@@ -632,7 +642,7 @@ func _set_up() -> void:
 	# A place that the player did not see yet has no pictures, and its stores stay small.
 	for name: String in _stores:
 		var store: SubViewport = _stores[name]
-		if store.size != pixels and (EAGER.has(name.get_slice("/", 0)) or store.size != DrawnFrame.IDLE_SIZE):
+		if store.size != pixels and (_eager().has(name.get_slice("/", 0)) or store.size != DrawnFrame.IDLE_SIZE):
 			store.size = pixels
 			(store.get_child(0) as Control).size = Vector2(pixels)
 			# The new size makes the store empty, so its place needs all its pictures again.
@@ -687,7 +697,7 @@ func _draw_next() -> void:
 	# Only new pictures of the place that shows need the cover. A new size makes its pictures empty,
 	# also when a different place is the next one.
 	var is_shown: bool = next == _shown or (_view != null and _has_pictures
-			and _stores["%s/%s" % [_shown, world.LAYERS[0]]].size != picture_size())
+			and _stores["%s/%s" % [_shown, world.layers()[0]]].size != picture_size())
 	if _stage != 1 and is_shown and _live_alpha < 1.0:
 		_cover_up()
 		if _has_pictures:
@@ -703,14 +713,14 @@ func _draw_next() -> void:
 		return
 	# The metal of the room needs its reflection before the first picture from the inside.
 	if next != "door" and world.has_mirror_work():
-		world.use_view("garage")
+		world.use_view(world.main_view())
 		world.mirror_step()
 		_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 		return
 	var pixels: Vector2i = picture_size()
 	if (_stores[_queue[0]] as SubViewport).size != pixels:
 		# The first pictures of this place: its stores get their size now.
-		for layer: String in world.LAYERS:
+		for layer: String in world.layers():
 			var store: SubViewport = _stores["%s/%s" % [next, layer]]
 			store.size = pixels
 			(store.get_child(0) as Control).size = Vector2(pixels)
@@ -756,7 +766,7 @@ func _cover_up() -> void:
 		add_child(_hold)
 	# The cover is a copy of the picture of the place that shows now.
 	(_hold.get_child(0) as ColorRect).material = _pictures[_shown].material
-	var pixels: Vector2i = (_stores["garage/" + world.LAYERS[0]] as SubViewport).size
+	var pixels: Vector2i = (_stores["%s/%s" % [world.main_view(), world.layers()[0]]] as SubViewport).size
 	_hold.size = pixels
 	(_hold.get_child(0) as Control).size = Vector2(pixels)
 	_hold.render_target_update_mode = SubViewport.UPDATE_ONCE

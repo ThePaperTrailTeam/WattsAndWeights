@@ -1,5 +1,5 @@
 class_name GarageWorld
-extends Node3D
+extends StillWorld
 ## The 3D garage: the room, the desk with the monitor, the rack with the PCs, the
 ## workbench, the breaker box, the window, the door, and the equipment. `GarageLayout` has
 ## the places. The world draws one light at a time: each layer of `LAYERS` is a picture of
@@ -30,14 +30,10 @@ const LAMP_AMBIENT_ENERGY: float = 0.004
 const MIRROR_AT: Vector3 = Vector3(0.5, 1.35, 1.7)
 const MIRROR_FRAMES: int = 10
 
-## True for the low light quality: no fog, no soft contact shadow, simple shadows.
-var is_low: bool = false
 var camera: Camera3D
 ## The PCs by their place in the rack.
 var pcs: Array[PcModel] = []
 
-## The place in the rack of the PC that the view `near` shows, or -1.
-var near_index: int = -1
 ## The outside of the garage with the roll-up door.
 var door: WorldDoor
 ## The shapes of the PCs have this layer too. A light that reaches only this layer shows their inner parts.
@@ -45,8 +41,6 @@ const PC_LAYER: int = 32
 ## The energy of this light and its way: from the front of the rack, a little from above.
 const PC_LIGHT: float = 6.0
 const PC_LIGHT_WAY: Vector3 = Vector3(0.0, -0.35, -1.0)
-## The width of the view divided by its height. The camera of the workshop needs it.
-var view_aspect: float = 16.0 / 9.0
 ## The name of the shop on the wall above the rack, the height of its middle, and the
 ## height of its letters.
 const TITLE: String = "WATTS & WEIGHTS"
@@ -80,6 +74,14 @@ var _mirrors: Dictionary[String, ReflectionProbe] = {}
 var _mirrors_done: int = 0
 var _mirror_frames: int = 0
 var _gear_todo: Array[String] = []
+
+
+func views() -> Array[String]:
+	return STILLS
+
+
+func layers() -> Array[String]:
+	return LAYERS
 
 
 func is_built() -> bool:
@@ -298,6 +300,11 @@ func mirror_step() -> void:
 	if _mirror_frames >= MIRROR_FRAMES:
 		_mirror_frames = 0
 		_mirrors_done += 1
+
+
+func drop_mirrors() -> void:
+	_mirrors_done = 0
+	_mirror_frames = 0
 
 
 ## How strong the reflection of one light shows now. A test reads it.

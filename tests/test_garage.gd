@@ -390,7 +390,7 @@ func test_the_picture_of_the_garage_stands_still_over_time() -> void:
 		var still: StillView = scene.room.still()
 		check(scene.room.motion, "the setting for the motion is on")
 		var places: Callable = func() -> Array:
-			var out: Array = [still.eye(), still._picture.get_rect(), still._picture.scale, still.live.get_rect(), still.live.scale,
+			var out: Array = [still.eye(), still._pictures["garage"].get_rect(), still._pictures["garage"].scale, still.live.get_rect(), still.live.scale,
 					scene.room._see(GarageLayout.RACK.get_center())]
 			for name: String in GarageRoom.SPOT_NAMES:
 				out.append(Rect2(scene.room.spot(name).position, scene.room.spot(name).size))

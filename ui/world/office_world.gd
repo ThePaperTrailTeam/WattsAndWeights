@@ -1,5 +1,5 @@
 class_name OfficeWorld
-extends Node3D
+extends StillWorld
 ## The 3D office: three racks, the desks, the workbench, the window, the cooling units, and the
 ## things that the dentist left. `OfficeLayout` has the places, and `OfficeProps` has the shapes.
 ## The room draws one light at a time, as `GarageWorld` does: each layer of `LAYERS` is a picture
@@ -87,10 +87,7 @@ class State:
 		return breaker_on and not is_power_cut
 
 
-## True for the low light quality: no fog, no soft contact shadow, simple shadows.
-var is_low: bool = false
 var camera: Camera3D
-var view_aspect: float = 16.0 / 9.0
 
 var _state: State = State.new()
 var _is_built: bool = false
@@ -127,6 +124,14 @@ func _enter_tree() -> void:
 func _exit_tree() -> void:
 	var usual: RenderingServer.ShadowQuality = ProjectSettings.get_setting("rendering/lights_and_shadows/positional_shadow/soft_shadow_filter_quality")
 	RenderingServer.positional_soft_shadow_filter_set_quality(usual)
+
+
+func views() -> Array[String]:
+	return STILLS
+
+
+func layers() -> Array[String]:
+	return LAYERS
 
 
 func is_built() -> bool:
@@ -1111,11 +1116,11 @@ func view_key(_view: String) -> String:
 	return ""
 
 
-func view_eye(view: String) -> Transform3D:
+func view_eye(view: String, _near: int = -1) -> Transform3D:
 	return OfficeLayout.view(view, view_aspect)
 
 
-func view_fov(view: String) -> float:
+func view_fov(view: String, _near: int = -1) -> float:
 	return OfficeLayout.view_fov(view, view_aspect)
 
 
@@ -1301,3 +1306,8 @@ func mirror_step() -> void:
 	if _mirror_frames >= MIRROR_FRAMES:
 		_mirror_frames = 0
 		_mirrors_done += 1
+
+
+func drop_mirrors() -> void:
+	_mirrors_done = 0
+	_mirror_frames = 0
