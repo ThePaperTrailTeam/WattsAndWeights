@@ -182,6 +182,33 @@ func test_the_emergency_lamp_works_only_in_a_power_cut() -> void:
 	world.free()
 
 
+func test_the_other_desks() -> void:
+	var state: OfficeWorld.State = _state([1])
+	state.desks = [OfficeWorld.Desk.FREE, OfficeWorld.Desk.NONE] as Array[OfficeWorld.Desk]
+	var world: OfficeWorld = _world(state)
+	check(world.pieces().has("desk 1") and not world.pieces().has("desk 2"), "one desk is there")
+	var free_lights: int = _lights_on(world)[0]
+	var next: OfficeWorld.State = _state([1])
+	next.desks = [OfficeWorld.Desk.USED, OfficeWorld.Desk.USED] as Array[OfficeWorld.Desk]
+	world.set_state(next)
+	equal(_finish(world), 2, "two desks change")
+	check(_lights_on(world)[0] > free_lights, "a person has a lamp and a monitor")
+	world.set_state(state)
+	_finish(world)
+	equal(_lights_on(world)[0], free_lights, "the lights of a desk go with it")
+	world.free()
+
+
+func test_the_cooling_units() -> void:
+	var state: OfficeWorld.State = _state([])
+	state.cooling_units = 2
+	var world: OfficeWorld = _world(state)
+	check(world.pieces().has("cooling"), "the units are there")
+	world.set_state(_state([]))
+	check(not world.pieces().has("cooling"), "the units are not there")
+	world.free()
+
+
 ## The settings of a material that make a new program for the graphics card.
 const KIND: Array[String] = [
 	"transparency", "blend_mode", "cull_mode", "depth_draw_mode", "no_depth_test", "shading_mode", "diffuse_mode", "specular_mode", "vertex_color_use_as_albedo",

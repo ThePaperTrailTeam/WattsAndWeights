@@ -160,6 +160,11 @@ func _wanted() -> Dictionary[String, String]:
 			if pc != null:
 				out["pc %d %d" % [rack, place]] = "%s/%d/%d" % [pc.name, shown_light(rack, place), pc_look(rack, place)]
 		out["rack %d" % rack] = "%s/%d/%s/%s" % [it.has_ups, it.switch_level, rack_runs(rack), _taken(rack)]
+	for desk: int in _state.desks.size():
+		if _state.desks[desk] != Desk.NONE:
+			out["desk %d" % (desk + 1)] = str(_state.desks[desk])
+	if _state.cooling_units > 0:
+		out["cooling"] = str(mini(_state.cooling_units, OfficeLayout.COOLERS))
 	return out
 
 
@@ -229,6 +234,10 @@ func do_work() -> void:
 			_make_rack(piece, words[1].to_int())
 		"pc":
 			_make_pc(piece, words[1].to_int(), words[2].to_int())
+		"desk":
+			_make_desk(piece, words[1].to_int())
+		"cooling":
+			_make_cooling(piece)
 	show_layer(_layer)
 
 
@@ -783,6 +792,29 @@ func _make_pc(piece: Node3D, rack: int, place: int) -> void:
 	_text(piece, pc.name, tape * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, 0.0009)), minf(0.00026, 0.09 / maxf(wide, 1.0)))
 
 
+## A desk for another person. A used one has a computer, a lamp, a mug, and a jacket on the chair.
+func _make_desk(piece: Node3D, desk: int) -> void:
+	var b: WorldBatch = WorldBatch.new()
+	var base: Transform3D = OfficeLayout.desk_place(desk)
+	var top: float = OfficeLayout.DESK.y
+	OfficeProps.desk(b, base, -0.42 if desk == 1 else 0.42)
+	WorldProps.chair(b, OfficeLayout.seat_place(desk))
+	if _state.desks[desk - 1] == Desk.USED:
+		_computer(piece, desk)
+		OfficeProps.jacket(b, OfficeLayout.seat_place(desk), Color(0.25, 0.21, 0.16) if desk == 1 else Color(0.14, 0.17, 0.24))
+		WorldProps.mug(b, base * WorldBatch.place(Vector3(-0.3, top, 0.2), Vector3(0.0, 70.0, 0.0)))
+		OfficeProps.papers(b, base * WorldBatch.place(Vector3(-0.36, top, 0.02), Vector3(0.0, -12.0, 0.0)), 7)
+		if desk == 1:
+			WorldProps.plant(b, base * Transform3D(Basis.IDENTITY, Vector3(0.52, top, -0.2)))
+		# The clamp of the lamp holds the end of the desk that has free air next to it.
+		var side: float = -1.0 if desk == 1 else 1.0
+		var lamp: Node3D = _desk_lamp(piece, base * Vector3(side * 0.688, top, 0.0 if desk == 1 else -0.12), OfficeLayout.DESK_TURN[desk] + side * 90.0, 0.8)
+		var head: Vector3 = lamp.transform * Vector3(0.0, 0.72, -0.22)
+		_spot("power", head, head + base.basis * Vector3(-0.25 * side, -1.0, 0.1), WARM, 2.4, 58.0, 2.0, 0.05, piece)
+		_bloom("power", Transform3D(Basis.IDENTITY, head), WARM * 0.7, Vector2(0.5, 0.5), null, piece)
+	b.node(piece)
+
+
 func _desk_lamp(parent: Node3D, at: Vector3, turn: float, size: float) -> Node3D:
 	var lamp: Node3D = _model("desk_lamp_arm_01", at, Vector3(0.0, turn, 0.0), parent)
 	lamp.scale = Vector3(size, size, size)
@@ -792,6 +824,13 @@ func _desk_lamp(parent: Node3D, at: Vector3, turn: float, size: float) -> Node3D
 			if mesh.mesh.surface_get_material(surface).resource_name.ends_with("_light"):
 				mesh.set_surface_override_material(surface, _lamp("desk lamp", WARM, 5.0))
 	return lamp
+
+
+func _make_cooling(piece: Node3D) -> void:
+	var b: WorldBatch = WorldBatch.new()
+	for index: int in mini(_state.cooling_units, OfficeLayout.COOLERS):
+		OfficeProps.cooler(b, Transform3D(Basis.IDENTITY, Vector3(OfficeLayout.COOLER_X[index], OfficeLayout.COOLER_Y, 0.0)), _lamp("cooler", Color(0.35, 1.0, 0.5), 3.0))
+	b.node(piece)
 
 
 # ------------------------------------------------------------------- the lights
