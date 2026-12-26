@@ -110,6 +110,11 @@ func test_the_pc_memory_limits_the_card_memory() -> void:
 		equal(m.usable_memory_gb(), row[1], "for models with PC memory for %s GB" % row[0])
 
 
+func test_a_kit_of_16_gb_feeds_8_gb_of_the_cards() -> void:
+	var m: Machine = _state({"gpu": {"vram_gb": 24}, "memory": {"size_gb": 16}}).machines[0]
+	equal(m.usable_memory_gb(), 8.0, "2 GB in the PC for each GB on the cards")
+
+
 func test_two_kits_and_two_cards_add_up() -> void:
 	var m: Machine = _state({
 		"gpu": [{"vram_gb": 24}, {"vram_gb": 24}],
