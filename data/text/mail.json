@@ -497,5 +497,27 @@
 			"subject": "The light above the carpets",
 			"body": "I drove down Mill Road last night. The only light in the street was yours, and it was blue.\n\n2,000 dollars each day. I remember when we were happy about a fan that did not fall off.\n\nYou will need a bigger place again. You know it, and Desmond knows it, because he asked me what a megawatt is.\n\nI told him that it is a kind of carpet. You have some time.\n\nRobin"
 		}
+	],
+	"power_cut": [
+		{
+			"from": "Voltwell Power",
+			"subject": "No power until {until}",
+			"body": "Your street has no power for {hours} hours, until {until}.\n\nA truck drove into our gray cabinet. The driver says that the cabinet was not there last week. It was there for 31 years, and it is a little hurt.\n\nWe put a new one in the same place. This one is yellow.\n\nYou do not need to do anything. Without power, there is also not much that you can do.\n\nVoltwell Power"
+		},
+		{
+			"from": "Voltwell Power",
+			"subject": "Planned work. Back at {until}",
+			"body": "We now do planned work in your street. It takes {hours} hours, until {until}.\n\nWe planned it very well. We told everybody except the customers, and we are sorry. The letter is ready. The printer for the letters is in your street.\n\nVoltwell Power"
+		},
+		{
+			"from": "Voltwell Power",
+			"subject": "A swan. Back at {until}",
+			"body": "Your street has no power for {hours} hours, until {until}. A swan landed on our line.\n\nThe swan is fine. It is also angry, and it is between our technician and the switch.\n\nWe sent a second technician with bread.\n\nVoltwell Power"
+		},
+		{
+			"from": "Voltwell Power",
+			"subject": "Your street is dark until {until}",
+			"body": "Your street has no power for {hours} hours, until {until}. A transformer in our station stopped. It is from 1974, and it never took a day off.\n\nWe found a new one. It fits, but the door of the station is 4 cm too small. The door is from 1974 too.\n\nA company with a battery in each rack does not notice this mail before the evening. We do not sell batteries. We only see who has one.\n\nVoltwell Power"
+		}
 	]
 }

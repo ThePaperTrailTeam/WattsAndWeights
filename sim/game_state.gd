@@ -1907,6 +1907,8 @@ func _mail_event(event: Dictionary) -> void:
 			mailbox.add("line_out", {
 				"provider": event["provider"], "hours": event["hours"], "until": event["until"],
 			}, hour)
+		"power_cut":
+			mailbox.add("power_cut", {"hours": event["hours"], "until": event["until"]}, hour)
 		"goal_done":
 			mailbox.add("goal_" + event["goal"], {}, hour)
 
