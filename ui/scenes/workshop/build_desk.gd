@@ -135,9 +135,9 @@ func places(slot: String) -> int:
 		"gpu":
 			# A card needs the room of two slots above the floor of the case.
 			var count: int = 0
-			var floor_y: float = PartSizes.size_mm(box, PartSizes.View.FREE).y - PartSizes.BASEMENT
+			var floor_y: float = PartSizes.floor_mm(box)
 			for index: int in PartSizes.card_count(board):
-				var top: float = PartSizes.BOARD_AT.y + PartSizes.card_slot(board, index).y
+				var top: float = PartSizes.board_at(box).y + PartSizes.card_slot(board, index).y
 				if top + PartSizes.CARD_PITCH <= floor_y + 2.0:
 					count += 1
 			return maxi(count, build.parts_in("gpu").size())
@@ -269,8 +269,8 @@ func _thick_problem(card: Part) -> String:
 	if not cards.is_empty() and PartSizes.card_thick(cards.back()) > PartSizes.card_pitch(board):
 		return "%s is %s slots thick. It covers the next card slot." % [
 			cards.back().name, UiKit.number(cards.back().num("slots"))]
-	var top: float = PartSizes.BOARD_AT.y + PartSizes.card_slot(board, cards.size()).y
-	var room: float = PartSizes.size_mm(_one("case"), PartSizes.View.FREE).y - PartSizes.BASEMENT + 2.0 - top
+	var top: float = PartSizes.board_at(_one("case")).y + PartSizes.card_slot(board, cards.size()).y
+	var room: float = PartSizes.floor_mm(_one("case")) + 2.0 - top
 	if PartSizes.card_thick(card) > room:
 		return "%s is %s slots thick, but the case has room for %d slots here." % [
 			card.name, UiKit.number(card.num("slots")), int(room / PartSizes.SLOT_MM)]

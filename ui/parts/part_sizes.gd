@@ -45,6 +45,15 @@ const SUPPLY_HIGH: float = 86.0
 const SUPPLY_CABLES: float = 26.0
 ## The part of a case below its floor: the power supply and the drives.
 const BASEMENT: float = 116.0
+## A rack case: the height of one unit of a rack, the width of its front with the two ears,
+## and the width of its body between the rails of the rack. All makers use these sizes.
+const RACK_UNIT: float = 44.45
+const RACK_FRONT: float = 482.6
+const RACK_BODY: float = 430.0
+## In a rack case, the board is nearer to the side, and the power supply is at the side of
+## the board and not below a floor. This part of the body is for the supply.
+const RACK_BOARD_AT: Vector2 = Vector2(26.0, 8.0)
+const RACK_SUPPLY: float = 93.0
 
 
 ## The size of the picture of a part in one view.
@@ -73,11 +82,24 @@ static func size_mm(part: Part, view: View) -> Vector2:
 		"psu":
 			return Vector2(supply_depth(part) + SUPPLY_CABLES, SUPPLY_HIGH)
 		"case":
+			if part.is_rack():
+				return Vector2(part.num("depth_mm"), RACK_BODY)
 			var board: Vector2 = case_board(part)
 			# A small case is high enough for a card of three slots below its board.
 			var cards: float = BOARD_AT.y + minf(168.0, board.y - 22.0) + SLOT_MM * 3.0 + BASEMENT
 			return Vector2(maxf(part.num("gpu_max_mm") + 96.0, board.x + 140.0), maxf(board.y + 146.0, cards))
 	return Vector2(60.0, 60.0)
+
+
+## The top left of the board in this case. No case gives the place of a tower.
+static func board_at(box: Part) -> Vector2:
+	return RACK_BOARD_AT if box != null and box.is_rack() else BOARD_AT
+
+
+## The lowest line for the cards in a case: the floor above the power supply, or the side
+## of the power supply in a rack case.
+static func floor_mm(box: Part) -> float:
+	return size_mm(box, View.FREE).y - (RACK_SUPPLY if box.is_rack() else BASEMENT)
 
 
 static func stick_count(kit: Part) -> int:
@@ -191,7 +213,15 @@ static func cooler_place(board: Part, cooler: Part) -> Rect2:
 ## The place of the board, the power supply, or drive `index` in a case.
 static func place_in_case(box: Part, type: String, index: int) -> Rect2:
 	var size: Vector2 = size_mm(box, View.FREE)
-	var floor_y: float = size.y - BASEMENT
+	var floor_y: float = floor_mm(box)
+	if box.is_rack():
+		match type:
+			"motherboard":
+				return Rect2(RACK_BOARD_AT, case_board(box))
+			"psu":
+				return Rect2(3.0, floor_y + 0.5, 206.0, SUPPLY_HIGH)
+			"storage":
+				return Rect2(Vector2(size.x - 138.0, 30.0 + float(clampi(index, 0, BAYS - 1)) * BAY_PITCH), DRIVE_EDGE)
 	match type:
 		"motherboard":
 			return Rect2(BOARD_AT, case_board(box))

@@ -120,3 +120,28 @@ func test_a_strong_pc_with_two_large_cards_fits_and_a_weak_supply_does_not_hold_
 	build.place(TestParts.make("psu", {"capacity_w": 1000}))
 	equal(build.issues().size(), 0, "the PC is complete")
 	equal(_code(build.place(_rack({"gpu_max_mm": 275}))), "card_too_long", "a short case refuses these cards")
+
+
+func test_the_parts_have_their_own_places_in_a_rack_case() -> void:
+	for form: String in ["ATX", "EATX"]:
+		var box: Part = _rack({"forms": ["ITX", "mATX", "ATX", "EATX"]})
+		var board: Part = TestParts.make("motherboard", {"form": form, "memory_slots": 4, "pcie_slots": 2})
+		var shell: Rect2 = Rect2(Vector2.ZERO, PartSizes.size_mm(box, PartSizes.View.FREE))
+		equal(shell.size, Vector2(box.num("depth_mm"), PartSizes.RACK_BODY), "the side view has the depth and the width of the body")
+		var at: Vector2 = PartSizes.board_at(box)
+		equal(PartSizes.place_in_case(box, "motherboard", 0).position, at, "the two ways to the place of the board agree")
+		var places: Dictionary[String, Rect2] = {
+			"board": Rect2(at, PartSizes.size_mm(board, PartSizes.View.FREE)),
+			"first drive": PartSizes.place_in_case(box, "storage", 0),
+			"second drive": PartSizes.place_in_case(box, "storage", 1),
+		}
+		var supply: Rect2 = PartSizes.place_in_case(box, "psu", 0)
+		check(shell.encloses(supply), "the supply is in the case")
+		for name: String in places:
+			check(shell.encloses(places[name]), "the %s is in the case with a board %s: %s in %s" % [name, form, places[name], shell])
+			check(not supply.intersects(places[name]), "the supply does not cover the %s" % name)
+		for index: int in 2:
+			var card: Rect2 = Rect2(at + PartSizes.card_slot(board, index), Vector2(400.0, PartSizes.SLOT_MM * 3.0 - 2.0))
+			check(shell.encloses(card), "card %d of three slots is in the case" % index)
+			check(card.end.y <= PartSizes.floor_mm(box), "card %d is not in the place of the supply" % index)
+	equal(PartSizes.board_at(TestParts.make("case")), PartSizes.BOARD_AT, "a tower keeps the place of its board")
