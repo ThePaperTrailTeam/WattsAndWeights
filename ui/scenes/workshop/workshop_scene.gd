@@ -140,7 +140,7 @@ func _init() -> void:
 
 func bind(state: GameState) -> void:
 	_state = state
-	_had_power = state.breaker_on
+	_had_power = state.has_light(site_id)
 	_is_named = false
 	_first_free = 0
 	desk.bind(state)
@@ -168,17 +168,18 @@ func leave() -> bool:
 
 
 func refresh() -> void:
-	if _had_power and not _state.breaker_on:
+	var has_light: bool = _state.has_light(site_id)
+	if _had_power and not has_light:
 		put_back()
 		bench.reset()
-	_had_power = _state.breaker_on
-	var light: Color = PaperTheme.room_light(float(_state.hour % 24), _state.breaker_on)
+	_had_power = has_light
+	var light: Color = PaperTheme.room_light(float(_state.hour % 24), has_light)
 	message_box.modulate = light
-	_strip.modulate = Color.WHITE if _state.breaker_on else light
-	_strip.add_theme_stylebox_override("panel", _slip_look if _state.breaker_on else PaperTheme.sheet(4.0))
-	sheet.set_dark(not _state.breaker_on)
-	sheet.modulate = Color.WHITE if _state.breaker_on else light
-	list.is_dark = not _state.breaker_on
+	_strip.modulate = Color.WHITE if has_light else light
+	_strip.add_theme_stylebox_override("panel", _slip_look if has_light else PaperTheme.sheet(4.0))
+	sheet.set_dark(not has_light)
+	sheet.modulate = Color.WHITE if has_light else light
+	list.is_dark = not has_light
 	if _drop_lost():
 		return
 	if _seen_inventory != _state.inventory or _seen_orders != _state.orders:
@@ -350,7 +351,7 @@ func finish() -> String:
 	if is_repair:
 		told.emit("The customer paid %s." % UiKit.money(pay), false)
 	else:
-		go_wanted.emit("rack/%d" % desk.finished_id)
+		go_wanted.emit(PowerWords.path(_state.find_machine(desk.finished_id)))
 	return ""
 
 
@@ -717,7 +718,7 @@ func _show_values() -> void:
 		_show_names()
 	sheet.show_desk(desk)
 	bench.look_at(desk.build,
-			"" if _state.breaker_on else "The breaker is off, so the bench has no power.")
+			"" if _state.has_light(site_id) else "%s The bench has no power." % PowerWords.of_place(_state, site_id))
 	_show_line()
 
 

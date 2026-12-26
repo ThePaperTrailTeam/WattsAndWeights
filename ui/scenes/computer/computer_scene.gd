@@ -50,6 +50,7 @@ var cursor_id: String = ""
 var _state: GameState
 var _glass: OsDesktop.Picture
 var _is_dark: bool = false
+var _power_tray: OsButton
 
 
 func _init() -> void:
@@ -57,8 +58,8 @@ func _init() -> void:
 	desktop.changed.connect(func() -> void: view_changed.emit())
 	desktop.app_opened.connect(_on_app_opened)
 	desktop.shut_down_pressed.connect(func() -> void: menu_wanted.emit())
-	desktop.add_tray("power", "The breaker is in the garage").pressed.connect(
-			func() -> void: go_wanted.emit("garage"))
+	_power_tray = desktop.add_tray("power", "")
+	_power_tray.pressed.connect(func() -> void: go_wanted.emit("back"))
 	desktop.notices.go_wanted.connect(func(path: String) -> void: go_wanted.emit(path))
 	add_child(desktop)
 	bar = StatusBar.new()
@@ -149,6 +150,7 @@ func bind(state: GameState) -> void:
 
 
 func enter() -> void:
+	_power_tray.tooltip_text = "The breaker is in the %s" % site_id
 	cursor_id = _look("cursor")
 	OsCursor.use(cursor_id)
 
@@ -168,9 +170,9 @@ func glass_rect() -> Rect2:
 	return GarageLayout.glass_rect(size)
 
 
-## The paper note is on the frame of the monitor in the room below, and it takes its own clicks.
+## The paper note is on the frame of the monitor in the garage below, and it takes its own clicks.
 func _has_point(point: Vector2) -> bool:
-	return not GarageLayout.note_rect("computer", size).has_point(point)
+	return site_id != Site.GARAGE or not GarageLayout.note_rect("computer", size).has_point(point)
 
 
 ## A click on the desk or on the wall is a step back from the monitor.
@@ -179,14 +181,14 @@ func _gui_input(event: InputEvent) -> void:
 	if push != null and push.pressed and push.button_index == MOUSE_BUTTON_LEFT \
 			and not glass_rect().has_point(push.position):
 		accept_event()
-		go_wanted.emit("garage")
+		go_wanted.emit("back")
 
 
 func refresh() -> void:
 	_show_looks()
 	_use_items()
-	if _is_dark == _state.breaker_on:
-		_set_dark(not _state.breaker_on)
+	if _is_dark == _state.has_light(site_id):
+		_set_dark(not _is_dark)
 	if is_dark():
 		return
 	bar.refresh()

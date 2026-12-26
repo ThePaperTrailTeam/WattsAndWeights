@@ -17,7 +17,10 @@ const REPAIR_FILE: String = "res://data/text/repairs.json"
 const CONTRACT_FILE: String = "res://data/text/contracts.json"
 const GOAL_FILE: String = "res://data/text/goals.json"
 const CREDITS_FILE: String = "res://data/text/credits.json"
-const PLACES: Array[String] = ["computer", "workshop", "rack", "garage"]
+## The keys that lead to a place. See `take_way`.
+const WAYS: Array[String] = ["computer", "workshop", "rack", "garage", "office"]
+## The path of the full room where the player is.
+const BACK: String = "back"
 ## The game starts here.
 const FIRST_SCENE: String = "computer"
 ## The index of 1x in `SimClock.SPEEDS`.
@@ -83,6 +86,8 @@ var game_window: GameWindow
 var scenes: Dictionary[String, GameScene] = {}
 ## The name of the open scene.
 var scene_name: String = ""
+## The place of the company where the player is: `Site.GARAGE` or `Site.OFFICE`.
+var site_id: String = Site.GARAGE
 
 ## The numbers of the company, on the screen of the computer.
 var status_bar: StatusBar
@@ -188,6 +193,7 @@ func play(new_state: GameState, place: String = FIRST_SCENE) -> void:
 	_is_back = false
 	_message = {}
 	sound.bind(state)
+	_stand_in(Site.GARAGE)
 	for scene: GameScene in scenes.values():
 		scene.bind(state)
 	(scenes["computer"] as ComputerScene).goals.line_box.set_pressed_no_signal(
@@ -265,6 +271,7 @@ func can_leave() -> bool:
 ## The player goes out of the garage, and the door closes. With `at_once`, the program starts.
 func _go_outside(at_once: bool = false) -> void:
 	scene_name = "garage"
+	_stand_in(Site.GARAGE)
 	_is_walking_in = false
 	if at_once:
 		sound.start_outside()
@@ -339,7 +346,7 @@ func _show_signs() -> void:
 
 ## Opens a scene. The open scene stays if it has a question that needs an answer first.
 func show_scene(name: String) -> void:
-	if name == scene_name or not scenes.has(name):
+	if name == scene_name or not scenes.has(name) or (name == "office" and not state.has_office()):
 		return
 	if not scenes[scene_name].leave():
 		tell("Answer the question first.")
@@ -347,21 +354,56 @@ func show_scene(name: String) -> void:
 	_open_scene(name, settings.has_motion())
 
 
-## Opens a scene with a key. After this, the letter of the key does not show any more.
-func _walk(name: String) -> void:
+## The scene of the full room where the player is.
+func home() -> String:
+	return "office" if site_id == Site.OFFICE else "garage"
+
+
+## The player is in this place of the company now. The computer and the workshop are in each one.
+func _stand_in(new_site: String) -> void:
+	site_id = new_site
+	for name: String in ["computer", "workshop"]:
+		scenes[name].site_id = new_site
+
+
+## Takes one of `WAYS` from here, for a key or for a click on its letter. After the first use of a
+## key, its letter does not show any more. The rack, the way back, and the way `office` depend on
+## the room where the player is.
+func take_way(way: String, is_key: bool = false) -> void:
+	var name: String = way
+	match way:
+		"garage":
+			# It is one step back, as Esc: first from the near view of a PC.
+			if scenes[scene_name].go_back():
+				return
+			name = home()
+		"office":
+			name = "garage" if site_id == Site.OFFICE else "office"
+		"rack":
+			if site_id == Site.OFFICE:
+				name = "office"
+	if name == scene_name and (way != "rack" or name != "office"):
+		return
 	show_scene(name)
-	if scene_name == name:
-		settings.learn_key(KeyHints.SCENES[name])
-		_show_hints()
+	if scene_name != name:
+		return
+	if way == "rack" and name == "office" and (scenes["office"] as OfficeScene).rack == 0:
+		scenes["office"].open("rack")
+	if is_key and way != "office":
+		settings.learn_key(KeyHints.SCENES[way])
+	_show_hints()
 
 
 func _show_hints() -> void:
-	key_hints.show_place(scene_name, settings.used_keys if settings.hints else "awds")
+	var is_near: bool = scene_name == "office" and (scenes["office"] as OfficeScene).rack > 0
+	key_hints.show_place(KeyHints.NEAR if is_near else scene_name,
+			settings.used_keys if settings.hints else "awds",
+			settings.hints and state != null and state.has_office())
 
 
 ## Opens a path, such as `rack/12`.
 func go(path: String) -> void:
-	var fields: PackedStringArray = path.split("/", true, 1)
+	var fields: PackedStringArray = (home() if path == BACK else path).split("/", true, 1)
 	show_scene(fields[0])
 	if scene_name == fields[0] and fields.size() > 1:
 		scenes[scene_name].open(fields[1])
@@ -408,11 +450,13 @@ func _say(text: String, action: String, path: String) -> void:
 
 ## True if the player can read the screen of the computer now.
 func _is_at_screen() -> bool:
-	return scene_name == "computer" and (state == null or state.breaker_on)
+	return scene_name == "computer" and (state == null or state.has_light(site_id))
 
 
 func _open_scene(name: String, has_move: bool) -> void:
 	scene_name = name
+	if name != "computer" and name != "workshop":
+		_stand_in(Site.OFFICE if name == "office" else Site.GARAGE)
 	sound.place = name
 	_use_size()
 	# The room stood still behind the rack or the workshop, and now it shows again.
@@ -451,7 +495,8 @@ func _on_arrived(place: String) -> void:
 	if place == "garage" and _is_walking_in:
 		_is_walking_in = false
 		_show_signs()
-	if place == scene_name and not stage.is_moving():
+	if (place == scene_name or (scene_name == "office" and WorldStage.OFFICE_PLACES.has(place))) \
+			and not stage.is_moving():
 		_show_place()
 		_refresh()
 
@@ -475,13 +520,10 @@ func handle_key(event: InputEventKey, is_writing: bool) -> bool:
 		return false
 	if event.ctrl_pressed or event.alt_pressed or event.meta_pressed:
 		return false
-	for name: String in PLACES:
-		if event.is_action("scene_" + name):
-			if _is_busy() or name == scene_name:
-				return true
-			# S is one step back, as Esc: first from the near view of a PC.
-			if name != "garage" or not scenes[scene_name].go_back():
-				_walk(name)
+	for way: String in WAYS:
+		if event.is_action("scene_" + way):
+			if not _is_busy():
+				take_way(way, true)
 			return true
 	if event.is_action("speed_pause"):
 		clock.toggle_pause()
@@ -519,24 +561,22 @@ func _is_busy() -> bool:
 			or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 
 
-## Esc goes back one step: it closes the thing on top, then it goes from a place to the garage,
-## and in the garage it opens the menu. In front of the door, there is nothing behind the player.
+## Esc goes back one step: it closes the thing on top, then it goes from a place to the full room,
+## and there it opens the menu. In front of the door, there is nothing behind the player.
 func press_escape() -> void:
 	if menu.is_open():
 		menu.go_back()
 	elif is_outside():
 		return
-	elif scenes[scene_name].go_back():
-		return
-	elif scene_name == "garage":
+	elif scene_name == home() and not scenes[scene_name].go_back():
 		open_menu()
-	else:
-		_walk("garage")
+	elif scene_name != home():
+		take_way("garage", true)
 
 
 func open_menu() -> void:
 	_see_window()
-	menu.use_light(PaperTheme.room_light(float(state.hour % 24), state.breaker_on))
+	menu.use_light(PaperTheme.room_light(float(state.hour % 24), state.has_light(site_id)))
 	menu.open_pause(front.save_now())
 
 
@@ -559,7 +599,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and state != null:
 		var problem: String = front.quit()
 		if not problem.is_empty():
-			menu.use_light(PaperTheme.room_light(float(state.hour % 24), state.breaker_on))
+			menu.use_light(PaperTheme.room_light(float(state.hour % 24), state.has_light(site_id)))
 			menu.ask_quit(problem)
 
 
@@ -641,7 +681,13 @@ func _make_screens() -> void:
 	computer.join_workshop(workshop)
 	_add_scene("computer", computer)
 	_add_scene("workshop", workshop)
-	_add_scene("rack", RackScene.new())
+	var rack: RackScene = RackScene.new()
+	_add_scene("rack", rack)
+	var office: OfficeScene = OfficeScene.new()
+	office.idle = rack.idle
+	office.overloaded.connect(_on_overload)
+	office.view_changed.connect(_show_hints)
+	_add_scene("office", office)
 	var garage: GarageScene = GarageScene.new()
 	_add_scene("garage", garage)
 	_place.move_child(garage, 0)
@@ -651,7 +697,8 @@ func _make_screens() -> void:
 	stage.door_started.connect(func(is_opening: bool) -> void:
 		sound.play("door_open" if is_opening else "door_close"))
 	stage.door_cut.connect(sound.cut_door)
-	(scenes["rack"] as RackScene).stage = stage
+	rack.stage = stage
+	office.stage = stage
 	workshop.stage = stage
 	workshop.part_placed.connect(sound.play.bind("part_place"))
 	workshop.part_refused.connect(sound.play.bind("part_refuse"))
@@ -668,7 +715,7 @@ func _make_screens() -> void:
 	computer.speed_chosen.connect(set_speed)
 	computer.menu_wanted.connect(open_menu)
 	key_hints = KeyHints.new()
-	key_hints.pressed.connect(show_scene)
+	key_hints.pressed.connect(take_way)
 	add_child(key_hints)
 	speed_sign = SpeedSign.new()
 	add_child(speed_sign)
@@ -779,6 +826,7 @@ func _show_lines() -> void:
 		guide.say(_message["text"], _message["action"], _message["path"])
 	stage.is_waiting = notices.card_count() > 0 and not _is_at_screen()
 	var action: String = "" if not guide.path.is_empty() and is_at(guide.path) else guide.action()
+	(scenes["office"] as OfficeScene).note_text = guide.text()
 	var note: Array = [guide.text(), action, guide.can_hide]
 	if note != _note:
 		_note = note
@@ -828,10 +876,16 @@ func _on_changed() -> void:
 	_is_newer = true
 	if state.breaker_on and not _had_power and clock.index > 0 \
 			and state.power_watts() > state.power_limit():
-		# The breaker would trip again in the next hour, before the player can stop a PC.
-		clock.select(0)
-		_sync_clock()
-		speed_sign.say("The PCs need too much power. Stop one at the rack, and then continue.")
+		_on_overload()
+
+
+## The breaker would trip again in the next hour, before the player can stop a PC.
+func _on_overload() -> void:
+	if clock.index == 0:
+		return
+	clock.select(0)
+	_sync_clock()
+	speed_sign.say("The PCs need too much power. Stop one at the rack, and then continue.")
 
 
 func _on_happened(event: Dictionary) -> void:

@@ -23,13 +23,21 @@ static func long(state: GameState, machine: Machine) -> String:
 	var site: Site = state.find_site(machine.site_id)
 	if site == null or site.has_power(machine.rack):
 		return ""
-	if not site.is_office():
-		return "The breaker in the garage is off."
 	if not site.breaker_on:
-		return "The main breaker of the office is off."
+		return of_place(state, site.id)
 	if not site.rack(machine.rack).breaker_on:
 		return "The breaker of rack %d is off." % machine.rack
 	return cut(site)
+
+
+## One sentence about why the lamps of a place are off, or an empty text.
+static func of_place(state: GameState, site_id: String) -> String:
+	var site: Site = state.find_site(site_id)
+	if site == null or site.has_power(0):
+		return ""
+	if not site.is_office():
+		return "The breaker in the garage is off."
+	return cut(site) if site.breaker_on else "The main breaker of the office is off."
 
 
 ## The power cut, with the time of its end.
