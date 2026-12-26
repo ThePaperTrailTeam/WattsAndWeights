@@ -8,7 +8,7 @@ const LIST: Array[String] = [
 	"full_shelf", "quality_50", "day_200",
 ]
 ## The goals after the offer of the office.
-const OFFICE: Array[String] = ["office", "first_rack", "first_contract", "first_hire", "team_run", "quality_60", "day_500", "day_1000", "day_2000"]
+const OFFICE: Array[String] = ["office", "first_rack", "first_contract", "first_hire", "team_run", "day_500", "day_1000", "quality_60", "day_2000"]
 ## The PCs that must work at the same time for `cool_4`.
 const COOL_PCS: int = 4
 
