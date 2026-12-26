@@ -331,6 +331,21 @@
 			"It is on a farm now, with a lot of space and many other parts."
 		]
 	},
+	"pc_fixed": {
+		"fact": "{person} changed the dead part of {machine}: {part}. The PC works again.",
+		"dry": [
+			"Four hours. Three of them were screws.",
+			"The old part is on the bench. {person} wants to keep it, and does not say why.",
+			"You did nothing, and it works. This is what a company feels like.",
+			"The spare part had one job. Now it has the same job as the others.",
+			"{person} put a small sticker with the date on it. The sticker is the warranty.",
+			"No screw was left over. {person} counted them, and then you counted them."
+		],
+		"absurd": [
+			"{machine} asked for a second opinion. It got the same screwdriver.",
+			"The dead part goes into a box with the others. At night, they are a very slow PC."
+		]
+	},
 	"contract_offer": {
 		"fact": "{company} offers a contract: {users} users, with a model of quality {quality} or more.",
 		"dry": [

@@ -15,6 +15,7 @@ signal changed
 ## `first_dollar`: `name` of the model.
 ## `cash_negative`: `cash`. It comes again only after the cash was above zero.
 ## `pc_fault`: a part of a PC in the office died. `machine`, `machine_id`, `part`, and `has_spare`.
+## `pc_fixed`: the technician changed the dead part. `machine`, `machine_id`, `part`, and `person` as a key.
 ## `power_cut`: `hours`, and `until` as a time of the day. `power_back` has no values.
 ## `ups_empty`: `rack`.
 ## `contract_offer`: `customer` as a key, `users`, `quality`. `contract_down`: `customer`, `free` as
@@ -52,7 +53,7 @@ const LAST_BILL_PARTS: int = 3
 ## `daily_profit` uses this many days and these kinds of `Ledger.KINDS`. The pay of a repair is not
 ## one of them, because most of it is the price of the parts.
 const PROFIT_DAYS: int = 7
-const PROFIT_KINDS: Array[String] = ["income", "rent", "electricity", "internet", "office", "contracts", "penalties"]
+const PROFIT_KINDS: Array[String] = ["income", "rent", "electricity", "internet", "office", "contracts", "penalties", "wages"]
 const PRICE_MIN: float = 1.0
 const PRICE_MAX: float = 1000.0
 ## 1 January 2020, 00:00 UTC.
@@ -118,6 +119,8 @@ var goals_done: Array[String] = []
 var is_office_offered: bool = false
 ## The offers and the contracts, in the order in which they came.
 var contracts: Array[Contract] = []
+## The people of the office, in the order in which they came.
+var staff: Array[Staff.Person] = []
 ## What the player must know after a load, or an empty text.
 var load_notice: String = ""
 
@@ -145,6 +148,8 @@ var _events: Array[Dictionary] = []
 ## The hour of the next offer of a contract, and the number of offers that came.
 var _next_offer: int = 0
 var _offer_count: int = 0
+## The number of people who left the company.
+var _left_count: int = 0
 var _next_id: int = 1
 
 
@@ -180,6 +185,8 @@ func to_dict() -> Dictionary:
 		"office_offered": is_office_offered,
 		"contracts": contracts.map(func(one: Contract) -> Dictionary: return one.to_dict()),
 		"next_offer": _next_offer, "offer_count": _offer_count,
+		"staff": staff.map(func(one: Staff.Person) -> Dictionary: return one.to_dict()),
+		"left_count": _left_count,
 		"machines": machines.map(_machine_to_dict),
 		"models": models.map(_model_to_dict),
 		"runs": runs.map(_run_to_dict),
@@ -212,6 +219,9 @@ static func from_dict(d: Dictionary, parts: Catalog, shop: ItemCatalog = null,
 		state.contracts.append(Contract.from_dict(entry, read))
 	state._next_offer = read.integer(d, "next_offer", 0, MAX_COUNT)
 	state._offer_count = read.integer(d, "offer_count", 0, MAX_COUNT)
+	for entry: Dictionary in read.dictionaries(d, "staff"):
+		state.staff.append(Staff.person_from_dict(entry, state.hour, read))
+	state._left_count = read.integer(d, "left_count", 0, MAX_COUNT)
 	for entry: Dictionary in read.dictionaries(d, "sites"):
 		state.sites.append(Site.from_dict(entry, state.hour, read))
 	state.live_model_id = read.integer(d, "live_model_id", 0, MAX_COUNT)
@@ -757,11 +767,14 @@ func swap_part(machine_id: int) -> String:
 	var problem: String = swap_problem(machine_id)
 	if not problem.is_empty():
 		return problem
-	var machine: Machine = find_machine(machine_id)
+	_swap(find_machine(machine_id))
+	return _done()
+
+
+func _swap(machine: Machine) -> void:
 	inventory.erase(machine.dead_part)
 	machine.dead_part = ""
 	machine.is_on = has_power(machine)
-	return _done()
 
 
 ## The money for a machine with all of its parts. A dead part brings nothing.
@@ -1279,6 +1292,7 @@ func step_hour() -> void:
 		_offer_contract()
 	_take_delivery()
 	_step_internet()
+	_step_technician()
 	_step_faults()
 	_send()
 
@@ -1337,11 +1351,11 @@ func net_per_second() -> float:
 ## The profit of one hour with all rates of now.
 func net_per_hour() -> float:
 	return income_per_hour + rent_per_hour() + contract_money_per_hour() - cost_per_hour \
-			- internet.fee_per_hour() - office_rent_per_hour()
+			- internet.fee_per_hour() - office_rent_per_hour() - wages_per_hour()
 
 
 ## The mean profit of the last seven full days: users and rental, minus the
-## electricity, the internet, and the rent of the office.
+## electricity, the internet, the rent of the office, and the wages.
 func daily_profit() -> float:
 	var today: int = hour / 24
 	var sum: float = 0.0
@@ -1674,6 +1688,95 @@ func _step_contracts() -> void:
 			_events.append({"type": "contract_left", "customer": one.customer})
 
 
+# ---------------------------------------------------------------- the people
+
+## The person with this job. Null if the desk is free.
+func person(job: String) -> Staff.Person:
+	for one: Staff.Person in staff:
+		if one.job == job:
+			return one
+	return null
+
+
+## The key of the person who wants this job now.
+func applicant(job: String) -> String:
+	return Staff.applicant(rng.seed, job, _left_count)
+
+
+func wages_per_hour() -> float:
+	var total: float = 0.0
+	for one: Staff.Person in staff:
+		total += one.wage_per_hour()
+	return total
+
+
+## Why nobody can start in this job, or an empty text.
+func hire_problem(job: String) -> String:
+	if not Staff.JOBS.has(job):
+		return "There is no job with the name %s." % job
+	if not has_office():
+		return "The garage has no desk for another person."
+	if person(job) != null:
+		return "This desk is not free."
+	return ""
+
+
+## The person starts at once. The wages are a part of the costs of each hour.
+func hire(job: String) -> String:
+	var problem: String = hire_problem(job)
+	if not problem.is_empty():
+		return problem
+	var made: Staff.Person = Staff.Person.new()
+	made.job = job
+	made.key = applicant(job)
+	made.since = hour
+	staff.append(made)
+	return _done()
+
+
+## The player pays the last wages also with no cash, because a person who stays costs more.
+func let_go(job: String) -> String:
+	var one: Staff.Person = person(job)
+	if one == null:
+		return "This desk is free."
+	staff.erase(one)
+	_left_count += 1
+	_pay("wages", -Staff.WAGES[job] * Staff.NOTICE_DAYS)
+	return _done()
+
+
+## One hour of the technician. The work on one PC goes on until it is complete, if the spare part stays.
+func _step_technician() -> void:
+	var one: Staff.Person = person(Staff.TECHNICIAN)
+	if one == null:
+		return
+	var machine: Machine = find_machine(one.machine_id)
+	if machine == null or not swap_problem(machine.id).is_empty():
+		machine = _next_repair()
+		one.machine_id = 0 if machine == null else machine.id
+		one.work_hours = 0
+	if machine == null:
+		return
+	one.work_hours += 1
+	if one.work_hours < Staff.REPAIR_HOURS:
+		return
+	var part: Part = catalog.find(machine.dead_part)
+	_swap(machine)
+	one.machine_id = 0
+	one.work_hours = 0
+	_events.append({
+		"type": "pc_fixed", "machine": machine.name, "machine_id": machine.id, "part": part.name, "person": one.key})
+	_set_rates(_all_watts(), _user_limit())
+
+
+## The first PC with a dead part that has a spare. Null if there is none.
+func _next_repair() -> Machine:
+	for machine: Machine in machines:
+		if not machine.dead_part.is_empty() and inventory.has(machine.dead_part):
+			return machine
+	return null
+
+
 func office_rent_per_hour() -> float:
 	var total: float = 0.0
 	for site: Site in sites:
@@ -1908,7 +2011,9 @@ func _step_money(watts: float, limit: float, rent: float) -> void:
 	ledger.add(hour / 24, "internet", -fee)
 	var office: float = office_rent_per_hour()
 	ledger.add(hour / 24, "office", -office)
-	_add_cash(income_per_hour + rent - cost_per_hour - fee - office)
+	var wages: float = wages_per_hour()
+	ledger.add(hour / 24, "wages", -wages)
+	_add_cash(income_per_hour + rent - cost_per_hour - fee - office - wages)
 
 
 func _step_internet() -> void:
@@ -2398,8 +2503,11 @@ func _is_consistent() -> bool:
 		ids[run.model.id] = true
 	for one: Contract in contracts:
 		ids[one.id] = true
-	if not contracts.is_empty() and not has_office():
+	if not has_office() and not (contracts.is_empty() and staff.is_empty()):
 		return false
+	for one: Staff.Person in staff:
+		if person(one.job) != one:
+			return false
 	if ids.size() != machines.size() + models.size() + runs.size() + contracts.size():
 		return false
 	for id: int in ids:

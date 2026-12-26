@@ -24,6 +24,7 @@ const EVENT_FIELDS: Dictionary = {
 	"power_back": [],
 	"ups_empty": ["rack"],
 	"pc_fault": ["machine", "part"],
+	"pc_fixed": ["machine", "part", "person"],
 	"contract_offer": ["company", "users", "quality"],
 	"contract_down": ["company", "free"],
 	"contract_penalty": ["company", "cost"],

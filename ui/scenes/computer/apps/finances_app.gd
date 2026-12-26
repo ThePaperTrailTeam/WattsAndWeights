@@ -7,7 +7,7 @@ const NAMES: Dictionary[String, String] = {
 	"income": "Income from users", "rent": "Rental of cards", "repairs": "Pay for repairs",
 	"electricity": "Electricity", "internet": "Internet", "parts": "New parts",
 	"sales": "Sales of parts", "items": "Items and equipment", "office": "Rent of the office",
-	"contracts": "Contracts", "penalties": "Penalties",
+	"contracts": "Contracts", "penalties": "Penalties", "wages": "Wages",
 	"total": "Change of the cash",
 }
 
