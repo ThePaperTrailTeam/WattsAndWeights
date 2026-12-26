@@ -308,5 +308,85 @@
 			"gpu_max_mm": 346,
 			"cooler_max_mm": 166
 		}
+	},
+	{
+		"id": "inter_tech_4u_4088_s",
+		"type": "case",
+		"name": "4U-4088-S",
+		"maker": "Inter-Tech",
+		"launch": "2016-12-21",
+		"price": 92,
+		"watts": 0,
+		"source": "https://www.inter-tech.de/productdetails-142/4U_4088-S_EN.html",
+		"specs": {
+			"kind": "rack",
+			"rack_units": 4,
+			"forms": [
+				"ATX",
+				"mATX",
+				"ITX"
+			],
+			"gpu_max_mm": 275,
+			"cooler_max_mm": 130,
+			"depth_mm": 483,
+			"card_slots": 7,
+			"drive_places": 7,
+			"front_fans": 1,
+			"front_bays": 3
+		}
+	},
+	{
+		"id": "silverstone_rm42_502",
+		"type": "case",
+		"name": "RM42-502",
+		"maker": "SilverStone",
+		"launch": "2020-08-06",
+		"price": 220,
+		"watts": 0,
+		"source": "https://www.silverstonetek.com/en/product/info/server-nas/RM42-502/",
+		"specs": {
+			"kind": "rack",
+			"rack_units": 4,
+			"forms": [
+				"EATX",
+				"ATX",
+				"mATX",
+				"ITX"
+			],
+			"gpu_max_mm": 426,
+			"cooler_max_mm": 148,
+			"depth_mm": 468,
+			"card_slots": 7,
+			"drive_places": 5,
+			"front_fans": 2,
+			"front_bays": 2
+		}
+	},
+	{
+		"id": "sliger_cx4200a",
+		"type": "case",
+		"name": "CX4200a",
+		"maker": "Sliger",
+		"launch": "2022-04-18",
+		"price": 239,
+		"watts": 0,
+		"source": "https://www.sliger.com/products/rackmount/4u/cx4200a/",
+		"specs": {
+			"kind": "rack",
+			"rack_units": 4,
+			"forms": [
+				"EATX",
+				"ATX",
+				"mATX",
+				"ITX"
+			],
+			"gpu_max_mm": 450,
+			"cooler_max_mm": 153,
+			"depth_mm": 505,
+			"card_slots": 8,
+			"drive_places": 8,
+			"front_fans": 3,
+			"front_bays": 0
+		}
 	}
 ]
