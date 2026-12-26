@@ -98,6 +98,8 @@ func test_the_technician_changes_a_dead_part_in_4_hours() -> void:
 func test_a_pc_with_no_spare_waits_and_the_other_one_comes_first() -> void:
 	var s: GameState = _office(2)
 	s.hire(Staff.TECHNICIAN)
+	# With no money, the technician cannot order the part.
+	s.cash = -1000.0
 	_kill(s, s.machines[0], false)
 	_kill(s, s.machines[1])
 	if s.machines[0].dead_part == s.machines[1].dead_part:
@@ -112,6 +114,22 @@ func test_a_pc_with_no_spare_waits_and_the_other_one_comes_first() -> void:
 	s.inventory.append(s.machines[0].dead_part)
 	_steps(s, Staff.REPAIR_HOURS)
 	check(s.machines[0].dead_part.is_empty(), "the part came")
+
+
+func test_the_technician_orders_a_missing_part_once() -> void:
+	var s: GameState = _office(1)
+	_kill(s, s.machines[0], false)
+	var id: String = s.machines[0].dead_part
+	_steps(s, 1)
+	equal(s.ordered_count(id), 0, "nobody orders it")
+	s.hire(Staff.TECHNICIAN)
+	var before: float = s.ledger.day_total(200, "parts")
+	_steps(s, 3)
+	equal(s.ordered_count(id), 1, "one order")
+	near(before - s.ledger.day_total(200, "parts"), s.catalog.find(id).price, 1e-6, "the price")
+	_steps(s, 24 + Staff.REPAIR_HOURS)
+	check(s.machines[0].dead_part.is_empty(), "the PC works")
+	equal([s.ordered_count(id), s.inventory.count(id)], [0, 0], "nothing is left")
 
 
 func test_the_player_can_be_faster_than_the_technician() -> void:

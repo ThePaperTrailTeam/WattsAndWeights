@@ -137,7 +137,7 @@ func _show_desk() -> void:
 
 static func _job_text(job: String) -> String:
 	if job == Staff.TECHNICIAN:
-		return "A technician changes the dead part of a PC in %d hours, at day and at night. A spare part of the same kind must be in your storage." % Staff.REPAIR_HOURS
+		return "A technician changes the dead part of a PC in %d hours, at day and at night. If you have no spare part of the same kind, the technician orders one with your money." % Staff.REPAIR_HOURS
 	return "A salesperson brings an offer of a contract each %d days. Without one, an offer comes each %d days." % [
 		Staff.OFFER_DAYS, ContractBook.EVERY_DAYS]
 

@@ -341,9 +341,13 @@ func buy(part_id: String) -> String:
 	var problem: String = buy_problem(part_id)
 	if not problem.is_empty():
 		return problem
+	_order(part_id)
+	return _done()
+
+
+func _order(part_id: String) -> void:
 	_pay("parts", -catalog.find(part_id).price)
 	orders.append({"part_id": part_id, "hour": _next_morning()})
-	return _done()
 
 
 ## Why the player cannot buy these parts together, or an empty text.
@@ -1766,6 +1770,7 @@ func _step_technician() -> void:
 	var one: Staff.Person = person(Staff.TECHNICIAN)
 	if one == null:
 		return
+	_order_spares()
 	var machine: Machine = find_machine(one.machine_id)
 	if machine == null or not swap_problem(machine.id).is_empty():
 		machine = _next_repair()
@@ -1783,6 +1788,18 @@ func _step_technician() -> void:
 	_events.append({
 		"type": "pc_fixed", "machine": machine.name, "machine_id": machine.id, "part": part.name, "person": one.key})
 	_set_rates(_all_watts(), _user_limit())
+
+
+## The technician orders each spare part that is missing, if the company has the money.
+func _order_spares() -> void:
+	var needs: Dictionary[String, int] = {}
+	for machine: Machine in machines:
+		var id: String = machine.dead_part
+		if id.is_empty():
+			continue
+		needs[id] = needs.get(id, 0) + 1
+		if inventory.count(id) + ordered_count(id) < needs[id] and buy_problem(id).is_empty():
+			_order(id)
 
 
 ## The first PC with a dead part that has a spare. Null if there is none.

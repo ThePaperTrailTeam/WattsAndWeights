@@ -7,7 +7,7 @@ const SALES: String = "sales"
 ## The jobs, in the order of their desks.
 const JOBS: Array[String] = [TECHNICIAN, SALES]
 ## Dollars for each day. The office pays them for all hours, as its rent.
-const WAGES: Dictionary[String, float] = {TECHNICIAN: 140.0, SALES: 120.0}
+const WAGES: Dictionary[String, float] = {TECHNICIAN: 90.0, SALES: 120.0}
 ## The technician needs this many hours to change a dead part.
 const REPAIR_HOURS: int = 4
 ## With a salesperson, the days between two offers of contracts are these, and not `ContractBook.EVERY_DAYS`.
