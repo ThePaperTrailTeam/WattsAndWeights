@@ -40,7 +40,7 @@ world around it is not.
 ---
 
 > [!NOTE]
-> **Version 0.3.0 is an early demo.** Expect faults.
+> **Version 0.3.1 is an early demo.** Expect faults.
 > Only the **garage** stage exists, and saves of the demo can stop working in a later version.
 > The Windows and Linux files were made on a Mac and
 > have **never run** on Windows or Linux. Scripts tested the game on macOS,
