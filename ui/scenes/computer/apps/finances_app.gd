@@ -6,7 +6,7 @@ extends OsApp
 const NAMES: Dictionary[String, String] = {
 	"income": "Income from users", "rent": "Rental of cards", "repairs": "Pay for repairs",
 	"electricity": "Electricity", "internet": "Internet", "parts": "New parts",
-	"sales": "Sales of parts", "items": "Items from the store",
+	"sales": "Sales of parts", "items": "Items from the store", "office": "Rent of the office",
 	"total": "Change of the cash",
 }
 
@@ -36,7 +36,7 @@ func _init() -> void:
 	table = _list([
 		OsList.Column.make("Money", 190.0, 1.0), OsList.Column.make("Today", 100.0, 0.3, true),
 		OsList.Column.make("Month", 110.0, 0.3, true),
-		OsList.Column.make("Last 90 days", 110.0, 0.3, true)] as Array[OsList.Column], Ledger.KINDS.size() + 1)
+		OsList.Column.make("Last 90 days", 110.0, 0.3, true)] as Array[OsList.Column], 1)
 	body.add_child(table)
 	chart_label = UiKit.label("", "CapsLabel")
 	chart_label.uppercase = false
@@ -97,7 +97,7 @@ func _show_sums() -> void:
 	var starts: Array[int] = MoneyReport.starts(_state)
 	var totals: Array[float] = [0.0, 0.0, 0.0]
 	var rows: Array[OsList.Row] = []
-	for kind: String in Ledger.KINDS:
+	for kind: String in MoneyReport.kinds(_state):
 		var cells: PackedStringArray = PackedStringArray([NAMES.get(kind, kind)])
 		for column: int in starts.size():
 			var sum: float = MoneyReport.sum(_state, kind, starts[column])
@@ -108,6 +108,7 @@ func _show_sums() -> void:
 	for total: float in totals:
 		last.append(MoneyReport.signed(total))
 	rows.append(OsList.Row.make("total", last))
+	table.custom_minimum_size.y = _height(rows.size())
 	table.show_rows(rows)
 
 
@@ -124,5 +125,9 @@ func _show_machines() -> void:
 func _list(columns: Array[OsList.Column], rows: int) -> OsList:
 	var made: OsList = OsList.new()
 	made.columns = columns
-	made.custom_minimum_size.y = OsList.EDGE * 2.0 + OsList.HEAD + OsList.LINE * float(rows)
+	made.custom_minimum_size.y = _height(rows)
 	return made
+
+
+static func _height(rows: int) -> float:
+	return OsList.EDGE * 2.0 + OsList.HEAD + OsList.LINE * float(rows)

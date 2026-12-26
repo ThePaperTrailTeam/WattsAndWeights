@@ -12,6 +12,7 @@ func test_a_new_company_has_only_the_garage() -> void:
 	var s: GameState = _state()
 	check(not s.has_office(), "no office")
 	equal(s.sites.size(), 1, "one place")
+	equal(s.office_rent_per_hour(), 0.0, "no rent")
 	equal(s.power_watts(Site.OFFICE), 0.0, "no watts")
 	equal(s.free_place(), Vector2i.ZERO, "no place in a rack")
 	check(not s.reset_breaker(Site.OFFICE).is_empty(), "it has no breaker")
@@ -170,6 +171,20 @@ func test_a_hot_office_makes_only_its_own_runs_slow() -> void:
 	check(s.runs[1].done_hours < 1.0, "the office is slow: %s" % s.runs[1].done_hours)
 
 
+func test_the_rent_of_the_office_is_a_cost_of_each_hour() -> void:
+	var s: GameState = _office(1)
+	var cash: float = s.cash
+	var fee: float = s.internet.fee_per_hour()
+	for i: int in 24:
+		s.step_hour()
+	near(s.ledger.day_total(0, "office"), -90.0, 0.0001, "$90 for the day")
+	near(s.cash, cash - 90.0 - fee * 24.0, 0.0001, "the cash")
+	near(s.net_per_second(), -(90.0 / 24.0 + fee) * SimClock.HOURS_PER_SECOND, 0.0001, "the rate")
+	for i: int in 24 * 6:
+		s.step_hour()
+	near(s.daily_profit(), -90.0 - fee * 24.0, 0.0001, "the profit of a day")
+
+
 func test_a_pc_in_the_office_needs_no_port_of_the_router() -> void:
 	var s: GameState = _office(1)
 	for i: int in 3:
@@ -181,6 +196,13 @@ func test_a_pc_in_the_office_needs_no_port_of_the_router() -> void:
 	check(not s.serve(s.machines[2].id).is_empty(), "no port for a third one")
 	equal(s.serve(s.machines[3].id), "", "the rack has its own switch")
 	equal(s.ports_used(), 2, "the router does not see it")
+
+
+func test_the_finances_show_the_office_only_after_the_move() -> void:
+	var s: GameState = _state()
+	check(not MoneyReport.kinds(s).has("office"), "no row in the garage")
+	s.open_office()
+	check(MoneyReport.kinds(s).has("office"), "a row after the move")
 
 
 # --------------------------------------------------------------------------------- helpers

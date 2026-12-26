@@ -70,7 +70,7 @@ func test_each_sum_is_the_sum_of_the_ledger() -> void:
 	# The day 199 is 18 July 2020, so the month starts on the day 182.
 	equal(state.date_text(), "18 July 2020", "the date of the test")
 	var starts: Array[int] = [199, 182, 110]
-	for kind: String in Ledger.KINDS:
+	for kind: String in MoneyReport.kinds(state):
 		for column: int in 3:
 			var want: float = 0.0
 			for entry: Dictionary in state.ledger.to_list():

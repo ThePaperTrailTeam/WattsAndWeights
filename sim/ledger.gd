@@ -4,7 +4,7 @@ extends RefCounted
 ## together are the change of the cash.
 
 const KINDS: Array[String] = [
-	"income", "electricity", "parts", "sales", "items", "rent", "repairs", "internet",
+	"income", "electricity", "parts", "sales", "items", "rent", "repairs", "internet", "office",
 ]
 ## Older days are removed.
 const MAX_DAYS: int = 90

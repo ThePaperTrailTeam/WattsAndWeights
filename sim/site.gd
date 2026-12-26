@@ -15,6 +15,7 @@ const MAX_RACKS: int = 3
 const OFFICE_LIMIT_W: float = 30000.0
 ## The breaker of each rack.
 const RACK_LIMIT_W: float = 7300.0
+const OFFICE_RENT_PER_DAY: float = 90.0
 ## A rack pulls cool air through each PC, so a PC gets less hot from its own watts.
 const RACK_CUT: float = 0.45
 ## The office is larger than the garage, so a watt warms it less.
@@ -57,6 +58,10 @@ func is_office() -> bool:
 ## The name of the place in a sentence.
 func title() -> String:
 	return "office" if is_office() else "garage"
+
+
+func rent_per_hour() -> float:
+	return OFFICE_RENT_PER_DAY / 24.0 if is_office() else 0.0
 
 
 ## The rack with this number, from 1. Null if there is none.

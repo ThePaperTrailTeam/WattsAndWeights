@@ -45,7 +45,7 @@ const LAST_BILL_PARTS: int = 3
 ## `daily_profit` uses this many days and these kinds of `Ledger.KINDS`. The pay of a repair is not
 ## one of them, because most of it is the price of the parts.
 const PROFIT_DAYS: int = 7
-const PROFIT_KINDS: Array[String] = ["income", "rent", "electricity", "internet"]
+const PROFIT_KINDS: Array[String] = ["income", "rent", "electricity", "internet", "office"]
 const PRICE_MIN: float = 1.0
 const PRICE_MAX: float = 1000.0
 ## 1 January 2020, 00:00 UTC.
@@ -1092,11 +1092,11 @@ func paying_users() -> float:
 
 ## The profit for each real second at 1x, at each speed of the clock.
 func net_per_second() -> float:
-	return (income_per_hour + rent_per_hour() - cost_per_hour - internet.fee_per_hour()) * SimClock.HOURS_PER_SECOND
+	return (income_per_hour + rent_per_hour() - cost_per_hour - internet.fee_per_hour() - office_rent_per_hour()) * SimClock.HOURS_PER_SECOND
 
 
 ## The mean profit of the last seven full days: users and rental, minus the
-## electricity and the internet.
+## electricity, the internet, and the rent of the office.
 func daily_profit() -> float:
 	var today: int = hour / 24
 	var sum: float = 0.0
@@ -1161,6 +1161,13 @@ func open_office() -> String:
 		return "You have an office already."
 	sites.append(Site.office())
 	return _done()
+
+
+func office_rent_per_hour() -> float:
+	var total: float = 0.0
+	for site: Site in sites:
+		total += site.rent_per_hour()
+	return total
 
 
 ## The machines of one place, in the order of the player.
@@ -1296,7 +1303,9 @@ func _step_money(watts: float, limit: float, rent: float) -> void:
 	ledger.add(hour / 24, "electricity", -cost_per_hour)
 	var fee: float = internet.fee_per_hour()
 	ledger.add(hour / 24, "internet", -fee)
-	_add_cash(income_per_hour + rent - cost_per_hour - fee)
+	var office: float = office_rent_per_hour()
+	ledger.add(hour / 24, "office", -office)
+	_add_cash(income_per_hour + rent - cost_per_hour - fee - office)
 
 
 func _step_internet() -> void:

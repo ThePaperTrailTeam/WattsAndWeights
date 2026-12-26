@@ -51,6 +51,11 @@ static func cash_by_day(state: GameState) -> PackedFloat64Array:
 	return bars
 
 
+## The kinds of money that this company has. The office has a rent only after the move.
+static func kinds(state: GameState) -> Array[String]:
+	return Ledger.KINDS.filter(func(kind: String) -> bool: return kind != "office" or state.has_office())
+
+
 ## The machines that earn money now. The users share the machines, so each one that serves
 ## earns the part of the income that is its part of the speed.
 static func machine_lines(state: GameState) -> Array[Line]:
@@ -108,7 +113,7 @@ static func days_left_text(state: GameState) -> String:
 
 static func _net_per_hour(state: GameState) -> float:
 	return state.income_per_hour + state.rent_per_hour() - state.cost_per_hour \
-			- state.internet.fee_per_hour()
+			- state.internet.fee_per_hour() - state.office_rent_per_hour()
 
 
 ## Money with a minus sign for a cost.
