@@ -40,6 +40,8 @@ var basket_page: BasketPage
 
 var _state: GameState
 var _parts: Array[Part] = []
+## True if `_parts` has the rack cases.
+var _has_racks: bool = false
 var _words: Dictionary[String, String] = {}
 var _is_reversed: bool = false
 var _sort: int = -1
@@ -93,12 +95,7 @@ func _init() -> void:
 
 func bind(state: GameState) -> void:
 	_state = state
-	_parts.clear()
-	_words.clear()
-	for slot: String in PcBuild.SLOTS:
-		_parts.append_array(state.catalog.of_type(slot))
-	for part: Part in _parts:
-		_words[part.id] = PartPicks.words_of(part)
+	_read_parts()
 	search.text = ""
 	fits_box.set_pressed_no_signal(false)
 	pay_box.set_pressed_no_signal(false)
@@ -109,10 +106,26 @@ func bind(state: GameState) -> void:
 	show_type("")
 
 
+## The shop has rack cases only for a company with a rack.
+func _read_parts() -> void:
+	_has_racks = _state.has_office()
+	_parts.clear()
+	_words.clear()
+	for slot: String in PcBuild.SLOTS:
+		_parts.append_array(_state.catalog.of_type(slot, _has_racks))
+	for part: Part in _parts:
+		_words[part.id] = PartPicks.words_of(part)
+
+
 ## Shows the cash, the reasons, and the numbers of parts again.
 func refresh() -> void:
 	if _state == null:
 		return
+	if _has_racks != _state.has_office():
+		_read_parts()
+		_draft_key = "?"
+		_list_key = ""
+		_sort_parts(-1)
 	if _message_end >= 0 and _state.hour >= _message_end:
 		_say_when()
 	_look_at_draft()
@@ -243,7 +256,7 @@ func _find_list_key() -> String:
 func _look_at_draft() -> void:
 	var build: PcBuild = draft.call()
 	var name: String = draft_name.call()
-	var full: String = _state.full_garage_problem()
+	var full: String = _state.full_problem()
 	var key: String = name + full
 	for each: Part in build.all_parts():
 		key += " " + each.id

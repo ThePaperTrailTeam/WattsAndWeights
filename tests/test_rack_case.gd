@@ -53,7 +53,7 @@ func test_the_catalog_hides_a_rack_case_from_a_caller_that_does_not_ask() -> voi
 	check(catalog.find("rack") != null, "a saved PC finds its case")
 
 
-func test_the_shop_and_the_basket_of_the_garage_have_no_rack_case() -> void:
+func test_the_shop_and_the_basket_have_a_rack_case_only_after_the_move() -> void:
 	var parts: Array[Part] = [_rack()]
 	for type: String in PcBuild.SLOTS:
 		parts.append(TestParts.make(type))
@@ -68,6 +68,10 @@ func test_the_shop_and_the_basket_of_the_garage_have_no_rack_case() -> void:
 	shop.bind(state)
 	check(not _ids(shop._parts).has("rack"), "the shop")
 	equal(shop._parts.size(), PcBuild.SLOTS.size(), "and it has all other parts")
+	equal(state.open_office(), "", "the office opens")
+	equal(_ids(basket.candidates("case")), ["rack", "case"] as Array[String], "the basket of the office")
+	shop.refresh()
+	check(_ids(shop._parts).has("rack"), "the shop of the office")
 	shop.free()
 
 
