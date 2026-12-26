@@ -4,6 +4,9 @@ extends Node3D
 ## side is +Z, and the PC stands on Y = 0. The places come from `PartSizes`, so the 3D PC
 ## and the 2D pictures agree.
 ##
+## A rack case has the same axes as it lies on a bench: its front is +X, and its lid is
+## +Z, which is up in a rack. Its two ears are wider than its body, so the body is above Y = 0.
+##
 ## The sizes and the places work with no mesh. `make_meshes` builds the shapes, and a
 ## scene calls it only when it draws.
 
@@ -22,10 +25,14 @@ var with_rotors: bool = false
 var depth: float = 0.411
 var height: float = 0.451
 var width: float = 0.212
+## The bottom of the body above Y = 0: the feet of a tower, or one ear of a rack case.
+var base_y: float = Y0
 ## The rotors, if `with_rotors` is true, and their turns in one second.
 var rotors: Dictionary[Node3D, float] = {}
 
 var _has_meshes: bool = false
+## The case that gave the sizes, or null for a usual tower.
+var _box_part: Part
 var _batch: WorldBatch
 var _step: int = 0
 ## The mesh of each build that a PC showed, by the ids of its parts. Two PCs with the same
@@ -48,6 +55,12 @@ func set_build(new_build: PcBuild) -> void:
 		depth = size.x / 1000.0
 		height = size.y / 1000.0
 		width = clampf((box.num("cooler_max_mm") + 42.0) / 1000.0, 0.19, 0.25)
+		base_y = Y0
+		_box_part = box
+		if box.is_rack():
+			# A small gap to the next PC in the rack.
+			width = box.num("rack_units") * PartSizes.RACK_UNIT / 1000.0 - 0.001
+			base_y = (PartSizes.RACK_FRONT - PartSizes.RACK_BODY) / 2000.0
 	_batch = null
 	if _has_meshes:
 		_has_meshes = false
@@ -69,12 +82,18 @@ func part(slot: String) -> Part:
 
 
 func size_m() -> Vector3:
-	return Vector3(depth, Y0 + height, width)
+	return Vector3(depth, base_y + height + (base_y if is_rack() else 0.0), width)
+
+
+## True if the sizes are the ones of a rack case.
+func is_rack() -> bool:
+	return _box_part != null and _box_part.is_rack()
 
 
 ## The surface of the plate that holds the board, and of the board itself.
 func tray_z() -> float:
-	return -width / 2.0 + 0.022
+	# The board of a rack case is on short pins on the bottom sheet.
+	return -width / 2.0 + (0.0055 if is_rack() else 0.022)
 
 
 func board_z() -> float:
@@ -83,16 +102,19 @@ func board_z() -> float:
 
 ## A point of the side view of `PartSizes`, in millimeters from the top left of the case.
 func from_case(x_mm: float, y_mm: float, z: float) -> Vector3:
-	return Vector3(x_mm / 1000.0 - depth / 2.0, Y0 + height - y_mm / 1000.0, z)
+	return Vector3(x_mm / 1000.0 - depth / 2.0, base_y + height - y_mm / 1000.0, z)
 
 
 ## A point on the board, in millimeters from its top left. `lift` is above the board.
 func from_board(x_mm: float, y_mm: float, lift: float = 0.0) -> Vector3:
-	return from_case(PartSizes.BOARD_AT.x + x_mm, PartSizes.BOARD_AT.y + y_mm, board_z() + lift)
+	var at: Vector2 = PartSizes.board_at(_box_part)
+	return from_case(at.x + x_mm, at.y + y_mm, board_z() + lift)
 
 
-## The top of the cover of the power supply.
+## The top of the cover of the power supply, or the side of the supply in a rack case.
 func floor_y() -> float:
+	if is_rack():
+		return base_y + PartSizes.RACK_SUPPLY / 1000.0
 	return Y0 + PartSizes.BASEMENT / 1000.0
 
 
@@ -117,10 +139,15 @@ func slot_center(slot: String, index: int = 0) -> Vector3:
 				var length: float = PartSizes.size_mm(card, PartSizes.View.INSTALLED).x if card != null else 240.0
 				return from_board(at.x + length / 2.0, at.y + 18.0, 0.062)
 		"storage":
+			if is_rack():
+				# On the bottom sheet, between the board and the fans of the front.
+				return Vector3(depth / 2.0 - 0.071, base_y + height - 0.066 - float(index) * 0.11, tray_z() + 0.006)
 			return Vector3(depth / 2.0 - 0.07, Y0 + height - 0.15 - float(index) * 0.12, tray_z() + 0.006)
 		"psu":
+			if is_rack():
+				return slot_box("psu").get_center()
 			return Vector3(-depth / 2.0 + 0.1, Y0 + PartSizes.BASEMENT / 2000.0, 0.0)
-	return Vector3(0.0, Y0 + height / 2.0, 0.0)
+	return Vector3(0.0, base_y + height / 2.0, 0.0)
 
 
 ## The number of places of one slot: the memory slots and the card places of the board,
@@ -171,6 +198,8 @@ func slot_box(slot: String, index: int = 0) -> AABB:
 			var middle: Vector3 = slot_center("storage", index)
 			return AABB(middle - Vector3(0.035, 0.05, 0.004), Vector3(0.07, 0.1, 0.012))
 		"psu":
+			if is_rack():
+				return AABB(Vector3(-depth / 2.0 + 0.003, base_y + 0.0065, -width / 2.0 + 0.0035), Vector3(0.165, PartSizes.SUPPLY_HIGH / 1000.0, 0.15))
 			return AABB(Vector3(-depth / 2.0 + 0.014, Y0 + 0.008, -width / 2.0 + 0.01), Vector3(0.165, PartSizes.SUPPLY_HIGH / 1000.0, width - 0.03))
 	return AABB()
 
@@ -221,7 +250,7 @@ func fan_discs() -> Array[Transform3D]:
 
 
 func rear_fan() -> Vector3:
-	return Vector3(-depth / 2.0 + T + 0.013, Y0 + height - 0.095, 0.02)
+	return Vector3(-depth / 2.0 + T + 0.013, base_y + height - 0.095, 0.02)
 
 
 ## The small light of the board: it is on when the PC has power.
