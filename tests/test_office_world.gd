@@ -1,7 +1,37 @@
 extends TestCase
-## The 3D office: the places of its things, and the areas that the player clicks.
+## The 3D office: the places of its things, the areas that the player clicks, and the parts that each state
+## shows. Each test builds its own state.
 
 const WINDOWS: Array[Vector2] = [Vector2(1280.0, 720.0), Vector2(1280.0, 800.0), Vector2(1706.67, 720.0), Vector2(2560.0, 1440.0)]
+
+
+## A room with this number of PCs in each rack.
+func _state(counts: Array[int]) -> OfficeWorld.State:
+	var state: OfficeWorld.State = OfficeWorld.State.new()
+	for count: int in counts:
+		var rack: OfficeWorld.RackState = OfficeWorld.RackState.new()
+		for place: int in count:
+			rack.pcs[place] = OfficeWorld.RackPc.new("PC %d" % place, OfficeWorld.Light.BUSY)
+		state.racks.append(rack)
+	return state
+
+
+func _world(state: OfficeWorld.State) -> OfficeWorld:
+	var world: OfficeWorld = OfficeWorld.new()
+	world.set_state(state)
+	world.build()
+	_finish(world)
+	return world
+
+
+## Does all the work, and gives the number of its steps.
+func _finish(world: OfficeWorld) -> int:
+	var steps: int = 0
+	while world.has_work() and steps < 200:
+		world.do_work()
+		steps += 1
+	check(not world.has_work(), "the work comes to an end")
+	return steps
 
 
 # ------------------------------------------------------------------- the layout
@@ -74,3 +104,30 @@ func test_the_glass_of_the_monitor_fills_the_view_of_the_computer() -> void:
 		var at: Vector2 = OfficeLayout.project("computer", corner, window)
 		check(Rect2(Vector2.ZERO, window).has_point(at), "the corner is in the view: %s" % at)
 		check(absf(at.y - window.y / 2.0) > window.y * 0.4, "the glass is large: %s" % at)
+
+
+# ------------------------------------------------------------------- the states
+
+## The lights that show in the layer of the lamps: the usual ones, and those of the emergency lamp.
+func _lights_on(world: OfficeWorld) -> Array[int]:
+	world.show_layer("power")
+	var out: Array[int] = [0, 0]
+	for node: Node in world.find_children("*", "Light3D", true, false):
+		if (node as Light3D).visible:
+			out[1 if node.has_meta("is_emergency") else 0] += 1
+	return out
+
+
+func test_the_emergency_lamp_works_only_in_a_power_cut() -> void:
+	var state: OfficeWorld.State = _state([1])
+	var world: OfficeWorld = _world(state)
+	var on: Array[int] = _lights_on(world)
+	check(on[0] > 0, "the lamps are on")
+	equal(on[1], 0, "the emergency lamp waits")
+	state.has_power = false
+	world.set_state(state)
+	_finish(world)
+	on = _lights_on(world)
+	equal(on[0], 0, "the lamps are off")
+	check(on[1] > 0, "the emergency lamp is on")
+	world.free()
