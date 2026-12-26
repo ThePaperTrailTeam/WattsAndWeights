@@ -131,6 +131,8 @@ func _conflict(part: Part) -> BuildIssue:
 			found.append(_cooler_height_issue(part, cooler))
 			for card: Part in cards:
 				found.append(_card_length_issue(part, card))
+			found.append(_card_room_issue(part, cards))
+			found.append(_drive_room_issue(part, _list("storage")))
 		"motherboard":
 			found.append(_form_issue(box, part))
 			found.append(_socket_issue(cpu, part))
@@ -153,6 +155,11 @@ func _conflict(part: Part) -> BuildIssue:
 			var more_cards: Array[Part] = cards.duplicate()
 			more_cards.append(part)
 			found.append(_free_slot_issue(board, more_cards, kits))
+			found.append(_card_room_issue(box, more_cards))
+		"storage":
+			var more_drives: Array[Part] = _list("storage").duplicate()
+			more_drives.append(part)
+			found.append(_drive_room_issue(box, more_drives))
 	for issue: BuildIssue in found:
 		if issue != null:
 			issue.slot = part.type
@@ -193,6 +200,28 @@ func _card_length_issue(box: Part, card: Part) -> BuildIssue:
 		return null
 	return _issue("card_too_long", "%s is %d mm long, but %s takes %d mm." % [
 		card.name, card.num("length_mm"), box.name, box.num("gpu_max_mm")])
+
+
+## A case that gives the number of its card slots, as a rack case does, holds no more
+## cards than these slots. A card of 2.7 slots uses three.
+func _card_room_issue(box: Part, cards: Array[Part]) -> BuildIssue:
+	if box == null or box.num("card_slots") <= 0.0:
+		return null
+	var used: float = 0.0
+	for card: Part in cards:
+		used += ceilf(card.num("slots"))
+	if used <= box.num("card_slots"):
+		return null
+	return _issue("no_card_room", "%s has room for %d card slots, but the cards use %d." % [
+		box.name, box.num("card_slots"), used])
+
+
+## The same for the drives.
+func _drive_room_issue(box: Part, drives: Array[Part]) -> BuildIssue:
+	if box == null or box.num("drive_places") <= 0.0 or drives.size() <= box.num("drive_places"):
+		return null
+	return _issue("no_drive_room", "%s has room for %d drives, but the build has %d." % [
+		box.name, box.num("drive_places"), drives.size()])
 
 
 func _cooler_height_issue(box: Part, cooler: Part) -> BuildIssue:

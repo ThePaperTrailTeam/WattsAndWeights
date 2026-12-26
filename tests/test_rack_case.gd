@@ -69,3 +69,54 @@ func test_the_shop_and_the_basket_of_the_garage_have_no_rack_case() -> void:
 	check(not _ids(shop._parts).has("rack"), "the shop")
 	equal(shop._parts.size(), PcBuild.SLOTS.size(), "and it has all other parts")
 	shop.free()
+
+
+func _build(box: Part, values: Dictionary = {}) -> PcBuild:
+	var build: PcBuild = PcBuild.new()
+	build.place(box)
+	for type: String in ["motherboard", "cpu", "cooler", "memory", "storage"]:
+		var part: Part = TestParts.make(type, {"height_mm": 130} if type == "cooler" else values.get(type, {}))
+		equal(build.place(part), null, "%s fits" % type)
+	return build
+
+
+func _code(issue: BuildIssue) -> String:
+	return "" if issue == null else issue.code
+
+
+func test_a_rack_case_has_the_rules_of_a_tower_for_sizes() -> void:
+	var build: PcBuild = _build(_rack())
+	equal(_code(build.place(TestParts.make("gpu", {"length_mm": 400}))), "", "a card of the longest length")
+	equal(_code(build.place(TestParts.make("gpu", {"length_mm": 401}))), "card_too_long", "a card that is 1 mm too long")
+	equal(_code(build.place(TestParts.make("cooler", {"height_mm": 148}))), "", "a cooler of the largest height")
+	equal(_code(build.place(TestParts.make("cooler", {"height_mm": 149}))), "cooler_too_tall", "a cooler that is 1 mm too high")
+	equal(_code(build.place(TestParts.make("motherboard", {"form": "EATX"}))), "board_does_not_fit", "a board that is too large")
+
+
+func test_the_cards_do_not_use_more_slots_than_a_rack_case_has() -> void:
+	var build: PcBuild = _build(_rack(), {"motherboard": {"pcie_slots": 4}})
+	equal(_code(build.place(TestParts.make("gpu", {"slots": 3}))), "", "three of seven slots")
+	equal(_code(build.place(TestParts.make("gpu", {"slots": 2.7}))), "", "a card of 2.7 slots uses three: six of seven")
+	equal(_code(build.place(TestParts.make("gpu", {"slots": 2}))), "no_card_room", "eight of seven")
+	equal(_code(build.place(TestParts.make("gpu", {"slots": 1}))), "", "seven of seven")
+	equal(_code(build.place(_rack({"card_slots": 6}))), "no_card_room", "a smaller case does not take these cards")
+	equal(_code(build.place(TestParts.make("case"))), "", "a tower does not count its slots")
+
+
+func test_the_drives_do_not_use_more_places_than_a_rack_case_has() -> void:
+	var build: PcBuild = _build(_rack())
+	for drive: int in 2:
+		equal(_code(build.place(TestParts.make("storage"))), "", "a drive with a place")
+	equal(_code(build.place(TestParts.make("storage"))), "no_drive_room", "a drive with no place")
+	equal(_code(build.place(_rack({"drive_places": 2}))), "no_drive_room", "a case with too few places")
+
+
+func test_a_strong_pc_with_two_large_cards_fits_and_a_weak_supply_does_not_hold_it() -> void:
+	var build: PcBuild = _build(_rack())
+	for card: int in 2:
+		equal(_code(build.place(TestParts.make("gpu", {"length_mm": 317, "slots": 3, "watts": 350}))), "", "a large card")
+	build.place(TestParts.make("psu", {"capacity_w": 800}))
+	equal(build.issues().size(), 1, "the supply is too small")
+	build.place(TestParts.make("psu", {"capacity_w": 1000}))
+	equal(build.issues().size(), 0, "the PC is complete")
+	equal(_code(build.place(_rack({"gpu_max_mm": 275}))), "card_too_long", "a short case refuses these cards")
