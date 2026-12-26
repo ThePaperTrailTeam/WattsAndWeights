@@ -1082,5 +1082,62 @@
 			"efficiency": 0.18,
 			"fans": 2
 		}
+	},
+	{
+		"id": "pny_rtx_a4000",
+		"type": "gpu",
+		"name": "RTX A4000",
+		"maker": "PNY",
+		"launch": "2021-04-25",
+		"price": 1000,
+		"watts": 140,
+		"source": "https://www.pny.com/nvidia-rtx-a4000",
+		"specs": {
+			"vram_gb": 16,
+			"tflops": 19.2,
+			"bandwidth_gbs": 448,
+			"length_mm": 241.3,
+			"slots": 1,
+			"efficiency": 0.24,
+			"fans": 1
+		}
+	},
+	{
+		"id": "pny_rtx_a6000",
+		"type": "gpu",
+		"name": "RTX A6000",
+		"maker": "PNY",
+		"launch": "2020-12-15",
+		"price": 4650,
+		"watts": 300,
+		"source": "https://www.pny.com/nvidia-rtx-a6000",
+		"specs": {
+			"vram_gb": 48,
+			"tflops": 38.7,
+			"bandwidth_gbs": 768,
+			"length_mm": 266.7,
+			"slots": 2,
+			"efficiency": 0.24,
+			"fans": 1
+		}
+	},
+	{
+		"id": "pny_rtx_6000_ada",
+		"type": "gpu",
+		"name": "RTX 6000 Ada",
+		"maker": "PNY",
+		"launch": "2023-01-25",
+		"price": 6800,
+		"watts": 300,
+		"source": "https://www.pny.com/nvidia-rtx-6000-ada",
+		"specs": {
+			"vram_gb": 48,
+			"tflops": 91.1,
+			"bandwidth_gbs": 960,
+			"length_mm": 266.7,
+			"slots": 2,
+			"efficiency": 0.24,
+			"fans": 1
+		}
 	}
 ]
