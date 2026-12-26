@@ -128,6 +128,8 @@ last PCs, and no goal after the guide. These four things close them.
   uses the same circuit as the PCs.
 - **Compute rental:** a PC can rent its card to a company. It is steady and simple, and it
   pays less than users who fill the PC. Thus each PC has a use.
+  A mail of Garage 2 tells about it on day 25, because a player who does not know it has
+  nothing useful to buy.
 - **Goals:** eleven goals lead from the second PC to a full garage. One shows at a time.
 - **Call:** fame, which brings more users to a good model, comes with the rivals.
 
