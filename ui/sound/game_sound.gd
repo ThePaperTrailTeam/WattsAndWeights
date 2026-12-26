@@ -82,12 +82,27 @@ const SILENT_DB: float = -80.0
 var layers: MusicLayers = MusicLayers.new()
 ## The place of the player, a key of `NEAR`.
 var place: String = "computer"
+## The place of the company where the player is. Only its PCs and its breakers make a sound.
+var site_id: String = Site.GARAGE:
+	set(value):
+		if site_id == value:
+			return
+		site_id = value
+		if _state != null:
+			_look_at_power()
+			_wait = 0.0
+			if not _had_power:
+				_stop_loops()
 var is_menu_open: bool = false
 ## True if the player stands in front of the garage door. The music and the fans are not there.
 var is_outside: bool = false
 
 var _state: GameState
 var _had_power: bool = true
+## True while the street gives the office no power, at the last look.
+var _was_cut: bool = false
+## The number of the racks whose own breaker is off, at the last look.
+var _racks_off: int = 0
 var _hour: int = 0
 var _cash: float = 0.0
 var _orders: int = 0
@@ -181,7 +196,7 @@ func bind(state: GameState) -> void:
 	_pitch_of.clear()
 	for machine: Machine in _state.machines:
 		_know(machine.id)
-	_had_power = _state.breaker_on
+	_look_at_power()
 	_has_income = false
 	_wait = 0.0
 	_look()
@@ -290,12 +305,19 @@ func _on_tab(_tab: int) -> void:
 
 ## It comes up to 240 times in a second, so it only compares numbers.
 func _on_changed() -> void:
-	if _state.breaker_on != _had_power:
-		_had_power = _state.breaker_on
-		if _had_power:
-			_reset()
+	var had_power: bool = _had_power
+	var was_cut: bool = _was_cut
+	var racks_off: int = _racks_off
+	_look_at_power()
+	if _had_power and not had_power:
+		if was_cut:
+			_wait = 0.0
 		else:
-			_trip()
+			_reset()
+	elif had_power and not _had_power:
+		_trip()
+	elif _racks_off != racks_off:
+		play("breaker_trip" if _racks_off > racks_off else "breaker_reset")
 	if _state.orders.size() > _orders or _state.items.size() > _items:
 		play("purchase")
 	if _state.hour == _hour:
@@ -305,6 +327,14 @@ func _on_changed() -> void:
 	elif _state.hour % 24 == 0 and _state.income_per_hour + _state.rent_per_hour() > 0.0:
 		_has_income = true
 	_look()
+
+
+func _look_at_power() -> void:
+	_had_power = _state.has_light(site_id)
+	var site: Site = _state.find_site(site_id)
+	_was_cut = site != null and site.is_cut()
+	_racks_off = 0 if site == null else site.racks.filter(
+			func(rack: Site.Rack) -> bool: return not rack.breaker_on).size()
 
 
 func _look() -> void:
@@ -371,7 +401,10 @@ func advance(delta: float) -> void:
 		_last_income = _seconds
 		play("money")
 	_has_income = false
-	if not _state.breaker_on:
+	if not _had_power:
+		if site_id == Site.OFFICE:
+			# A UPS holds the PCs of its rack.
+			_turn_fans(delta)
 		return
 	_wait -= delta
 	if _wait > 0.0:
@@ -423,7 +456,7 @@ func _mix_layers() -> void:
 
 func _turn_fans(delta: float) -> void:
 	var on: Dictionary[int, bool] = {}
-	for machine: Machine in _state.machines:
+	for machine: Machine in _state.machines_in(site_id):
 		if not _pitch_of.has(machine.id):
 			# The player assembled it a moment ago.
 			_know(machine.id)

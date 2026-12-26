@@ -362,6 +362,7 @@ func home() -> String:
 ## The player is in this place of the company now. The computer and the workshop are in each one.
 func _stand_in(new_site: String) -> void:
 	site_id = new_site
+	sound.site_id = new_site
 	for name: String in ["computer", "workshop"]:
 		scenes[name].site_id = new_site
 

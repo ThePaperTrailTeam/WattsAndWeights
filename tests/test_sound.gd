@@ -204,6 +204,76 @@ func test_a_save_with_the_breaker_off_is_quiet() -> void:
 	sound.free()
 
 
+func _office(count: int) -> GameState:
+	var state: GameState = _state(1)
+	state.catalog.add(TestParts.rack_case())
+	state.open_office()
+	for index: int in count:
+		var build: PcBuild = PcBuild.new()
+		for id: String in TestParts.ids(Site.OFFICE):
+			state.inventory.append(id)
+			build.place(state.catalog.find(id))
+		equal(state.assemble(build, "Rack PC"), "", "a PC in the office")
+	return state
+
+
+func test_only_the_room_of_the_player_makes_a_sound() -> void:
+	var state: GameState = _office(3)
+	var sound: GameSound = _sound(state)
+	_wait(sound, 3.0)
+	equal(sound.fan_ids(), [state.machines[0].id] as Array[int], "the PC of the garage")
+	sound.site_id = Site.OFFICE
+	_wait(sound, 3.0)
+	equal(sound.fan_ids().size(), 3, "the PCs of the office")
+	_heard = []
+	state.breaker_on = false
+	state.changed.emit()
+	_wait(sound, 1.0)
+	equal([_heard.size(), sound.fan_ids().size()], [0, 3], "the breaker of the garage is far away")
+	sound.site_id = Site.GARAGE
+	_wait(sound, 1.0)
+	equal([sound.fan_ids().size(), sound.has_music()], [0, false], "and the garage is quiet")
+	sound.free()
+
+
+func test_each_breaker_of_the_office_has_its_click() -> void:
+	var state: GameState = _office(2)
+	var office: Site = state.find_site(Site.OFFICE)
+	var sound: GameSound = _sound(state)
+	sound.site_id = Site.OFFICE
+	_wait(sound, 3.0)
+	office.racks[0].breaker_on = false
+	state.changed.emit()
+	equal([_count("breaker_trip"), sound.has_music()], [1, true], "the breaker of a rack, and the music goes on")
+	_wait(sound, 3.0)
+	equal(state.reset_breaker(Site.OFFICE, 1), "", "the reset")
+	equal(_count("breaker_reset"), 1, "its click")
+	_wait(sound, 3.0)
+	office.breaker_on = false
+	state.changed.emit()
+	equal([_count("breaker_trip"), sound.has_music()], [2, false], "the main breaker stops all")
+	sound.free()
+
+
+func test_a_ups_holds_the_fans_in_a_power_cut() -> void:
+	var state: GameState = _office(2)
+	var office: Site = state.find_site(Site.OFFICE)
+	var sound: GameSound = _sound(state)
+	sound.site_id = Site.OFFICE
+	_wait(sound, 3.0)
+	office.cut_until = 99
+	office.racks[0].has_ups = true
+	office.racks[0].ups_wh = Site.UPS_WH
+	state.changed.emit()
+	_wait(sound, 3.0)
+	equal([sound.has_music(), sound.fan_ids().size()], [false, 2], "no music, but the PCs work")
+	office.cut_until = 0
+	state.changed.emit()
+	_wait(sound, 1.0)
+	equal([_count("breaker_reset"), sound.has_music()], [0, true], "the power comes back with no lever")
+	sound.free()
+
+
 func test_a_new_game_has_no_old_loop() -> void:
 	var old: GameState = _state(4)
 	var sound: GameSound = _sound(old)
