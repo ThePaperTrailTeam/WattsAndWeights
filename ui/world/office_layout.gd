@@ -28,6 +28,8 @@ const PLATE: float = 0.4826
 const PC_PLACES: int = 6
 const PC_UNITS: int = 4
 const PC_DEEP: float = 0.66
+## The rear side of the two ears of a PC is this far behind the front of the rack.
+const PC_BACK: float = 0.002
 const FIRST_PC_UNIT: int = 5
 const PC_STEP: int = 5
 const UPS_UNIT: int = 1
@@ -104,14 +106,14 @@ static func pc_size() -> Vector3:
 	return Vector3(PLATE, UNIT * float(PC_UNITS), PC_DEEP)
 
 
+## The middle of the front of a PC. It is the origin of `RackModel.front_mesh`.
+static func pc_front(rack: int, place: int) -> Transform3D:
+	return pc_place(rack, place) * Transform3D(Basis.IDENTITY, Vector3(0.0, UNIT * float(PC_UNITS) / 2.0, -PC_BACK))
+
+
 static func pc_box(rack: int, place: int) -> AABB:
 	var size: Vector3 = pc_size()
 	return AABB(pc_place(rack, place).origin - Vector3(size.x / 2.0, 0.0, size.z), size)
-
-
-## The light for the state of a PC, from the middle of the low edge of its front.
-static func pc_light() -> Vector3:
-	return Vector3(0.19, UNIT * 2.0 + 0.045, 0.006)
 
 
 static func desk_place(desk: int) -> Transform3D:

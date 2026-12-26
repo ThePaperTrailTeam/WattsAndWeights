@@ -29,22 +29,23 @@ const MIRROR_FRAMES: int = 10
 ## The house on the other side of the street has this layer only, and a light of its own.
 const STREET_LAYER: int = 64
 
-## The lights of a PC in a rack.
-enum Light {OFF, IDLE, BUSY, FAULT}
 ## A desk that is not there, one that is free, and one where a person works.
 enum Desk {NONE, FREE, USED}
 
 
-## One PC in a rack: the name on its tape, its lights, and its look. A look of -1 comes from its place.
+## One PC in a rack: the number of its machine, the name on its label, its case, and its light. A busy PC and
+## one that waits are both `GOOD`. A PC with a dead part is `BAD`.
 class RackPc:
+	var id: int = -1
 	var name: String = ""
-	var light: Light = Light.IDLE
-	var look: int = -1
+	var box: Part
+	var light: RackModel.Light = RackModel.Light.GOOD
 
-	func _init(its_name: String = "", its_light: Light = Light.IDLE, its_look: int = -1) -> void:
+	func _init(its_id: int, its_name: String, its_box: Part, its_light: RackModel.Light = RackModel.Light.GOOD) -> void:
+		id = its_id
 		name = its_name
+		box = its_box
 		light = its_light
-		look = its_look
 
 
 ## One rack. `pcs` has one entry for each place, and null is a free place. The place 0 is the lowest one.
@@ -144,9 +145,9 @@ func rack_runs(rack: int) -> bool:
 
 
 ## The light that a PC shows now. With no power, it is off.
-func shown_light(rack: int, place: int) -> Light:
+func shown_light(rack: int, place: int) -> RackModel.Light:
 	if rack >= _state.racks.size() or _state.racks[rack].pcs[place] == null or not rack_runs(rack):
-		return Light.OFF
+		return RackModel.Light.OFF
 	return _state.racks[rack].pcs[place].light
 
 
@@ -161,7 +162,7 @@ func _wanted() -> Dictionary[String, String]:
 		for place: int in OfficeLayout.PC_PLACES:
 			var pc: RackPc = it.pcs[place]
 			if pc != null:
-				out["pc %d %d" % [rack, place]] = "%s/%d/%d" % [pc.name, shown_light(rack, place), pc_look(rack, place)]
+				out["pc %d %d" % [rack, place]] = "%s/%s/%d" % [pc.name, pc.box.id, shown_light(rack, place)]
 		out["rack %d" % rack] = "%s/%d/%s/%s" % [it.has_ups, it.switch_level, rack_runs(rack), _taken(rack)]
 	for desk: int in _state.desks.size():
 		if _state.desks[desk] != Desk.NONE:
@@ -177,11 +178,6 @@ func _taken(rack: int) -> String:
 	for pc: RackPc in _state.racks[rack].pcs:
 		out += "-" if pc == null else "x"
 	return out
-
-
-func pc_look(rack: int, place: int) -> int:
-	var look: int = _state.racks[rack].pcs[place].look
-	return posmod(look if look >= 0 else [0, 1, 0, 2, 0, 1, 1, 0, 2, 0, 1, 0, 0, 2, 1, 0, 1, 0][rack * OfficeLayout.PC_PLACES + place], OfficeProps.PC_LOOKS)
 
 
 ## Lists the parts that are new or that changed. A part that goes away goes now.
@@ -841,27 +837,36 @@ func _make_rack(piece: Node3D, rack: int) -> void:
 			piece.add_child(plate)
 
 
-## One PC in its rack: its shapes, its lights, and the tape with its name.
+## One PC in its rack: the front of its case, and the box behind it.
 func _make_pc(piece: Node3D, rack: int, place: int) -> void:
 	var pc: RackPc = _state.racks[rack].pcs[place]
-	piece.transform = OfficeLayout.pc_place(rack, place)
+	piece.transform = OfficeLayout.pc_front(rack, place)
+	var body: MeshInstance3D = MeshInstance3D.new()
+	body.mesh = OfficeProps.pc_body(pc.box.num("depth_mm") / 1000.0, RackModel.high(pc.box))
+	piece.add_child(body)
+	var light: RackModel.Light = shown_light(rack, place)
 	var front: MeshInstance3D = MeshInstance3D.new()
-	front.mesh = OfficeProps.pc_front(pc_look(rack, place))
+	front.mesh = RackModel.front_mesh(pc.box, light, pc.name)
 	piece.add_child(front)
-	var light: Light = shown_light(rack, place)
-	var lights: MeshInstance3D = MeshInstance3D.new()
-	lights.mesh = OfficeProps.pc_lights(OfficeProps.LIGHTS[light], _led)
-	lights.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	piece.add_child(lights)
-	if light != Light.OFF:
-		_bloom("power", Transform3D(Basis.IDENTITY, OfficeLayout.pc_light() + Vector3(0.0, 0.0, 0.004)),
-				(Color(1.0, 0.12, 0.05) if light == Light.FAULT else Color(0.15, 1.0, 0.35) * 0.45) * 0.7, Vector2(0.11, 0.11) if light == Light.FAULT else Vector2(0.06, 0.06), null, piece)
+	for surface: int in front.mesh.get_surface_count():
+		var lamp: StandardMaterial3D = front.mesh.surface_get_material(surface) as StandardMaterial3D
+		if lamp == null or not lamp.has_meta("energy") or float(lamp.get_meta("energy")) <= 0.0:
+			continue
+		# The lights of the case always burn. The room needs them in one of its layers only.
+		front.set_surface_override_material(surface, _led_of(lamp))
+		var points: PackedVector3Array = front.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+		var at: AABB = AABB(points[0], Vector3.ZERO)
+		for point: Vector3 in points:
+			at = at.expand(point)
+		var is_bad: bool = light == RackModel.Light.BAD
+		_bloom("power", Transform3D(Basis.IDENTITY, at.get_center() + Vector3(0.0, 0.0, 0.004)), lamp.emission * (0.7 if is_bad else 0.3),
+				Vector2(0.11, 0.11) if is_bad else Vector2(0.05, 0.05), null, piece)
 	if pc.name.is_empty():
 		return
-	var lean: float = (GaragePlan.chance(rack * 6 + place, 4) - 0.5) * 5.0
-	var tape: Transform3D = WorldBatch.place(Vector3(0.128, OfficeLayout.UNIT * 2.0 + 0.066, 0.0035), Vector3(0.0, 0.0, lean))
+	# The label of the case is too small to read from here, so the player also put a tape below the first fan.
+	var tape: Transform3D = WorldBatch.place(Vector3(-0.143, -0.0725, 0.0036), Vector3(0.0, 0.0, (GaragePlan.chance(rack * 6 + place, 4) - 0.5) * 3.0))
 	var b: WorldBatch = WorldBatch.new()
-	OfficeProps.sheet(b, Vector2(0.104, 0.028), WorldMats.masking_tape(), tape)
+	OfficeProps.sheet(b, Vector2(0.104, 0.026), WorldMats.masking_tape(), tape)
 	b.node(piece, false)
 	var wide: float = ArtFonts.hand().get_string_size(pc.name, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 96).x
 	_text(piece, pc.name, tape * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, 0.0009)), minf(0.00026, 0.09 / maxf(wide, 1.0)))
@@ -1009,14 +1014,21 @@ func _lamp(name: String, color: Color, energy: float) -> StandardMaterial3D:
 	return _lamps[name]
 
 
-## The material of a small light of the racks: green, blue, amber, red, display, or none.
+## The material of a small light of the racks: green, display, or none.
 func _led(name: String) -> StandardMaterial3D:
 	if not _leds.has(name):
 		var looks: Dictionary[String, Array] = {
-			"green": [Color(0.2, 1.0, 0.4), 4.5], "blue": [Color(0.2, 0.5, 1.0), 5.0], "amber": [Color(1.0, 0.55, 0.12), 4.5],
-			"red": [Color(1.0, 0.1, 0.04), 7.0], "display": [Color(0.4, 0.8, 1.0), 1.8], "none": [Color.BLACK, 0.0],
+			"green": [Color(0.2, 1.0, 0.4), 4.5], "display": [Color(0.4, 0.8, 1.0), 1.8], "none": [Color.BLACK, 0.0],
 		}
 		_leds[name] = WorldMats.lamp(looks[name][0], looks[name][1])
+	return _leds[name]
+
+
+## The light of a case, as a light of the racks.
+func _led_of(lamp: StandardMaterial3D) -> StandardMaterial3D:
+	var name: String = "case %s" % lamp.emission
+	if not _leds.has(name):
+		_leds[name] = WorldMats.lamp(lamp.emission, float(lamp.get_meta("energy")) * 2.0)
 	return _leds[name]
 
 

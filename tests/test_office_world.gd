@@ -5,13 +5,18 @@ extends TestCase
 const WINDOWS: Array[Vector2] = [Vector2(1280.0, 720.0), Vector2(1280.0, 800.0), Vector2(1706.67, 720.0), Vector2(2560.0, 1440.0)]
 
 
+func _box() -> Part:
+	return TestParts.make("case", {"id": "box", "kind": "rack", "rack_units": 4, "depth_mm": 470, "card_slots": 7, "drive_places": 3, "front_fans": 2, "front_bays": 2})
+
+
 ## A room with this number of PCs in each rack.
 func _state(counts: Array[int]) -> OfficeWorld.State:
 	var state: OfficeWorld.State = OfficeWorld.State.new()
+	var box: Part = _box()
 	for count: int in counts:
 		var rack: OfficeWorld.RackState = OfficeWorld.RackState.new()
 		for place: int in count:
-			rack.pcs[place] = OfficeWorld.RackPc.new("PC %d" % place, OfficeWorld.Light.BUSY)
+			rack.pcs[place] = OfficeWorld.RackPc.new(state.racks.size() * 10 + place, "PC %d" % place, box)
 		state.racks.append(rack)
 	return state
 
@@ -157,13 +162,25 @@ func test_a_change_of_one_pc_makes_one_part_new() -> void:
 	var world: OfficeWorld = _world(_state([6, 6, 6]))
 	var before: String = world.key()
 	var next: OfficeWorld.State = _state([6, 6, 6])
-	next.racks[1].pcs[2].light = OfficeWorld.Light.FAULT
+	next.racks[1].pcs[2].light = RackModel.Light.BAD
 	world.set_state(next)
 	check(world.key() != before, "the key is new")
 	equal(_finish(world), 1, "one step")
 	world.set_state(_state([6, 6, 6]))
 	_finish(world)
 	equal(world.key(), before, "the same state has the same key")
+	world.free()
+
+
+func test_a_pc_shows_the_front_of_its_case() -> void:
+	var state: OfficeWorld.State = _state([2])
+	state.racks[0].pcs[1].light = RackModel.Light.BAD
+	var world: OfficeWorld = _world(state)
+	var meshes: Array[Mesh] = []
+	for node: Node in world.find_children("*", "MeshInstance3D", true, false):
+		meshes.append((node as MeshInstance3D).mesh)
+	check(meshes.has(RackModel.front_mesh(state.racks[0].pcs[0].box, RackModel.Light.GOOD, "PC 0")), "a good PC")
+	check(meshes.has(RackModel.front_mesh(state.racks[0].pcs[1].box, RackModel.Light.BAD, "PC 1")), "a PC with a dead part")
 	world.free()
 
 
@@ -174,13 +191,13 @@ func test_the_power_of_the_room_and_of_one_rack() -> void:
 	state.racks[1].has_power = false
 	var world: OfficeWorld = _world(state)
 	equal([world.rack_runs(0), world.rack_runs(1), world.rack_runs(2)], [true, false, true], "one rack is off")
-	equal(world.shown_light(1, 0), OfficeWorld.Light.OFF, "a PC with no power has no light")
+	equal(world.shown_light(1, 0), RackModel.Light.OFF, "a PC with no power has no light")
 	state.has_power = false
 	world.set_state(state)
 	_finish(world)
 	equal([world.rack_runs(0), world.rack_runs(1), world.rack_runs(2)], [true, false, false], "only the UPS helps in a power cut")
-	equal(world.shown_light(0, 0), OfficeWorld.Light.BUSY, "the UPS keeps the PC on")
-	equal(world.shown_light(2, 0), OfficeWorld.Light.OFF, "no UPS, no light")
+	equal(world.shown_light(0, 0), RackModel.Light.GOOD, "the UPS keeps the PC on")
+	equal(world.shown_light(2, 0), RackModel.Light.OFF, "no UPS, no light")
 	world.free()
 
 

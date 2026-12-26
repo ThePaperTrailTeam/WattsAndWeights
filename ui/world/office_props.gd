@@ -7,10 +7,6 @@ extends RefCounted
 ## All solid materials have the common settings of `WorldMats.share`, and all marks and stains have
 ## those of `WorldMats.paint_wear`. So the graphics card needs no new program for this room.
 
-## The looks of a PC for the rack: black, dark gray with a sheet of holes, and old gray.
-const PC_LOOKS: int = 3
-## The states of the lights of a PC.
-const LIGHTS: Array[String] = ["off", "idle", "busy", "fault"]
 const BLOCK: float = 0.92
 
 static var _mats: Dictionary[String, StandardMaterial3D] = {}
@@ -436,79 +432,13 @@ static func _screw(b: WorldBatch, at: Vector3) -> void:
 	b.box(Vector3(0.0055, 0.001, 0.0008), WorldMats.ink(Color(0.02, 0.02, 0.02)), at + Vector3(0.0, 0.0, 0.0024), 0.0, Vector3(0.0, 0.0, at.y * 900.0 + 90.0))
 
 
-## A PC for the rack from its front. This is a simple one: the detailed case replaces this function. The middle
-## of the low edge of the front plate is at the origin, and the front looks to +Z. The lights are in `pc_lights`.
-static func pc_front(look: int) -> ArrayMesh:
-	var key: String = "pc %d" % look
-	if _meshes.has(key):
-		return _meshes[key]
-	var b: WorldBatch = WorldBatch.new()
-	var tall: float = OfficeLayout.UNIT * float(OfficeLayout.PC_UNITS) - 0.0015
-	var mid: float = OfficeLayout.UNIT * float(OfficeLayout.PC_UNITS) / 2.0
-	var tones: Array[Color] = [Color(0.1, 0.105, 0.115), Color(0.17, 0.175, 0.185), Color(0.5, 0.49, 0.43)]
-	var skin: StandardMaterial3D = WorldMats.paint(tones[look], 0.45, 0.0 if look == 2 else 0.3, 5.0, 0.08, 10.0)
-	b.box(Vector3(0.43, tall, OfficeLayout.PC_DEEP - 0.01), WorldMats.paint(Color(0.3, 0.31, 0.32), 0.4, 0.7, 6.0, 0.08, 8.0) if look != 2 else skin, Vector3(0.0, mid, -OfficeLayout.PC_DEEP / 2.0), 0.0015)
-	b.box(Vector3(OfficeLayout.PLATE, tall, 0.004), skin, Vector3(0.0, mid, 0.0), 0.001)
-	for side: float in [-1.0, 1.0]:
-		var points: PackedVector3Array = PackedVector3Array()
-		for step: int in 9:
-			var a: float = PI * float(step) / 8.0
-			points.append(Vector3(side * 0.226, mid - cos(a) * 0.046, 0.002 + minf(sin(a) * 0.062, 0.031)))
-		b.add(WorldKit.tube(points, 0.0046, 8, 0.005), chrome(), Transform3D.IDENTITY)
-		for y: float in [-0.066, 0.066]:
-			_screw(b, Vector3(side * 0.2345, mid + y, 0.002))
-	# The dark part of the front, a little behind the plate, with two fans.
-	var dark_wide: float = 0.302
-	b.box(Vector3(dark_wide, tall - 0.022, 0.003), black(), Vector3(-0.056, mid, 0.0015), 0.001)
-	for fan: int in 2:
-		var middle: Vector3 = Vector3(-0.131 + float(fan) * 0.15, mid, 0.0045)
-		var at: Transform3D = Transform3D(Basis.IDENTITY, middle)
-		b.rod(0.0665, 0.002, WorldMats.ink(Color(0.006, 0.006, 0.007)), middle - Vector3(0.0, 0.0, 0.0008), Vector3(90.0, 0.0, 0.0), 32)
-		b.add(WorldKit.fan_blades(7, 0.018, 0.062, 0.01), WorldMats.paint(Color(0.14, 0.145, 0.155), 0.45), at * WorldBatch.place(Vector3(0.0, 0.0, 0.001), Vector3(0.0, 0.0, 23.0 * float(fan + look))))
-		b.rod(0.019, 0.008, WorldMats.paint(Color(0.12, 0.125, 0.13), 0.4), middle, Vector3(90.0, 0.0, 0.0), 20)
-		if look == 1:
-			continue
-		for circle: int in 5:
-			b.add(ring(0.016 + float(circle) * 0.0122, 0.0009), chrome(), at * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, 0.008)))
-		for spoke: int in 4:
-			b.box(Vector3(0.134, 0.0018, 0.0018), chrome(), middle + Vector3(0.0, 0.0, 0.007), 0.0004, Vector3(0.0, 0.0, 45.0 * float(spoke) + 22.0))
-	if look == 1:
-		# This one has a frame with thin bars in front of its fans.
-		b.add(WorldKit.box_row(Vector3(0.0022, tall - 0.03, 0.003), 33, Vector3(0.009, 0.0, 0.0), 0.0006), zinc(), Transform3D(Basis.IDENTITY, Vector3(-0.2, mid, 0.0115)))
-		for y: float in [-1.0, 1.0]:
-			b.box(Vector3(dark_wide, 0.007, 0.012), skin, Vector3(-0.056, mid + y * (tall / 2.0 - 0.013), 0.008), 0.0015)
-		for x: float in [-0.056 - dark_wide / 2.0 + 0.003, -0.056, -0.056 + dark_wide / 2.0 - 0.003]:
-			b.box(Vector3(0.006, tall - 0.03, 0.012), skin, Vector3(x, mid, 0.008), 0.0015)
-	# The drives in their frames, the button, and two ports.
-	for drive: int in 3:
-		var y: float = mid - 0.055 + float(drive) * 0.0345
-		b.box(Vector3(0.096, 0.031, 0.002), WorldMats.ink(Color(0.01, 0.01, 0.011)), Vector3(0.156, y, 0.002), 0.0)
-		b.box(Vector3(0.092, 0.0275, 0.007), WorldMats.paint(Color(0.13, 0.135, 0.145), 0.45, 0.1, 5.0, 0.08, 10.0) if look != 2 else skin, Vector3(0.156, y, 0.004), 0.002)
-		b.box(Vector3(0.034, 0.005, 0.003), black(), Vector3(0.136, y - 0.004, 0.0072), 0.001)
-		b.box(Vector3(0.012, 0.018, 0.003), zinc(), Vector3(0.18, y, 0.0072), 0.001)
-	b.rod(0.0085, 0.002, black(), Vector3(0.19, mid + 0.066, 0.002), Vector3(90.0, 0.0, 0.0), 18)
-	b.rod(0.0068, 0.005, chrome(), Vector3(0.19, mid + 0.066, 0.003), Vector3(90.0, 0.0, 0.0), 18)
-	# The port of the network cable, low between the fans and the drives.
-	b.box(Vector3(0.0155, 0.0135, 0.003), zinc(), Vector3(0.12, mid - 0.077, 0.002), 0.0006)
-	_meshes[key] = b.commit()
-	return _meshes[key]
-
-
-## The lights of a PC of the rack in one state of `LIGHTS`. `glow` gives the material of a color: green, blue,
-## amber, red, or none.
-static func pc_lights(light: String, glow: Callable) -> ArrayMesh:
-	var key: String = "pc lights %s" % light
-	if _meshes.has(key):
-		return _meshes[key]
-	var b: WorldBatch = WorldBatch.new()
-	var state: Vector3 = OfficeLayout.pc_light()
-	var colors: Dictionary[String, String] = {"off": "none", "idle": "green", "busy": "green", "fault": "red"}
-	b.box(Vector3(0.0085, 0.0085, 0.003), glow.call(colors[light]), state, 0.001)
-	b.box(Vector3(0.006, 0.0035, 0.003), glow.call("amber" if light == "busy" else "none"), state - Vector3(0.016, 0.0, 0.0), 0.0006)
-	for drive: int in 3:
-		b.box(Vector3(0.0036, 0.0036, 0.002), glow.call("blue" if light == "busy" or (light == "idle" and drive == 0) else "none"),
-				Vector3(0.196, OfficeLayout.UNIT * 2.0 - 0.055 + float(drive) * 0.0345 + 0.007, 0.008), 0.0005)
-	_meshes[key] = b.commit()
+## The closed box behind the front of a rack PC. The origin is the middle of the front, as in `RackModel`.
+static func pc_body(deep: float, high: float) -> ArrayMesh:
+	var key: String = "pc body %.3f %.3f" % [deep, high]
+	if not _meshes.has(key):
+		var b: WorldBatch = WorldBatch.new()
+		b.box(Vector3(0.43, high, deep - 0.016), WorldMats.paint(Color(0.3, 0.31, 0.32), 0.4, 0.7, 6.0, 0.08, 8.0), Vector3(0.0, 0.0, -0.016 - (deep - 0.016) / 2.0), 0.0015)
+		_meshes[key] = b.commit()
 	return _meshes[key]
 
 
@@ -560,12 +490,13 @@ static func port_at(port: int) -> Vector3:
 	return Vector3(-0.185 + float(port % 8) * 0.0175 + float(port / 8) * 0.158, OfficeLayout.UNIT / 2.0 - 0.003, 0.0035)
 
 
-## The network cable of one PC: along its front to the side, up at the post, and to a port of the switch.
+## The network cable of one PC: out of the gap below it, up at the post, and to a port of the switch. The
+## port of a PC is at its rear.
 static func rack_cable(b: WorldBatch, rack: int, place: int) -> void:
 	var colors: Array[Color] = [Color(0.04, 0.15, 0.42), Color(0.5, 0.37, 0.04), Color(0.4, 0.045, 0.04), Color(0.4, 0.4, 0.38), Color(0.05, 0.26, 0.11), Color(0.42, 0.16, 0.025)]
 	var x: float = OfficeLayout.RACK_X[rack]
 	var front: float = OfficeLayout.RACK_FRONT
-	var y: float = OfficeLayout.unit_y(OfficeLayout.pc_unit(place)) + OfficeLayout.UNIT * 2.0 - 0.077
+	var y: float = OfficeLayout.unit_y(OfficeLayout.pc_unit(place)) - OfficeLayout.UNIT * 0.55
 	var port: Vector3 = OfficeLayout.unit_place(rack, OfficeLayout.SWITCH_UNIT) * port_at(place)
 	var side: float = x - 0.262 - float(place % 3) * 0.0066
 	@warning_ignore("integer_division")
@@ -573,8 +504,8 @@ static func rack_cable(b: WorldBatch, rack: int, place: int) -> void:
 	var sag: float = 0.007 + 0.013 * GaragePlan.chance(place + 3, rack + 2)
 	var top: float = port.y
 	var curve: Curve3D = Curve3D.new()
-	curve.add_point(Vector3(x + 0.12, y, front + 0.004), Vector3.ZERO, Vector3(0.0, 0.0, 0.032))
-	curve.add_point(Vector3(x - 0.06, y - 0.004 - sag, front + 0.03), Vector3(0.08, 0.0, 0.0), Vector3(-0.09, 0.0, 0.0))
+	curve.add_point(Vector3(x - 0.13, y, front - 0.4), Vector3.ZERO, Vector3(0.0, 0.0, 0.15))
+	curve.add_point(Vector3(x - 0.205, y - sag * 0.4, front - 0.01), Vector3(0.02, 0.0, -0.09), Vector3(-0.01, 0.0, 0.03))
 	curve.add_point(Vector3(side, y + 0.07, out), Vector3(0.0, -0.06, 0.0), Vector3(0.0, 0.05, 0.0))
 	for tie: float in [0.62, 1.02, 1.42]:
 		if tie > y + 0.14:
@@ -582,8 +513,7 @@ static func rack_cable(b: WorldBatch, rack: int, place: int) -> void:
 	curve.add_point(Vector3(side - sag * 0.3, top - 0.09, out + sag * 0.4), Vector3(0.0, -0.05, 0.0), Vector3(0.0, 0.05, 0.0))
 	curve.add_point(port + Vector3(0.0, 0.0, 0.012), Vector3(-0.012, -0.03, 0.05), Vector3.ZERO)
 	b.add(WorldKit.tube(curve.tessellate(4, 3.0), 0.0029, 7, 0.014), WorldMats.paint(colors[place], 0.5, 0.0, 5.0, 0.05, 9.0))
-	for plug: Vector3 in [port + Vector3(0.0, 0.0, 0.007), Vector3(x + 0.12, y, front + 0.01)]:
-		b.box(Vector3(0.0112, 0.009, 0.018), WorldMats.paint(Color(0.55, 0.57, 0.58), 0.25), plug, 0.0012)
+	b.box(Vector3(0.0112, 0.009, 0.018), WorldMats.paint(Color(0.55, 0.57, 0.58), 0.25), port + Vector3(0.0, 0.0, 0.007), 0.0012)
 
 
 ## The ties that hold the cables at the post.
