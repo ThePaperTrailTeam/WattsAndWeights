@@ -30,6 +30,8 @@ var scheme: OsScheme = OsScheme.standard():
 var speed_buttons: Array[Button] = []
 var alert_button: Button
 
+## The place whose power shows: the one where this computer stands.
+var site_id: String = Site.GARAGE
 var _state: GameState
 var _alert_count: int = 0
 var _is_alert_red: bool = false
@@ -111,7 +113,7 @@ func refresh() -> void:
 	_show_cash()
 	_show("rate", short_money(_state.net_per_second(), 8, true))
 	_show("power", "%s / %s W" % [
-		UiKit.count(roundi(_state.power_watts())), UiKit.count(roundi(_state.power_limit()))])
+		UiKit.count(roundi(_state.power_watts(site_id))), UiKit.count(roundi(_state.power_limit(site_id)))])
 	var date: PackedStringArray = _state.date_text().split(" ")
 	# 1 January 2020 was a Wednesday.
 	var day: String = ["WED", "THU", "FRI", "SAT", "SUN", "MON", "TUE"][_state.hour / 24 % 7]
@@ -164,7 +166,7 @@ func draw_value(ink: Ink, name: String) -> void:
 	var share: float = -1.0
 	var is_bad: bool = false
 	if name == "power" and _state != null:
-		share = _state.power_watts() / _state.power_limit()
+		share = _state.power_watts(site_id) / _state.power_limit(site_id)
 		is_bad = share > 1.0
 	elif name == "cash":
 		is_bad = _state != null and _state.cash < 0.0
@@ -247,6 +249,8 @@ func _show(name: String, text: String) -> void:
 
 
 func _power_tip() -> String:
+	if site_id == Site.OFFICE and _state.has_office():
+		return _office_tip()
 	# The equipment draws power, but it does not heat the room.
 	var watts: float = _state.power_watts() - _state.equipment_watts()
 	var room_c: float = _state.temperature()
@@ -268,6 +272,23 @@ func _power_tip() -> String:
 	lines.append("The room: %d °C + %s W x %s °C for each watt = %.1f °C" % [
 		roundi(RoomPower.ROOM_C), UiKit.count(roundi(watts)),
 		UiKit.number(RoomPower.C_PER_WATT * (1.0 + _state.heat_change()), 5), room_c])
+	lines.append("A PC above %d °C slows down." % roundi(RoomPower.HOT_C))
+	return "\n".join(lines)
+
+
+## The office can have many PCs, so each rack has one line.
+func _office_tip() -> String:
+	var office: Site = _state.find_site(Site.OFFICE)
+	var lines: PackedStringArray = PackedStringArray()
+	var watts: float = 0.0
+	for number: int in range(1, office.racks.size() + 1):
+		var own: float = _state.rack_watts(number)
+		watts += own
+		lines.append("Rack %d: %s of %s W%s" % [number, UiKit.count(roundi(own)),
+				UiKit.count(roundi(Site.RACK_LIMIT_W)), "" if office.rack(number).breaker_on else " (breaker off)"])
+	lines.append("The cooling: %s W" % UiKit.count(roundi(office.cooling_watts(watts))))
+	lines.append("Above %s W the main breaker trips." % UiKit.count(roundi(Site.OFFICE_LIMIT_W)))
+	lines.append("The room: %d °C" % roundi(_state.temperature(Site.OFFICE)))
 	lines.append("A PC above %d °C slows down." % roundi(RoomPower.HOT_C))
 	return "\n".join(lines)
 

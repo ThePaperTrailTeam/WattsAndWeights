@@ -151,6 +151,7 @@ func bind(state: GameState) -> void:
 
 func enter() -> void:
 	_power_tray.tooltip_text = "The breaker is in the %s" % site_id
+	bar.site_id = site_id
 	cursor_id = _look("cursor")
 	OsCursor.use(cursor_id)
 

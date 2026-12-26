@@ -177,6 +177,18 @@ func test_each_computer_has_the_power_of_its_room() -> void:
 	_close(main)
 
 
+func test_the_task_bar_shows_the_power_of_its_room() -> void:
+	var main: Main = _open()
+	main.go("computer")
+	equal(main.status_bar.number("power"), "0 / 3,680 W", "the garage")
+	main.go("office")
+	main.go("computer")
+	equal(main.status_bar.number("power"), "%s / 30,000 W" % UiKit.count(roundi(main.state.power_watts(Site.OFFICE))), "the office")
+	var tip: String = main.status_bar.value_tip("power")
+	check(tip.begins_with("Rack 1: ") and tip.contains("of 7,300 W"), tip)
+	_close(main)
+
+
 func test_the_whole_screen_of_the_office_takes_clicks() -> void:
 	var main: Main = _open()
 	var computer: ComputerScene = main.scenes["computer"] as ComputerScene
