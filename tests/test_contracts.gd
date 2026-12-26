@@ -251,3 +251,17 @@ func test_a_save_keeps_the_contracts() -> void:
 		var d: Dictionary = JSON.parse_string(text)
 		d["contracts"][1][bad[0]] = bad[1]
 		equal(GameState.from_dict(d, s.catalog), null, "a bad %s" % bad[0])
+
+
+func test_the_alert_tells_of_the_free_hours_and_then_of_the_cost() -> void:
+	var s: GameState = _office(0)
+	var one: Contract = _run(s, 100)
+	var texts: Callable = func() -> Array: return Alerts.list(s).filter(func(a: Alerts.Alert) -> bool:
+		return a.kind == "contract").map(func(a: Alerts.Alert) -> String: return a.text)
+	equal(texts.call(), [], "the contract is up")
+	_steps(s, 2)
+	equal(texts.call(), ["A contract has no service. Free hours left this month: 5."], "down")
+	_run(s, 200)
+	_steps(s, 6)
+	equal(texts.call(), ["2 contracts have no service. It costs %s each hour." % UiKit.money(one.penalty_per_hour())],
+			"one of them costs money")

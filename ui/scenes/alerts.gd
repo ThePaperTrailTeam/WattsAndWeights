@@ -5,7 +5,7 @@ extends RefCounted
 
 ## One thing, and the place where the player can correct it.
 class Alert:
-	## `breaker`, `hot`, `cash`, `line`, `cut`, `dead`, `off`, `idle`, or `delivery`.
+	## `breaker`, `hot`, `cash`, `line`, `cut`, `dead`, `off`, `idle`, `contract`, or `delivery`.
 	var kind: String
 	## The machine of this alert, or 0.
 	var machine_id: int = 0
@@ -26,6 +26,7 @@ static func list(state: GameState) -> Array[Alert]:
 	var office: Site = state.find_site(Site.OFFICE)
 	if office != null:
 		_add_office(found, office)
+		_add_contracts(found, state)
 	for machine: Machine in state.machines:
 		var celsius: float = machine.temperature(state.room_of(machine))
 		if celsius > RoomPower.HOT_C:
@@ -78,6 +79,23 @@ static func _add_office(found: Array[Alert], office: Site) -> void:
 		if not office.rack(number).breaker_on:
 			found.append(_make("breaker", "The breaker of rack %d is off." % number,
 					PowerWords.OFFICE, PowerWords.GO_OFFICE, true))
+
+
+## All contracts with no service share one line.
+static func _add_contracts(found: Array[Alert], state: GameState) -> void:
+	var down: Array[Contract] = state.signed_contracts().filter(func(one: Contract) -> bool:
+		return one.is_down and one.is_running(state.hour))
+	if down.is_empty():
+		return
+	var cost: float = 0.0
+	var free: int = Contract.FREE_HOURS
+	for one: Contract in down:
+		cost -= one.money_now()
+		free = mini(free, one.free_hours())
+	var text: String = "A contract has" if down.size() == 1 else "%d contracts have" % down.size()
+	text += " no service. " + ("Free hours left this month: %d." % free if cost <= 0.0
+			else "It costs %s each hour." % UiKit.money(cost))
+	found.append(_make("contract", text, "computer/contracts", "Show the contracts", true))
 
 
 static func _make(kind: String, text: String, path: String, action: String, is_red: bool,
