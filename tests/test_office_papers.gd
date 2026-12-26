@@ -141,6 +141,21 @@ func test_a_free_pc_can_help_and_leave_from_its_paper() -> void:
 	paper.free()
 
 
+func test_a_run_says_what_it_waits_for() -> void:
+	var s: GameState = _state(1)
+	equal(s.start_training(s.machines[0].id, "Team", 0.3, 10.0), "", "a run")
+	s.machines[0].dead_part = "gpu"
+	s.machines[0].is_on = false
+	var paper: RunPaper = RunPaper.new()
+	paper.show_run(s, s.machines[0], s.runs[0])
+	check(paper.left_label.text.contains("part"), paper.left_label.text)
+	s.machines[0].dead_part = ""
+	s.find_site(Site.OFFICE).cut_until = 24 * 9
+	paper.show_run(s, s.machines[0], s.runs[0])
+	check(paper.left_label.text.contains("power"), paper.left_label.text)
+	paper.free()
+
+
 func test_the_paper_shows_the_power_of_the_rack() -> void:
 	var s: GameState = _state(1)
 	s.breaker_on = false

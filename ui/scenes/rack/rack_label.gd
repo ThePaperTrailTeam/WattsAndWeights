@@ -23,12 +23,13 @@ static func of(state: GameState, machine: Machine) -> RackLabel:
 	made.is_on = machine.is_on
 	made.watts = "%d" % roundi(machine.watts())
 	made.job = "No job"
-	if not state.breaker_on:
-		# The breaker turned all machines off. Each one keeps its job for later.
+	if not state.has_power(machine):
+		# A machine with no power keeps its job for later.
 		made.is_on = false
 		made.watts = "0"
 	if not made.is_on:
-		made.job = "Off" if state.breaker_on else "No power"
+		var reason: String = PowerWords.short(state, machine)
+		made.job = "Off" if reason.is_empty() else reason[0].to_upper() + reason.substr(1)
 		made.heat = "--"
 		return made
 	var run: TrainingRun = state.find_run(machine.id)

@@ -3,6 +3,7 @@ extends PaperSheet
 ## The live run of one machine: the chart, a punched tape for the progress, and three values.
 
 const HOLES: int = 40
+const DEAD: String = "A part is dead."
 
 var chart: ChartPaper
 var loss_label: Label
@@ -49,9 +50,10 @@ func show_run(state: GameState, machine: Machine, run: TrainingRun) -> void:
 		roundi(run.done_hours), roundi(run.total_hours), percent])
 	var speed: float = state.run_speed(run)
 	if speed <= 0.0:
-		left_label.text = "It waits for power"
-		wait_label.text = "It waits for power"
-		UiKit.tip(left_label, "The breaker is off. The run keeps its progress.")
+		var reason: String = _stop_reason(state, run)
+		left_label.text = "It waits for a part" if reason == DEAD else "It waits for power"
+		wait_label.text = left_label.text
+		UiKit.tip(left_label, "%s The run keeps its progress." % reason)
 		_show_tape(run)
 		return
 	var hours: float = (run.total_hours - run.done_hours) / speed
@@ -62,6 +64,17 @@ func show_run(state: GameState, machine: Machine, run: TrainingRun) -> void:
 				roundi(run.total_hours - run.done_hours), roundi(speed * 100.0),
 				UiKit.game_time(hours), UiKit.real_time(hours, 10.0)])
 	_show_tape(run)
+
+
+## The breaker, the power cut, or the dead part that stops all PCs of this run.
+static func _stop_reason(state: GameState, run: TrainingRun) -> String:
+	for id: int in run.machine_ids:
+		var machine: Machine = state.find_machine(id)
+		if machine != null and not PowerWords.long(state, machine).is_empty():
+			return PowerWords.long(state, machine)
+	var has_dead: bool = run.machine_ids.any(func(id: int) -> bool:
+		return not state.find_machine(id).dead_part.is_empty())
+	return DEAD if has_dead else "The PC is off."
 
 
 func _show_tape(run: TrainingRun) -> void:
