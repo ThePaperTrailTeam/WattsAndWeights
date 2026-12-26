@@ -27,6 +27,9 @@ const COOLING_W: float = 7300.0
 const COOLING_DRAW: float = 0.4
 const RACK_PRICE: float = 900.0
 const COOLING_PRICE: float = 2200.0
+## The UPS of one rack: a battery that holds its PCs in a power cut, but not the cooling.
+const UPS_PRICE: float = 1800.0
+const UPS_WH: float = 15000.0
 ## The speeds of a switch in Gbit/s. The first rack comes with the slowest one.
 const SWITCH_SPEEDS: Array[int] = [1, 10, 100]
 const SWITCH_PRICES: Dictionary[int, float] = {1: 0.0, 10: 1600.0, 100: 9000.0}
@@ -38,6 +41,9 @@ const CARD_PRICES: Dictionary[int, float] = {1: 0.0, 10: 100.0, 100: 500.0}
 class Rack:
 	var breaker_on: bool = true
 	var has_cooling: bool = false
+	var has_ups: bool = false
+	## The energy in the battery. It is full again when the power is back.
+	var ups_wh: float = 0.0
 
 
 var id: String = GARAGE
@@ -46,6 +52,10 @@ var breaker_on: bool = true
 var racks: Array[Rack] = []
 ## The speed of the network between the PCs of the office, in Gbit/s.
 var switch_gb: int = 1
+## The hour in which the power cut of now ends, or 0 if the street has power.
+var cut_until: int = 0
+## The hour of the move.
+var since: int = 0
 ## The temperature of the room in the present step. `GameState` sets it.
 var room_c: float = RoomPower.ROOM_C
 
@@ -55,9 +65,10 @@ static func garage() -> Site:
 
 
 ## The office on its first day: one empty rack with no cooling.
-static func office() -> Site:
+static func office(hour: int = 0) -> Site:
 	var made: Site = Site.new()
 	made.id = OFFICE
+	made.since = hour
 	made.racks.append(Rack.new())
 	return made
 
@@ -95,7 +106,20 @@ func has_power(rack_number: int) -> bool:
 	if not breaker_on:
 		return false
 	var found: Rack = rack(rack_number)
+	if is_cut() and (found == null or found.ups_wh <= 0.0):
+		return false
 	return found == null or found.breaker_on
+
+
+## True while the street has no power.
+func is_cut() -> bool:
+	return cut_until > 0
+
+
+## The hours that the full UPS of a rack holds these watts, with no fraction. It has power for one
+## full hour or for none of it.
+static func ups_hours(watts: float) -> int:
+	return floori(UPS_WH / maxf(watts, 1.0))
 
 
 ## The watts of the cooling units, for PCs that draw this many watts.
@@ -108,9 +132,10 @@ func office_temperature(pc_watts: float) -> float:
 	return RoomPower.ROOM_C + (pc_watts - _cooled(pc_watts)) * OFFICE_C_PER_WATT
 
 
-## The heat that the cooling units take away. With no main power, they stand still.
+## The heat that the cooling units take away. With no main power, they stand still. The batteries
+## are only for the PCs.
 func _cooled(pc_watts: float) -> float:
-	if not breaker_on:
+	if not breaker_on or is_cut():
 		return 0.0
 	var most: float = 0.0
 	for one: Rack in racks:
@@ -122,21 +147,27 @@ func _cooled(pc_watts: float) -> float:
 func to_dict() -> Dictionary:
 	return {
 		"id": id, "breaker_on": breaker_on, "switch_gb": switch_gb,
+		"cut_until": cut_until, "since": since,
 		"racks": racks.map(func(one: Rack) -> Dictionary: return {
-			"breaker_on": one.breaker_on, "has_cooling": one.has_cooling}),
+			"breaker_on": one.breaker_on, "has_cooling": one.has_cooling,
+			"has_ups": one.has_ups, "ups_wh": one.ups_wh}),
 	}
 
 
 ## The values must also agree. `read.ok` is false if they do not.
-static func from_dict(d: Dictionary, read: GameState.Reader) -> Site:
+static func from_dict(d: Dictionary, now: int, read: GameState.Reader) -> Site:
 	var made: Site = Site.new()
 	made.id = read.text(d, "id")
 	made.breaker_on = read.flag(d, "breaker_on")
 	made.switch_gb = read.integer(d, "switch_gb", 1, SWITCH_SPEEDS[-1])
+	made.cut_until = read.integer(d, "cut_until", 0, now + FaultBook.CUT_HIGH)
+	made.since = read.integer(d, "since", 0, now)
 	for entry: Dictionary in read.dictionaries(d, "racks"):
 		var one: Rack = Rack.new()
 		one.breaker_on = read.flag(entry, "breaker_on")
 		one.has_cooling = read.flag(entry, "has_cooling")
+		one.has_ups = read.flag(entry, "has_ups")
+		one.ups_wh = read.number(entry, "ups_wh", 0.0, UPS_WH if one.has_ups else 0.0)
 		made.racks.append(one)
 	if not LATER.has(made.id) or not SWITCH_SPEEDS.has(made.switch_gb) or made.racks.is_empty() or made.racks.size() > MAX_RACKS:
 		read.ok = false

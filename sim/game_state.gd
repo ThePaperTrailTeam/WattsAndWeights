@@ -15,6 +15,8 @@ signal changed
 ## `first_dollar`: `name` of the model.
 ## `cash_negative`: `cash`. It comes again only after the cash was above zero.
 ## `pc_fault`: a part of a PC in the office died. `machine`, `machine_id`, `part`, and `has_spare`.
+## `power_cut`: `hours`, and `until` as a time of the day. `power_back` has no values.
+## `ups_empty`: `rack`.
 ## `office_offer`: the mail with the offer of the office is there. It has no values.
 ## `goal_done`: `goal`, an id of `Goals`. It comes one time for each goal.
 ## `delivery`: `count` of all parts of this morning, and `names` as one text.
@@ -197,7 +199,7 @@ static func from_dict(d: Dictionary, parts: Catalog, shop: ItemCatalog = null,
 	state.breaker_on = read.flag(d, "breaker_on")
 	state.is_office_offered = read.flag(d, "office_offered")
 	for entry: Dictionary in read.dictionaries(d, "sites"):
-		state.sites.append(Site.from_dict(entry, read))
+		state.sites.append(Site.from_dict(entry, state.hour, read))
 	state.live_model_id = read.integer(d, "live_model_id", 0, MAX_COUNT)
 	state.inventory = read.texts(d, "inventory")
 	for entry: Dictionary in read.dictionaries(d, "orders"):
@@ -1341,7 +1343,7 @@ func has_office() -> bool:
 func open_office() -> String:
 	if has_office():
 		return "You have an office already."
-	sites.append(Site.office())
+	sites.append(Site.office(hour))
 	return _done()
 
 
@@ -1383,6 +1385,30 @@ func buy_cooling(rack: int) -> String:
 		return problem
 	_pay("items", -Site.COOLING_PRICE)
 	find_site(Site.OFFICE).rack(rack).has_cooling = true
+	return _done()
+
+
+## Why the player cannot buy a UPS for this rack, or an empty text.
+func ups_problem(rack: int) -> String:
+	var office: Site = find_site(Site.OFFICE)
+	if office == null:
+		return "You do not have an office."
+	if office.rack(rack) == null:
+		return "The office has no rack with the number %d." % rack
+	if office.rack(rack).has_ups:
+		return "Rack %d has a UPS already." % rack
+	return _price_problem("A UPS", Site.UPS_PRICE)
+
+
+## Buys a UPS for one rack. In a power cut, it is empty.
+func buy_ups(rack: int) -> String:
+	var problem: String = ups_problem(rack)
+	if not problem.is_empty():
+		return problem
+	var one: Site.Rack = find_site(Site.OFFICE).rack(rack)
+	one.has_ups = true
+	one.ups_wh = 0.0 if find_site(Site.OFFICE).is_cut() else Site.UPS_WH
+	_pay("items", -Site.UPS_PRICE)
 	return _done()
 
 
@@ -1537,6 +1563,9 @@ func _step_power() -> float:
 func _step_office_power(site: Site) -> float:
 	for number: int in range(1, site.racks.size() + 1):
 		var of_rack: float = _pc_watts(site.id, number)
+		if site.is_cut():
+			_use_ups(site, number, of_rack)
+			of_rack = _pc_watts(site.id, number)
 		if of_rack > Site.RACK_LIMIT_W:
 			site.rack(number).breaker_on = false
 			_turn_off(site.id, number)
@@ -1557,16 +1586,55 @@ func _step_office_power(site: Site) -> float:
 	return watts
 
 
-## The faults of the office, at the end of the hour.
+## A UPS that cannot hold its PCs for the full hour is empty. The electricity that it used is on
+## the bill of the same hour, because the UPS takes it back from the line later.
+func _use_ups(site: Site, number: int, watts: float) -> void:
+	var one: Site.Rack = site.rack(number)
+	if one.ups_wh <= 0.0:
+		return
+	if one.ups_wh > watts:
+		one.ups_wh -= watts
+		return
+	one.ups_wh = 0.0
+	_turn_off(site.id, number)
+	_events.append({"type": "ups_empty", "rack": number})
+
+
+## The faults and the power cuts of the office, at the end of the hour.
 func _step_faults() -> void:
-	if not has_office():
+	var office: Site = find_site(Site.OFFICE)
+	if office == null:
 		return
 	var count: int = _events.size()
+	_step_cut(office)
 	for machine: Machine in machines:
 		if machine.site_id == Site.OFFICE and machine.is_on and FaultBook.is_fault(rng.seed, machine.id, hour):
 			_break_part(machine)
 	if _events.size() > count:
 		_set_rates(_all_watts(), _user_limit())
+
+
+func _step_cut(office: Site) -> void:
+	if office.is_cut() and hour >= office.cut_until:
+		office.cut_until = 0
+		for one: Site.Rack in office.racks:
+			one.ups_wh = Site.UPS_WH if one.has_ups else 0.0
+		for machine: Machine in machines_in(Site.OFFICE):
+			machine.is_on = has_power(machine)
+		_events.append({"type": "power_back"})
+	if office.is_cut() or hour < office.since + FaultBook.QUIET_DAYS * 24:
+		return
+	var time: Vector2i = FaultBook.cut(rng.seed, hour)
+	if time.x != hour:
+		return
+	office.cut_until = time.y
+	_events.append({
+		"type": "power_cut", "hours": time.y - time.x, "until": "%02d:00" % (time.y % 24)})
+	for machine: Machine in machines_in(Site.OFFICE):
+		if machine.is_on and not has_power(machine):
+			machine.is_on = false
+			if FaultBook.is_hurt(rng.seed, machine.id, hour):
+				_break_part(machine)
 
 
 ## One part of this machine dies. The machine keeps its job for the time after the repair.
@@ -1853,6 +1921,8 @@ func _job_problem(machine_id: int) -> String:
 	if not machine.dead_part.is_empty():
 		return "A part of %s is dead: %s. Change it first." % [machine.name, catalog.find(machine.dead_part).name]
 	if not has_power(machine):
+		if find_site(machine.site_id).is_cut():
+			return "The street has no power now."
 		return "The breaker is off. Reset it first."
 	return ""
 

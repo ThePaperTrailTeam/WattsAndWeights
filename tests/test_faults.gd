@@ -1,5 +1,5 @@
 extends TestCase
-## Tests of the faults of the office: the dead parts and the spare parts.
+## Tests of the faults of the office: the dead parts, the spare parts, the power cuts, and the UPS.
 
 const TYPES: Array[String] = PcBuild.SLOTS
 
@@ -26,6 +26,15 @@ func test_each_type_of_part_can_die() -> void:
 	equal(seen.size(), FaultBook.WEIGHTS.size(), "all types")
 	check(seen["psu"] > seen["motherboard"], "a power supply dies more often")
 	equal(FaultBook.dead_part(PcBuild.new(), 7, 1, 1), null, "no part")
+
+
+func test_a_power_cut_comes_one_time_in_45_days() -> void:
+	for part: int in 20:
+		var first: int = part * FaultBook.CUT_DAYS * 24
+		var time: Vector2i = FaultBook.cut(7, first)
+		check(time.x >= first and time.y <= first + FaultBook.CUT_DAYS * 24, "inside its part")
+		check(time.y - time.x >= 1 and time.y - time.x <= 4, "1 to 4 hours")
+		equal(FaultBook.cut(7, time.y - 1), time, "the same cut in each hour")
 
 
 func test_only_a_pc_of_the_office_gets_a_fault() -> void:
@@ -109,11 +118,89 @@ func test_a_run_goes_on_without_the_dead_pc() -> void:
 	equal(s.run_speed(run), 0.0, "it waits")
 
 
+# ---------------------------------------------------------------- the power cut
+
+func test_a_cut_turns_the_office_off_and_on_again() -> void:
+	var s: GameState = _office(3)
+	_add(s, Site.GARAGE)
+	var time: Vector2i = _go_to_cut(s)
+	var office: Site = s.find_site(Site.OFFICE)
+	check(office.is_cut(), "the cut")
+	equal(_types().count("power_cut"), 1, "the event")
+	check(s.machines.slice(0, 3).all(func(m: Machine) -> bool: return not m.is_on), "the office is off")
+	check(s.machines[3].is_on, "the garage is on")
+	for machine: Machine in s.machines:
+		machine.dead_part = ""
+	while s.hour < time.y:
+		check(not s.machines[0].is_on, "off at %d" % s.hour)
+		s.step_hour()
+	check(not office.is_cut(), "the end")
+	equal(_types().count("power_back"), 1, "the second event")
+	check(s.machines.all(func(m: Machine) -> bool: return m.is_on), "all PCs are on")
+
+
+func test_the_first_days_have_no_cut() -> void:
+	var s: GameState = _office(1)
+	var time: Vector2i = FaultBook.cut(s.rng.seed, 0)
+	s.hour = time.x - 1
+	s.find_site(Site.OFFICE).since = time.x - 24
+	s.step_hour()
+	check(not s.find_site(Site.OFFICE).is_cut(), "one day after the move")
+
+
+func test_a_ups_holds_its_rack_until_it_is_empty() -> void:
+	var s: GameState = _office(7)
+	s.cash = 9000.0
+	equal(s.buy_ups(1), "", "a UPS")
+	near(s.cash, 9000.0 - Site.UPS_PRICE, 0.001, "its price")
+	check(not s.buy_ups(1).is_empty(), "only one for each rack")
+	check(not s.buy_ups(3).is_empty(), "no such rack")
+	_go_to_cut(s)
+	var office: Site = s.find_site(Site.OFFICE)
+	check(s.machines[0].is_on, "the rack with the UPS")
+	check(not s.machines[6].is_on, "the rack with no UPS")
+	equal(s.machines.slice(0, 6).filter(func(m: Machine) -> bool: return not m.dead_part.is_empty()).size(), 0,
+			"no damage with a UPS")
+	office.cut_until = s.hour + 4
+	office.rack(1).ups_wh = s.rack_watts(1) * 1.5
+	s.step_hour()
+	check(s.machines[0].is_on, "one more hour")
+	s.step_hour()
+	check(not s.machines[0].is_on, "the UPS is empty")
+	equal(_types().count("ups_empty"), 1, "the event")
+	s.step_hour()
+	s.step_hour()
+	equal(office.rack(1).ups_wh, Site.UPS_WH, "full again")
+	check(s.machines[0].is_on, "on again")
+
+
+func test_the_cooling_stands_still_in_a_cut() -> void:
+	var office: Site = Site.office()
+	office.racks[0].has_cooling = true
+	check(office.cooling_watts(5000.0) > 0.0, "it works")
+	office.cut_until = 5
+	equal(office.cooling_watts(5000.0), 0.0, "it stands still")
+	check(office.office_temperature(5000.0) > RoomPower.ROOM_C, "the room gets hot")
+
+
+func test_a_cut_can_hurt_a_pc() -> void:
+	var hurt: int = 0
+	for id: int in 2000:
+		hurt += int(FaultBook.is_hurt(7, id, 900))
+	near(hurt / 2000.0, FaultBook.CUT_CHANCE, 0.02, "the chance")
+
+
 # ---------------------------------------------------------------- the save
 
 func test_the_faults_are_in_the_save() -> void:
 	var s: GameState = _office(2)
+	s.cash = 9000.0
+	s.buy_ups(1)
 	s._break_part(s.machines[0])
+	var time: Vector2i = FaultBook.cut(s.rng.seed, FaultBook.CUT_DAYS * 24)
+	while s.hour < time.x:
+		s.step_hour()
+	check(s.find_site(Site.OFFICE).is_cut(), "a save in a cut")
 	var d: Dictionary = s.to_dict()
 	var again: GameState = GameState.from_dict(d, s.catalog, s.item_catalog)
 	for key: String in d:
@@ -137,12 +224,23 @@ func test_a_wrong_dead_part_makes_a_bad_save() -> void:
 	d = s.to_dict()
 	d["machines"][1]["dead"] = "psu"
 	equal(GameState.from_dict(d, s.catalog, s.item_catalog), null, "a fault in the garage")
+	d = s.to_dict()
+	d["sites"][0]["racks"][0]["ups_wh"] = 10.0
+	equal(GameState.from_dict(d, s.catalog, s.item_catalog), null, "energy with no UPS")
 
 
 # ---------------------------------------------------------------- helpers
 
 func _types() -> Array:
 	return _events.map(func(event: Dictionary) -> String: return event["type"])
+
+
+## Goes to the first hour of the second power cut. The first one can be in the quiet days.
+func _go_to_cut(s: GameState) -> Vector2i:
+	var time: Vector2i = FaultBook.cut(s.rng.seed, FaultBook.CUT_DAYS * 24)
+	s.hour = time.x - 1
+	s.step_hour()
+	return time
 
 
 ## An office with `count` PCs, in as many racks as they need.
