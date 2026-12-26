@@ -124,3 +124,23 @@ func test_the_program_comes_with_the_office() -> void:
 	check(scene.desktop.icons["contracts"].visible, "after the move")
 	main.free()
 	remove_folder(SAVES)
+
+
+func test_the_note_has_the_name_of_the_company_and_the_time_slows_down() -> void:
+	var main: Main = (load("res://ui/main.tscn") as PackedScene).instantiate() as Main
+	main.catalog = Catalog.new()
+	main.deck = TextDeck.from_text('{"contract_down":{"fact":"{company} waits.","dry":["Oh."],"absurd":["Moths."]}}')
+	main.save_folder = SAVES
+	main.starts_at_door = false
+	main.start()
+	main.advance(0.0)
+	var computer: ComputerScene = main.scenes["computer"] as ComputerScene
+	computer.contracts.texts = TEXTS
+	main.show_scene("garage")
+	main.clock.select(Main.NORMAL_SPEED + 1)
+	main.state.happened.emit({"type": "contract_down", "customer": "carpet", "free": 7})
+	equal(main._message.get("text"), "The carpet shop has no service.", "the note")
+	equal(main._message.get("path"), "computer/contracts", "the way")
+	equal(main.clock.index, Main.NORMAL_SPEED, "1x")
+	main.free()
+	remove_folder(SAVES)

@@ -330,5 +330,71 @@
 			"The part leaves no family, but it leaves a slot.",
 			"It is on a farm now, with a lot of space and many other parts."
 		]
+	},
+	"contract_offer": {
+		"fact": "{company} offers a contract: {users} users, with a model of quality {quality} or more.",
+		"dry": [
+			"They read about you. They still want to sign.",
+			"A company that pays for all hours expects all hours. It is in the small letters.",
+			"The offer has a logo, so it is serious.",
+			"They asked for a number that sounds safe. You have a room full of numbers.",
+			"It is a letter about money that is not a bill. Keep it as an example."
+		],
+		"absurd": [
+			"The letter came with a pen. The pen already knows your name.",
+			"The dentist chair would sign it. It has always liked long appointments."
+		]
+	},
+	"contract_down": {
+		"fact": "{company} has no service now. Free hours left this month: {free}.",
+		"dry": [
+			"They noticed. Companies always notice in the first minute.",
+			"A user waits. A company counts.",
+			"Their phone rings, and then your phone rings.",
+			"The contract has a page about this. It is the page that nobody read aloud."
+		],
+		"absurd": [
+			"They turned it off and on again. It was your side that was off.",
+			"The model is not down. It is in a meeting with itself."
+		]
+	},
+	"contract_penalty": {
+		"fact": "{company} has no free hours left this month. Each hour down now costs you ${cost}.",
+		"dry": [
+			"You now pay them to use nothing. It is their best month.",
+			"The free hours were free. These are the other ones.",
+			"It is a subscription in the wrong direction.",
+			"The clock is the same as before. Only the price is new."
+		],
+		"absurd": [
+			"Their accountant put a small flag on the desk.",
+			"The hour did not ask to be this expensive."
+		]
+	},
+	"contract_left": {
+		"fact": "{company} ended the contract. The service was down for too many hours this month.",
+		"dry": [
+			"They wrote a short letter. The short ones are the bad ones.",
+			"They were very polite. That is how you know.",
+			"The other company is slower, but it is there.",
+			"You kept the money of the good hours. There were some."
+		],
+		"absurd": [
+			"They took the pen back.",
+			"Their users ask where the model went. The answer is: up the stairs, second door."
+		]
+	},
+	"contract_done": {
+		"fact": "The contract with {company} is complete. It ran to its last day.",
+		"dry": [
+			"180 days, and nobody had to read page nine.",
+			"They said 'thank you' and meant the invoice.",
+			"This is what a normal company feels like. It passes.",
+			"The end came on time. Few things here do."
+		],
+		"absurd": [
+			"They sent a cake in the shape of a contract. The small letters are sugar.",
+			"Both sides shook hands. One side was a PC, so it took a while."
+		]
 	}
 }

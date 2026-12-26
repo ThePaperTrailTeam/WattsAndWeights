@@ -27,7 +27,7 @@ const CARD_SEEN_SECONDS: float = 1.5
 ## An event of these types returns a higher speed to 1x.
 const IMPORTANT: Array[String] = [
 	"breaker_tripped", "supply_overload", "training_done", "first_dollar", "cash_negative",
-	"office_tripped", "power_cut",
+	"office_tripped", "power_cut", "contract_offer", "contract_down",
 ]
 ## A dead part is important only for the first times. Later, the player knows it, and an office with
 ## many PCs would stop too often.
@@ -49,6 +49,11 @@ const NOTES: Dictionary[String, Array] = {
 	"power_back": ["The office has power again.", PowerWords.GO_OFFICE, PowerWords.OFFICE],
 	"ups_empty": ["The UPS of rack {rack} is empty.", PowerWords.GO_OFFICE, PowerWords.OFFICE],
 	"pc_fault": ["{machine} has a dead part.", "Go to the PC", PowerWords.OFFICE],
+	"contract_offer": ["{company} has a contract for you.", "Read the offer", "computer/contracts"],
+	"contract_down": ["{company} has no service.", "Show the contracts", "computer/contracts"],
+	"contract_penalty": ["{company} costs you ${cost} each hour.", "Show the contracts", "computer/contracts"],
+	"contract_left": ["{company} ended the contract.", "Show the contracts", "computer/contracts"],
+	"contract_done": ["The contract with {company} is complete.", "Show the contracts", "computer/contracts"],
 	"office_offer": ["Somebody has an office for you.", "Read the mail", "computer/mail"],
 }
 
@@ -839,6 +844,9 @@ func _on_happened(event: Dictionary) -> void:
 	elif type == "office_tripped":
 		values = event.merged({"place": "The main breaker of the office" if event["rack"] == 0
 				else "The breaker of rack %d" % event["rack"]})
+	elif type.begins_with("contract_"):
+		var computer: ComputerScene = scenes["computer"] as ComputerScene
+		values = event.merged({"company": computer.contracts.company_of(event["customer"])})
 	var text: String = deck.draw(type, values, _text_rng)
 	_remember_texts()
 	if not text.is_empty():

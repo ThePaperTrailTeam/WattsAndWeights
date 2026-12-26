@@ -43,6 +43,7 @@ const PAUSES: Dictionary[String, String] = {
 	"office_tripped": "A breaker of the office trips",
 	"power_cut": "The office has a power cut",
 	"pc_fault": "A part of a PC dies",
+	"contract_down": "A contract has no service",
 	"cash_negative": "The cash goes below zero",
 	"line_out": "The internet goes out",
 	"training_done": "A model is ready",

@@ -114,7 +114,12 @@ func badge() -> int:
 
 ## The name of the customer.
 func company(one: Contract) -> String:
-	return (texts.get(one.customer, {}) as Dictionary).get("name", one.customer)
+	return company_of(one.customer)
+
+
+## The name for the key of a customer.
+func company_of(customer: String) -> String:
+	return (texts.get(customer, {}) as Dictionary).get("name", customer)
 
 
 func _selected() -> Contract:
