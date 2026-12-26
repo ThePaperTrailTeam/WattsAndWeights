@@ -36,6 +36,9 @@ const REPAIRS_FILE: String = "res://data/text/repairs.json"
 const CONTRACTS_FILE: String = "res://data/text/contracts.json"
 ## The largest number of characters of each text of a customer.
 const CONTRACT_TEXTS: Dictionary = {"name": 26, "letter": 420}
+const PEOPLE_FILE: String = "res://data/text/people.json"
+## The largest number of characters of each text of a person.
+const PEOPLE_TEXTS: Dictionary = {"name": 22, "letter": 420, "desk": 120}
 const GOALS_FILE: String = "res://data/text/goals.json"
 const RACK_FILE: String = "res://data/text/rack.json"
 const SYSTEM_FILE: String = "res://data/text/os.json"
@@ -127,6 +130,13 @@ func test_each_repair_has_its_four_texts() -> void:
 
 func test_each_customer_has_a_name_and_a_letter() -> void:
 	_check_entries(CONTRACTS_FILE, ContractBook.CUSTOMERS, CONTRACT_TEXTS)
+
+
+func test_each_person_has_a_name_a_letter_and_a_desk() -> void:
+	var keys: Array[String] = []
+	for job: String in Staff.JOBS:
+		keys.append_array(Array(Staff.PEOPLE[job], TYPE_STRING, "", null))
+	_check_entries(PEOPLE_FILE, keys, PEOPLE_TEXTS)
 
 
 func test_each_goal_has_its_three_texts() -> void:

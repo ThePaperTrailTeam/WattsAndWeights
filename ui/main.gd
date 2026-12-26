@@ -15,6 +15,7 @@ const SYSTEM_FILE: String = "res://data/text/os.json"
 const ITEM_FILE: String = "res://data/text/items.json"
 const REPAIR_FILE: String = "res://data/text/repairs.json"
 const CONTRACT_FILE: String = "res://data/text/contracts.json"
+const PEOPLE_FILE: String = "res://data/text/people.json"
 const GOAL_FILE: String = "res://data/text/goals.json"
 const CREDITS_FILE: String = "res://data/text/credits.json"
 ## The keys that lead to a place. See `take_way`.
@@ -668,6 +669,7 @@ func _make_screens() -> void:
 	computer.jobs.texts = _read_texts(REPAIR_FILE)
 	computer.jobs.empty_text = empty.get("jobs", "")
 	computer.contracts.texts = _read_texts(CONTRACT_FILE)
+	computer.people.texts = _read_texts(PEOPLE_FILE)
 	computer.goals.texts = _goals
 	computer.goals.empty_text = empty.get("goals", "")
 	computer.goals.line_chosen.connect(_on_goal_line_chosen)
@@ -902,6 +904,8 @@ func _on_happened(event: Dictionary) -> void:
 	elif type.begins_with("contract_"):
 		var computer: ComputerScene = scenes["computer"] as ComputerScene
 		values = event.merged({"company": computer.contracts.company_of(event["customer"])})
+	elif type == "pc_fixed":
+		values = event.merged({"person": (scenes["computer"] as ComputerScene).people.person_name(event["person"])}, true)
 	var text: String = deck.draw(type, values, _text_rng)
 	_remember_texts()
 	if not text.is_empty():
