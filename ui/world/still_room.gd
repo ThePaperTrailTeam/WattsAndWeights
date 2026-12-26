@@ -46,6 +46,11 @@ var has_system: bool = false:
 @abstract func repaint() -> void
 
 
+## How much power the lamps have that the weights of the still view do not tell, from 0 to 1.
+func lamp_power() -> float:
+	return 1.0
+
+
 @abstract func set_clock_speed(speed: float) -> void
 
 

@@ -29,8 +29,10 @@ signal door_started(is_opening: bool)
 signal door_cut
 
 const PLACES: Array[String] = ["garage", "computer", "rack", "workshop", "door"]
+## The places of the office. The places `computer` and `workshop` are in each of the two rooms.
+const OFFICE_PLACES: Array[String] = ["office", "rack_1", "rack_2", "rack_3"]
 ## The places, apart from the workshop, whose pictures show the top of the bench.
-const BENCH_PLACES: Array[String] = ["garage", "rack", "near"]
+const BENCH_PLACES: Array[String] = ["garage", "rack", "near", "office", "rack_1", "rack_2", "rack_3"]
 ## The seconds of the opening, from `door_started`: when the door moves, and when the
 ## player walks in. They match the sound `door_open`: latch 0.00, motion from 0.18, stop
 ## at 1.58. The still picture of the goal comes in `FADE_SECONDS` after the walk.
@@ -49,24 +51,36 @@ const FADE_IN_SECONDS: float = 0.06
 ## of a new place come.
 const WAIT_SECONDS: float = 2.0
 
+## The seconds in which the picture goes to black before the way to the other room, and comes back after it.
+const VEIL_OUT: float = 0.22
+const VEIL_IN: float = 0.3
+## The longest time that the picture stays black while the other room makes its pictures.
+const TRAVEL_SECONDS: float = 8.0
+
 ## The pictures of `warm_up`: one with the camera of a move, and one for a person at the bench.
 const WARM_PICTURES: int = 2
 
 ## READY: the door waits for the pictures of the goal. DOOR: the door and the player move.
-## SOFT: with less motion, the goal comes with a short fade.
-enum Move { NONE, TURN, WAIT, FADE, CUT, READY, DOOR, SOFT }
+## SOFT: with less motion, the goal comes with a short fade. TRAVEL: the way to the other room, behind black.
+enum Move { NONE, TURN, WAIT, FADE, CUT, READY, DOOR, SOFT, TRAVEL }
 
 ## The place where the player is. During a move, it is the goal of the move.
 var place: String = "garage"
-## The room that the stage shows.
+## The garage.
 var room: GarageRoom
+## The office. It is null until the player goes there for the first time.
+var office: OfficeRoom
+## The room that shows. Only this room is in the tree, so that the other one uses no video memory.
+var here: StillRoom
+## The room of `place`: `Site.GARAGE` or `Site.OFFICE`. During the way to the other room, it is the goal.
+var site_id: String = Site.GARAGE
 ## True while a message waits for the player on the computer. Then a small light on the
 ## monitor pulses slowly, and a letter shows on its screen.
 var is_waiting: bool = false:
 	set(value):
 		is_waiting = value
-		if room != null:
-			room.is_waiting = value
+		for one: StillRoom in rooms():
+			one.is_waiting = value
 
 ## The workshop and the rack of the stage. Each one gives the areas of its things on the
 ## screen, at its place.
@@ -112,6 +126,10 @@ var _warm_left: int = 0
 var _warm_seen: int = 0
 ## While a short fade shows: 1 if the ink of the door comes with it, -1 if it goes, or 0.
 var _sheet_fade: int = 0
+## The black above the stage, and how much of it shows.
+var _veil: ColorRect
+var _veil_alpha: float = 0.0
+var _speed: float = 1.0
 
 
 func _init() -> void:
@@ -123,6 +141,7 @@ func _init() -> void:
 	room.breaker_selected.connect(_on_breaker)
 	room.note_pressed.connect(func() -> void: note_pressed.emit())
 	room.note_hidden.connect(func() -> void: note_hidden.emit())
+	here = room
 	add_child(room)
 	bench = WorldBench.new()
 	add_child(bench)
@@ -135,11 +154,20 @@ func _init() -> void:
 	door_sheet.visible = false
 	# The sheet is above the 2D things of the room, and it has its own fade.
 	room.still().add_child(door_sheet)
+	_veil = ColorRect.new()
+	_veil.color = Color.BLACK
+	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_veil.visible = false
+	add_child(_veil)
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED and room != null:
 		fit()
+	elif what == NOTIFICATION_PREDELETE:
+		for one: StillRoom in rooms():
+			if is_instance_valid(one) and one.get_parent() == null:
+				one.free()
 
 
 ## A move stands still while the engine draws nothing, so the player sees all of it.
@@ -154,8 +182,10 @@ func _process(delta: float) -> void:
 ## Gives the room the size of the stage. The engine tells nothing about a size that came
 ## before the stage is in the tree, so the owner of the stage also calls this.
 func fit() -> void:
-	room.position = Vector2.ZERO
-	room.size = size
+	here.position = Vector2.ZERO
+	here.size = size
+	_veil.position = Vector2.ZERO
+	_veil.size = size
 	bench.position = Vector2.ZERO
 	bench.size = size
 	shelf.position = Vector2.ZERO
@@ -170,17 +200,65 @@ func fit() -> void:
 ## Shows a game, a new one or one from a save.
 func bind(state: GameState) -> void:
 	_state = state
+	if site_id != Site.GARAGE or here != room:
+		# The new game starts in the garage.
+		if OFFICE_PLACES.has(place):
+			place = "garage"
+		site_id = Site.GARAGE
+		_move = Move.NONE
+		_swap()
+	_show_veil(0.0)
 	fit()
 	room.bind(state)
+	if office != null:
+		office.bind(state)
 	shelf.bind(state)
 
 
 ## Shows the state again.
 func refresh() -> void:
-	room.refresh()
+	here.refresh()
 
 
-## Goes to a place of `PLACES`. A call during a move changes the goal at once. With
+## The rooms that are made.
+func rooms() -> Array[StillRoom]:
+	var out: Array[StillRoom] = []
+	for one: StillRoom in [room, office]:
+		if one != null:
+			out.append(one)
+	return out
+
+
+## Uses the settings for the motion and for the light quality in each room.
+func use_settings(motion: bool, is_low: bool) -> void:
+	for one: StillRoom in rooms():
+		if one.motion != motion:
+			one.motion = motion
+		one.set_low_quality(is_low)
+
+
+func set_clock_speed(speed: float) -> void:
+	_speed = speed
+	for one: StillRoom in rooms():
+		one.set_clock_speed(speed)
+
+
+## The room that a place is in. The computer and the workshop are in the room where the player is.
+func site_of(new_place: String) -> String:
+	if OFFICE_PLACES.has(new_place):
+		return Site.OFFICE
+	return site_id if new_place == "computer" or new_place == "workshop" else Site.GARAGE
+
+
+## True if the player can go to a place now. A rack that the office does not have is no place.
+func has_place(new_place: String) -> bool:
+	if PLACES.has(new_place):
+		return true
+	var found: Site = _state.find_site(Site.OFFICE) if _state != null else null
+	return found != null and OFFICE_PLACES.has(new_place) and OfficeLayout.rack_of(new_place) < found.racks.size()
+
+
+## Goes to a place of `PLACES` or of `OFFICE_PLACES`. A call during a move changes the goal at once. With
 ## `at_once`, or with the setting for less motion, there is no move. A name that is not a
 ## place does nothing.
 ##
@@ -190,13 +268,19 @@ func refresh() -> void:
 ## door closes. With less motion or with `at_once`, a short fade replaces the two moves.
 ## A key or a click ends a move of the door at once.
 func go_to(new_place: String, at_once: bool = false) -> void:
-	if not PLACES.has(new_place):
+	if not has_place(new_place):
 		return
 	if new_place == place and _move == Move.NONE:
 		arrived.emit(place)
 		return
 	# The scene of the place goes now, and the system on the monitor with it.
-	room.has_system = false
+	here.has_system = false
+	var is_far: bool = _move == Move.TRAVEL or site_of(new_place) != site_id
+	if is_far:
+		site_id = site_of(new_place)
+		place = new_place
+		_travel()
+		return
 	var uses_door: bool = (new_place == "door") != (place == "door")
 	var opens: bool = place == "door"
 	place = new_place
@@ -211,6 +295,64 @@ func go_to(new_place: String, at_once: bool = false) -> void:
 		_finish()
 	else:
 		_turn()
+
+
+## Starts the way to the other room. The camera cannot walk there, so the picture goes to black.
+func _travel() -> void:
+	here.set_active(false)
+	here.set_note_active(false)
+	door_sheet.active = false
+	_is_door_move = false
+	_time = 0.0
+	if not here.still().can_draw():
+		_finish()
+		return
+	_move = Move.TRAVEL
+	if not here.motion:
+		_show_veil(1.0)
+
+
+## True until the room of `place` is in the tree.
+func _needs_swap() -> bool:
+	return (site_id == Site.OFFICE) != (here != room)
+
+
+## Puts the other room into the tree, and takes this one out.
+func _swap() -> void:
+	if not _needs_swap():
+		return
+	if site_id == Site.OFFICE and office == null:
+		office = OfficeRoom.new()
+		office.motion = room.motion
+		office.is_waiting = is_waiting
+		office.still().is_low = room.still().is_low
+		office.set_clock_speed(_speed)
+		if _state != null:
+			office.bind(_state)
+	here.has_system = false
+	here.still().rest()
+	remove_child(here)
+	here = office if site_id == Site.OFFICE else room
+	add_child(here)
+	move_child(here, 0)
+	here.position = Vector2.ZERO
+	here.size = size
+	_is_held = false
+	_has_bench = false
+	if _state != null:
+		here.refresh()
+		here.settle()
+
+
+func _show_veil(alpha: float) -> void:
+	_veil_alpha = clampf(alpha, 0.0, 1.0)
+	_veil.color.a = _veil_alpha
+	_veil.visible = _veil_alpha > 0.0
+
+
+## How much of the black shows above the stage.
+func veil() -> float:
+	return _veil_alpha
 
 
 ## Draws the bench while something covers the stage, and does not show it. The first picture of the bench
@@ -266,15 +408,15 @@ func view_name() -> String:
 
 ## Starts a real turn of the camera, from the view that shows now to the view of `place`.
 func _turn() -> void:
-	var still: StillView = room.still()
-	room.set_active(false)
-	room.set_note_active(false)
+	var still: StillView = here.still()
+	here.set_active(false)
+	here.set_note_active(false)
 	var is_turning: bool = _move == Move.TURN or _move == Move.WAIT or _move == Move.FADE
 	_eye_from = _eye_now if is_turning else still.eye()
 	_fov_from = _fov_now if is_turning else still.fov()
 	_use_near()
-	_eye_to = room.world().view_eye(view_name())
-	_fov_to = room.world().view_fov(view_name())
+	_eye_to = here.world().view_eye(view_name())
+	_fov_to = here.world().view_fov(view_name())
 	_eye_now = _eye_from
 	_fov_now = _fov_from
 	_time = 0.0
@@ -287,7 +429,7 @@ func _turn() -> void:
 
 ## The bench draws during a move that starts or ends there, also after a new goal.
 func _start_bench() -> void:
-	_has_bench = _has_bench or place == "workshop" or room.still().shown_place() == "workshop"
+	_has_bench = _has_bench or place == "workshop" or here.still().shown_place() == "workshop"
 	_show_bench()
 
 
@@ -446,11 +588,15 @@ static func eye_between(from: Transform3D, to: Transform3D, part: float) -> Tran
 
 ## Tells the world which PC the near view shows.
 func _use_near() -> void:
-	room.world().near_index = shelf.place_of(shelf.near_id()) if place == "rack" else -1
+	here.world().near_index = shelf.place_of(shelf.near_id()) if place == "rack" else -1
 
 
 ## Moves the view by some seconds.
 func advance(delta: float) -> void:
+	if _move == Move.TRAVEL:
+		_show_veil(_veil_alpha + delta / VEIL_OUT)
+	elif _veil_alpha > 0.0 and _move == Move.NONE:
+		_show_veil(_veil_alpha - delta / VEIL_IN if here.motion else 0.0)
 	_move_view(delta)
 	if _move != Move.NONE:
 		_warm_left = 0
@@ -464,7 +610,7 @@ func advance(delta: float) -> void:
 ## above them, with the camera of the picture that shows. The things stay on the bench when the player goes
 ## away, so they show in each place that sees the bench. A bench with no thing shows only at the workshop.
 func _show_bench() -> void:
-	var still: StillView = room.still()
+	var still: StillView = here.still()
 	var is_moving: bool = still.is_live() or still.live_alpha() > 0.0
 	var from: String = still.shown_place()
 	var alpha: float = 1.0 if _sees_bench(from) else 0.0
@@ -487,7 +633,9 @@ func _show_bench() -> void:
 	bench.visible = alpha > 0.0 or (is_moving and (_has_bench or bench.has_things()))
 	bench.modulate.a = alpha
 	bench.light_source = still
-	bench.motion = room.motion
+	bench.lamp_power = here.lamp_power()
+	bench.way = OfficeLayout.BENCH_WAY if here != room else Vector3.ZERO
+	bench.motion = here.motion
 	# From the outside, the wall and the door hide the bench.
 	bench.window = _opening_rect(still.eye(), still.fov()) if _move == Move.DOOR else Rect2(Vector2.ZERO, size)
 	if _warm_left > 0 and not bench.visible:
@@ -515,7 +663,7 @@ func _sees_bench(from: String) -> bool:
 func _move_view(delta: float) -> void:
 	if _move == Move.NONE:
 		return
-	var still: StillView = room.still()
+	var still: StillView = here.still()
 	if (_move == Move.TURN or _move == Move.DOOR) and _is_first_frame:
 		_is_first_frame = false
 		if _move == Move.DOOR and still.live_alpha() >= 1.0:
@@ -527,10 +675,25 @@ func _move_view(delta: float) -> void:
 		still.set_live_alpha(move_toward(still.live_alpha(), 1.0, delta / FADE_IN_SECONDS))
 		if _move == Move.DOOR and still.live_alpha() >= 1.0:
 			door_started.emit(_opens)
-		room.repaint()
+		here.repaint()
 		return
 	_time += delta
 	match _move:
+		Move.TRAVEL:
+			if _veil_alpha < 1.0:
+				_time = 0.0
+			elif _needs_swap():
+				_swap()
+				_use_near()
+				_show_place()
+				_time = 0.0
+				return
+			elif here.still().shown_place() != view_name():
+				# The goal changed behind the black.
+				_use_near()
+				_show_place()
+			elif here.still().is_ready() or _time > TRAVEL_SECONDS:
+				_end()
 		Move.READY:
 			if still.has_view(view_name()) or _time > WAIT_SECONDS:
 				_begin_door()
@@ -580,7 +743,7 @@ func _move_view(delta: float) -> void:
 		Move.CUT:
 			if still.has_view(view_name()) or _time > WAIT_SECONDS:
 				_end()
-	room.repaint()
+	here.repaint()
 
 
 ## Puts the sticky note on the frame of the monitor: a paper with a text, one line for
@@ -600,7 +763,7 @@ func glass_rect() -> Rect2:
 
 ## Shows the still pictures of `place`.
 func _show_place() -> void:
-	var still: StillView = room.still()
+	var still: StillView = here.still()
 	still.show_place(view_name())
 	_show_bench()
 
@@ -608,12 +771,13 @@ func _show_place() -> void:
 ## Ends the move: the view is at `place`. With no move, the old picture stays for some
 ## frames if the pictures of the place are not ready.
 func _finish() -> void:
-	var still: StillView = room.still()
+	_swap()
+	var still: StillView = here.still()
 	_use_near()
 	still.want_view(view_name())
 	if _move != Move.FADE and still.can_draw() and not still.has_view(view_name()):
 		still.set_live(false)
-		room.set_active(false)
+		here.set_active(false)
 		_move = Move.CUT
 		_time = 0.0
 		_set_open(0.0)
@@ -630,18 +794,18 @@ func _end() -> void:
 	# Each still picture shows the door closed.
 	_set_open(0.0)
 	_show_place()
-	room.still().set_live(false)
+	here.still().set_live(false)
 	if _is_held:
 		_is_held = false
-		room.still().fade_in()
+		here.still().fade_in()
 	# The first frame of the next move comes from this place.
-	room.still().set_eye(room.world().view_eye(view_name()), room.world().view_fov(view_name()))
+	here.still().set_eye(here.world().view_eye(view_name()), here.world().view_fov(view_name()))
 	_show_bench()
-	room.set_note_active(place == "computer")
-	room.has_system = place == "computer"
-	room.set_active(place == "garage")
+	here.set_note_active(place == "computer")
+	here.has_system = place == "computer"
+	here.set_active(place == "garage")
 	_show_door_things()
-	room.repaint()
+	here.repaint()
 	arrived.emit(place)
 
 

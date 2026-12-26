@@ -143,6 +143,10 @@ func has_power() -> bool:
 	return site != null and site.breaker_on and not site.is_cut()
 
 
+func lamp_power() -> float:
+	return 1.0 if has_power() else 0.0
+
+
 func _show_light(at_once: bool = false) -> void:
 	_light_hour = _clock.hour
 	_still.set_mix(OfficeWorld.mix(float(_light_hour)), GarageLight.exposure(float(_light_hour)), at_once)

@@ -160,7 +160,7 @@ func start() -> void:
 	_make_screens()
 	front.start(starts_at_door)
 	# A run with no window draws no room, so there is nothing to wait for.
-	if stage.room.still().can_draw():
+	if stage.here.still().can_draw():
 		loading.open()
 		stage.warm_up()
 
@@ -547,7 +547,7 @@ func _see_window() -> void:
 
 
 func _process(delta: float) -> void:
-	loading.advance(delta, stage.room.still().is_ready() and stage.is_warm())
+	loading.advance(delta, stage.here.still().is_ready() and stage.is_warm())
 	display.advance(delta)
 	if game_window != null and game_window.follow(delta, get_window().mode, display.is_waiting()):
 		display.changed.emit()
