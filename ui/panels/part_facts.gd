@@ -140,6 +140,21 @@ static func _spec(part: Part, key: String) -> Fact:
 		"cooler_max_mm":
 			return Fact.make(key, "Tallest cooler", _mm(value),
 					"A taller cooler does not fit in this case.")
+		"kind":
+			return Fact.make(key, "Kind", part.text(key).capitalize(), "A rack case goes in a rack of 19 inches.")
+		"rack_units":
+			return Fact.make(key, "Height in the rack", "%s units" % UiKit.number(value), "One unit is 44.45 mm high.")
+		"depth_mm":
+			return Fact.make(key, "Depth", _mm(value), "The size of the case from its front to its rear.")
+		"card_slots":
+			return Fact.make(key, "Slots for cards", UiKit.number(value),
+					"The cards can use this number of slots together.")
+		"drive_places":
+			return Fact.make(key, "Places for drives", UiKit.number(value), "The number of 2.5-inch drives that the case holds.")
+		"front_fans":
+			return Fact.make(key, "Fans in the front", UiKit.number(value), "The places for fans of 120 mm.")
+		"front_bays":
+			return Fact.make(key, "Front bays", UiKit.number(value), "The places for 5.25-inch devices.")
 		"sockets":
 			return _sockets(part, true)
 		"height_mm":

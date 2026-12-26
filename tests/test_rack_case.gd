@@ -249,3 +249,18 @@ func _glow(mesh: ArrayMesh) -> int:
 		if material.has_meta("energy") and material.emission_energy_multiplier > 0.0:
 			count += 1
 	return count
+
+
+## The fact with one key in the list that the shop shows.
+func _fact(part: Part, key: String) -> PartFacts.Fact:
+	for fact: PartFacts.Fact in PartFacts.all(part):
+		if fact.key == key:
+			return fact
+	return PartFacts.Fact.make(key, key, "0.0", "")
+
+
+func test_the_facts_of_a_rack_case_have_words() -> void:
+	var box: Part = _rack()
+	for key: String in ["kind", "rack_units", "depth_mm", "card_slots", "drive_places", "front_fans", "front_bays"]:
+		var fact: PartFacts.Fact = _fact(box, key)
+		check(fact.name != key and not fact.value.contains(".0"), "the value %s has a name and a clean number: %s, %s" % [key, fact.name, fact.value])
