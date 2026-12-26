@@ -1,14 +1,25 @@
 class_name Goals
 extends RefCounted
-## The goals of the garage, in the order in which they show. They are pure checks on the state.
+## The goals of the garage and of the office, in the order in which they show. They are pure checks on the state.
 ## All functions are static.
 
 const LIST: Array[String] = [
 	"second_pc", "repairs_3", "quality_20", "day_20", "cool_4", "day_50", "fast_line", "circuit",
 	"full_shelf", "quality_50", "day_200",
 ]
+## The goals after the offer of the office.
+const OFFICE: Array[String] = ["office", "first_rack", "team_run", "quality_60", "day_500", "day_1000", "day_2000"]
 ## The PCs that must work at the same time for `cool_4`.
 const COOL_PCS: int = 4
+
+
+## The goals that this company has now.
+static func of(state: GameState) -> Array[String]:
+	return LIST + OFFICE if state.is_office_offered else LIST.duplicate()
+
+
+static func is_known(id: String) -> bool:
+	return LIST.has(id) or OFFICE.has(id)
 
 
 ## How much is done now (`x`), and how much is needed (`y`). An unknown goal gives 0 of 1.
@@ -32,11 +43,28 @@ static func progress(id: String, state: GameState) -> Vector2:
 		"circuit":
 			return Vector2(1.0 if state.power_limit() > RoomPower.LIMIT_W else 0.0, 1)
 		"full_shelf":
-			return Vector2(state.machines.size(), GameState.MAX_MACHINES)
+			return Vector2(state.machines_in(Site.GARAGE).size(), GameState.MAX_MACHINES)
 		"quality_50":
 			return Vector2(_best_quality(state), 50)
 		"day_200":
 			return Vector2(state.daily_profit(), 200)
+		"office":
+			return Vector2(1.0 if state.has_office() else 0.0, 1)
+		"first_rack":
+			return Vector2(state.machines_in(Site.OFFICE).size(), Site.RACK_PLACES)
+		"team_run":
+			var most: int = 0
+			for run: TrainingRun in state.runs:
+				most = maxi(most, run.machine_ids.size())
+			return Vector2(most, 2)
+		"quality_60":
+			return Vector2(_best_quality(state), 60)
+		"day_500":
+			return Vector2(state.daily_profit(), 500)
+		"day_1000":
+			return Vector2(state.daily_profit(), 1000)
+		"day_2000":
+			return Vector2(state.daily_profit(), 2000)
 	return Vector2(0, 1)
 
 
@@ -55,13 +83,12 @@ static func _best_quality(state: GameState) -> float:
 
 ## The PCs that work and are not hot. While one of them is hot, the goal is never complete.
 static func _cool_pcs(state: GameState) -> int:
-	var room_c: float = state.temperature()
 	var cool: int = 0
 	var is_one_hot: bool = false
 	for machine: Machine in state.machines:
 		if not machine.is_on or machine.job == Machine.Job.IDLE:
 			continue
-		if machine.temperature(room_c) > RoomPower.HOT_C:
+		if machine.temperature(state.room_of(machine)) > RoomPower.HOT_C:
 			is_one_hot = true
 		else:
 			cool += 1

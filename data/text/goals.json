@@ -53,5 +53,40 @@
 		"name": "$200 each day",
 		"text": "Get a profit of 200 dollars each day, as the mean of the last 7 days. The neighbours now ask what is in the garage.",
 		"done": "200 dollars each day, from a garage. The garage is now too small. That was the plan."
+	},
+	"office": {
+		"name": "A room with real power",
+		"text": "Rent the office on Mill Road. The mail of Desmond has the price and the key.",
+		"done": "You have an office. It smells of new carpet and of old dentist."
+	},
+	"first_rack": {
+		"name": "A full rack",
+		"text": "Have six PCs in the racks of the office. They need rack cases, because a tower does not fit.",
+		"done": "Six PCs in one rack. From the street, it sounds like a very calm airport."
+	},
+	"team_run": {
+		"name": "Teamwork",
+		"text": "Train one model on two PCs of the office at the same time. Look at what the switch does to their speed.",
+		"done": "Two PCs trained one model. They did not argue about who did more."
+	},
+	"quality_60": {
+		"name": "A model of quality 60",
+		"text": "Train a model of quality 60. One PC needs most of a year for it. Some PCs with a fast switch need a month.",
+		"done": "Quality 60. The model now corrects your grammar, and it is right."
+	},
+	"day_500": {
+		"name": "$500 each day",
+		"text": "Get a profit of 500 dollars each day, as the mean of the last 7 days.",
+		"done": "500 dollars each day. The carpet shop below you makes less, and it has carpets."
+	},
+	"day_1000": {
+		"name": "$1,000 each day",
+		"text": "Get a profit of 1,000 dollars each day, as the mean of the last 7 days.",
+		"done": "1,000 dollars each day. The number has a comma now."
+	},
+	"day_2000": {
+		"name": "$2,000 each day",
+		"text": "Get a profit of 2,000 dollars each day, as the mean of the last 7 days. The room cannot hold much more.",
+		"done": "2,000 dollars each day, from one room above a carpet shop. Desmond wants to talk about the rent."
 	}
 }

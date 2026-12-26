@@ -1,6 +1,6 @@
 class_name GoalsApp
 extends OsApp
-## The goals of the garage: all of them with their progress, and a stamp on each one that is
+## The goals of the company: all of them with their progress, and a stamp on each one that is
 ## done. Below the list is the text of the selected goal.
 
 ## The player shows or hides the present goal on the note.
@@ -75,7 +75,7 @@ func bind(state: GameState) -> void:
 	list.selected = ""
 	refresh()
 	var id: String = GoalWords.next(state)
-	list.select(Goals.LIST[-1] if id.is_empty() else id)
+	list.select(Goals.of(state)[-1] if id.is_empty() else id)
 	_show_goal()
 
 
@@ -83,7 +83,7 @@ func refresh() -> void:
 	var rows: Array[OsList.Row] = []
 	var present: String = GoalWords.next(_state)
 	var key: String = present
-	for id: String in Goals.LIST:
+	for id: String in Goals.of(_state):
 		var is_done: bool = _state.goals_done.has(id)
 		# The number of a goal that is done can be small again, so it does not show.
 		var row: OsList.Row = OsList.Row.make(id, PackedStringArray([
@@ -121,7 +121,7 @@ func _show_goal() -> void:
 	progress_label.visible = not is_done
 	progress_label.text = "Now: %s" % GoalWords.progress(id, _state)
 	end_label.text = empty_text
-	end_label.visible = _state.goals_done.size() == Goals.LIST.size()
+	end_label.visible = GoalWords.next(_state).is_empty()
 
 
 func _text(id: String, field: String) -> String:

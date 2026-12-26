@@ -44,6 +44,18 @@ func test_a_goal_that_is_done_has_a_stamp() -> void:
 	app.free()
 
 
+func test_the_goals_of_the_office_show_after_the_offer() -> void:
+	var state: GameState = _state()
+	state.goals_done.assign(Goals.LIST)
+	var app: GoalsApp = _app(state)
+	check(app.end_label.visible, "all goals of the garage are done")
+	state.is_office_offered = true
+	app.refresh()
+	equal(app.list.ids(), Goals.LIST + Goals.OFFICE, "all goals")
+	check(not app.end_label.visible, "this is not the end now")
+	app.free()
+
+
 func test_the_progress_in_words() -> void:
 	var state: GameState = _state()
 	state.hour = 8 * 24

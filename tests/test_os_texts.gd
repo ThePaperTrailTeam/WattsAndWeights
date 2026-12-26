@@ -40,6 +40,7 @@ const ITEM_IDS: Array[String] = [
 const GOAL_IDS: Array[String] = [
 	"second_pc", "repairs_3", "quality_20", "day_20", "cool_4",
 	"day_50", "fast_line", "circuit", "full_shelf", "quality_50", "day_200",
+	"office", "first_rack", "team_run", "quality_60", "day_500", "day_1000", "day_2000",
 ]
 const LINE_MAX: int = 90
 const TIP_COUNT: int = 16

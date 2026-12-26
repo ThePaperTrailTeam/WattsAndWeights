@@ -1,5 +1,5 @@
 extends TestCase
-## Tests of the way to the office: the offer and the payment.
+## Tests of the way to the office: the offer, the payment, and the goals after it.
 
 const TYPES: Array[String] = PcBuild.SLOTS
 
@@ -55,6 +55,41 @@ func test_the_offer_is_in_the_save() -> void:
 	var d: Dictionary = s.to_dict()
 	d["office_offered"] = "yes"
 	equal(GameState.from_dict(d, s.catalog, s.item_catalog), null, "a wrong value")
+
+
+func test_the_goals_of_the_office_come_after_the_offer() -> void:
+	var s: GameState = _state()
+	s.goals_done.assign(Goals.LIST)
+	equal(s.goal(), "", "no goal before the offer")
+	s.is_office_offered = true
+	equal(s.goal(), "office", "the office")
+	s.cash = Site.MOVE_PRICE
+	equal(s.rent_office(), "", "the move")
+	check(s.goals_done.has("office"), "done at once")
+	equal(s.goal(), "first_rack", "the next one")
+
+
+func test_a_full_rack_counts_only_the_pcs_of_the_office() -> void:
+	var s: GameState = _offered()
+	equal(s.rent_office(), "", "the move")
+	for i: int in 3:
+		_add(s, Site.GARAGE)
+	for i: int in Site.RACK_PLACES - 1:
+		_add(s, Site.OFFICE)
+	equal(Goals.progress("first_rack", s), Vector2(5, 6), "one is missing")
+	equal(Goals.progress("full_shelf", s), Vector2(3, GameState.MAX_MACHINES), "the shelf")
+	_add(s, Site.OFFICE)
+	check(s.goals_done.has("first_rack"), "a full rack")
+
+
+func test_a_run_of_two_pcs_is_a_goal() -> void:
+	var s: GameState = _offered()
+	var run: TrainingRun = TrainingRun.new()
+	run.machine_ids = [1]
+	s.runs.append(run)
+	equal(Goals.progress("team_run", s), Vector2(1, 2), "one PC")
+	run.machine_ids = [1, 2]
+	check(Goals.is_done("team_run", s), "two PCs")
 
 
 # ---------------------------------------------------------------- helpers

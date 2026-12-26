@@ -1,6 +1,6 @@
 class_name GoalWords
 extends RefCounted
-## The goals of the garage in words, for the program and for the line of the guide. All
+## The goals in words, for the program and for the line of the guide. All
 ## functions are static.
 
 
@@ -20,7 +20,7 @@ static func share(id: String, state: GameState) -> float:
 
 ## The first goal that is not done or an empty text.
 static func next(state: GameState) -> String:
-	for id: String in Goals.LIST:
+	for id: String in Goals.of(state):
 		if not state.goals_done.has(id):
 			return id
 	return ""

@@ -15,7 +15,7 @@ signal changed
 ## `first_dollar`: `name` of the model.
 ## `cash_negative`: `cash`. It comes again only after the cash was above zero.
 ## `office_offer`: the mail with the offer of the office is there. It has no values.
-## `goal_done`: `goal`, an id of `Goals.LIST`. It comes one time for each goal.
+## `goal_done`: `goal`, an id of `Goals`. It comes one time for each goal.
 ## `delivery`: `count` of all parts of this morning, and `names` as one text.
 ## `line_out`: `provider`, `hours`, `until` as a time of the day. With a second line, it is
 ## `line_second`, also with the provider `second`.
@@ -1248,7 +1248,7 @@ func daily_profit() -> float:
 
 ## The first goal that is not done, or an empty text if all of them are done.
 func goal() -> String:
-	for id: String in Goals.LIST:
+	for id: String in Goals.of(self):
 		if not goals_done.has(id):
 			return id
 	return ""
@@ -1728,7 +1728,7 @@ func _send_new_cards() -> void:
 ## The goals that are true now and were not reached before.
 func _new_goals() -> Array[String]:
 	var found: Array[String] = []
-	for id: String in Goals.LIST:
+	for id: String in Goals.of(self):
 		if not goals_done.has(id) and Goals.is_done(id, self):
 			found.append(id)
 	return found
@@ -2036,7 +2036,7 @@ func _is_consistent() -> bool:
 	if not _is_placed():
 		return false
 	for index: int in goals_done.size():
-		if not Goals.LIST.has(goals_done[index]) or goals_done.find(goals_done[index]) != index:
+		if not Goals.is_known(goals_done[index]) or goals_done.find(goals_done[index]) != index:
 			return false
 	var ids: Dictionary[int, bool] = {}
 	for machine: Machine in machines:

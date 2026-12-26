@@ -448,5 +448,54 @@
 			"subject": "The key",
 			"body": "The key is under the mat. The mat is from the shop below, and it is not a gift.\n\nThe rack stands at the wall. My men asked what goes into it. I said 'computers', and they asked if a shelf is not enough. I had no answer, so I send the question on.\n\nA normal PC case does not fit in a rack. You need rack cases, and Parts Barn has them now. The main breaker is next to the door, and each rack has its own.\n\nPlease do not sit in the chair with your shoes on.\n\nDesmond"
 		}
+	],
+	"goal_office": [
+		{
+			"from": "Mom",
+			"subject": "The office",
+			"body": "Your father and I drove past your office today. We drove past it four times, because he wanted to see it from each side.\n\nHe says that a person with an office needs a plant. I said that you had a plant, and that we do not talk about it.\n\nThe garage looks sad now. I put a chair in the door, so that it has company.\n\nMom"
+		}
+	],
+	"goal_first_rack": [
+		{
+			"from": "The carpet shop",
+			"subject": "The ceiling",
+			"body": "We are the carpet shop below you. The ceiling hums since this week. It is a low note, and one of our customers says that it is a B flat.\n\nWe do not complain. People stay longer in the shop now, and they lie down on the carpets.\n\nCan you tell us if the note will change? We ask because of the radio.\n\nThe carpet shop"
+		}
+	],
+	"goal_team_run": [
+		{
+			"from": "Robin, Garage 2",
+			"subject": "Two at once",
+			"body": "You trained one model on two PCs. I tried that in spring, with a cable from my desk to the other desk. Pebble got slower. Then it got philosophical.\n\nIt was the network, I know that now. They spend all day telling each other what they learned, like people after a course.\n\nBuy the good switch. I say this as a person who bought the other one.\n\nRobin"
+		}
+	],
+	"goal_quality_60": [
+		{
+			"from": "The Daily Gradient, Reader Desk",
+			"subject": "A correction",
+			"body": "Your model reached quality 60. In our last issue, we called it 'a promising toy'. We regret the word 'toy'. We also regret the word 'promising', because it did what it promised.\n\nWe asked your model to write this correction. Its version was better, so we do not print it.\n\nThe Daily Gradient"
+		}
+	],
+	"goal_day_500": [
+		{
+			"from": "Gerald, Brickwall Savings Bank",
+			"subject": "Your new category",
+			"body": "Your profit is now 500 dollars each day. At this amount, a customer does not write to me any more. I write to the customer.\n\nI also have the honour to offer you a second pen. It is the same pen. We have many.\n\nThe branch has a new carpet, from a shop that I think you know.\n\nGerald\nBrickwall Savings Bank"
+		}
+	],
+	"goal_day_1000": [
+		{
+			"from": "Tax Office, Small Business Desk",
+			"subject": "Your file has moved again",
+			"body": "Your company now makes 1,000 dollars of profit each day. Your file left the drawer 'hobby that we watch'. It now has its own drawer, and a person.\n\nThe person is new, and very happy to have you. Please do not make sudden movements.\n\nTax Office, Small Business Desk"
+		}
+	],
+	"goal_day_2000": [
+		{
+			"from": "Robin, Garage 2",
+			"subject": "The light above the carpets",
+			"body": "I drove down Mill Road last night. The only light in the street was yours, and it was blue.\n\n2,000 dollars each day. I remember when we were happy about a fan that did not fall off.\n\nYou will need a bigger place again. You know it, and Desmond knows it, because he asked me what a megawatt is.\n\nI told him that it is a kind of carpet. You have some time.\n\nRobin"
+		}
 	]
 }
