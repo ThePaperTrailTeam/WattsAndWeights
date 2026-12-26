@@ -131,6 +131,22 @@ func test_a_tripped_rack_stays_off_after_the_main_breaker() -> void:
 	check(not s.machines[0].is_on and s.machines[6].is_on, "the first rack still has no power")
 
 
+func test_a_change_of_parts_looks_at_the_breaker_of_its_own_place() -> void:
+	var s: GameState = _office(1)
+	_add(s, Site.GARAGE)
+	_add(s, Site.OFFICE)
+	s.breaker_on = false
+	s.machines[0].is_on = false
+	equal(s.rebuild(s.machines[1].id, _build(s), "Rack PC"), "", "new parts in the office")
+	check(s.machines[1].is_on, "the office has power")
+	s.breaker_on = true
+	s.machines[0].is_on = true
+	s.find_site(Site.OFFICE).rack(1).breaker_on = false
+	s.machines[1].is_on = false
+	equal(s.rebuild(s.machines[1].id, _build(s), "Rack PC"), "", "again")
+	check(not s.machines[1].is_on, "its rack has no power")
+
+
 func test_the_cooling_takes_the_heat_and_draws_power() -> void:
 	var office: Site = Site.office()
 	near(office.office_temperature(5000.0), 30.0, 0.0001, "with no cooling")

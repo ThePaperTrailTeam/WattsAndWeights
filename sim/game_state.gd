@@ -665,7 +665,7 @@ func rebuild(machine_id: int, build: PcBuild, name: String) -> String:
 	inventory = left
 	machine.name = clean_name
 	machine.build = own_build
-	machine.is_on = breaker_on
+	machine.is_on = _has_power(machine)
 	return _done()
 
 
