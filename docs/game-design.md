@@ -363,8 +363,9 @@ Three parts of the PC limit the work of its cards:
 - **Processor:** each core prepares the data for 1.25 TFLOPS in training. The speed for
   training and rental is the smaller of the speed of the cards and the speed that the cores
   feed. It does not change the number of users of a server.
-- **Memory of the PC:** each GB of card memory that a model uses needs 1 GB in the PC. The
-  memory for training and serving is the smaller of all card memory and all PC memory.
+- **Memory of the PC:** each GB of card memory that a model uses needs 2 GB in the PC. The
+  memory for training and serving is the smaller of all card memory and half of all PC
+  memory. A kit of 16 GB holds a model that uses up to 8 GB on the cards.
 - **Drives:** the system needs 60 GB, and each billion tokens needs 20 GB. The drives must
   hold the full training text before a run starts.
 
