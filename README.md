@@ -203,6 +203,7 @@ godot --path .
 | `tools/check.sh` | Imports the project and runs all tests with no window |
 | `tools/release.sh` | Makes the three downloads and `SHA256SUMS` in `dist/` |
 | `tools/balance/run.sh FOLDER` | Plays 200 games of one year in five styles, and writes tables about the balance to `FOLDER/report.md`. `tools/check.sh` does not run it |
+| `tools/balance/run_office.sh FOLDER` | Plays the office with different plans, and writes a table to `FOLDER/office.md`. `tools/check.sh` does not run it |
 
 `tools/check.sh` uses `/Applications/Godot.app/Contents/MacOS/Godot`. Set
 `GODOT` to use another program. `tools/release.sh` needs the export templates
