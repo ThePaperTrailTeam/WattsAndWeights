@@ -743,6 +743,16 @@ static func extinguisher(b: WorldBatch, base: Transform3D) -> void:
 
 
 ## A double socket on a wall.
+## The rubber mat at the door to the garage: ribs in a flat frame.
+static func door_mat(b: WorldBatch, base: Transform3D) -> void:
+	var rubber: StandardMaterial3D = WorldMats.paint(Color(0.05, 0.048, 0.046), 0.85, 0.0, 5.0, 0.12, 7.0)
+	var size: Vector2 = OfficeLayout.MAT
+	b.box(Vector3(size.x, 0.006, size.y), rubber, Vector3(0.0, 0.003, 0.0), 0.002, Vector3.ZERO, base)
+	var ribs: int = 22
+	b.add(WorldKit.box_row(Vector3(size.x - 0.09, 0.006, 0.009), ribs, Vector3(0.0, 0.0, (size.y - 0.08) / float(ribs - 1)), 0.0015), rubber,
+			base * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0085, 0.04 - size.y / 2.0)))
+
+
 static func socket(b: WorldBatch, base: Transform3D) -> void:
 	b.box(Vector3(0.15, 0.08, 0.014), white_plastic(), Vector3(0.0, 0.0, 0.007), 0.004, Vector3.ZERO, base)
 	for side: float in [-0.036, 0.036]:

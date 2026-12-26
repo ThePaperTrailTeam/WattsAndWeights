@@ -708,6 +708,7 @@ func _make_small_things() -> void:
 	b.add(WorldKit.tube(PackedVector3Array([
 		Vector3(-3.36, 0.7, 1.5), Vector3(-3.34, 0.1, 1.7), Vector3(-3.3, 0.012, 1.95), Vector3(-3.32, 0.012, 2.3), Vector3(-3.37, 0.2, 2.4), Vector3(-3.38, 0.3, 2.42),
 	]), 0.0042, 6, 0.03), OfficeProps.black())
+	OfficeProps.door_mat(b, OfficeLayout.mat_place())
 	b.node(self)
 	_model("power_box_01", OfficeLayout.BREAKER.get_center())
 
@@ -1123,6 +1124,42 @@ func use_view(view: String) -> void:
 		return
 	camera.transform = view_eye(view)
 	camera.fov = view_fov(view)
+
+
+## The areas that the player clicks in a view with this size, in pixels, by the name of the place to go to. The
+## view of the office has the names of `OfficeLayout.SPOTS`, without a rack that is not there. The view of a
+## rack has `office/<machine id>` for each of its PCs.
+func areas(view: String, size: Vector2) -> Dictionary[String, Rect2]:
+	var out: Dictionary[String, Rect2] = {}
+	if view == "office":
+		for name: String in OfficeLayout.SPOTS:
+			if OfficeLayout.rack_of(name) < _state.racks.size():
+				out[name] = OfficeLayout.spot_rect(name, size)
+	var rack: int = OfficeLayout.rack_of(view)
+	if rack >= 0 and has_view(view):
+		for place: int in OfficeLayout.PC_PLACES:
+			var pc: RackPc = _state.racks[rack].pcs[place]
+			if pc != null:
+				out["office/%d" % pc.id] = OfficeLayout.cell_rect(rack, place, size)
+	return out
+
+
+## The name of the area at a point, or an empty text.
+func area_at(view: String, point: Vector2, size: Vector2) -> String:
+	var found: Dictionary[String, Rect2] = areas(view, size)
+	for name: String in found:
+		if found[name].has_point(point):
+			return name
+	return ""
+
+
+## The view of the rack that has the PC with this machine id, or an empty text.
+func view_of(machine_id: int) -> String:
+	for rack: int in _state.racks.size():
+		for pc: RackPc in _state.racks[rack].pcs:
+			if pc != null and pc.id == machine_id:
+				return "rack_%d" % (rack + 1)
+	return ""
 
 
 ## The color and the strength of each layer at an hour. The lights of the racks can have power when the room

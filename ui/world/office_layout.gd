@@ -70,9 +70,15 @@ const EMERGENCY_AT: Vector3 = Vector3(3.14, 2.24, 0.0)
 const DENTIST_AT: Vector3 = Vector3(1.05, 0.0, 2.45)
 const DENTIST_TURN: float = 38.0
 
+## The door to the garage is behind the camera. Its mat lies at the low edge of the view: the middle of the
+## mat, its size, and its turn.
+const MAT_AT: Vector3 = Vector3(0.2, 0.0, 3.06)
+const MAT: Vector2 = Vector2(0.78, 0.48)
+const MAT_TURN: float = 23.0
+
 const STILLS: Array[String] = ["office", "computer", "rack_1", "rack_2", "rack_3", "workshop"]
 ## The things that the player clicks in the view of the office.
-const SPOTS: Array[String] = ["computer", "rack_1", "rack_2", "rack_3", "workshop", "breaker"]
+const SPOTS: Array[String] = ["computer", "rack_1", "rack_2", "rack_3", "workshop", "breaker", "garage"]
 
 
 ## The number of the rack of a view, from 0, or -1.
@@ -219,8 +225,17 @@ static func spot(name: String) -> AABB:
 	return AABB()
 
 
+static func mat_place() -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, deg_to_rad(MAT_TURN)), MAT_AT)
+
+
 ## The click area of one thing: the part of its box that the picture of the office shows.
 static func spot_rect(name: String, size: Vector2) -> Rect2:
+	if name == "garage":
+		var out: Rect2 = Rect2(project("office", MAT_AT, size), Vector2.ZERO)
+		for corner: Vector2 in [Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(0.5, 0.5), Vector2(-0.5, 0.5)]:
+			out = out.expand(project("office", mat_place() * Vector3(corner.x * MAT.x, 0.0, corner.y * MAT.y), size))
+		return out.intersection(Rect2(Vector2.ZERO, size))
 	return box_rect("office", spot(name), size).intersection(Rect2(Vector2.ZERO, size))
 
 

@@ -158,6 +158,23 @@ func test_each_number_of_racks_and_pcs() -> void:
 		world.free()
 
 
+func test_the_areas_lead_to_the_racks_and_to_each_pc() -> void:
+	var window: Vector2 = WINDOWS[0]
+	var state: OfficeWorld.State = _state([2, 6])
+	state.racks[0].pcs[1] = null
+	var world: OfficeWorld = _world(state)
+	equal(world.areas("office", window).keys(), ["computer", "rack_1", "rack_2", "workshop", "breaker", "garage"], "the third rack is not there")
+	equal(world.areas("rack_1", window).keys(), ["office/%d" % state.racks[0].pcs[0].id], "a free place has no area")
+	equal(world.areas("rack_2", window).size(), 6, "each PC has an area")
+	equal(world.areas("rack_3", window).size(), 0, "no rack, no area")
+	var pc: OfficeWorld.RackPc = state.racks[1].pcs[4]
+	equal(world.area_at("rack_2", OfficeLayout.cell_rect(1, 4, window).get_center(), window), "office/%d" % pc.id, "a click on a PC")
+	equal(world.area_at("rack_2", Vector2.ZERO, window), "", "a click on nothing")
+	equal(world.view_of(pc.id), "rack_2", "the view of a PC")
+	equal(world.view_of(-5), "", "a PC that is not in a rack")
+	world.free()
+
+
 func test_a_change_of_one_pc_makes_one_part_new() -> void:
 	var world: OfficeWorld = _world(_state([6, 6, 6]))
 	var before: String = world.key()
