@@ -7,6 +7,8 @@ extends RefCounted
 ## The mailbox removes the oldest mail when there are more.
 const MAX_MAILS: int = 60
 const MAX_VARIANT: int = 999
+## The player pays for the office in this mail, so the mailbox never removes it.
+const KEPT: String = "office_offer"
 
 ## From the oldest to the newest.
 var _mails: Array[Dictionary] = []
@@ -58,7 +60,7 @@ func add(key: String, values: Dictionary, hour: int, variant: int = -1) -> void:
 	})
 	_next_id += 1
 	if _mails.size() > MAX_MAILS:
-		_mails.pop_front()
+		_mails.remove_at(1 if _mails[0]["key"] == KEPT else 0)
 
 
 ## A random number for a variant. The limits are part of the range.
