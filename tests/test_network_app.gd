@@ -1,0 +1,105 @@
+extends TestCase
+## Tests of the program for the racks and the network of the office.
+
+const SAVES: String = "user://test_network"
+
+
+func _state() -> GameState:
+	var state: GameState = GameState.create(Catalog.new(), 1)
+	state.cash = 5000.0
+	state.open_office()
+	return state
+
+
+func _app(state: GameState) -> NetworkApp:
+	var app: NetworkApp = NetworkApp.new()
+	app.bind(state)
+	return app
+
+
+func _add_pc(state: GameState, site_id: String, slot: int, tflops: float) -> void:
+	var machine: Machine = Machine.new()
+	machine.id = state._take_id()
+	machine.site_id = site_id
+	machine.rack = 1 if slot > 0 else 0
+	machine.slot = slot
+	machine.speed_tflops = tflops
+	machine.fed_tflops = tflops
+	state.machines.append(machine)
+
+
+func test_it_shows_nothing_with_no_office() -> void:
+	var app: NetworkApp = _app(GameState.create(Catalog.new(), 1))
+	check(not app.button.visible, "nothing to buy")
+	app.free()
+
+
+func test_it_shows_the_racks_and_the_switches() -> void:
+	var state: GameState = _state()
+	_add_pc(state, Site.OFFICE, 1, 17.08)
+	var app: NetworkApp = _app(state)
+	equal(app.racks.ids(), ["rack_1", "rack_2"] as Array[String], "one rack and the space for the next")
+	equal(app.racks.rows[0].cells, PackedStringArray(["Rack 1", "1 of 6", "0 of 7,300", "None", "On"]), "the rack")
+	equal(app.racks.rows[1].cells[4], "$900.00", "the price of the next")
+	equal(app.switches.rows.map(func(row: OsList.Row) -> String: return row.cells[2]),
+			["1.1 PCs", "3.2 PCs", "3.9 PCs"], "what each switch gives")
+	equal(app.switches.rows[0].cells[3], "Your switch", "the present one")
+	equal(app.power_label.text, "0 of 30,000 W", "the power")
+	state.find_site(Site.OFFICE).rack(1).breaker_on = false
+	app.refresh()
+	equal(app.racks.rows[0].cells[4], "Breaker off", "no power")
+	app.free()
+
+
+func test_the_switches_count_with_the_garage_before_the_first_pc() -> void:
+	var state: GameState = _state()
+	_add_pc(state, Site.GARAGE, 0, 17.08)
+	var app: NetworkApp = _app(state)
+	equal(app.switches.rows[1].cells[2], "3.2 PCs", "a PC of the garage is the example")
+	app.free()
+
+
+func test_it_sells_a_cooling_unit_a_rack_and_a_switch() -> void:
+	var state: GameState = _state()
+	var app: NetworkApp = _app(state)
+	var sales: Array[bool] = []
+	app.bought.connect(func() -> void: sales.append(true))
+	equal(app.button.text, "Buy a cooling unit for $2,200.00", "the first rack")
+	app.button.pressed.emit()
+	check(state.find_site(Site.OFFICE).rack(1).has_cooling, "it has one")
+	check(not app.button.visible, "one is the most")
+	app.select("rack_2")
+	equal(app.button.text, "Buy for $900.00", "a rack")
+	app.button.pressed.emit()
+	equal(app.racks.ids().size(), 3, "two racks and one space")
+	app.select("switch_10")
+	equal(app.racks.selected, "", "only one thing is selected")
+	equal(app.button.text, "Buy for $2,800.00", "the switch and twelve cards")
+	check(app.button.disabled and app.reason_label.visible, "too little cash: " + app.reason_label.text)
+	state.cash = 3000.0
+	app.refresh()
+	check(not app.button.disabled, "enough cash")
+	app.button.pressed.emit()
+	equal(state.find_site(Site.OFFICE).switch_gb, 10, "the switch")
+	check(not app.button.visible, "it is the present one")
+	app.select("switch_1")
+	check(not app.button.visible, "no way back")
+	equal(sales.size(), 3, "a sound for each")
+	app.free()
+
+
+func test_the_program_comes_with_the_office() -> void:
+	var main: Main = (load("res://ui/main.tscn") as PackedScene).instantiate() as Main
+	main.catalog = Catalog.new()
+	main.deck = TextDeck.from_text("{}")
+	main.save_folder = SAVES
+	main.starts_at_door = false
+	main.start()
+	main.advance(0.0)
+	var scene: ComputerScene = main.scenes["computer"] as ComputerScene
+	check(not scene.desktop.icons["network"].visible, "not in the garage")
+	main.state.open_office()
+	scene.refresh()
+	check(scene.desktop.icons["network"].visible, "after the move")
+	main.free()
+	remove_folder(SAVES)

@@ -24,7 +24,7 @@ const POT: Color = Tone.COPPER
 const COFFEE: Color = Color("5a3b22")
 
 const IDS: Array[String] = [
-	"shop", "inventory", "finances", "models", "chat", "mail", "news", "store", "jobs", "internet", "goals", "display",
+	"shop", "inventory", "finances", "models", "chat", "mail", "news", "store", "jobs", "internet", "network", "goals", "display",
 	"bin", "shut_down",
 	"scheme_slat", "scheme_condiment", "scheme_teal", "scheme_contrast",
 	"wall_shutter", "wall_open", "wall_brick", "wall_hill", "wall_gpu",
@@ -200,6 +200,14 @@ static func _paint(p: Pen, id: String) -> void:
 			p.mark([6.5, 22.5, 25.5, 22.5], LINE, 1.5)
 			p.mark([16.0, 4.0, 11.0, 9.5, 9.5, 16.0, 11.0, 22.5, 16.0, 28.0], LINE, 1.5)
 			p.mark([16.0, 4.0, 21.0, 9.5, 22.5, 16.0, 21.0, 22.5, 16.0, 28.0], LINE, 1.5)
+		"network":
+			p.box(4.0, 2.0, 16.0, 28.0, STEEL)
+			for shelf: int in 4:
+				var top: float = 5.0 + 6.0 * float(shelf)
+				p.flat(6.0, top, 12.0, 4.0, LINE)
+				p.flat(7.0, top + 1.0, 2.0, 2.0, SPOT)
+			p.mark([20.0, 9.0, 27.0, 9.0, 27.0, 23.0, 20.0, 23.0], SKY, 2.0)
+			p.flat(24.0, 13.0, 6.0, 6.0, SKY)
 		"goals":
 			p.shape([9.0, 4.0, 28.0, 4.0, 23.0, 10.0, 28.0, 16.0, 9.0, 16.0], SPOT)
 			p.bar(7.0, 2.0, 3.0, 26.0)
