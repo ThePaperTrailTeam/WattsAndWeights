@@ -226,7 +226,8 @@ func build() -> void:
 	_emergency = WorldMats.lamp(Color(1.0, 0.9, 0.72), 6.0)
 	_make_environment()
 	_steps = [
-		_make_walls, _make_floor, _make_floor_marks, _make_wall_marks, _make_ceiling, _make_lamps, _make_window, _make_street, _make_emergency, _make_lights,
+		_make_walls, _make_floor, _make_floor_marks, _make_wall_marks, _make_ceiling, _make_lamps, _make_window, _make_street, _make_bench,
+		_make_bench_things, _make_bench_tools, _make_bench_lamp, _make_player_desk, _make_player_things, _make_player_computer, _make_small_things, _make_board, _make_emergency, _make_lights,
 	]
 	_make_mirrors()
 	camera = Camera3D.new()
@@ -500,6 +501,183 @@ func _make_street() -> void:
 	house.layers = STREET_LAYER
 
 
+func _make_bench() -> void:
+	var box: AABB = OfficeLayout.bench_box()
+	var mid: Vector3 = box.get_center()
+	var b: WorldBatch = WorldBatch.new()
+	var wood: StandardMaterial3D = WorldMats.scan("wood_table_worn", "1k", 0.55)
+	var steel: StandardMaterial3D = WorldMats.paint(Color(0.06, 0.13, 0.2), 0.45, 0.25, 6.0, 0.14, 7.0)
+	for plank: int in 3:
+		var wide: float = box.size.x / 3.0
+		b.box(Vector3(wide - 0.002, 0.045, box.size.z + (0.006 if plank == 1 else 0.0)), wood, Vector3(box.position.x + wide * (float(plank) + 0.5), box.end.y - 0.0225, mid.z), 0.004)
+	for z: float in [box.position.z + 0.06, box.end.z - 0.06]:
+		for x: float in [box.position.x + 0.06, box.end.x - 0.06]:
+			b.box(Vector3(0.05, box.size.y - 0.05, 0.05), steel, Vector3(x, (box.size.y - 0.045) / 2.0 + 0.004, z), 0.005)
+			b.box(Vector3(0.09, 0.006, 0.09), steel, Vector3(x, 0.003, z), 0.001)
+			b.rod(0.009, 0.008, OfficeProps.zinc(), Vector3(x, 0.8, z + 0.027 * signf(z - mid.z)), Vector3(90.0, 0.0, 0.0), 6)
+		b.box(Vector3(box.size.x - 0.16, 0.05, 0.03), steel, Vector3(mid.x, 0.83, z), 0.004)
+		b.box(Vector3(box.size.x - 0.16, 0.04, 0.03), steel, Vector3(mid.x, 0.22, z), 0.004)
+	for x: float in [box.position.x + 0.06, box.end.x - 0.06]:
+		b.box(Vector3(0.03, 0.05, box.size.z - 0.16), steel, Vector3(x, 0.83, mid.z), 0.004)
+		b.box(Vector3(0.03, 0.04, box.size.z - 0.16), steel, Vector3(x, 0.22, mid.z), 0.004)
+	b.box(Vector3(box.size.x - 0.08, 0.018, box.size.z - 0.1), WorldMats.scan("plywood", "1k", 0.6, Color(0.8, 0.74, 0.65)), Vector3(mid.x, 0.249, mid.z), 0.002)
+	# The board for the tools, and the shelf for the spare parts above it.
+	var wall: float = OfficeLayout.ROOM.end.x
+	for z: float in [-0.5, 0.5]:
+		b.box(Vector3(0.98, 0.42, 0.012), WorldMats.holes(Color(0.42, 0.3, 0.18), 0.0254, 0.7, 0.0), Vector3(wall - 0.02, 1.505, mid.z + z), 0.002, Vector3(0.0, -90.0, 0.0))
+		for y: float in [1.32, 1.68]:
+			for end: float in [-0.45, 0.45]:
+				b.rod(0.007, 0.005, OfficeProps.zinc(), Vector3(wall - 0.027, y, mid.z + z + end), Vector3(0.0, 0.0, 90.0), 10)
+	b.box(Vector3(0.32, 0.024, 2.0), WorldMats.scan("plywood", "1k", 0.8, Color(0.75, 0.64, 0.5)), Vector3(wall - 0.17, 1.86, mid.z), 0.003)
+	for z: float in [-0.8, 0.0, 0.8]:
+		b.box(Vector3(0.28, 0.02, 0.026), OfficeProps.zinc(), Vector3(wall - 0.145, 1.837, mid.z + z), 0.002)
+		b.box(Vector3(0.02, 0.22, 0.026), OfficeProps.zinc(), Vector3(wall - 0.012, 1.74, mid.z + z), 0.002)
+		b.rod(0.008, 0.27, OfficeProps.zinc(), Vector3(wall - 0.11, 1.755, mid.z + z), Vector3(0.0, 0.0, -50.0), 8)
+	# A board of wood behind the bench covers the rail and keeps screws from the gap at the wall.
+	b.box(Vector3(box.size.z, 0.5, 0.036), WorldMats.scan("plywood", "1k", 0.9, Color(0.72, 0.62, 0.5)), Vector3(wall - 0.018, 1.035, mid.z), 0.002, Vector3(0.0, -90.0, 0.0))
+	b.node(self)
+
+
+func _make_bench_things() -> void:
+	# The papers, the mat, and the switch box are those of the workshop in the garage.
+	var things: WorldBatch = WorldBatch.new()
+	WorldProps.bench_things(things)
+	things.node(self).position = OfficeLayout.BENCH_WAY
+
+
+func _make_bench_tools() -> void:
+	var bench: AABB = OfficeLayout.bench_box()
+	var top: float = bench.end.y
+	_model("flathead_screwdriver", Vector3(bench.end.x - 0.17, top + 0.018, bench.end.z - 0.2), Vector3(90.0, 60.0, 0.0))
+	_model("ratchet_wrench", Vector3(bench.end.x - 0.36, top + 0.012, bench.end.z - 0.24), Vector3(90.0, 120.0, 0.0))
+	_model("bench_vice_01", Vector3.ZERO).transform = BenchLayout.vise_place().translated(OfficeLayout.BENCH_WAY)
+	_model("wooden_stool_01", Vector3(2.35, 0.0, 2.75), Vector3(0.0, 24.0, 0.0))
+
+
+func _make_bench_lamp() -> void:
+	var bench: AABB = OfficeLayout.bench_box()
+	var top: float = bench.end.y
+	var lamp: Node3D = _desk_lamp(self, Vector3(bench.end.x - 0.16, top, bench.end.z - 0.012), 190.0, 0.85)
+	var head: Vector3 = lamp.transform * Vector3(0.0, 0.72, -0.22)
+	_spot("power", head, head + Vector3(-0.12, -1.0, -0.12), WARM, 3.0, 60.0, 2.6, 0.05, self)
+	# A work lamp below the shelf lights the mat, where the player builds.
+	_omni("power", Vector3(bench.position.x + 0.1, top + 0.7, bench.get_center().z), Color(1.0, 0.93, 0.8), 0.6, 1.4, false, 0.0, self).light_specular = 0.2
+
+
+## The things on a desk with a computer. The monitor is a mesh of its own, so that its own light does not fall on it.
+func _computer(parent: Node3D, desk: int) -> void:
+	var place: Transform3D = OfficeLayout.monitor_place(desk)
+	var screen: WorldBatch = WorldBatch.new()
+	WorldProps.monitor(screen, place, _lamp("monitor led", Color(0.3, 1.0, 0.4), 4.0))
+	screen.node(parent).layers = 2
+	var glass: WorldBatch = WorldBatch.new()
+	var picture: StandardMaterial3D = _lamp("screen", Color.BLACK, 0.62)
+	if picture.emission_texture == null:
+		picture.emission_texture = _screen_picture()
+		picture.metallic_specular = 0.08
+		picture.albedo_color = Color(0.012, 0.014, 0.014)
+	OfficeProps.sheet(glass, GarageLayout.GLASS, picture, place * Transform3D(Basis.IDENTITY, GarageLayout.GLASS_AT + Vector3(0.0, 0.0, 0.0008)))
+	glass.node(parent, false).layers = 2
+	var things: WorldBatch = WorldBatch.new()
+	WorldProps.keyboard(things, place * WorldBatch.place(Vector3(0.0, 0.0, 0.33), Vector3(0.0, 4.0, 0.0)))
+	WorldProps.mouse(things, place * WorldBatch.place(Vector3(0.31, 0.0, 0.31), Vector3(0.0, -8.0, 0.0)))
+	things.node(parent)
+	var glow: OmniLight3D = _omni("power", place * (GarageLayout.GLASS_AT + Vector3(0.0, 0.0, 0.07)), Color(0.55, 0.78, 0.86), 0.24, 2.4, true, 0.18, parent)
+	glow.light_cull_mask = 1
+	glow.light_specular = 0.0
+	var size: Vector2 = GarageLayout.GLASS + Vector2(0.2, 0.2)
+	_bloom("power", place * Transform3D(Basis.IDENTITY, GarageLayout.GLASS_AT - Vector3(0.0, 0.0, 0.0005)), Color(0.55, 0.82, 0.88) * 0.25, size,
+			ImageTexture.create_from_image(WorldLook.frame_picture(size, GarageLayout.GLASS)), parent)
+
+
+## The picture of a system on a monitor. It is small and has no words: the owner of the room draws the real one.
+func _screen_picture() -> Texture2D:
+	var image: Image = Image.create(320, 240, false, Image.FORMAT_RGB8)
+	image.fill(Color(0.0, 0.34, 0.36))
+	image.fill_rect(Rect2i(0, 224, 320, 16), Color(0.7, 0.7, 0.68))
+	image.fill_rect(Rect2i(3, 226, 38, 12), Color(0.8, 0.8, 0.78))
+	var icons: Array[Color] = [Color(0.9, 0.8, 0.3), Color(0.8, 0.8, 0.85), Color(0.3, 0.5, 0.9), Color(0.8, 0.35, 0.3)]
+	for index: int in icons.size():
+		image.fill_rect(Rect2i(12, 12 + index * 34, 16, 16), icons[index])
+		image.fill_rect(Rect2i(9, 31 + index * 34, 22, 3), Color(0.8, 0.86, 0.86))
+	image.fill_rect(Rect2i(66, 24, 226, 168), Color(0.72, 0.72, 0.7))
+	image.fill_rect(Rect2i(69, 27, 220, 13), Color(0.05, 0.1, 0.42))
+	image.fill_rect(Rect2i(74, 48, 210, 136), Color(0.9, 0.9, 0.88))
+	for row: int in 9:
+		image.fill_rect(Rect2i(80, 55 + row * 14, 60 + (row * 37) % 90, 4), Color(0.25, 0.25, 0.28))
+		image.fill_rect(Rect2i(250, 55 + row * 14, 26, 4), Color(0.1, 0.4, 0.2))
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
+
+
+func _make_player_desk() -> void:
+	var b: WorldBatch = WorldBatch.new()
+	var base: Transform3D = OfficeLayout.desk_place(0)
+	OfficeProps.desk(b, base, -0.42)
+	b.node(self)
+
+
+func _make_player_things() -> void:
+	var b: WorldBatch = WorldBatch.new()
+	var base: Transform3D = OfficeLayout.desk_place(0)
+	var top: float = OfficeLayout.DESK.y
+	WorldProps.chair(b, OfficeLayout.seat_place(0))
+	WorldProps.mug(b, base * WorldBatch.place(Vector3(-0.36, top, 0.12), Vector3(0.0, 40.0, 0.0)))
+	OfficeProps.papers(b, base * WorldBatch.place(Vector3(-0.42, top, -0.14), Vector3(0.0, 8.0, 0.0)), 6)
+	b.rod(0.004, 0.14, WorldMats.paint(Color(0.05, 0.09, 0.3), 0.3), base * Vector3(-0.38, top + 0.0125, -0.1), Vector3(90.0, 118.0, 0.0), 8)
+	OfficeProps.bin(b, base * Transform3D(Basis.IDENTITY, Vector3(-0.92, 0.0, -0.1)))
+	b.node(self)
+
+
+func _make_player_computer() -> void:
+	_computer(self, 0)
+
+
+## The things at the walls and on the floor that are always there.
+func _make_small_things() -> void:
+	var room: AABB = OfficeLayout.ROOM
+	var b: WorldBatch = WorldBatch.new()
+	OfficeProps.radiator(b, Transform3D(Basis.IDENTITY, Vector3(-2.0, 0.0, 0.02)), 0.96)
+	OfficeProps.extinguisher(b, Transform3D(Basis.IDENTITY, Vector3(3.1, 1.02, 0.0)))
+	OfficeProps.socket(b, Transform3D(Basis.IDENTITY, Vector3(1.56, 0.3, 0.0)))
+	OfficeProps.socket(b, WorldBatch.place(Vector3(room.position.x, 0.3, 2.42), Vector3(0.0, 90.0, 0.0)))
+	OfficeProps.socket(b, WorldBatch.place(Vector3(room.end.x, 1.12, 3.35), Vector3(0.0, -90.0, 0.0)))
+	# A white channel for cables goes from the board with the fuses to the sockets.
+	b.box(Vector3(0.05, 1.1, 0.03), OfficeProps.white_plastic(), Vector3(2.86, 0.86, 0.019), 0.003)
+	b.box(Vector3(1.36, 0.05, 0.03), OfficeProps.white_plastic(), Vector3(2.2, 0.36, 0.019), 0.003)
+	b.box(Vector3(0.05, 0.72, 0.03), OfficeProps.white_plastic(), Vector3(2.86, 2.34, 0.019), 0.003)
+	# The network cable and the cord of the desk go along the wall to the racks.
+	var blue: StandardMaterial3D = WorldMats.paint(Color(0.05, 0.16, 0.4), 0.5, 0.0, 5.0, 0.05, 9.0)
+	b.add(WorldKit.tube(PackedVector3Array([
+		Vector3(-3.36, 0.7, 1.35), Vector3(-3.365, 0.3, 1.2), Vector3(-3.35, 0.012, 1.0), Vector3(-3.34, 0.01, 0.3), Vector3(-3.24, 0.01, 0.07), Vector3(-2.4, 0.01, 0.045),
+		Vector3(-1.3, 0.01, 0.06), Vector3(-0.8, 0.01, 0.1), Vector3(-0.62, 0.02, 0.22),
+	]), 0.0034, 6, 0.03), blue)
+	b.add(WorldKit.tube(PackedVector3Array([
+		Vector3(-3.36, 0.7, 1.5), Vector3(-3.34, 0.1, 1.7), Vector3(-3.3, 0.012, 1.95), Vector3(-3.32, 0.012, 2.3), Vector3(-3.37, 0.2, 2.4), Vector3(-3.38, 0.3, 2.42),
+	]), 0.0042, 6, 0.03), OfficeProps.black())
+	b.node(self)
+	_model("power_box_01", OfficeLayout.BREAKER.get_center())
+
+
+## The white board on the left wall, with the words of the player.
+func _make_board() -> void:
+	var room: AABB = OfficeLayout.ROOM
+	var b: WorldBatch = WorldBatch.new()
+	# The white board on the left wall, with its shelf for the pens.
+	var board: Transform3D = WorldBatch.place(Vector3(room.position.x + 0.002, 1.62, 2.52), Vector3(0.0, 90.0, 0.0))
+	b.box(Vector3(1.2, 0.8, 0.014), WorldMats.paint(Color(0.76, 0.77, 0.75), 0.22, 0.0, 6.0, 0.02, 3.0), Vector3(0.0, 0.0, 0.007), 0.002, Vector3.ZERO, board)
+	for side: float in [-1.0, 1.0]:
+		b.box(Vector3(0.022, 0.84, 0.022), OfficeProps.zinc(), Vector3(side * 0.6, 0.0, 0.01), 0.004, Vector3.ZERO, board)
+		b.box(Vector3(1.2, 0.022, 0.022), OfficeProps.zinc(), Vector3(0.0, side * 0.41, 0.01), 0.004, Vector3.ZERO, board)
+	b.box(Vector3(0.4, 0.008, 0.06), OfficeProps.zinc(), Vector3(0.1, -0.42, 0.04), 0.002, Vector3.ZERO, board)
+	for pen: int in 3:
+		b.rod(0.008, 0.13, WorldMats.paint([Color(0.05, 0.08, 0.35), Color(0.4, 0.04, 0.03), Color(0.03, 0.03, 0.03)][pen], 0.35), board * Vector3(-0.02 + float(pen) * 0.12, -0.408, 0.04 + float(pen % 2) * 0.01), Vector3(90.0, 8.0 * float(pen), 0.0), 10)
+	b.node(self)
+	var words: Transform3D = board * Transform3D(Basis.IDENTITY, Vector3(-0.02, 0.06, 0.0152))
+	_text(self, "promise less.\ndeliver it.", words, 0.00145, Color(0.04, 0.07, 0.28))
+	_text(self, "do not erase", board * WorldBatch.place(Vector3(0.24, -0.28, 0.0152), Vector3(0.0, 0.0, 4.0)), 0.00095, Color(0.35, 0.04, 0.03))
+
+
 ## The emergency lamp has a battery. It hangs high at the right, and it shows the breaker box and the workbench
 ## when the power fails.
 func _make_emergency() -> void:
@@ -513,6 +691,17 @@ func _make_emergency() -> void:
 		light.spot_angle_attenuation = 1.6
 		light.set_meta("is_emergency", true)
 		light.light_volumetric_fog_energy = 0.3
+
+
+func _desk_lamp(parent: Node3D, at: Vector3, turn: float, size: float) -> Node3D:
+	var lamp: Node3D = _model("desk_lamp_arm_01", at, Vector3(0.0, turn, 0.0), parent)
+	lamp.scale = Vector3(size, size, size)
+	for node: Node in lamp.find_children("*", "MeshInstance3D", true, false):
+		var mesh: MeshInstance3D = node
+		for surface: int in mesh.mesh.get_surface_count():
+			if mesh.mesh.surface_get_material(surface).resource_name.ends_with("_light"):
+				mesh.set_surface_override_material(surface, _lamp("desk lamp", WARM, 5.0))
+	return lamp
 
 
 # ------------------------------------------------------------------- the lights
