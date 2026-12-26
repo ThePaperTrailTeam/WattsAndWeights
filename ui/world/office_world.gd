@@ -153,6 +153,9 @@ func shown_light(rack: int, place: int) -> Light:
 ## The parts of the room that the state asks for, and a text for the state of each part.
 func _wanted() -> Dictionary[String, String]:
 	var out: Dictionary[String, String] = {}
+	out["boxes" if _state.is_first_day else "work"] = ""
+	if _state.has_dentist_chair:
+		out["dentist"] = ""
 	for rack: int in mini(_state.racks.size(), OfficeLayout.RACKS):
 		var it: RackState = _state.racks[rack]
 		for place: int in OfficeLayout.PC_PLACES:
@@ -230,6 +233,12 @@ func do_work() -> void:
 	_shown[name] = _wanted()[name]
 	var words: PackedStringArray = name.split(" ")
 	match words[0]:
+		"dentist":
+			_make_dentist(piece)
+		"boxes":
+			_make_boxes(piece)
+		"work":
+			_make_work(piece)
 		"rack":
 			_make_rack(piece, words[1].to_int())
 		"pc":
@@ -729,6 +738,72 @@ func _make_emergency() -> void:
 
 
 # ------------------------------------------------------------------- the parts of the state
+
+## The first day: the boxes of the player.
+func _make_boxes(piece: Node3D) -> void:
+	var b: WorldBatch = WorldBatch.new()
+	OfficeProps.carton(b, WorldBatch.place(Vector3(-0.95, 0.0, 3.0), Vector3(0.0, 22.0, 0.0)), Vector3(0.44, 0.32, 0.36), 0.75)
+	OfficeProps.papers(b, WorldBatch.place(Vector3(-0.95, 0.19, 3.0), Vector3(0.0, 30.0, 0.0)), 3)
+	WorldProps.keyboard(b, WorldBatch.place(Vector3(-0.93, 0.25, 3.0), Vector3(62.0, 30.0, 12.0)))
+	OfficeProps.carton(b, WorldBatch.place(Vector3(1.82, 0.0, 0.5), Vector3(0.0, -8.0, 0.0)), Vector3(0.5, 0.36, 0.42))
+	OfficeProps.carton(b, WorldBatch.place(Vector3(1.86, 0.36, 0.48), Vector3(0.0, 9.0, 0.0)), Vector3(0.44, 0.27, 0.36))
+	OfficeProps.carton(b, WorldBatch.place(Vector3(2.4, 0.0, 0.42), Vector3(0.0, 14.0, 0.0)), Vector3(0.4, 0.3, 0.34))
+	for ball: int in 4:
+		OfficeProps.paper_ball(b, Vector3(-0.55 + float(ball) * 0.12, 0.0, 3.25 + sin(float(ball) * 2.2) * 0.14), 0.047 + 0.006 * float(ball % 2))
+	b.node(piece)
+	_text(piece, "desk stuff", WorldBatch.place(Vector3(-0.95, 0.0, 3.0), Vector3(0.0, 22.0, 0.0)) * WorldBatch.place(Vector3(0.07, 0.17, 0.1812), Vector3(0.0, 0.0, 3.0)), 0.0006, Color(0.03, 0.03, 0.04))
+
+
+## The chair of the dentist, and the poster that nobody took down.
+func _make_dentist(piece: Node3D) -> void:
+	var b: WorldBatch = WorldBatch.new()
+	OfficeProps.dentist_chair(b, WorldBatch.place(OfficeLayout.DENTIST_AT, Vector3(0.0, OfficeLayout.DENTIST_TURN, 0.0)))
+	# The poster: it is loose at one corner.
+	var at: Transform3D = WorldBatch.place(Vector3(1.72, 1.62, 0.004), Vector3(0.0, 0.0, -1.5))
+	b.add(WorldProps.paper_sheet(Vector2(0.42, 0.58)), OfficeProps.paper(), at)
+	for corner: Vector2 in [Vector2(-0.19, 0.275), Vector2(0.19, 0.275), Vector2(-0.19, -0.275)]:
+		OfficeProps.sheet(b, Vector2(0.07, 0.022), WorldMats.masking_tape(), at * WorldBatch.place(Vector3(corner.x, corner.y, 0.0012), Vector3(0.0, 0.0, 40.0 * signf(corner.x * corner.y))))
+	b.node(piece)
+	_text(piece, "FLOSS.", at * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.13, 0.0012)), 0.0014, Color(0.07, 0.22, 0.2))
+	_text(piece, "we can tell", at * Transform3D(Basis.IDENTITY, Vector3(0.0, -0.03, 0.0012)), 0.00075, Color(0.12, 0.12, 0.12))
+	_text(piece, "Dr. Amsel", at * Transform3D(Basis.IDENTITY, Vector3(0.05, -0.2, 0.0012)), 0.0005, Color(0.12, 0.12, 0.12))
+
+
+## The things of a room where people work: tools, spare parts, coffee, and cords.
+func _make_work(piece: Node3D) -> void:
+	var b: WorldBatch = WorldBatch.new()
+	var bench: AABB = OfficeLayout.bench_box()
+	var wall: float = OfficeLayout.ROOM.end.x
+	# The spare parts on the shelf.
+	var z: float = bench.position.z + 0.2
+	for index: int in 6:
+		var size: Vector3 = [Vector3(0.26, 0.12, 0.2), Vector3(0.3, 0.2, 0.24), Vector3(0.24, 0.09, 0.22), Vector3(0.3, 0.17, 0.2), Vector3(0.22, 0.24, 0.2), Vector3(0.3, 0.1, 0.22)][index]
+		OfficeProps.carton(b, WorldBatch.place(Vector3(wall - 0.17, 1.873, z), Vector3(0.0, -90.0 + float((index * 7) % 5) * 3.0 - 6.0, 0.0)), size)
+		if index == 2:
+			OfficeProps.carton(b, WorldBatch.place(Vector3(wall - 0.16, 1.965, z + 0.01), Vector3(0.0, -84.0, 0.0)), Vector3(0.22, 0.08, 0.2))
+		z += size.x + 0.055
+	OfficeProps.carton(b, WorldBatch.place(Vector3(bench.get_center().x + 0.04, 0.258, bench.position.z + 0.45), Vector3(0.0, -86.0, 0.0)), Vector3(0.46, 0.3, 0.42))
+	OfficeProps.carton(b, WorldBatch.place(Vector3(bench.get_center().x + 0.02, 0.258, bench.end.z - 0.55), Vector3(0.0, -93.0, 0.0)), Vector3(0.4, 0.24, 0.36), 0.9)
+	WorldProps.mug(b, WorldBatch.place(Vector3(bench.end.x - 0.12, bench.end.y, bench.position.z + 0.1), Vector3(0.0, 130.0, 0.0)))
+	# The coffee machine stands on the desk of the player, at the wall.
+	var base: Transform3D = OfficeLayout.desk_place(0)
+	WorldProps.coffee_machine(b, base * WorldBatch.place(Vector3(0.55, OfficeLayout.DESK.y, -0.16), Vector3(0.0, -12.0, 0.0)), _lamp("coffee", Color(1.0, 0.4, 0.15), 3.0))
+	# Two papers did not hit the bin.
+	OfficeProps.paper_ball(b, Vector3(-2.62, 0.0, 2.68), 0.052)
+	OfficeProps.paper_ball(b, Vector3(-2.35, 0.0, 2.42), 0.046)
+	var at: Transform3D = WorldBatch.place(Vector3(1.5, 1.155, 0.004), Vector3(0.0, 0.0, 1.2))
+	b.add(WorldProps.paper_sheet(Vector2(0.21, 0.297)), OfficeProps.paper(), at)
+	OfficeProps.sheet(b, Vector2(0.06, 0.02), WorldMats.masking_tape(), at * WorldBatch.place(Vector3(0.0, 0.145, 0.0012), Vector3(0.0, 0.0, 3.0)))
+	b.node(piece)
+	_text(piece, "close the\nwindow!\nthe racks\npay for that", at * Transform3D(Basis.IDENTITY, Vector3(0.0, -0.005, 0.0014)), 0.0004, Color(0.06, 0.06, 0.1))
+	var tools: Vector3 = Vector3(wall - 0.05, 1.5, bench.get_center().z)
+	_model("cross_pein_hammer", tools + Vector3(0.0, 0.03, -0.78), Vector3(0.0, -90.0, 3.0), piece)
+	_model("pipe_wrench", tools + Vector3(0.0, 0.03, -0.56), Vector3(0.0, -90.0, -2.0), piece)
+	_model("ratchet_wrench", tools + Vector3(0.0, 0.0, -0.36), Vector3(0.0, -90.0, 0.0), piece)
+	_model("flathead_screwdriver", tools + Vector3(0.0, -0.04, -0.2), Vector3(180.0, -90.0, 0.0), piece)
+	_model("flathead_screwdriver", tools + Vector3(0.0, -0.03, -0.12), Vector3(180.0, -90.0, 2.0), piece)
+	_model("handsaw_wood", tools + Vector3(0.0, 0.05, 0.55), Vector3(0.0, 0.0, 0.0), piece)
+
 
 func _make_rack(piece: Node3D, rack: int) -> void:
 	var it: RackState = _state.racks[rack]

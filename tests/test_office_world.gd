@@ -34,6 +34,12 @@ func _finish(world: OfficeWorld) -> int:
 	return steps
 
 
+func _sorted(world: OfficeWorld) -> Array[String]:
+	var out: Array[String] = world.pieces()
+	out.sort()
+	return out
+
+
 # ------------------------------------------------------------------- the layout
 
 func test_no_large_thing_overlaps_another_one() -> void:
@@ -107,6 +113,27 @@ func test_the_glass_of_the_monitor_fills_the_view_of_the_computer() -> void:
 
 
 # ------------------------------------------------------------------- the states
+
+func test_the_first_day() -> void:
+	var state: OfficeWorld.State = _state([0])
+	state.is_first_day = true
+	state.has_dentist_chair = true
+	var world: OfficeWorld = _world(state)
+	equal(_sorted(world), ["boxes", "dentist", "rack 0"] as Array[String], "boxes, the chair, and one empty rack")
+	world.free()
+
+
+func test_the_chair_of_the_dentist_goes_alone() -> void:
+	var state: OfficeWorld.State = _state([1])
+	state.has_dentist_chair = true
+	var world: OfficeWorld = _world(state)
+	check(world.pieces().has("dentist") and world.pieces().has("work"), "the chair stays after the boxes are open")
+	var next: OfficeWorld.State = _state([1])
+	world.set_state(next)
+	check(not world.pieces().has("dentist"), "the chair is not there")
+	check(not world.has_work(), "no other part changes")
+	world.free()
+
 
 func test_each_number_of_racks_and_pcs() -> void:
 	for counts: Array[int] in [[] as Array[int], [0] as Array[int], [3] as Array[int], [6, 1] as Array[int], [6, 6, 6] as Array[int]]:
