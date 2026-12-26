@@ -3,14 +3,19 @@ extends Control
 ## The letters A, W, D, and S at the sides of the view to which they lead. A letter is faint,
 ## and it goes away for ever after the first use of its key. `GameSettings` remembers the used
 ## letters. A click on a letter does the same as its key, so a player with only a mouse keeps
-## all letters.
+## all letters. A company with an office also has G, for the way between the garage and the office.
+## This letter always stays, because the garage shows no other way to the office.
 
-signal pressed(scene: String)
+signal pressed(action: String)
 
 const WORDS: Dictionary[String, String] = {
-	"a": "PC", "w": "Rack", "d": "Workshop", "s": "Back"}
+	"a": "PC", "w": "Rack", "d": "Workshop", "s": "Back", "g": "Office"}
 const SCENES: Dictionary[String, String] = {
-	"computer": "a", "rack": "w", "workshop": "d", "garage": "s"}
+	"computer": "a", "rack": "w", "workshop": "d", "garage": "s", "office": "g"}
+## The full rooms. They have all ways, and each other place has only the way back.
+const ROOMS: Array[String] = ["garage", "office"]
+## The place of the near view of a rack in the office.
+const NEAR: String = "office_rack"
 const KEY: float = 34.0
 const SIZE: Vector2 = Vector2(70.0, 54.0)
 const FAINT: float = 0.72
@@ -38,16 +43,23 @@ func _init() -> void:
 	resized.connect(_layout)
 
 
-## The garage shows the three ways out, and each other place shows only the way back.
-func show_place(place: String, used: String) -> void:
+## A full room shows the ways out, and each other place shows only the way back.
+func show_place(place: String, used: String, has_office: bool = false) -> void:
 	_place = place
 	letters.clear()
-	for letter: String in (["a", "w", "d"] if place == "garage" else ["s"]):
+	for letter: String in (["a", "w", "d"] if ROOMS.has(place) else ["s"]):
 		if not used.contains(letter):
 			letters.append(letter)
+	if has_office and ROOMS.has(place):
+		letters.append("g")
 	for letter: String in keys:
 		keys[letter].visible = letters.has(letter)
 	_layout()
+
+
+## The word of a letter.
+func word(letter: String) -> String:
+	return "Garage" if letter == "g" and _place == "office" else WORDS[letter]
 
 
 ## The middle of a letter with its word.
@@ -82,6 +94,6 @@ func _paint(ink: Ink, me: Button, letter: String) -> void:
 	ink.box(key, ground)
 	ink.frame(key, Color(Tone.BONE, 0.6), 1.5)
 	ink.text_center(ArtFonts.sans_bold(), Vector2(middle, 23.5), KeyMap.label("scene_" + SCENES.find_key(letter)), 18, Tone.BONE)
-	var wide: float = Ink.width_of(ArtFonts.sans_medium(), WORDS[letter], 12) + 10.0
+	var wide: float = Ink.width_of(ArtFonts.sans_medium(), word(letter), 12) + 10.0
 	ink.box(Rect2(middle - wide / 2.0, 37.0, wide, 17.0), ground)
-	ink.text_center(ArtFonts.sans_medium(), Vector2(middle, 50.0), WORDS[letter], 12, Tone.BONE)
+	ink.text_center(ArtFonts.sans_medium(), Vector2(middle, 50.0), word(letter), 12, Tone.BONE)
