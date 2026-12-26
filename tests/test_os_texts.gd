@@ -64,6 +64,20 @@ func test_each_story_mail_has_one_version_and_no_field() -> void:
 			_check_mail(key, version, [])
 
 
+## The story tells about the rental before the second PC. A player who does not know it finds
+## nothing to buy for many weeks.
+func test_an_early_mail_names_the_key_for_the_rental() -> void:
+	var paper: JobPaper = JobPaper.new()
+	var name: String = paper.rent_key.caption
+	paper.free()
+	var texts: PackedStringArray = PackedStringArray()
+	for i: int in GameState.STORY_DAYS.size():
+		if GameState.STORY_DAYS[i] <= 30:
+			for version: Dictionary in _list(_object("mail.json").get("story_%02d" % (i + 1))):
+				texts.append(str(version.get("body")))
+	check("'%s'" % name in "\n".join(texts), "no early mail names the key '%s'" % name)
+
+
 func test_each_goal_mail_has_one_version_and_no_field() -> void:
 	var mail: Dictionary = _object("mail.json")
 	for key: String in _goal_keys():
