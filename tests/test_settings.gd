@@ -303,6 +303,16 @@ func test_the_player_selects_what_pauses_the_game() -> void:
 	_close(main)
 
 
+func test_only_the_first_dead_parts_slow_the_time() -> void:
+	var main: Main = _open()
+	for count: int in Main.FIRST_FAULTS + 1:
+		main.set_speed(5)
+		main.state.happened.emit({
+			"type": "pc_fault", "hour": 1, "machine": "Rack PC", "machine_id": 1, "part": "A card", "has_spare": false})
+		equal(main.clock.index, 2 if count < Main.FIRST_FAULTS else 5, "the dead part %d" % (count + 1))
+	_close(main)
+
+
 func test_the_time_between_two_saves() -> void:
 	var main: Main = _open()
 	main.settings.choose("save_seconds", 60)

@@ -26,7 +26,11 @@ const CARD_SEEN_SECONDS: float = 1.5
 ## An event of these types returns a higher speed to 1x.
 const IMPORTANT: Array[String] = [
 	"breaker_tripped", "supply_overload", "training_done", "first_dollar", "cash_negative",
+	"office_tripped", "power_cut",
 ]
+## A dead part is important only for the first times. Later, the player knows it, and an office with
+## many PCs would stop too often.
+const FIRST_FAULTS: int = 3
 
 ## What the note on the monitor says about an event while the player is not at the computer: a
 ## few words, the way to the place, and the place. The computer has the full text.
@@ -39,6 +43,11 @@ const NOTES: Dictionary[String, Array] = {
 	"line_out": ["The internet is out until {until}.", "Show the line", "computer/internet"],
 	"line_changed": ["The new line of {provider} works.", "Show the line", "computer/internet"],
 	"goal_done": ["Done: {name}.", "Show the goals", "computer/goals"],
+	"office_tripped": ["{place} tripped.", PowerWords.GO_OFFICE, PowerWords.OFFICE],
+	"power_cut": ["Power cut in the office until {until}.", PowerWords.GO_OFFICE, PowerWords.OFFICE],
+	"power_back": ["The office has power again.", PowerWords.GO_OFFICE, PowerWords.OFFICE],
+	"ups_empty": ["The UPS of rack {rack} is empty.", PowerWords.GO_OFFICE, PowerWords.OFFICE],
+	"pc_fault": ["{machine} has a dead part.", "Go to the PC", PowerWords.OFFICE],
 	"office_offer": ["Somebody has an office for you.", "Read the mail", "computer/mail"],
 }
 
@@ -820,11 +829,14 @@ func _on_changed() -> void:
 
 func _on_happened(event: Dictionary) -> void:
 	var type: String = event["type"]
-	var is_important: bool = IMPORTANT.has(type)
+	var is_important: bool = IMPORTANT.has(type) or (type == "pc_fault" and _is_first_fault())
 	var values: Dictionary = event
 	if type == "goal_done":
 		var goal: Dictionary = _goals.get(event["goal"], {})
 		values = event.merged({"name": goal.get("name", event["goal"])})
+	elif type == "office_tripped":
+		values = event.merged({"place": "The main breaker of the office" if event["rack"] == 0
+				else "The breaker of rack %d" % event["rack"]})
 	var text: String = deck.draw(type, values, _text_rng)
 	_remember_texts()
 	if not text.is_empty():
@@ -832,6 +844,8 @@ func _on_happened(event: Dictionary) -> void:
 		var path: String = note[2]
 		if type == "training_done":
 			path += "/%d" % event.get("model_id", 0)
+		elif type == "pc_fault":
+			path += "/%d" % event["machine_id"]
 		_post(text, is_important, note[1], path)
 		# After a trip, the dark room and the red light say it, and the guide says what to do.
 		if not _is_at_screen() and not (note[0] as String).is_empty():
@@ -847,6 +861,15 @@ func _on_happened(event: Dictionary) -> void:
 		# The game continues at 1x or slower, because `select` keeps the last speed.
 		clock.select(0)
 	_sync_clock()
+
+
+## Counts the dead parts of this game up to `FIRST_FAULTS`. The save has the number.
+func _is_first_fault() -> bool:
+	var count: int = int(_guide_memory.get("faults", 0))
+	if count >= FIRST_FAULTS:
+		return false
+	_guide_memory["faults"] = count + 1
+	return true
 
 
 ## The state keeps the texts that the player saw, so that a save has them.

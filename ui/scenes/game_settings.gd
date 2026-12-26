@@ -40,6 +40,9 @@ const PARTS: Dictionary[String, String] = {"mute_in_background": "sound"}
 const PAUSES: Dictionary[String, String] = {
 	"breaker_tripped": "The breaker trips",
 	"supply_overload": "A PC shuts down",
+	"office_tripped": "A breaker of the office trips",
+	"power_cut": "The office has a power cut",
+	"pc_fault": "A part of a PC dies",
 	"cash_negative": "The cash goes below zero",
 	"line_out": "The internet goes out",
 	"training_done": "A model is ready",

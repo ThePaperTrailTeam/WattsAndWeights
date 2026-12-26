@@ -254,5 +254,81 @@
 			"The last tenant was a dentist. The waiting room still waits.",
 			"The office asked about you first. It heard good things from the carpet."
 		]
+	},
+	"office_tripped": {
+		"fact": "{place} tripped. It gives {limit} W, and the PCs wanted {watts} W. Reset it in the office, and give fewer PCs a job at one time.",
+		"dry": [
+			"In the garage, this was a hobby. Here, it is an incident.",
+			"The breaker is new. It wanted to show what it can do.",
+			"{watts} W is an answer. The question was {limit} W.",
+			"The office is quiet now. This is what other companies pay for.",
+			"The electrician left a card in the panel. Now you know why.",
+			"A larger building has larger limits. It does not have none."
+		],
+		"absurd": [
+			"The carpet felt it first. The carpet did not want to say anything.",
+			"The dentist never tripped it. The dentist only had one chair, and it was enough for everybody."
+		]
+	},
+	"power_cut": {
+		"fact": "The street has no power for {hours} hours, until {until}. In the office, only a rack with a UPS works. The cooling stands still.",
+		"dry": [
+			"The emergency exit sign is now the brightest thing that you own.",
+			"This time, it is not your fault. Enjoy it.",
+			"The coffee machine is also out. This is the real power cut.",
+			"The power company is sorry. It says so on a page that you cannot open.",
+			"All offices of the street are dark. For {hours} hours, you have no competition.",
+			"The contract says that the power is there for 99.9 percent of the time. You are now in the rest."
+		],
+		"absurd": [
+			"The neighbors came out to look at the dark. They stayed, because it is a good one.",
+			"The electricity is not gone. It is in a different street, and it is happy there.",
+			"The clock on the wall uses this time to rest."
+		]
+	},
+	"power_back": {
+		"fact": "The office has power again. The PCs go on with their jobs.",
+		"dry": [
+			"Every fan starts at once. It sounds like applause.",
+			"The lights came back one by one, to make it look like work.",
+			"The coffee machine is ready first. It has its priorities.",
+			"Nobody says thank you to the power. It was there the whole time, except now."
+		],
+		"absurd": [
+			"The printer woke up and printed one page. It is empty, but it means it.",
+			"The electricity came back, and it does not want to talk about the other street."
+		]
+	},
+	"ups_empty": {
+		"fact": "The UPS of rack {rack} is empty. Its PCs are off until the street has power again.",
+		"dry": [
+			"The battery gave all that it had. It had a number of hours, and those were the hours.",
+			"The UPS beeps. It would like you to know this for as long as possible.",
+			"Uninterruptible is a strong word for a box with a battery.",
+			"It is now a heavy shelf."
+		],
+		"absurd": [
+			"Its last watt went to the small light that says 'low'.",
+			"The UPS asks if somebody has a UPS."
+		]
+	},
+	"pc_fault": {
+		"fact": "A part of {machine} died: {part}. The PC is off until it has a spare part.",
+		"dry": [
+			"It worked yesterday. This is what all dead parts say.",
+			"The warranty ended some days ago. The part knew it.",
+			"One PC in the garage never does this. Many PCs always do, one at a time.",
+			"The other parts of {machine} are fine. They look at you.",
+			"Turn it off and on again. You did. It is still off.",
+			"It died at work, and nobody noticed for a full second.",
+			"A company with spare parts has a bad minute. A company with none has a bad day.",
+			"Statistics came by. It was only here for {part}."
+		],
+		"absurd": [
+			"The other PCs were quiet for one second. Then they took its share of the power.",
+			"{machine} blinks one light. In the language of the racks, this is a long letter.",
+			"The part leaves no family, but it leaves a slot.",
+			"It is on a farm now, with a lot of space and many other parts."
+		]
 	}
 }
