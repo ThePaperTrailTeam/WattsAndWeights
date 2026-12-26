@@ -1,5 +1,5 @@
 extends TestCase
-## Tests of the way to the office: the offer, the payment, and the goals after it.
+## Tests of the way to the office: the offer, the payment, the goals after it, and the mail.
 
 const TYPES: Array[String] = PcBuild.SLOTS
 
@@ -90,6 +90,34 @@ func test_a_run_of_two_pcs_is_a_goal() -> void:
 	equal(Goals.progress("team_run", s), Vector2(1, 2), "one PC")
 	run.machine_ids = [1, 2]
 	check(Goals.is_done("team_run", s), "two PCs")
+
+
+# ---------------------------------------------------------------- the mail
+
+func test_the_mail_of_the_offer_pays_for_the_move() -> void:
+	var s: GameState = _state()
+	s.goals_done.append("day_200")
+	_run_to(s, 8)
+	var app: MailApp = MailApp.new()
+	app.bind(s)
+	check(not app.rent_button.visible, "no key before the mail shows")
+	app.show_entry(_id(s, "story_01"))
+	check(not app.rent_button.visible, "another mail has no key")
+	s.cash = 10.0
+	app.show_entry(_id(s, Mailbox.KEPT))
+	check(app.rent_button.visible and app.rent_button.disabled, "no money")
+	check(app.rent_reason.visible and not app.rent_reason.text.is_empty(), "the reason")
+	s.cash = Site.MOVE_PRICE
+	app.refresh()
+	check(not app.rent_button.disabled and not app.rent_reason.visible, "enough money")
+	check(app.rent_button.text.contains("15,000"), app.rent_button.text)
+	var count: Array[int] = [0]
+	app.office_rented.connect(func() -> void: count[0] += 1)
+	app.rent_button.pressed.emit()
+	check(s.has_office(), "the office")
+	equal(count[0], 1, "the signal")
+	check(not app.rent_button.visible, "the key is gone")
+	app.free()
 
 
 # ---------------------------------------------------------------- helpers

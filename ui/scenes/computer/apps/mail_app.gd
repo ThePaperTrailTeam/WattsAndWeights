@@ -1,10 +1,20 @@
 class_name MailApp
 extends ReaderApp
 ## The mail. The state has the key and the values of each mail, and this program makes the
-## text of them. A mail counts as read when its text shows. A topic is the id of a mail.
+## text of them. A mail counts as read when its text shows. A topic is the id of a mail. The mail
+## with the offer of the office has a key that pays for the move.
+
+## The player rents the office.
+signal office_rented
 
 ## The versions of the text for each key.
 var texts: Dictionary = {}
+
+var rent_button: Button
+var rent_reason: Label
+
+## The key of the mail that shows now.
+var _shown: String = ""
 
 var _key: String = ""
 
@@ -17,6 +27,12 @@ func _init() -> void:
 		OsList.Column.make("From", 126.0, 0.45), OsList.Column.make("Subject", 150.0, 0.55),
 		OsList.Column.make("Date", 104.0, 0.0),
 	]
+	rent_reason = UiKit.paragraph("", "BadLabel")
+	rent_button = UiKit.button("", "", "PrimaryButton")
+	rent_button.pressed.connect(_on_rent)
+	for made: Control in [rent_reason, rent_button]:
+		made.visible = false
+		list.get_parent().add_child(made)
 
 
 func bind(state: GameState) -> void:
@@ -33,6 +49,7 @@ func refresh() -> void:
 	if key != _key:
 		_show_list()
 		_key = key
+	_show_offer()
 
 
 func open(topic: String) -> void:
@@ -57,6 +74,8 @@ func show_entry(id: String) -> void:
 		if str(mail["id"]) == id:
 			list.selected = id
 			var text: Dictionary = text_of(mail)
+			_shown = mail["key"]
+			_show_offer()
 			show_text(text["subject"], "From %s, %s" % [text["from"], date_of(mail["hour"])],
 					text["body"])
 			if not mail["is_read"]:
@@ -76,6 +95,26 @@ func text_of(mail: Dictionary) -> Dictionary:
 	for field: String in ["from", "subject", "body"]:
 		made[field] = str(version.get(field, "")).format(Money.in_text(mail["values"]))
 	return made
+
+
+## The key for the move is there with the text of the offer, until the player has the office.
+func _show_offer() -> void:
+	var is_offer: bool = _shown == Mailbox.KEPT and _state != null and not _state.has_office()
+	rent_button.visible = is_offer
+	rent_reason.visible = false
+	if not is_offer:
+		return
+	var problem: String = _state.move_problem()
+	rent_button.text = "Rent the office for %s" % UiKit.money(Site.MOVE_PRICE).trim_suffix(".00")
+	rent_button.disabled = not problem.is_empty()
+	rent_reason.text = problem
+	rent_reason.visible = not problem.is_empty()
+
+
+func _on_rent() -> void:
+	if _state.rent_office().is_empty():
+		office_rented.emit()
+	refresh()
 
 
 func _find_key() -> String:
@@ -101,4 +140,6 @@ func _show_list() -> void:
 
 
 func _show_none() -> void:
+	_shown = ""
+	_show_offer()
 	show_text("", "Select a mail to read it. A new mail has bold text.", "")
