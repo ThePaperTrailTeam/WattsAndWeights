@@ -45,6 +45,11 @@ func copy(new_id: String) -> Part:
 	return part
 
 
+## True for a case that goes in a rack. A case with no kind is a tower.
+func is_rack() -> bool:
+	return type == "case" and text("kind") == "rack"
+
+
 ## True from the launch date on. `date` has the form `YYYY-MM-DD`.
 func is_on_sale(date: String) -> bool:
 	return launch <= date

@@ -25,6 +25,16 @@ const SPECS: Dictionary = {
 	},
 	"psu": {"capacity_w": Kind.POSITIVE},
 }
+## The kinds of a case. A case with no kind is a tower.
+const CASE_KINDS: Array[String] = ["tower", "rack"]
+## The specs that a rack case has, and a tower does not need. `depth_mm` is the size from
+## the front to the rear, `card_slots` the places for cards at the rear, and
+## `drive_places` the places for 2.5-inch drives. `front_fans` is the places for fans of
+## 120 mm in the front, and `front_bays` the places for 5.25-inch devices.
+const RACK_SPECS: Dictionary = {
+	"rack_units": Kind.POSITIVE, "depth_mm": Kind.POSITIVE, "card_slots": Kind.POSITIVE,
+	"drive_places": Kind.POSITIVE, "front_fans": Kind.POSITIVE, "front_bays": Kind.ZERO_OR_MORE,
+}
 
 var errors: PackedStringArray = PackedStringArray()
 
@@ -64,10 +74,12 @@ func find(id: String) -> Part:
 	return _parts.get(id)
 
 
-func of_type(type: String) -> Array[Part]:
+## The parts of a type. The garage has no rack, so rack cases are in the result only if
+## the caller asks for them.
+func of_type(type: String, with_rack: bool = false) -> Array[Part]:
 	var found: Array[Part] = []
 	for part: Part in _parts.values():
-		if part.type == type:
+		if part.type == type and (with_rack or not part.is_rack()):
 			found.append(part)
 	return found
 
@@ -133,6 +145,11 @@ func _value_problem(part: Part) -> String:
 		if not is_finite(value) or value < 0.0:
 			return "price or watts is less than zero or is not finite"
 	var wanted: Dictionary = SPECS[part.type]
+	if part.type == "case" and part.specs.has("kind"):
+		if not CASE_KINDS.has(part.text("kind")):
+			return "kind is not %s" % " or ".join(PackedStringArray(CASE_KINDS))
+		if part.is_rack():
+			wanted = wanted.merged(RACK_SPECS)
 	for key: String in wanted:
 		if not _fits(part.specs.get(key), wanted[key]):
 			return "spec %s is absent or not possible" % key
