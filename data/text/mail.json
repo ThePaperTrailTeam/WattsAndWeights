@@ -463,6 +463,13 @@
 			"body": "We are the carpet shop below you. The ceiling hums since this week. It is a low note, and one of our customers says that it is a B flat.\n\nWe do not complain. People stay longer in the shop now, and they lie down on the carpets.\n\nCan you tell us if the note will change? We ask because of the radio.\n\nThe carpet shop"
 		}
 	],
+	"goal_first_hire": [
+		{
+			"from": "Gerald, Brickwall Savings Bank",
+			"subject": "Your first employee",
+			"body": "My screen says that your company pays wages now. I checked if this is a mistake. It is not, so I send my good wishes.\n\nAn employee is a cost that says good morning. The bank has 41 of them, and I know the names of most.\n\nPlease remember that a person needs a chair, some light, and a reason to come on Monday. The first two are tax deductible.\n\nGerald\nBrickwall Savings Bank"
+		}
+	],
 	"goal_team_run": [
 		{
 			"from": "Robin, Garage 2",

@@ -64,6 +64,11 @@
 		"text": "Have six PCs in the racks of the office. They need rack cases, because a tower does not fit.",
 		"done": "Six PCs in one rack. From the street, it sounds like a very calm airport."
 	},
+	"first_hire": {
+		"name": "Somebody else",
+		"text": "Hire the first person. Two desks of the office are free, and the program People has the letters.",
+		"done": "You are now a boss. The word sounds different from this side."
+	},
 	"team_run": {
 		"name": "Teamwork",
 		"text": "Train one model on two PCs of the office at the same time. Look at what the switch does to their speed.",
