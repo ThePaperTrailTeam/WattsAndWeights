@@ -141,6 +141,66 @@ func test_a_free_pc_can_help_and_leave_from_its_paper() -> void:
 	paper.free()
 
 
+func test_the_paper_of_a_pc_with_a_dead_part_gets_the_part() -> void:
+	var s: GameState = _state(1)
+	s.hour = 24 * 400
+	var machine: Machine = s.machines[0]
+	var full: float = s.machine_value(machine)
+	machine.dead_part = "gpu"
+	machine.is_on = false
+	var paper: JobPaper = _paper(s, 0)
+	var name: String = s.catalog.find("gpu").name
+	check(paper.detail_label.text.contains(name), paper.detail_label.text)
+	check(paper.repair_key.visible and not paper.train_key.visible and not paper.rent_key.visible, "only the repair")
+	equal(paper.repair_key.caption, "Order the part", "no spare part")
+	check(s.machine_value(machine) < full and paper.sell_key.caption.contains(UiKit.money(s.machine_value(machine))), "the sale: " + paper.sell_key.caption)
+	s.cash = 1.0
+	paper.refresh()
+	check(paper.repair_key.disabled and paper.repair_key.reason.contains("no cash"), paper.repair_key.reason)
+	s.cash = 1000.0
+	paper.refresh()
+	paper.repair_key.pressed.emit()
+	paper.refresh()
+	equal(s.ordered_count("gpu"), 1, "one order")
+	check(paper.repair_key.disabled and paper.repair_key.reason.contains("way"), paper.repair_key.reason)
+	s.orders.clear()
+	s.inventory.append("gpu")
+	paper.refresh()
+	equal([paper.repair_key.caption, paper.repair_key.disabled], ["Put in the spare part", false], "a spare part")
+	paper.repair_key.pressed.emit()
+	paper.refresh()
+	check(machine.is_on and not paper.repair_key.visible and paper.train_key.visible, "the PC works")
+	paper.free()
+
+
+func test_the_words_say_why_a_pc_of_the_office_is_off() -> void:
+	var s: GameState = _state(1)
+	var machine: Machine = s.machines[0]
+	var office: Site = s.find_site(Site.OFFICE)
+	s.breaker_on = false
+	equal([PowerWords.short(s, machine), PowerWords.long(s, machine)], ["", ""], "the breaker of the garage is not its breaker")
+	equal(RackLabel.of(s, machine).job, "No job", "the label")
+	office.rack(1).breaker_on = false
+	equal(PowerWords.short(s, machine), "no power", "the rack")
+	check(PowerWords.long(s, machine).contains("rack 1"), PowerWords.long(s, machine))
+	office.breaker_on = false
+	check(PowerWords.long(s, machine).contains("main"), PowerWords.long(s, machine))
+	office.breaker_on = true
+	office.rack(1).breaker_on = true
+	office.cut_until = 24 * 9 + 5
+	equal(PowerWords.short(s, machine), "power cut", "the cut")
+	check(PowerWords.long(s, machine).contains("05:00"), PowerWords.long(s, machine))
+	equal(RackLabel.of(s, machine).job, "Power cut", "the label")
+	office.rack(1).has_ups = true
+	office.rack(1).ups_wh = 4000.0
+	equal(PowerWords.short(s, machine), "", "the UPS")
+	var paper: JobPaper = _paper(s, 0)
+	check(paper.power_label.text.contains("05:00") and paper.power_label.text.contains("4,000"), paper.power_label.text)
+	paper.free()
+	machine.dead_part = "psu"
+	equal(RackLabel.of(s, machine).job, "A part is dead", "the label")
+
+
 func test_a_run_says_what_it_waits_for() -> void:
 	var s: GameState = _state(1)
 	equal(s.start_training(s.machines[0].id, "Team", 0.3, 10.0), "", "a run")

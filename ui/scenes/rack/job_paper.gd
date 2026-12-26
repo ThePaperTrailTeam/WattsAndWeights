@@ -12,6 +12,8 @@ signal workshop_wanted
 signal sale_wanted
 
 var machine_id: int = 0
+## Puts a spare part in the place of a dead one, or orders the part.
+var repair_key: PaperButton
 var train_key: PaperButton
 var run_key: PaperButton
 ## Puts this PC on a run that other PCs of the office work on.
@@ -49,6 +51,7 @@ func _init() -> void:
 	_keys = UiKit.column(6)
 	_keys.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ask.actions.add_child(_keys)
+	repair_key = _key("Put in the spare part", _on_repair)
 	train_key = _key("Train a model", func() -> void: train_wanted.emit())
 	run_key = _key("Show the training", func() -> void: run_wanted.emit())
 	join_key = _key("Help with a training", func() -> void: _state.join_training(machine_id, _join_id))
@@ -58,6 +61,7 @@ func _init() -> void:
 	models_key = _key("Go to the models", func() -> void: models_wanted.emit())
 	workshop_key = _key("To the workshop", func() -> void: workshop_wanted.emit())
 	sell_key = _key("Sell", _on_sell)
+	repair_key.is_main = true
 	train_key.is_main = true
 	run_key.is_main = true
 	note_label = UiKit.paragraph("")
@@ -86,7 +90,8 @@ func refresh() -> void:
 		return
 	var label: RackLabel = RackLabel.of(_state, machine)
 	title_label.text = label.name
-	detail_label.text = label.job
+	var is_dead: bool = not machine.dead_part.is_empty()
+	detail_label.text = "Dead: %s" % PowerWords.dead_name(_state, machine) if is_dead else label.job
 	var values: String = "0 W" if not label.is_on else "%s °C   %s W" % [label.heat, label.watts]
 	state_label.text = values + ("   hot, %s" % label.slower if label.is_hot else "")
 	state_label.add_theme_color_override("font_color",
@@ -94,7 +99,7 @@ func refresh() -> void:
 	if machine.site_id == Site.OFFICE:
 		power_label.text = _office_power(machine)
 	elif not _state.breaker_on:
-		power_label.text = "The breaker in the garage is off."
+		power_label.text = PowerWords.long(_state, machine)
 	else:
 		power_label.text = "The garage uses %s of %s W." % [
 			UiKit.count(roundi(_state.power_watts())), UiKit.count(roundi(_state.power_limit()))]
@@ -103,9 +108,11 @@ func refresh() -> void:
 	if ask.is_asking() and stop_key.visible == is_idle:
 		# The run ended while the question was open, so the question makes no sense.
 		ask.close()
-	train_key.visible = is_idle
-	serve_key.visible = is_idle
-	rent_key.visible = is_idle
+	_show_repair(machine)
+	# A PC with a dead part needs the part first, so the paper offers no job.
+	train_key.visible = is_idle and not is_dead
+	serve_key.visible = train_key.visible
+	rent_key.visible = train_key.visible
 	stop_key.visible = not is_idle
 	run_key.visible = run != null
 	models_key.visible = machine.job == Machine.Job.SERVE
@@ -129,12 +136,12 @@ func refresh() -> void:
 	workshop_key.reason = busy
 	workshop_key.tooltip_text = reason if not is_idle else \
 			"Change the parts of this PC on the workbench, or take it apart."
-	var price: float = machine.build.price()
-	sell_key.caption = "Sell %s" % UiKit.money(price * _state.sell_share())
+	var value: float = _state.machine_value(machine)
+	sell_key.caption = "Sell %s" % UiKit.money(value)
 	sell_key.reason = busy
 	sell_key.tooltip_text = reason if not is_idle else "%s percent of %s = %s" % [
-		UiKit.number(_state.sell_share() * 100.0, 1), UiKit.money(price),
-		UiKit.money(price * _state.sell_share())]
+		UiKit.number(_state.sell_share() * 100.0, 1), UiKit.money(value / _state.sell_share()),
+		UiKit.money(value)]
 	_join_keys()
 
 
@@ -182,7 +189,7 @@ static func short_reason(state: GameState, machine: Machine, is_serve: bool) -> 
 	if not machine.has_card():
 		return "no graphics card"
 	if not state.has_power(machine):
-		return "no power"
+		return PowerWords.short(state, machine)
 	var need: float = ModelMath.train_memory_gb(TrainForm.SIZE_MIN)
 	if is_serve:
 		var model: AiModel = state.live_model()
@@ -252,13 +259,48 @@ static func rent_help(machine: Machine) -> String:
 	return help
 
 
-## The watts of the rack of this machine, or the breaker that is off.
+## The key for a dead part: the spare part from the inventory, or a new one from the shop.
+func _show_repair(machine: Machine) -> void:
+	repair_key.visible = not machine.dead_part.is_empty()
+	if not repair_key.visible:
+		return
+	var part: Part = _state.catalog.find(machine.dead_part)
+	var problem: String = _state.swap_problem(machine.id)
+	repair_key.caption = "Put in the spare part"
+	repair_key.detail = ""
+	repair_key.reason = ""
+	repair_key.tooltip_text = "You have this part: %s. The dead one goes to the waste." % part.name
+	if problem.is_empty():
+		return
+	repair_key.tooltip_text = problem
+	if _state.ordered_count(part.id) > 0:
+		repair_key.reason = "it is on its way"
+		return
+	repair_key.caption = "Order the part"
+	repair_key.detail = UiKit.money(part.price)
+	var refusal: String = _state.buy_problem(part.id)
+	if not refusal.is_empty():
+		repair_key.reason = "%s, no cash" % UiKit.money(part.price) if part.price > _state.cash else "not in the shop"
+		repair_key.tooltip_text = refusal
+
+
+func _on_repair() -> void:
+	var machine: Machine = _state.find_machine(machine_id)
+	if _state.swap_problem(machine_id).is_empty():
+		_state.swap_part(machine_id)
+	else:
+		_state.buy(machine.dead_part)
+
+
+## The watts of the rack of this machine, or the reason why it has no power.
 func _office_power(machine: Machine) -> String:
 	var office: Site = _state.find_site(Site.OFFICE)
-	if not office.breaker_on:
-		return "The main breaker of the office is off."
-	if not office.rack(machine.rack).breaker_on:
-		return "The breaker of rack %d is off." % machine.rack
+	var off: String = PowerWords.long(_state, machine)
+	if not off.is_empty():
+		return off
+	if office.is_cut():
+		return "%s The UPS has %s Wh." % [
+			PowerWords.cut(office), UiKit.count(roundi(office.rack(machine.rack).ups_wh))]
 	return "Rack %d uses %s of %s W." % [machine.rack,
 		UiKit.count(roundi(_state.rack_watts(machine.rack))), UiKit.count(roundi(Site.RACK_LIMIT_W))]
 
@@ -288,7 +330,7 @@ func _show_rent(machine: Machine) -> void:
 	rent_key.reason = ""
 	if not problem.is_empty():
 		rent_key.reason = "no graphics card" if not machine.has_card() else (
-				"no power" if not _state.has_power(machine) else "stop the job first")
+				PowerWords.short(_state, machine) if not _state.has_power(machine) else "stop the job first")
 	rent_key.tooltip_text = problem
 	rent_key.detail = "%s a day" % UiKit.money(rent_a_day(_state, machine))
 	if problem.is_empty():
@@ -315,7 +357,7 @@ func _on_stop() -> void:
 func _on_sell() -> void:
 	var machine: Machine = _state.find_machine(machine_id)
 	ask.ask("Sell %s with all of its parts for %s?" % [
-		machine.name, UiKit.money(machine.build.price() * _state.sell_share())], "Sell it",
+		machine.name, UiKit.money(_state.machine_value(machine))], "Sell it",
 			func() -> void: sale_wanted.emit())
 
 
