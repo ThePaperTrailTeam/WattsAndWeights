@@ -147,6 +147,63 @@ func test_the_parts_have_their_own_places_in_a_rack_case() -> void:
 	equal(PartSizes.board_at(TestParts.make("case")), PartSizes.BOARD_AT, "a tower keeps the place of its board")
 
 
+## A PC in a rack case with two drives.
+func _pc(box: Part, cards: int, capacity: int = 1000, form: String = "ATX") -> PcModel:
+	var build: PcBuild = PcBuild.new()
+	build.place(box)
+	build.place(TestParts.make("motherboard", {"form": form, "pcie_slots": 2}))
+	build.place(TestParts.make("cooler", {"height_mm": 148}))
+	for type: String in ["cpu", "memory", "storage"]:
+		build.place(TestParts.make(type))
+	build.place(TestParts.make("storage", {"id": "second_drive"}))
+	for card: int in cards:
+		build.place(TestParts.make("gpu", {"id": "rack_card_%d" % card, "length_mm": 317, "slots": 3}))
+	build.place(TestParts.make("psu", {"capacity_w": capacity}))
+	var pc: PcModel = PcModel.new()
+	pc.set_build(build)
+	return pc
+
+
+func test_each_shape_of_a_pc_is_between_the_steel_of_its_rack_case() -> void:
+	for capacity: int in [450, 1000]:
+		var pc: PcModel = _pc(_rack(), 2, capacity)
+		var body: AABB = AABB(Vector3(-pc.depth / 2.0, pc.base_y, -pc.width / 2.0), Vector3(pc.depth, pc.height, pc.width))
+		check(pc.size_m().distance_to(Vector3(_rack().num("depth_mm") / 1000.0, 0.4826, 0.1768)) < 0.0002, "the PC has the size of its case: %s" % pc.size_m())
+		for slot: String in ["motherboard", "cpu", "cooler", "memory", "gpu", "storage", "psu"]:
+			for index: int in (2 if slot in ["gpu", "storage"] else 1):
+				var mesh: ArrayMesh = PartModel.slot_mesh(pc, slot, index)
+				check(mesh != null and body.encloses(mesh.get_aabb()), "%s %d is in the case: %s in %s" % [slot, index, mesh.get_aabb() if mesh != null else AABB(), body])
+		var supply: AABB = PartModel.slot_mesh(pc, "psu").get_aabb()
+		for slot: String in ["motherboard", "gpu", "storage"]:
+			check(not supply.intersects(PartModel.slot_mesh(pc, slot, 1 if slot == "gpu" else 0).get_aabb()), "the supply does not go through the %s" % slot)
+		check(not PartModel.slot_mesh(pc, "storage", 0).get_aabb().intersects(PartModel.slot_mesh(pc, "storage", 1).get_aabb()), "two drives do not touch")
+		pc.free()
+
+
+func test_the_shape_of_a_rack_case_has_its_fans_and_its_handles() -> void:
+	for fans: int in [1, 2, 3]:
+		var pc: PcModel = _pc(_rack({"id": "fans_%d" % fans, "front_fans": fans, "front_bays": 3 - fans}), 1)
+		PartModel.tally = {}
+		var open: ArrayMesh = PartModel.slot_mesh(pc, "case")
+		equal(PartModel.tally.get("fan", 0), fans, "the case shows its %d fans" % fans)
+		var box: AABB = open.get_aabb()
+		near(box.size.y, 0.4826, 0.0002, "the front has the width of a rack")
+		near(box.size.z, 0.1768, 0.0002, "the case is a little lower than four units")
+		near(box.end.x, pc.depth / 2.0 + RackModel.HANDLE, 0.001, "the handles come out of the front")
+		var closed: AABB = RackModel.closed_mesh(pc.part("case")).get_aabb()
+		check(closed.end.z < pc.width / 2.0 + 0.001, "the lid leaves a gap to the next PC in the rack: %s" % closed)
+		pc.free()
+
+
+func test_a_free_rack_case_has_the_size_that_the_bench_expects() -> void:
+	var box: Part = _rack()
+	var model: Node3D = PartModel.make(box, false)
+	var size: Vector3 = model.get_meta("size")
+	check(PartModel.free_size(box).distance_to(size) < 0.005, "the size is known with no shape: %s and %s" % [PartModel.free_size(box), size])
+	check(PartModel.label_text(box).contains("4U"), "the label tells the height in the rack")
+	model.free()
+
+
 func test_the_front_of_a_rack_pc_is_cheap_and_shows_its_state() -> void:
 	for fans: int in [1, 2, 3]:
 		var box: Part = _rack({"id": "front_%d" % fans, "front_fans": fans, "front_bays": 3 - fans})

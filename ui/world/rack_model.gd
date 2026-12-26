@@ -55,6 +55,26 @@ static func front_mesh(box: Part, light: Light = Light.OFF, name: String = "") -
 	return _fronts[key]
 
 
+## A closed case with no parts, in the space of a PC.
+static func closed_mesh(box: Part, light: Light = Light.OFF, name: String = "") -> ArrayMesh:
+	var pc: PcModel = PcModel.new()
+	var build: PcBuild = PcBuild.new()
+	build.place(box)
+	pc.set_build(build)
+	var batch: WorldBatch = WorldBatch.new()
+	_body(batch, pc, true)
+	_front(batch, box, front_place(pc), light, name, true)
+	_lid(batch, pc)
+	pc.free()
+	return batch.commit()
+
+
+## A case with no lid, in the space of a PC.
+static func add_case(batch: WorldBatch, pc: PcModel, is_near: bool = true) -> void:
+	_body(batch, pc, is_near)
+	_front(batch, pc.part("case"), front_place(pc), Light.OFF, "", is_near)
+
+
 static func _fans(box: Part) -> int:
 	return clampi(int(box.num("front_fans")), 1, 3)
 
@@ -184,3 +204,98 @@ static func _lamp(index: int, light: Light) -> StandardMaterial3D:
 		var color: Color = Color(0.15, 0.45, 1.0) if index == 1 else (Color(1.0, 0.1, 0.05) if light == Light.BAD else Color(0.15, 1.0, 0.3))
 		_lamps[key] = WorldMats.lamp(color, 2.4 if is_on else 0.0)
 	return _lamps[key]
+
+
+# ------------------------------------------------------------------- the body
+
+static func _body(batch: WorldBatch, pc: PcModel, is_near: bool) -> void:
+	var box: Part = pc.part("case")
+	var d: float = pc.depth
+	var h: float = pc.height
+	var w: float = pc.width
+	var y0: float = pc.base_y
+	var mid: float = y0 + h / 2.0
+	var steel: Material = PartModel.steel()
+	# The bottom of bright metal, the two sides, and the rear.
+	batch.box(Vector3(d - PLATE_DEEP, h, T), PartModel.zinc(), Vector3(-PLATE_DEEP / 2.0, mid, -w / 2.0 + T / 2.0), 0.0004)
+	for y: float in [y0 + T / 2.0, y0 + h - T / 2.0]:
+		batch.box(Vector3(d - PLATE_DEEP, T, w), steel, Vector3(-PLATE_DEEP / 2.0, y, 0.0), 0.0004)
+		# The folded edge at the top, on which the lid lies.
+		batch.box(Vector3(d - 0.01, 0.009, T), steel, Vector3(-PLATE_DEEP / 2.0, y + signf(mid - y) * 0.0045, w / 2.0 - T / 2.0), 0.0004)
+	batch.box(Vector3(T, h, w), steel, Vector3(-d / 2.0 + T / 2.0, mid, 0.0), 0.0004)
+	batch.box(Vector3(0.009, h - 0.004, T), steel, Vector3(-d / 2.0 + 0.0045, mid, w / 2.0 - T / 2.0), 0.0004)
+	batch.box(Vector3(0.009, h - 0.004, T), steel, Vector3(d / 2.0 - PLATE_DEEP - 0.0045, mid, w / 2.0 - T / 2.0), 0.0004)
+	_rear(batch, pc, int(box.num("card_slots")))
+	# The rails of the rack hold the case at its two sides.
+	if is_near:
+		for x: float in [-0.12, 0.0, 0.12]:
+			for y: float in [y0, y0 + h]:
+				PartModel.add_screw(batch, WorldBatch.place(Vector3(x, y, 0.0), Vector3(180.0 if y == y0 else 0.0, 0.0, 0.0)), 30.0)
+	# The ports of the board go through the rear.
+	if pc.part("motherboard") != null:
+		var ports: Vector3 = pc.from_board(0.0, 82.0, 0.021)
+		var gap: float = ports.x + d / 2.0 - T
+		batch.box(Vector3(gap, 0.15, 0.036), PartModel.gray(), Vector3(ports.x - gap / 2.0, ports.y, ports.z), 0.0006)
+	# The pins below the board.
+	var board: Vector2 = PartSizes.BOARDS["ATX"]
+	for x: float in [10.0, board.x / 2.0, board.x - 10.0]:
+		for y: float in [10.0, board.y / 2.0, board.y - 10.0]:
+			batch.rod(0.003, pc.board_z() + w / 2.0 - T, PartModel.bright(), pc.from_board(x, y, -(pc.board_z() + w / 2.0 - T) / 2.0),
+					Vector3(90.0, 0.0, 0.0), 6)
+	# The frame of each place for a drive.
+	for drive: int in 2:
+		var bay: Vector3 = pc.slot_center("storage", drive)
+		var low: float = -w / 2.0 + T
+		var deep: float = bay.z - 0.0035 - low
+		for end: float in [-0.03, 0.03]:
+			batch.box(Vector3(0.006, 0.096, deep), PartModel.gray(), Vector3(bay.x + end, bay.y, low + deep / 2.0), 0.0004)
+	# The fans behind the front plate.
+	for fan: int in _fans(box):
+		PartModel.add_fan(batch, Transform3D(Basis(Vector3(0.0, 1.0, 0.0), Vector3(0.0, 0.0, 1.0), Vector3(1.0, 0.0, 0.0)),
+				Vector3(d / 2.0 - PLATE_DEEP - 0.0128, mid + _fan_x(fan), 0.0)), 0.12, is_near)
+		if not is_near:
+			batch.add(WorldKit.fan_blades(7, 0.019, 0.0545, 0.006), PartModel.blade(),
+					WorldBatch.place(Vector3(d / 2.0 - PLATE_DEEP - 0.0128, mid + _fan_x(fan), 0.0), Vector3(0.0, 90.0, 25.0)))
+
+
+## The outer side of the rear: the ports of the board, the slots of the cards, the power
+## supply, and two sheets of holes for the air.
+static func _rear(batch: WorldBatch, pc: PcModel, slots: int) -> void:
+	var x: float = -pc.depth / 2.0
+	var low: float = pc.board_z()
+	var ports: Vector3 = pc.from_board(0.0, 82.0)
+	batch.box(Vector3(0.0006, 0.156, 0.044), PartModel.bright(), Vector3(x - 0.0003, ports.y, low + 0.021), 0.0)
+	for row: int in 6:
+		batch.box(Vector3(0.0008, 0.0145, 0.03 if row % 2 == 0 else 0.014), PartModel.soot(),
+				Vector3(x - 0.0004, ports.y + 0.0575 - float(row) * 0.023, low + (0.0185 if row % 2 == 0 else 0.012)), 0.0)
+	for side: float in [-0.042, 0.042]:
+		batch.box(Vector3(0.0006, 0.076, 0.076), PartModel.mesh_sheet(), Vector3(x - 0.0003, ports.y + side, 0.0445), 0.0)
+	# A cover for each slot of a card.
+	var first: float = PartSizes.first_card_y(pc.board_or_usual()) + 4.0
+	for slot: int in slots:
+		var at: Vector3 = pc.from_board(0.0, first + float(slot) * PartSizes.SLOT_MM)
+		if at.y - 0.009 < pc.floor_y():
+			break
+		batch.box(Vector3(0.0008, 0.0165, 0.112), PartModel.bright(), Vector3(x - 0.0004, at.y, low + 0.064), 0.0003)
+		batch.box(Vector3(0.001, 0.0025, 0.08), PartModel.soot(), Vector3(x - 0.0006, at.y, low + 0.06), 0.0)
+	# The back of the power supply shows in its opening.
+	var supply: Vector3 = pc.slot_center("psu")
+	batch.box(Vector3(0.0006, 0.08, 0.142), PartModel.gray(), Vector3(x - 0.0003, supply.y, supply.z), 0.0)
+	batch.box(Vector3(0.0008, 0.068, 0.07), PartModel.mesh_sheet(), Vector3(x - 0.0004, supply.y, supply.z + 0.03), 0.0)
+	batch.box(Vector3(0.0022, 0.03, 0.024), PartModel.plastic(), Vector3(x - 0.0011, supply.y - 0.008, supply.z - 0.04), 0.0005)
+	batch.box(Vector3(0.0022, 0.012, 0.018), PartModel.plastic(), Vector3(x - 0.0011, supply.y + 0.024, supply.z - 0.04), 0.0005)
+
+
+## The lid: a sheet with a sheet of holes above the cards, a hollow for the hand, and
+## three screws at the rear.
+static func _lid(batch: WorldBatch, pc: PcModel) -> void:
+	var d: float = pc.depth
+	var mid: float = pc.base_y + pc.height / 2.0
+	var top: float = pc.width / 2.0
+	batch.box(Vector3(d - PLATE_DEEP - 0.0005, pc.height, 0.0008), PartModel.steel(), Vector3(-PLATE_DEEP / 2.0, mid, top + 0.0002), 0.0003)
+	batch.box(Vector3(0.16, 0.12, 0.0002), PartModel.mesh_sheet(), Vector3(-d / 2.0 + 0.16, mid + 0.03, top + 0.0007), 0.0)
+	batch.box(Vector3(0.022, 0.09, 0.0002), PartModel.print_ink(), Vector3(-d / 2.0 + 0.035, mid, top + 0.0007), 0.0)
+	batch.box(Vector3(0.0015, pc.height - 0.02, 0.0002), PartModel.soot(), Vector3(d / 2.0 - 0.06, mid, top + 0.0007), 0.0)
+	for y: float in [-0.19, 0.0, 0.19]:
+		PartModel.tally["thumb_screw"] = PartModel.tally.get("thumb_screw", 0) + 1
+		batch.rod(0.0045, 0.007, PartModel.bright(), Vector3(-d / 2.0 - 0.0035, mid + y, top - 0.007), Vector3(0.0, 0.0, 90.0), 12)

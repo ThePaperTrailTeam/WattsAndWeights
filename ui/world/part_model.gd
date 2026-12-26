@@ -61,6 +61,8 @@ static func free_size(part: Part) -> Vector3:
 			var high: float = clampf(part.num("height_mm"), 40.0, 190.0) / 1000.0
 			return Vector3(0.125, 0.08, high) if high >= 0.1 else Vector3(flat.y, high, flat.x)
 		"case":
+			if part.is_rack():
+				return Vector3(PartSizes.RACK_FRONT / 1000.0, part.num("rack_units") * PartSizes.RACK_UNIT / 1000.0 - 0.001, flat.x + RackModel.HANDLE)
 			return Vector3(flat.y, 0.21, flat.x)
 	return Vector3(flat.y, 0.03, flat.x)
 
@@ -69,6 +71,8 @@ static func free_size(part: Part) -> Vector3:
 static func label_text(part: Part) -> String:
 	match part.type:
 		"case":
+			if part.is_rack():
+				return "rack %dU  %d mm card" % [int(part.num("rack_units")), int(part.num("gpu_max_mm"))]
 			return "case  %d mm card" % int(part.num("gpu_max_mm"))
 		"motherboard":
 			return "%s  %d slots" % [part.text("form"), PartSizes.memory_count(part)]
@@ -578,6 +582,9 @@ static func add_sink(batch: WorldBatch, at: Vector3, size: Vector3, count: int, 
 ## air in the rear and in the cover of the power supply, thumb screws for the side
 ## panel, and feet of rubber. A case that is far from the eye has plain panels.
 static func add_case(batch: WorldBatch, pc: PcModel, is_near: bool = true) -> void:
+	if pc.is_rack():
+		RackModel.add_case(batch, pc, is_near)
+		return
 	var d: float = pc.depth
 	var h: float = pc.height
 	var w: float = pc.width
