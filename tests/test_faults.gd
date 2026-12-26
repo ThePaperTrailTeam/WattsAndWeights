@@ -87,8 +87,8 @@ func test_the_workbench_takes_another_part_in_the_place_of_the_dead_one() -> voi
 	machine.is_on = false
 	check(not s.rebuild_problem(machine.id, machine.build).is_empty(), "the dead part cannot stay")
 	var build: PcBuild = PcBuild.new()
-	for type: String in TYPES:
-		build.place(s.catalog.find("psu_big" if type == "psu" else type))
+	for id: String in TestParts.ids(Site.OFFICE):
+		build.place(s.catalog.find("psu_big" if id == "psu" else id))
 	s.inventory.append("psu_big")
 	equal(s.rebuild(machine.id, build, "PC"), "", "the other part")
 	check(machine.is_on and machine.dead_part.is_empty(), "it works")
@@ -248,6 +248,7 @@ func _office(count: int) -> GameState:
 	var parts: Catalog = Catalog.new()
 	for type: String in TYPES:
 		parts.add(TestParts.make(type))
+	parts.add(TestParts.rack_case())
 	parts.add(TestParts.make("psu", {"id": "psu_big", "capacity_w": 3000}))
 	var s: GameState = GameState.create(parts, 7, ItemCatalog.new())
 	s.cash = 100000.0
@@ -262,7 +263,7 @@ func _office(count: int) -> GameState:
 
 func _add(s: GameState, site_id: String) -> void:
 	var build: PcBuild = PcBuild.new()
-	for type: String in TYPES:
+	for type: String in TestParts.ids(site_id):
 		s.inventory.append(type)
 		build.place(s.catalog.find(type))
-	equal(s.assemble(build, "PC", site_id), "", "a PC in the %s" % site_id)
+	equal(s.assemble(build, "PC"), "", "a PC in the %s" % site_id)

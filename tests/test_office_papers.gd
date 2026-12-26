@@ -9,6 +9,7 @@ func _state(count: int, gbit: int = 1) -> GameState:
 			"gpu": {"vram_gb": 24, "tflops": 10.0, "efficiency": 1.0, "watts": 300}, "cpu": {"cores": 16},
 			"memory": {"size_gb": 64}, "storage": {"size_gb": 4000}, "psu": {"capacity_w": 1500}}
 		s.catalog.add(TestParts.make(type, more.get(type, {})))
+	s.catalog.add(TestParts.rack_case())
 	s.cash = 1000.0
 	s.open_office()
 	s.find_site(Site.OFFICE).racks.append(Site.Rack.new())
@@ -20,12 +21,10 @@ func _state(count: int, gbit: int = 1) -> GameState:
 
 func _add(s: GameState, name: String, site_id: String) -> void:
 	var build: PcBuild = PcBuild.new()
-	for part: Part in [
-			"case", "motherboard", "cpu", "cooler", "memory", "storage", "gpu", "psu"].map(
-				func(type: String) -> Part: return s.catalog.find(type)):
-		build.place(part)
-		s.inventory.append(part.id)
-	equal(s.assemble(build, name, site_id), "", "a PC")
+	for id: String in TestParts.ids(site_id):
+		build.place(s.catalog.find(id))
+		s.inventory.append(id)
+	equal(s.assemble(build, name), "", "a PC")
 
 
 func _form(s: GameState, index: int = 0) -> TrainForm:

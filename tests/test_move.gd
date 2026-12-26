@@ -156,6 +156,7 @@ func _state() -> GameState:
 	var parts: Catalog = Catalog.new()
 	for type: String in TYPES:
 		parts.add(TestParts.make(type))
+	parts.add(TestParts.rack_case())
 	var s: GameState = GameState.create(parts, 7, ItemCatalog.new())
 	s.happened.connect(func(event: Dictionary) -> void: _events.append(event))
 	return s
@@ -163,7 +164,7 @@ func _state() -> GameState:
 
 func _add(s: GameState, site_id: String) -> void:
 	var build: PcBuild = PcBuild.new()
-	for type: String in TYPES:
+	for type: String in TestParts.ids(site_id):
 		s.inventory.append(type)
 		build.place(s.catalog.find(type))
-	equal(s.assemble(build, "PC", site_id), "", "a PC in the %s" % site_id)
+	equal(s.assemble(build, "PC"), "", "a PC in the %s" % site_id)

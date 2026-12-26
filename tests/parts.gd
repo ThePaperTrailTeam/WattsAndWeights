@@ -22,6 +22,21 @@ static func make(type: String, changes: Dictionary = {}) -> Part:
 	return Part.from_dict(d)
 
 
+## A case for a rack. It fits each other default part.
+static func rack_case(id: String = "case_rack") -> Part:
+	return make("case", {
+		"id": id, "kind": "rack", "rack_units": 4, "depth_mm": 470, "card_slots": 7,
+		"drive_places": 4, "front_fans": 2, "front_bays": 0})
+
+
+## The ids of one default part of each type, for a PC of this place.
+static func ids(site_id: String = Site.GARAGE) -> Array[String]:
+	var made: Array[String] = PcBuild.SLOTS.duplicate()
+	if site_id == Site.OFFICE:
+		made[made.find("case")] = "case_rack"
+	return made
+
+
 static func _watts(type: String) -> int:
 	match type:
 		"cpu":

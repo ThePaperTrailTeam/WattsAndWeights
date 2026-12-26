@@ -16,8 +16,8 @@ func test_a_new_company_has_only_the_garage() -> void:
 	equal(s.power_watts(Site.OFFICE), 0.0, "no watts")
 	equal(s.free_place(), Vector2i.ZERO, "no place in a rack")
 	check(not s.reset_breaker(Site.OFFICE).is_empty(), "it has no breaker")
-	_give_parts(s)
-	check(not s.assemble(_build(s), "Early", Site.OFFICE).is_empty(), "no PC can go there")
+	_give_parts(s, Site.OFFICE)
+	check(not s.assemble(_build(s, Site.OFFICE), "Early").is_empty(), "no PC can go there")
 	equal(s.machines.size(), 0, "and the command changes nothing")
 
 
@@ -137,14 +137,47 @@ func test_a_change_of_parts_looks_at_the_breaker_of_its_own_place() -> void:
 	_add(s, Site.OFFICE)
 	s.breaker_on = false
 	s.machines[0].is_on = false
-	equal(s.rebuild(s.machines[1].id, _build(s), "Rack PC"), "", "new parts in the office")
+	equal(s.rebuild(s.machines[1].id, _build(s, Site.OFFICE), "Rack PC"), "", "new parts in the office")
 	check(s.machines[1].is_on, "the office has power")
 	s.breaker_on = true
 	s.machines[0].is_on = true
 	s.find_site(Site.OFFICE).rack(1).breaker_on = false
 	s.machines[1].is_on = false
-	equal(s.rebuild(s.machines[1].id, _build(s), "Rack PC"), "", "again")
+	equal(s.rebuild(s.machines[1].id, _build(s, Site.OFFICE), "Rack PC"), "", "again")
 	check(not s.machines[1].is_on, "its rack has no power")
+
+
+func test_the_case_decides_the_place_of_a_pc() -> void:
+	var s: GameState = _office(1)
+	equal(GameState.place_of(_build(s, Site.GARAGE)), Site.GARAGE, "a tower")
+	equal(GameState.place_of(_build(s, Site.OFFICE)), Site.OFFICE, "a rack case")
+	equal(GameState.place_of(PcBuild.new()), Site.GARAGE, "no case")
+	_add(s, Site.GARAGE)
+	_add(s, Site.OFFICE)
+	for index: int in 2:
+		var other: String = Site.OFFICE if index == 0 else Site.GARAGE
+		_give_parts(s, other)
+		check(s.rebuild_problem(s.machines[index].id, _build(s, other)).contains("rack"), "a PC keeps its kind of case")
+
+
+func test_the_shop_sells_a_rack_case_only_to_a_company_with_a_rack() -> void:
+	var s: GameState = _state()
+	s.hour = 24 * 400
+	check(s.buy_problem("case_rack").contains("no rack"), "no rack: " + s.buy_problem("case_rack"))
+	s.open_office()
+	equal(s.buy_problem("case_rack"), "", "a rack")
+
+
+func test_a_new_pc_has_a_place_while_one_of_the_two_places_has_space() -> void:
+	var s: GameState = _state()
+	for i: int in GameState.MAX_MACHINES:
+		_add(s, Site.GARAGE)
+	check(not s.full_problem().is_empty(), "a full garage and no office")
+	s.open_office()
+	equal(s.full_problem(), "", "the rack has space")
+	for i: int in 6:
+		_add(s, Site.OFFICE)
+	check(s.full_problem().contains("each rack"), "all is full: " + s.full_problem())
 
 
 func test_the_office_buys_racks_up_to_three() -> void:
@@ -454,6 +487,7 @@ func _state() -> GameState:
 	var parts: Catalog = Catalog.new()
 	for type: String in TYPES:
 		parts.add(TestParts.make(type))
+	parts.add(TestParts.rack_case())
 	parts.add(TestParts.make("psu", {"id": "psu_big", "capacity_w": 3000}))
 	for watts: int in [450, 600, 1000, 1200]:
 		parts.add(TestParts.make("gpu", {"id": "gpu_%d" % watts, "watts": watts}))
@@ -488,28 +522,28 @@ func _all_ids(s: GameState) -> Array[int]:
 	return ids
 
 
-func _ids(card_watts: int) -> Array[String]:
-	var ids: Array[String] = TYPES.duplicate()
+func _ids(site_id: String, card_watts: int) -> Array[String]:
+	var ids: Array[String] = TestParts.ids(site_id)
 	if card_watts > 0:
-		ids[TYPES.find("gpu")] = "gpu_%d" % card_watts
-		ids[TYPES.find("psu")] = "psu_big"
+		ids[ids.find("gpu")] = "gpu_%d" % card_watts
+		ids[ids.find("psu")] = "psu_big"
 	return ids
 
 
-func _give_parts(s: GameState, card_watts: int = 0) -> void:
-	s.inventory.append_array(_ids(card_watts))
+func _give_parts(s: GameState, site_id: String, card_watts: int = 0) -> void:
+	s.inventory.append_array(_ids(site_id, card_watts))
 
 
-func _build(s: GameState, card_watts: int = 0) -> PcBuild:
+func _build(s: GameState, site_id: String, card_watts: int = 0) -> PcBuild:
 	var build: PcBuild = PcBuild.new()
-	for id: String in _ids(card_watts):
+	for id: String in _ids(site_id, card_watts):
 		build.place(s.catalog.find(id))
 	return build
 
 
 func _add(s: GameState, site_id: String, card_watts: int = 0) -> void:
-	_give_parts(s, card_watts)
-	equal(s.assemble(_build(s, card_watts), "PC", site_id), "", "a PC in the %s" % site_id)
+	_give_parts(s, site_id, card_watts)
+	equal(s.assemble(_build(s, site_id, card_watts), "PC"), "", "a PC in the %s" % site_id)
 
 
 func _model(s: GameState) -> void:
