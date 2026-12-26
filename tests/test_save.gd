@@ -607,6 +607,7 @@ func test_the_notice_names_an_item_that_does_not_exist_any_more() -> void:
 ## The values that a save before version 6 does not have.
 func _add_places(want: Dictionary) -> void:
 	want["sites"] = []
+	want["office_offered"] = false
 	for machine: Dictionary in want["machines"]:
 		machine.merge({"site": "garage", "rack": 0, "slot": 0})
 	for run: Dictionary in want["runs"]:

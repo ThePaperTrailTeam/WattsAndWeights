@@ -14,6 +14,7 @@ signal changed
 ## `training_done`: `name`, `quality`, `model_id`.
 ## `first_dollar`: `name` of the model.
 ## `cash_negative`: `cash`. It comes again only after the cash was above zero.
+## `office_offer`: the mail with the offer of the office is there. It has no values.
 ## `goal_done`: `goal`, an id of `Goals.LIST`. It comes one time for each goal.
 ## `delivery`: `count` of all parts of this morning, and `names` as one text.
 ## `line_out`: `provider`, `hours`, `until` as a time of the day. With a second line, it is
@@ -107,6 +108,8 @@ var repair: RepairJob = null
 var repairs_done: int = 0
 ## The goals that were reached, in this order. A goal stays here.
 var goals_done: Array[String] = []
+## True from the mail with the offer of the office.
+var is_office_offered: bool = false
 ## What the player must know after a load, or an empty text.
 var load_notice: String = ""
 
@@ -163,6 +166,7 @@ func to_dict() -> Dictionary:
 		"mailbox": mailbox.to_dict(), "story": _story, "bills": _bills,
 		"repair": {} if repair == null else repair.to_dict(), "repair_day": _repair_day,
 		"repairs_done": repairs_done, "goals_done": goals_done.duplicate(),
+		"office_offered": is_office_offered,
 		"machines": machines.map(_machine_to_dict),
 		"models": models.map(_model_to_dict),
 		"runs": runs.map(_run_to_dict),
@@ -190,6 +194,7 @@ static func from_dict(d: Dictionary, parts: Catalog, shop: ItemCatalog = null,
 	state.cost_per_hour = read.number(d, "cost_per_hour", 0.0, MAX_MONEY)
 	state._can_warn = read.flag(d, "can_warn")
 	state.breaker_on = read.flag(d, "breaker_on")
+	state.is_office_offered = read.flag(d, "office_offered")
 	for entry: Dictionary in read.dictionaries(d, "sites"):
 		state.sites.append(Site.from_dict(entry, read))
 	state.live_model_id = read.integer(d, "live_model_id", 0, MAX_COUNT)
@@ -1178,6 +1183,8 @@ func step_hour() -> void:
 		_send_story()
 		_send_new_cards()
 		_check_goals()
+	if hour % 24 == DELIVERY_HOUR:
+		_offer_office()
 	_take_delivery()
 	_step_internet()
 	_send()
@@ -1288,7 +1295,7 @@ func has_office() -> bool:
 	return sites.size() > 1
 
 
-## Opens the office with one empty rack. It takes no money, because the move has its own price.
+## Opens the office with one empty rack. `rent_office` takes the money for it.
 func open_office() -> String:
 	if has_office():
 		return "You have an office already."
@@ -1366,6 +1373,35 @@ func buy_switch(gb: int) -> String:
 
 func _price_problem(name: String, price: float) -> String:
 	return _price_text(name, price) if price > cash else ""
+
+
+## Why the player cannot rent the office, or an empty text.
+func move_problem() -> String:
+	if has_office():
+		return "You have an office already."
+	if not is_office_offered:
+		return "Nobody offers you an office yet."
+	return _price_problem("The move", Site.MOVE_PRICE)
+
+
+## Pays for the move and opens the office. All that is in the garage stays there.
+func rent_office() -> String:
+	var problem: String = move_problem()
+	if not problem.is_empty():
+		return problem
+	_pay("items", -Site.MOVE_PRICE)
+	mailbox.add("office_open", {}, hour)
+	return open_office()
+
+
+## The offer comes on the morning after the last goal of the garage. An old save gets it too.
+func _offer_office() -> void:
+	if is_office_offered or not goals_done.has("day_200"):
+		return
+	is_office_offered = true
+	mailbox.add("office_offer", {
+		"price": roundi(Site.MOVE_PRICE), "rent": roundi(Site.OFFICE_RENT_PER_DAY * 30.0)}, hour)
+	_events.append({"type": "office_offer"})
 
 
 func office_rent_per_hour() -> float:

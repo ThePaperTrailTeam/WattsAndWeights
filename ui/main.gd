@@ -39,6 +39,7 @@ const NOTES: Dictionary[String, Array] = {
 	"line_out": ["The internet is out until {until}.", "Show the line", "computer/internet"],
 	"line_changed": ["The new line of {provider} works.", "Show the line", "computer/internet"],
 	"goal_done": ["Done: {name}.", "Show the goals", "computer/goals"],
+	"office_offer": ["Somebody has an office for you.", "Read the mail", "computer/mail"],
 }
 
 ## The folder of the slots and of the settings. A test sets its own folder before `start`.

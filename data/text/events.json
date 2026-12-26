@@ -241,5 +241,18 @@
 		"absurd": [
 			"The antenna waved when it left. It was probably the wind."
 		]
+	},
+	"office_offer": {
+		"fact": "There is a mail with an offer for an office.",
+		"dry": [
+			"It has a ceiling that is higher than the last PC.",
+			"The mail says 'charming' two times. That is one time too many.",
+			"The garage did not hear about this yet. Be gentle.",
+			"It has 30,000 W, and no freezer that needs a part of them."
+		],
+		"absurd": [
+			"The last tenant was a dentist. The waiting room still waits.",
+			"The office asked about you first. It heard good things from the carpet."
+		]
 	}
 }

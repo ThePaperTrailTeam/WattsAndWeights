@@ -16,8 +16,12 @@ const MAIL_FIELDS: Dictionary = {
 	"line_gift": ["provider", "users"],
 	"line_gift_switch": ["provider", "users"],
 	"new_card": ["names", "price"],
+	"office_offer": ["price", "rent"],
+	"office_open": [],
 }
 const MAIL_VERSIONS: int = 4
+## These mails come one time in a game, so one version is enough.
+const ONE_TIME: Array[String] = ["office_offer", "office_open"]
 const SUBJECT_MAX: int = 48
 const BODY_MAX: int = 600
 const NEWS_COUNT: int = 80
@@ -91,7 +95,8 @@ func test_each_other_mail_has_enough_versions_and_only_its_fields() -> void:
 	var mail: Dictionary = _object("mail.json")
 	for key: String in MAIL_FIELDS:
 		var versions: Array = _list(mail.get(key))
-		check(versions.size() >= MAIL_VERSIONS, "%s has %d versions" % [key, versions.size()])
+		var least: int = 1 if key in ONE_TIME else MAIL_VERSIONS
+		check(versions.size() >= least, "%s has %d versions" % [key, versions.size()])
 		for version: Variant in versions:
 			_check_mail(key, version, MAIL_FIELDS[key])
 

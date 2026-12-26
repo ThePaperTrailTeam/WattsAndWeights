@@ -434,5 +434,19 @@
 			"subject": "The van will come again",
 			"body": "My nephew tells me that new graphics cards are on sale from today: {names}. From {price} dollars.\n\nI tell you this only because I know what comes next. First the van comes. Then the humming gets lower and longer.\n\nMy dog likes the van. I want that in writing.\n\nNumber 14"
 		}
+	],
+	"office_offer": [
+		{
+			"from": "Desmond, Mill Road Rooms",
+			"subject": "A room for your computers",
+			"body": "Robin told you about the old print shop on Mill Road. It is now a carpet shop, and I own the floor above it.\n\nThe room has 30,000 W, because the last tenant was a dentist who did not trust small numbers. One chair is still there. My men will take it when you need the space.\n\nThe price to start is {price} dollars. That is three months of rent, one rack with power and a switch, and two men with a van. After that, the rent is {rent} dollars a month.\n\nYour garage can stay as it is. I looked at it from the street, and I advise you not to move it.\n\nDesmond"
+		}
+	],
+	"office_open": [
+		{
+			"from": "Desmond, Mill Road Rooms",
+			"subject": "The key",
+			"body": "The key is under the mat. The mat is from the shop below, and it is not a gift.\n\nThe rack stands at the wall. My men asked what goes into it. I said 'computers', and they asked if a shelf is not enough. I had no answer, so I send the question on.\n\nA normal PC case does not fit in a rack. You need rack cases, and Parts Barn has them now. The main breaker is next to the door, and each rack has its own.\n\nPlease do not sit in the chair with your shoes on.\n\nDesmond"
+		}
 	]
 }

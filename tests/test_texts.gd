@@ -18,6 +18,7 @@ const EVENT_FIELDS: Dictionary = {
 	"line_changed": ["provider", "users"],
 	"second_ready": ["provider"],
 	"second_ended": ["provider"],
+	"office_offer": [],
 }
 const CHAT_RANGES: Array[String] = ["0", "20", "40", "60", "80"]
 const REPAIRS_FILE: String = "res://data/text/repairs.json"

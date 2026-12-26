@@ -16,6 +16,8 @@ const OFFICE_LIMIT_W: float = 30000.0
 ## The breaker of each rack.
 const RACK_LIMIT_W: float = 7300.0
 const OFFICE_RENT_PER_DAY: float = 90.0
+## The move: three months of rent, the first rack with its power and its switch, and the movers.
+const MOVE_PRICE: float = 15000.0
 ## A rack pulls cool air through each PC, so a PC gets less hot from its own watts.
 const RACK_CUT: float = 0.45
 ## The office is larger than the garage, so a watt warms it less.
