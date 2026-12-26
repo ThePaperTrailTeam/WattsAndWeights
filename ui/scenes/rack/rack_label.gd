@@ -40,7 +40,7 @@ static func of(state: GameState, machine: Machine) -> RackLabel:
 		made.job = "Serving" if live == null else "Serving %s" % live.name
 	elif machine.job == Machine.Job.RENT:
 		made.job = "Rented out"
-	var celsius: float = machine.temperature(state.temperature())
+	var celsius: float = machine.temperature(state.room_of(machine))
 	made.heat = "%d" % roundi(celsius)
 	made.is_hot = celsius > RoomPower.HOT_C
 	if made.is_hot:

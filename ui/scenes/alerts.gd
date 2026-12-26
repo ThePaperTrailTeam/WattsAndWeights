@@ -23,9 +23,8 @@ static func list(state: GameState) -> Array[Alert]:
 	if not state.breaker_on:
 		found.append(_make("breaker", "The breaker is off, so no machine has power.",
 				"garage", "Go to the garage", true))
-	var room_c: float = state.temperature()
 	for machine: Machine in state.machines:
-		var celsius: float = machine.temperature(room_c)
+		var celsius: float = machine.temperature(state.room_of(machine))
 		if celsius > RoomPower.HOT_C:
 			found.append(_make("hot", "%s is at %d °C. It runs at %d percent of its speed." % [
 				machine.name, roundi(celsius), roundi(RoomPower.speed_factor(celsius) * 100.0)],

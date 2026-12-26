@@ -237,7 +237,7 @@ func note_kind(machine: Machine) -> String:
 		return ""
 	if not machine.is_on:
 		return "off"
-	if machine.temperature(_state.temperature()) > RoomPower.HOT_C:
+	if machine.temperature(_state.room_of(machine)) > RoomPower.HOT_C:
 		return "hot"
 	if machine.job == Machine.Job.IDLE \
 			and _state.hour - int(_idle_since.get(str(machine.id), _state.hour)) >= IDLE_DAYS * 24:

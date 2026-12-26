@@ -57,12 +57,11 @@ static func machine_lines(state: GameState) -> Array[Line]:
 	var lines: Array[Line] = []
 	var speeds: Array[float] = []
 	var all: float = 0.0
-	var room_c: float = state.temperature()
 	for machine: Machine in state.machines:
 		if machine.job != Machine.Job.SERVE or not machine.is_on:
 			continue
 		var speed: float = machine.bandwidth_gbs \
-				* RoomPower.speed_factor(machine.temperature(room_c))
+				* RoomPower.speed_factor(machine.temperature(state.room_of(machine)))
 		var line: Line = Line.new()
 		line.machine = machine
 		line.cost = Market.electricity(machine.watts()) * float(DAY)
@@ -78,7 +77,7 @@ static func machine_lines(state: GameState) -> Array[Line]:
 		var line: Line = Line.new()
 		line.machine = machine
 		line.income = Market.rent(machine.work_tflops()) \
-				* RoomPower.speed_factor(machine.temperature(room_c)) * float(DAY)
+				* RoomPower.speed_factor(machine.temperature(state.room_of(machine))) * float(DAY)
 		line.cost = Market.electricity(machine.watts()) * float(DAY)
 		lines.append(line)
 	return lines

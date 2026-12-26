@@ -1,6 +1,134 @@
 extends TestCase
 ## The places of the company: the garage and the office. Each one has its own power and heat.
 
+const TYPES: Array[String] = [
+	"case", "motherboard", "cpu", "cooler", "memory", "storage", "gpu", "psu",
+]
+
+var _events: Array[Dictionary] = []
+
+
+func test_a_new_company_has_only_the_garage() -> void:
+	var s: GameState = _state()
+	check(not s.has_office(), "no office")
+	equal(s.sites.size(), 1, "one place")
+	equal(s.power_watts(Site.OFFICE), 0.0, "no watts")
+	equal(s.free_place(), Vector2i.ZERO, "no place in a rack")
+	check(not s.reset_breaker(Site.OFFICE).is_empty(), "it has no breaker")
+	_give_parts(s)
+	check(not s.assemble(_build(s), "Early", Site.OFFICE).is_empty(), "no PC can go there")
+	equal(s.machines.size(), 0, "and the command changes nothing")
+
+
+func test_the_office_opens_one_time_with_one_rack() -> void:
+	var s: GameState = _state()
+	var cash: float = s.cash
+	equal(s.open_office(), "", "it opens")
+	check(s.has_office(), "it is there")
+	equal(s.cash, cash, "the opening takes no money")
+	equal(s.find_site(Site.OFFICE).racks.size(), 1, "one rack")
+	check(not s.open_office().is_empty(), "it cannot open two times")
+	equal(s.sites.size(), 2, "two places")
+
+
+func test_the_pcs_fill_the_racks_in_order() -> void:
+	var s: GameState = _office(2)
+	for i: int in 12:
+		_add(s, Site.OFFICE)
+	equal([s.machines[0].rack, s.machines[0].slot], [1, 1], "the first PC")
+	equal([s.machines[5].rack, s.machines[5].slot], [1, 6], "the last one of the first rack")
+	equal([s.machines[6].rack, s.machines[6].slot], [2, 1], "the first one of the second rack")
+	check(s.full_office_problem().contains("12"), "full: " + s.full_office_problem())
+	equal(s.full_garage_problem(), "", "the garage is empty")
+	equal(s.take_apart(s.machines[3].id), "", "one PC goes away")
+	equal(s.free_place(), Vector2i(1, 4), "its place is free")
+	equal(s.machine_at(1, 4), null, "and empty")
+	equal(s.machines_in(Site.OFFICE).size(), 11, "the others stay")
+
+
+func test_a_full_garage_does_not_fill_the_office() -> void:
+	var s: GameState = _office(1)
+	for i: int in GameState.MAX_MACHINES:
+		_add(s, Site.GARAGE)
+	check(not s.full_garage_problem().is_empty(), "the garage is full")
+	_add(s, Site.OFFICE)
+	equal(s.machines_in(Site.OFFICE).size(), 1, "the office has space")
+
+
+func test_a_trip_in_the_garage_leaves_the_office_on() -> void:
+	var s: GameState = _office(1)
+	for i: int in 8:
+		_add(s, Site.GARAGE, 450)
+	_add(s, Site.OFFICE, 450)
+	_serve_all(s)
+	s.step_hour()
+	check(not s.breaker_on, "the garage is dark")
+	check(s.find_site(Site.OFFICE).breaker_on, "the office is not")
+	check(s.machines[8].is_on and not s.machines[0].is_on, "only the PC in the office works")
+	check(s.capacity() > 0.0, "it serves users")
+	equal(_types(), ["breaker_tripped"], "one event")
+
+
+func test_a_rack_has_its_own_breaker() -> void:
+	var s: GameState = _office(2)
+	_add(s, Site.GARAGE)
+	for i: int in 7:
+		_add(s, Site.OFFICE, 1200)
+	_serve_all(s)
+	check(s.rack_watts(1) > Site.RACK_LIMIT_W, "six strong PCs are too many: %s" % s.rack_watts(1))
+	s.step_hour()
+	var office: Site = s.find_site(Site.OFFICE)
+	check(not office.rack(1).breaker_on and office.rack(2).breaker_on and office.breaker_on, "only the first rack trips")
+	check(s.breaker_on and s.machines[0].is_on, "the garage goes on")
+	check(not s.machines[1].is_on and s.machines[7].is_on, "the second rack goes on")
+	equal(s.machines[1].job, Machine.Job.SERVE, "a PC keeps its job")
+	equal([_types(), _events[0]["rack"]], [["office_tripped"], 1], "the event names the rack")
+	s.stop(s.machines[1].id)
+	check(not s.serve(s.machines[1].id).is_empty(), "no job without power")
+	equal(s.reset_breaker(Site.OFFICE, 1), "", "the reset")
+	check(s.machines[1].is_on and s.machines[2].is_on, "the PCs are on again")
+	check(not s.reset_breaker(Site.OFFICE, 1).is_empty(), "it is on already")
+	check(not s.reset_breaker(Site.OFFICE, 3).is_empty(), "there is no third rack")
+
+
+func test_the_main_breaker_turns_the_whole_office_off() -> void:
+	var s: GameState = _office(3)
+	for rack: Site.Rack in s.find_site(Site.OFFICE).racks:
+		rack.has_cooling = true
+	_add(s, Site.GARAGE)
+	for i: int in 18:
+		_add(s, Site.OFFICE, 1000)
+	_serve_all(s)
+	# Three racks at 6,930 W each are less than each rack breaker, but the cooling draws 40 percent more.
+	near(s.rack_watts(1), 6930.0, 0.001, "each rack is below its limit")
+	near(s.power_watts(Site.OFFICE), 6930.0 * 3.0 * 1.4, 0.001, "29,106 W with the cooling")
+	s.step_hour()
+	check(s.find_site(Site.OFFICE).breaker_on, "it holds")
+	for machine: Machine in s.machines_in(Site.OFFICE):
+		machine.load_watts = 1200.0
+	s.find_site(Site.OFFICE).rack(1).breaker_on = true
+	near(s.power_watts(Site.OFFICE), 21600.0 * 1.4, 0.001, "too much for the room")
+	s.step_hour()
+	var office: Site = s.find_site(Site.OFFICE)
+	check(not office.breaker_on, "the main breaker trips")
+	check(s.machines_in(Site.OFFICE).all(func(m: Machine) -> bool: return not m.is_on), "each PC is off")
+	equal(s.power_watts(Site.OFFICE), 0.0, "the cooling also stops")
+	check(s.machines[0].is_on, "the garage goes on")
+	equal(_events[-1]["rack"], 0, "the event has no rack")
+
+
+func test_a_tripped_rack_stays_off_after_the_main_breaker() -> void:
+	var s: GameState = _office(2)
+	for i: int in 7:
+		_add(s, Site.OFFICE)
+	var office: Site = s.find_site(Site.OFFICE)
+	office.breaker_on = false
+	office.rack(1).breaker_on = false
+	for machine: Machine in s.machines:
+		machine.is_on = false
+	equal(s.reset_breaker(Site.OFFICE), "", "the main breaker")
+	check(not s.machines[0].is_on and s.machines[6].is_on, "the first rack still has no power")
+
 
 func test_the_cooling_takes_the_heat_and_draws_power() -> void:
 	var office: Site = Site.office()
@@ -13,3 +141,114 @@ func test_the_cooling_takes_the_heat_and_draws_power() -> void:
 	near(office.cooling_watts(8300.0), 2920.0, 0.0001, "its highest power")
 	office.breaker_on = false
 	equal(office.cooling_watts(5000.0), 0.0, "with no power, it stands still")
+
+
+func test_the_heat_of_one_place_does_not_reach_the_other() -> void:
+	var s: GameState = _office(1)
+	_add(s, Site.GARAGE)
+	var garage: float = s.temperature()
+	for i: int in 6:
+		_add(s, Site.OFFICE, 600)
+	_serve_all(s)
+	s.stop(s.machines[0].id)
+	near(s.temperature(), garage, 0.0001, "the garage")
+	check(s.temperature(Site.OFFICE) > 25.0, "the office is warm: %s" % s.temperature(Site.OFFICE))
+	equal(s.room_of(s.machines[1]), s.temperature(Site.OFFICE), "the room of a PC")
+	near(s.machines[1].heat_cut, Site.RACK_CUT, 0.0001, "the rack cools each PC")
+	equal(s.machines[0].heat_cut, s.machine_cut(), "the garage has its own equipment")
+
+
+func test_a_hot_office_makes_only_its_own_runs_slow() -> void:
+	var s: GameState = _office(1)
+	_add(s, Site.GARAGE)
+	for i: int in 6:
+		_add(s, Site.OFFICE, 1000)
+	for machine: Machine in s.machines:
+		equal(s.start_training(machine.id, "Run", 0.1, 1.0), "", "a run")
+	s.step_hour()
+	near(s.runs[0].done_hours, 1.0, 0.0001, "the garage has full speed")
+	check(s.runs[1].done_hours < 1.0, "the office is slow: %s" % s.runs[1].done_hours)
+
+
+func test_a_pc_in_the_office_needs_no_port_of_the_router() -> void:
+	var s: GameState = _office(1)
+	for i: int in 3:
+		_add(s, Site.GARAGE)
+	_add(s, Site.OFFICE)
+	_model(s)
+	equal(s.ports(), 2, "the router")
+	equal(s.serve(s.machines[0].id) + s.serve(s.machines[1].id), "", "two PCs")
+	check(not s.serve(s.machines[2].id).is_empty(), "no port for a third one")
+	equal(s.serve(s.machines[3].id), "", "the rack has its own switch")
+	equal(s.ports_used(), 2, "the router does not see it")
+
+
+# --------------------------------------------------------------------------------- helpers
+
+func _types() -> Array:
+	return _events.map(func(event: Dictionary) -> String: return event["type"])
+
+
+func _state() -> GameState:
+	var parts: Catalog = Catalog.new()
+	for type: String in TYPES:
+		parts.add(TestParts.make(type))
+	parts.add(TestParts.make("psu", {"id": "psu_big", "capacity_w": 3000}))
+	for watts: int in [450, 600, 1000, 1200]:
+		parts.add(TestParts.make("gpu", {"id": "gpu_%d" % watts, "watts": watts}))
+	var s: GameState = GameState.create(parts, 7, ItemCatalog.new())
+	s.cash = 1000.0
+	s.happened.connect(func(event: Dictionary) -> void:
+		if (event["type"] as String).ends_with("tripped"):
+			_events.append(event))
+	return s
+
+
+func _office(racks: int) -> GameState:
+	var s: GameState = _state()
+	s.open_office()
+	for i: int in racks - 1:
+		s.find_site(Site.OFFICE).racks.append(Site.Rack.new())
+	return s
+
+
+func _ids(card_watts: int) -> Array[String]:
+	var ids: Array[String] = TYPES.duplicate()
+	if card_watts > 0:
+		ids[TYPES.find("gpu")] = "gpu_%d" % card_watts
+		ids[TYPES.find("psu")] = "psu_big"
+	return ids
+
+
+func _give_parts(s: GameState, card_watts: int = 0) -> void:
+	s.inventory.append_array(_ids(card_watts))
+
+
+func _build(s: GameState, card_watts: int = 0) -> PcBuild:
+	var build: PcBuild = PcBuild.new()
+	for id: String in _ids(card_watts):
+		build.place(s.catalog.find(id))
+	return build
+
+
+func _add(s: GameState, site_id: String, card_watts: int = 0) -> void:
+	_give_parts(s, card_watts)
+	equal(s.assemble(_build(s, card_watts), "PC", site_id), "", "a PC in the %s" % site_id)
+
+
+func _model(s: GameState) -> void:
+	var model: AiModel = AiModel.new()
+	model.id = 5000
+	model.name = "Test"
+	model.params_b = 0.1
+	model.tokens_b = 1.0
+	model.quality = 40.0
+	s.models.append(model)
+	s._next_id = 5001
+	s.live_model_id = model.id
+
+
+func _serve_all(s: GameState) -> void:
+	_model(s)
+	for machine: Machine in s.machines:
+		machine.job = Machine.Job.SERVE

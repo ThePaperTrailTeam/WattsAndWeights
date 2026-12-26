@@ -24,9 +24,13 @@ var build: PcBuild:
 		_read_build()
 var job: Job = Job.IDLE
 var is_on: bool = true
+## The place where it stands. In the office, `rack` and `slot` are numbers from 1. In the garage, both are 0.
+var site_id: String = Site.GARAGE
+var rack: int = 0
+var slot: int = 0
 ## The buff of the idle watts. `GameState` sets it.
 var idle_buff: float = 0.0
-## The share that the garage equipment takes from the heat of the watts. `GameState` sets it.
+## The share that the garage equipment or the rack takes from the heat of the watts. `GameState` sets it.
 var heat_cut: float = 0.0
 
 ## The sum of the speed of all cards, each multiplied by its efficiency.

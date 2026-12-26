@@ -8,7 +8,8 @@ extends RefCounted
 signal changed
 ## Comes before `changed`, when the state is complete. A listener can send a command.
 ## An event has `type`, `hour`, and the values for its text:
-## `breaker_tripped`: `watts`, `limit`.
+## `breaker_tripped`: `watts`, `limit`. It is the breaker of the garage.
+## `office_tripped`: `watts`, `limit`, and `rack`, which is 0 for the main breaker of the office.
 ## `supply_overload`: `machine`, `watts`, `capacity`.
 ## `training_done`: `name`, `quality`, `model_id`.
 ## `first_dollar`: `name` of the model.
@@ -66,7 +67,14 @@ var inventory: Array[String] = []
 var orders: Array[Dictionary] = []
 var machines: Array[Machine] = []
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-var breaker_on: bool = true
+## The places of the company. The garage is always the first one.
+var sites: Array[Site] = [Site.garage()]
+## The breaker of the garage.
+var breaker_on: bool:
+	get:
+		return sites[0].breaker_on
+	set(value):
+		sites[0].breaker_on = value
 ## The models that are ready.
 var models: Array[AiModel] = []
 var runs: Array[TrainingRun] = []
@@ -437,7 +445,7 @@ func user_limit() -> String:
 	return "pcs" if pcs < line_users() else "line"
 
 
-## The PCs that can serve at the same time.
+## The PCs of the garage that can serve at the same time. A rack in the office has its own switch.
 func ports() -> int:
 	return Internet.ROUTER_PORTS + _equipment.ports
 
@@ -445,7 +453,7 @@ func ports() -> int:
 func ports_used() -> int:
 	var used: int = 0
 	for machine: Machine in machines:
-		if machine.job == Machine.Job.SERVE:
+		if machine.job == Machine.Job.SERVE and machine.site_id == Site.GARAGE:
 			used += 1
 	return used
 
@@ -528,9 +536,9 @@ func equipment_watts() -> float:
 	return _equipment.watts if breaker_on else 0.0
 
 
-## Above this many watts, the breaker trips.
-func power_limit() -> float:
-	return RoomPower.LIMIT_W + _equipment.limit_w
+## Above this many watts, the breaker of this place trips.
+func power_limit(site_id: String = Site.GARAGE) -> float:
+	return Site.OFFICE_LIMIT_W if site_id == Site.OFFICE else RoomPower.LIMIT_W + _equipment.limit_w
 
 
 ## What the garage is like with one more piece of equipment, and with the breaker as it is now:
@@ -543,7 +551,7 @@ func equipment_preview(id: String) -> Dictionary:
 		_set_equipment(Equipment.of(_owned() + ([item] as Array[StoreItem])))
 	var room_c: float = temperature()
 	var hottest: float = room_c
-	for machine: Machine in machines:
+	for machine: Machine in machines_in(Site.GARAGE):
 		hottest = maxf(hottest, machine.temperature(room_c))
 	var result: Dictionary = {
 		"hottest_c": hottest, "watts": power_watts(), "limit_w": power_limit(), "ports": ports(),
@@ -552,17 +560,26 @@ func equipment_preview(id: String) -> Dictionary:
 	return result
 
 
-## Why these parts do not make a machine, or an empty text.
-func assemble_problem(build: PcBuild) -> String:
-	var problem: String = full_garage_problem()
+## Why these parts do not make a machine in this place, or an empty text.
+func assemble_problem(build: PcBuild, site_id: String = Site.GARAGE) -> String:
+	var problem: String = full_garage_problem() if site_id == Site.GARAGE else full_office_problem()
 	return problem if not problem.is_empty() else _parts_problem(build, inventory)
 
 
 ## Why there is no place for one more machine, or an empty text.
 func full_garage_problem() -> String:
-	if machines.size() < MAX_MACHINES:
+	if _count_in(Site.GARAGE) < MAX_MACHINES:
 		return ""
 	return "The garage is full. It has places for %d machines." % MAX_MACHINES
+
+
+## Why the office has no place for one more machine, or an empty text.
+func full_office_problem() -> String:
+	if not has_office():
+		return "You do not have an office."
+	if free_place().x > 0:
+		return ""
+	return "Each rack is full. The office has places for %d machines." % (find_site(Site.OFFICE).racks.size() * Site.RACK_PLACES)
 
 
 ## Why a PC cannot be made from these ids, or an empty text.
@@ -580,12 +597,12 @@ func _parts_problem(build: PcBuild, ids: Array[String]) -> String:
 	return ""
 
 
-## The machine gets its own copy of `build`.
-func assemble(build: PcBuild, name: String) -> String:
+## The machine gets its own copy of `build`. In the office, it goes to the first free place.
+func assemble(build: PcBuild, name: String, site_id: String = Site.GARAGE) -> String:
 	var clean_name: String = name.strip_edges()
 	if clean_name.is_empty():
 		return "Give the PC a name."
-	var problem: String = assemble_problem(build)
+	var problem: String = assemble_problem(build, site_id)
 	if not problem.is_empty():
 		return problem
 	var ids: Array[String] = []
@@ -600,9 +617,14 @@ func assemble(build: PcBuild, name: String) -> String:
 	machine.id = _take_id()
 	machine.name = clean_name
 	machine.build = own_build
-	machine.is_on = breaker_on
+	machine.site_id = site_id
+	if site_id == Site.OFFICE:
+		var place: Vector2i = free_place()
+		machine.rack = place.x
+		machine.slot = place.y
+	machine.is_on = _has_power(machine)
 	machine.idle_buff = buff("idle_watts")
-	machine.heat_cut = machine_cut()
+	_set_heat_cut(machine)
 	machines.append(machine)
 	return _done()
 
@@ -717,7 +739,7 @@ func serve_problem(machine_id: int) -> String:
 	var model: AiModel = live_model()
 	if model == null:
 		return "You must release a model first."
-	if ports_used() >= ports():
+	if find_machine(machine_id).site_id == Site.GARAGE and ports_used() >= ports():
 		return "The router has no free port. Buy a network switch in the store, or stop a PC that serves."
 	return _fit_problem(model, find_machine(machine_id))
 
@@ -752,15 +774,16 @@ func rent_out(machine_id: int) -> String:
 
 ## The money that all rentals give in one hour now. A hot machine gives less.
 func rent_per_hour() -> float:
-	return _rent_in(temperature())
+	_read_rooms()
+	return _rent_now()
 
 
-func _rent_in(room_c: float) -> float:
+func _rent_now() -> float:
 	var total: float = 0.0
 	for machine: Machine in machines:
 		if machine.is_on and machine.job == Machine.Job.RENT:
 			total += Market.rent(machine.work_tflops()) \
-					* RoomPower.speed_factor(machine.temperature(room_c))
+					* RoomPower.speed_factor(machine.temperature(find_site(machine.site_id).room_c))
 	return total
 
 
@@ -981,26 +1004,41 @@ static func _ids(build: PcBuild) -> Array[String]:
 	return ids
 
 
-## Turns the power on again. Each machine keeps the job that it had.
-func reset_breaker() -> String:
-	if breaker_on:
+## Turns the power on again. Each machine keeps the job that it had. `rack` is the number of a
+## rack in the office, or 0 for the main breaker of the place.
+func reset_breaker(site_id: String = Site.GARAGE, rack: int = 0) -> String:
+	var site: Site = find_site(site_id)
+	if site == null:
+		return "You do not have this place: %s." % site_id
+	var one: Site.Rack = site.rack(rack)
+	if rack != 0 and one == null:
+		return "The %s has no rack with the number %d." % [site.title(), rack]
+	if one.breaker_on if one != null else site.breaker_on:
 		return "The breaker is already on."
-	breaker_on = true
+	if one != null:
+		one.breaker_on = true
+	else:
+		site.breaker_on = true
 	for machine: Machine in machines:
-		machine.is_on = true
+		if machine.site_id == site_id and (rack == 0 or machine.rack == rack):
+			machine.is_on = site.has_power(machine.rack)
 	return _done()
 
 
 ## Moves the game by one hour.
 func step_hour() -> void:
 	# A run that ends in this hour used its power for the full hour.
-	var watts: float = _step_power()
-	_step_training(temperature_at(watts))
-	# The room is the same for the users and for the rentals, so the step reads it one time.
-	var room_c: float = temperature()
-	var limit: float = minf(minf(target_users(), _capacity_in(room_c)), line_users())
+	for machine: Machine in machines:
+		_check_supply(machine)
+	var watts: float = 0.0
+	for site: Site in sites:
+		watts += _step_office_power(site) if site.is_office() else _step_power()
+	_step_training()
+	# The rooms are the same for the users and for the rentals, so the step reads them one time.
+	_read_rooms()
+	var limit: float = minf(minf(target_users(), _capacity_now()), line_users())
 	users = Market.next_users(users, limit, buff("user_growth"))
-	_step_money(watts, limit, _rent_in(room_c))
+	_step_money(watts, limit, _rent_now())
 	hour += 1
 	if hour % 24 == 0:
 		_send_bill()
@@ -1031,17 +1069,18 @@ func target_users() -> float:
 
 ## The users that the machines can serve now. A hot machine serves fewer users.
 func capacity() -> float:
-	return _capacity_in(temperature())
+	_read_rooms()
+	return _capacity_now()
 
 
-func _capacity_in(room_c: float) -> float:
+func _capacity_now() -> float:
 	var model: AiModel = live_model()
 	if model == null:
 		return 0.0
 	var bandwidth: float = 0.0
 	for machine: Machine in machines:
 		if machine.is_on and machine.job == Machine.Job.SERVE:
-			bandwidth += machine.bandwidth_gbs * RoomPower.speed_factor(machine.temperature(room_c))
+			bandwidth += machine.bandwidth_gbs * RoomPower.speed_factor(machine.temperature(find_site(machine.site_id).room_c))
 	return Market.capacity(bandwidth, model.params_b)
 
 
@@ -1075,17 +1114,111 @@ func goal() -> String:
 	return ""
 
 
-## The watts that all machines and the equipment draw now.
-func power_watts() -> float:
+## The watts that all machines of this place and its equipment draw now.
+func power_watts(site_id: String = Site.GARAGE) -> float:
+	if site_id != Site.GARAGE:
+		var watts: float = _pc_watts(site_id)
+		return watts + find_site(site_id).cooling_watts(watts) if has_office() else 0.0
 	var total: float = equipment_watts()
 	for machine: Machine in machines:
-		total += machine.watts()
+		if machine.site_id == Site.GARAGE:
+			total += machine.watts()
 	return total
 
 
+## The watts that the PCs of one rack draw now.
+func rack_watts(rack: int) -> float:
+	return _pc_watts(Site.OFFICE, rack)
+
+
 ## The temperature of the room in degrees Celsius.
-func temperature() -> float:
+func temperature(site_id: String = Site.GARAGE) -> float:
+	if site_id != Site.GARAGE:
+		return find_site(site_id).office_temperature(_pc_watts(site_id)) if has_office() else RoomPower.ROOM_C
 	return temperature_at(power_watts())
+
+
+## The temperature of the room where this machine stands.
+func room_of(machine: Machine) -> float:
+	return temperature(machine.site_id)
+
+
+## The place with this id. Null if the company does not have it.
+func find_site(site_id: String) -> Site:
+	for site: Site in sites:
+		if site.id == site_id:
+			return site
+	return null
+
+
+func has_office() -> bool:
+	return sites.size() > 1
+
+
+## Opens the office with one empty rack. It takes no money, because the move has its own price.
+func open_office() -> String:
+	if has_office():
+		return "You have an office already."
+	sites.append(Site.office())
+	return _done()
+
+
+## The machines of one place, in the order of the player.
+func machines_in(site_id: String) -> Array[Machine]:
+	return machines.filter(func(machine: Machine) -> bool: return machine.site_id == site_id)
+
+
+## The machine in a place of a rack in the office. Null if the place is empty.
+func machine_at(rack: int, slot: int) -> Machine:
+	for machine: Machine in machines:
+		if machine.site_id == Site.OFFICE and machine.rack == rack and machine.slot == slot:
+			return machine
+	return null
+
+
+## The first free place of the office: the rack, then the slot, both from 1. (0, 0) if there is none.
+func free_place() -> Vector2i:
+	var office: Site = find_site(Site.OFFICE)
+	for rack: int in (0 if office == null else office.racks.size()):
+		for slot: int in Site.RACK_PLACES:
+			if machine_at(rack + 1, slot + 1) == null:
+				return Vector2i(rack + 1, slot + 1)
+	return Vector2i.ZERO
+
+
+func _count_in(site_id: String) -> int:
+	var count: int = 0
+	for machine: Machine in machines:
+		count += int(machine.site_id == site_id)
+	return count
+
+
+## The watts of the PCs of a place, or of one rack of it.
+func _pc_watts(site_id: String, rack: int = 0) -> float:
+	var total: float = 0.0
+	for machine: Machine in machines:
+		if machine.site_id == site_id and (rack == 0 or machine.rack == rack):
+			total += machine.watts()
+	return total
+
+
+## The watts of the whole company now.
+func _all_watts() -> float:
+	var total: float = 0.0
+	for site: Site in sites:
+		total += power_watts(site.id)
+	return total
+
+
+func _has_power(machine: Machine) -> bool:
+	var site: Site = find_site(machine.site_id)
+	return site != null and site.has_power(machine.rack)
+
+
+## The step asks for a room many times, so each place keeps its temperature.
+func _read_rooms() -> void:
+	for site: Site in sites:
+		site.room_c = temperature(site.id)
 
 
 ## No more users than this can pay.
@@ -1095,22 +1228,51 @@ func _user_limit() -> float:
 
 ## The watts of this hour. A garage that needs too many of them gets none.
 func _step_power() -> float:
-	for machine: Machine in machines:
-		_check_supply(machine)
 	var watts: float = power_watts()
 	var limit: float = power_limit()
+	sites[0].room_c = temperature_at(watts)
 	if watts <= limit:
 		return watts
 	breaker_on = false
-	for machine: Machine in machines:
-		machine.is_on = false
+	_turn_off(Site.GARAGE)
+	sites[0].room_c = temperature_at(0.0)
 	_events.append({
 		"type": "breaker_tripped", "watts": ceili(watts), "limit": floori(limit),
 	})
 	return 0.0
 
 
-func _step_training(room_c: float) -> void:
+## The watts of this hour in the office. First each rack has its own breaker, then the room has one.
+func _step_office_power(site: Site) -> float:
+	for number: int in range(1, site.racks.size() + 1):
+		var of_rack: float = _pc_watts(site.id, number)
+		if of_rack > Site.RACK_LIMIT_W:
+			site.rack(number).breaker_on = false
+			_turn_off(site.id, number)
+			_events.append({
+				"type": "office_tripped", "rack": number,
+				"watts": ceili(of_rack), "limit": floori(Site.RACK_LIMIT_W),
+			})
+	var watts: float = power_watts(site.id)
+	if watts > Site.OFFICE_LIMIT_W:
+		site.breaker_on = false
+		_turn_off(site.id)
+		_events.append({
+			"type": "office_tripped", "rack": 0,
+			"watts": ceili(watts), "limit": floori(Site.OFFICE_LIMIT_W),
+		})
+		watts = 0.0
+	site.room_c = temperature(site.id)
+	return watts
+
+
+func _turn_off(site_id: String, rack: int = 0) -> void:
+	for machine: Machine in machines:
+		if machine.site_id == site_id and (rack == 0 or machine.rack == rack):
+			machine.is_on = false
+
+
+func _step_training() -> void:
 	if runs.is_empty():
 		return
 	# A run that ends leaves the list, so the loop reads a copy.
@@ -1118,7 +1280,7 @@ func _step_training(room_c: float) -> void:
 		var machine: Machine = find_machine(run.machine_id)
 		if not machine.is_on:
 			continue
-		run.done_hours += training_speed(machine.temperature(room_c))
+		run.done_hours += training_speed(machine.temperature(find_site(machine.site_id).room_c))
 		if run.done_hours >= run.total_hours:
 			_finish_run(run, machine)
 
@@ -1142,7 +1304,7 @@ func _step_internet() -> void:
 	if events.is_empty():
 		return
 	_events.append_array(events)
-	_set_rates(power_watts(), _user_limit())
+	_set_rates(_all_watts(), _user_limit())
 	_check_goals()
 
 
@@ -1170,7 +1332,11 @@ func _owned() -> Array[StoreItem]:
 func _set_equipment(all: Equipment) -> void:
 	_equipment = all
 	for machine: Machine in machines:
-		machine.heat_cut = all.machine_cut
+		_set_heat_cut(machine)
+
+
+func _set_heat_cut(machine: Machine) -> void:
+	machine.heat_cut = Site.RACK_CUT if machine.site_id == Site.OFFICE else _equipment.machine_cut
 
 
 ## The kind of a look that the player can use, or an empty text.
@@ -1346,7 +1512,7 @@ func _job_problem(machine_id: int) -> String:
 		return "%s is busy. You must stop it first." % machine.name
 	if not machine.has_card():
 		return "%s has no graphics card, so it cannot train or serve a model." % machine.name
-	if not breaker_on:
+	if not _has_power(machine):
 		return "The breaker is off. Reset it first."
 	return ""
 
@@ -1403,7 +1569,7 @@ static func _rounded_up(gigabytes: float) -> float:
 
 ## The end of each command that succeeds.
 func _done() -> String:
-	_set_rates(power_watts(), _user_limit())
+	_set_rates(_all_watts(), _user_limit())
 	_check_goals()
 	_send()
 	return ""
@@ -1584,7 +1750,7 @@ func _needed_users() -> float:
 
 ## True if the parts of a loaded state agree. The step depends on each of these rules.
 func _is_consistent() -> bool:
-	if machines.size() > MAX_MACHINES:
+	if not _is_placed():
 		return false
 	for index: int in goals_done.size():
 		if not Goals.LIST.has(goals_done[index]) or goals_done.find(goals_done[index]) != index:
@@ -1611,12 +1777,13 @@ func _is_consistent() -> bool:
 		return false
 	var training: int = 0
 	for machine: Machine in machines:
-		if machine.is_on and not breaker_on:
+		var has_power: bool = _has_power(machine)
+		if machine.is_on and not has_power:
 			return false
 		if machine.job == Machine.Job.IDLE:
 			continue
 		# Only the breaker turns off a machine that keeps its job.
-		if not machine.has_card() or machine.is_on != breaker_on:
+		if not machine.has_card() or machine.is_on != has_power:
 			return false
 		if machine.job == Machine.Job.TRAIN:
 			training += 1
@@ -1628,6 +1795,25 @@ func _is_consistent() -> bool:
 				or ModelMath.serve_memory_gb(live_model().params_b) > machine.memory_gb):
 			return false
 	return training == runs.size()
+
+
+## True if each place comes one time, and each machine has its own place in one of them.
+func _is_placed() -> bool:
+	for index: int in sites.size():
+		if find_site(sites[index].id) != sites[index]:
+			return false
+	if _count_in(Site.GARAGE) > MAX_MACHINES:
+		return false
+	for machine: Machine in machines:
+		if machine.site_id == Site.GARAGE:
+			if machine.rack != 0 or machine.slot != 0:
+				return false
+			continue
+		var site: Site = find_site(machine.site_id)
+		if site == null or site.rack(machine.rack) == null or machine.slot < 1 \
+				or machine_at(machine.rack, machine.slot) != machine:
+			return false
+	return true
 
 
 func _take_id() -> int:
