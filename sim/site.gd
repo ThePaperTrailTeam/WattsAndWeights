@@ -96,3 +96,26 @@ func _cooled(pc_watts: float) -> float:
 		if one.has_cooling:
 			most += COOLING_W
 	return minf(pc_watts, most)
+
+
+func to_dict() -> Dictionary:
+	return {
+		"id": id, "breaker_on": breaker_on,
+		"racks": racks.map(func(one: Rack) -> Dictionary: return {
+			"breaker_on": one.breaker_on, "has_cooling": one.has_cooling}),
+	}
+
+
+## The values must also agree. `read.ok` is false if they do not.
+static func from_dict(d: Dictionary, read: GameState.Reader) -> Site:
+	var made: Site = Site.new()
+	made.id = read.text(d, "id")
+	made.breaker_on = read.flag(d, "breaker_on")
+	for entry: Dictionary in read.dictionaries(d, "racks"):
+		var one: Rack = Rack.new()
+		one.breaker_on = read.flag(entry, "breaker_on")
+		one.has_cooling = read.flag(entry, "has_cooling")
+		made.racks.append(one)
+	if not LATER.has(made.id) or made.racks.is_empty() or made.racks.size() > MAX_RACKS:
+		read.ok = false
+	return made

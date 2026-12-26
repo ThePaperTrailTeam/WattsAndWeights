@@ -346,6 +346,8 @@ func test_bad_values() -> void:
 		[["live_model_id"], 77], [["live_model_id"], 0], [["breaker_on"], false],
 		[["breaker_on"], 1], [["next_id"], 1], [["text_memory"], []],
 		[["earned"], "x"], [["can_warn"], null],
+		[["sites"], {}], [["sites"], [{"id": "moon", "breaker_on": true, "racks": []}]],
+		[["machines", 0, "site"], "office"], [["machines", 0, "rack"], 1], [["machines", 0, "slot"], 1],
 		[["internet"], []], [["internet"], {"plan": "small"}], [["internet", "since"], s.hour + 1],
 	]
 	for change: Array in changes:
@@ -417,6 +419,7 @@ func test_a_save_of_version_1_loses_nothing() -> void:
 	want.merge(NEW_IN_4)
 	want["goals_done"] = ["second_pc", "quality_20", "fast_line"]
 	want["internet"] = NEW_IN_5.merged({"plan": "large", "since": s.hour}, true)
+	_add_places(want)
 	equal(s.to_dict(), want, "all values")
 
 
@@ -435,7 +438,7 @@ func test_a_game_of_version_1_continues() -> void:
 
 
 func test_the_first_save_keeps_the_old_save() -> void:
-	for version: int in [1, 2, 3, 4]:
+	for version: int in [1, 2, 3, 4, 5]:
 		var s: GameState = _load_old(version)
 		if s == null:
 			return
@@ -446,12 +449,12 @@ func test_the_first_save_keeps_the_old_save() -> void:
 			equal(_read(copy), _old(version), "%s after save %d" % [copy, i + 1])
 		for file: String in ["save.json", "save.bak"]:
 			var saved: Dictionary = JSON.parse_string(_read(file))
-			equal(saved["version"], 5, file)
+			equal(saved["version"], 6, file)
 
 
 ## The newest save is damaged, so the only good save of the old version is the backup.
 func test_an_old_backup_is_also_kept() -> void:
-	for version: int in [1, 2, 3, 4]:
+	for version: int in [1, 2, 3, 4, 5]:
 		_write("save.bak", _old(version))
 		_write("save.json", "{")
 		var s: GameState = _store.load_latest(_old_catalog(), _old_items())
@@ -464,7 +467,7 @@ func test_an_old_backup_is_also_kept() -> void:
 
 
 func test_a_damaged_copy_of_an_old_save_is_written_again() -> void:
-	for version: int in [1, 2, 3, 4]:
+	for version: int in [1, 2, 3, 4, 5]:
 		var s: GameState = _load_old(version)
 		_write("save.v%d.bak" % version, "{")
 		equal(_store.save(s), "", "save")
@@ -494,6 +497,7 @@ func test_a_save_of_version_2_loses_nothing() -> void:
 	want.merge(NEW_IN_4)
 	want["goals_done"] = ["second_pc", "quality_20", "fast_line"]
 	want["internet"] = NEW_IN_5.merged({"plan": "large", "since": s.hour}, true)
+	_add_places(want)
 	equal(s.to_dict(), want, "all values")
 	while s.hour < 69 * 24:
 		s.step_hour()
@@ -517,6 +521,7 @@ func test_a_save_of_version_3_loses_nothing() -> void:
 	want["internet"] = NEW_IN_5.merged({"plan": "large", "since": 800}, true)
 	want["items"].append({"id": "garage_switch", "name": "Switch", "price": 0.0})
 	want["mailbox"] = s.mailbox.to_dict()
+	_add_places(want)
 	equal(s.to_dict(), want, "all values")
 	for i: int in 48:
 		s.step_hour()
@@ -537,6 +542,7 @@ func test_a_save_of_version_4_stays_a_good_game() -> void:
 	want["items"].append({"id": "garage_switch", "name": "Switch", "price": 0.0})
 	want["goals_done"].append("fast_line")
 	want["mailbox"] = s.mailbox.to_dict()
+	_add_places(want)
 	equal(s.to_dict(), want, "all values")
 	var users: float = s.users
 	near(users, 238.183, 0.001, "the users")
@@ -554,6 +560,19 @@ func test_a_save_of_version_4_stays_a_good_game() -> void:
 	equal(_store.save(s), "", "save")
 	var again: GameState = _store.load_latest(s.catalog, s.item_catalog)
 	equal(again.to_dict() if again else {}, s.to_dict(), "the new save")
+
+
+func test_a_save_of_version_5_loses_nothing() -> void:
+	var s: GameState = _load_old(5)
+	if s == null:
+		return
+	equal(_store.notice, "", "no notice")
+	var old: Dictionary = JSON.parse_string(_old(5))
+	var want: Dictionary = _store._decode(old["state"])
+	_add_places(want)
+	equal(s.to_dict(), want, "all values")
+	check(not s.has_office(), "an old save has only the garage")
+	equal(s.machines_in(Site.GARAGE).size(), s.machines.size(), "each PC stands in the garage")
 
 
 func test_a_new_game_has_no_copy_of_an_old_save() -> void:
@@ -583,6 +602,13 @@ func test_the_notice_names_an_item_that_does_not_exist_any_more() -> void:
 	_store.load_latest(s.catalog, ItemCatalog.new())
 	check(_store.notice.contains("backup") and _store.notice.contains("Desk"),
 			"both facts: " + _store.notice)
+
+
+## The values that a save before version 6 does not have.
+func _add_places(want: Dictionary) -> void:
+	want["sites"] = []
+	for machine: Dictionary in want["machines"]:
+		machine.merge({"site": "garage", "rack": 0, "slot": 0})
 
 
 func _old(version: int) -> String:

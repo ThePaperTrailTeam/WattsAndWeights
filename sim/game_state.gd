@@ -156,6 +156,7 @@ func to_dict() -> Dictionary:
 		"hour": hour, "cash": cash, "price": price, "users": users, "earned": earned,
 		"income_per_hour": income_per_hour, "cost_per_hour": cost_per_hour,
 		"can_warn": _can_warn, "breaker_on": breaker_on, "live_model_id": live_model_id,
+		"sites": sites.slice(1).map(func(site: Site) -> Dictionary: return site.to_dict()),
 		"inventory": inventory.duplicate(), "orders": orders.duplicate(true),
 		"ledger": ledger.to_list(), "internet": internet.to_dict(),
 		"items": items.map(_item_to_dict), "active": active.duplicate(),
@@ -189,6 +190,8 @@ static func from_dict(d: Dictionary, parts: Catalog, shop: ItemCatalog = null,
 	state.cost_per_hour = read.number(d, "cost_per_hour", 0.0, MAX_MONEY)
 	state._can_warn = read.flag(d, "can_warn")
 	state.breaker_on = read.flag(d, "breaker_on")
+	for entry: Dictionary in read.dictionaries(d, "sites"):
+		state.sites.append(Site.from_dict(entry, read))
 	state.live_model_id = read.integer(d, "live_model_id", 0, MAX_COUNT)
 	state.inventory = read.texts(d, "inventory")
 	for entry: Dictionary in read.dictionaries(d, "orders"):
@@ -1604,6 +1607,7 @@ func _item_to_dict(id: String) -> Dictionary:
 static func _machine_to_dict(machine: Machine) -> Dictionary:
 	return {
 		"id": machine.id, "name": machine.name, "job": int(machine.job), "is_on": machine.is_on,
+		"site": machine.site_id, "rack": machine.rack, "slot": machine.slot,
 		"parts": machine.build.all_parts().map(func(part: Part) -> String: return part.id),
 	}
 
@@ -1628,6 +1632,9 @@ static func _machine_from_dict(d: Dictionary, parts: Catalog, read: Reader) -> M
 	machine.name = read.text(d, "name")
 	machine.job = read.integer(d, "job", 0, Machine.Job.size() - 1) as Machine.Job
 	machine.is_on = read.flag(d, "is_on")
+	machine.site_id = read.text(d, "site")
+	machine.rack = read.integer(d, "rack", 0, Site.MAX_RACKS)
+	machine.slot = read.integer(d, "slot", 0, Site.RACK_PLACES)
 	var build: PcBuild = _build_from(read.texts(d, "parts"), parts)
 	if build == null or not build.can_start():
 		read.ok = false

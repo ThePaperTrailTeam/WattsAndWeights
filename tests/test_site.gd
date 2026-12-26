@@ -198,6 +198,54 @@ func test_a_pc_in_the_office_needs_no_port_of_the_router() -> void:
 	equal(s.ports_used(), 2, "the router does not see it")
 
 
+func test_an_office_game_saves_and_loads() -> void:
+	var s: GameState = _office(2)
+	s.find_site(Site.OFFICE).rack(2).has_cooling = true
+	_add(s, Site.GARAGE)
+	for i: int in 8:
+		_add(s, Site.OFFICE)
+	_serve_all(s)
+	for i: int in 30:
+		s.step_hour()
+	var folder: String = OS.get_cache_dir().path_join("ww_site_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()])
+	var store: SaveStore = SaveStore.new(folder)
+	store.lines = s.internet.plans
+	equal(store.save(s), "", "save")
+	var again: GameState = store.load_latest(s.catalog, s.item_catalog)
+	equal(again.to_dict() if again else {}, s.to_dict(), "equal after the load")
+	if again != null:
+		for i: int in 200:
+			s.step_hour()
+			again.step_hour()
+		equal(again.to_dict(), s.to_dict(), "the same future")
+	remove_folder(folder)
+
+
+func test_a_place_that_does_not_agree_makes_a_bad_save() -> void:
+	var s: GameState = _office(1)
+	_add(s, Site.GARAGE)
+	_add(s, Site.OFFICE)
+	_add(s, Site.OFFICE)
+	check(_read(s, s.to_dict()) != null, "the state is good")
+	var changes: Array[Array] = [
+		[["sites"], []], [["sites", 0, "id"], "garage"], [["sites", 0, "racks"], []], [["sites", 0, "breaker_on"], 1],
+		[["sites", 0, "breaker_on"], false], [["sites", 0, "racks", 0, "breaker_on"], false],
+		[["sites", 0, "racks", 0, "has_cooling"], null], [["machines", 1, "slot"], 2], [["machines", 1, "slot"], 0],
+		[["machines", 1, "slot"], 7], [["machines", 1, "rack"], 2], [["machines", 1, "rack"], 0],
+		[["machines", 0, "slot"], 1], [["machines", 1, "site"], "garage"], [["machines", 0, "site"], "moon"],
+	]
+	for change: Array in changes:
+		var d: Dictionary = s.to_dict()
+		var place: Variant = d
+		for key: Variant in (change[0] as Array).slice(0, -1):
+			place = place[key]
+		place[change[0][-1]] = change[1]
+		equal(_read(s, d), null, "%s = %s" % change)
+	var twice: Dictionary = s.to_dict()
+	twice["sites"].append(twice["sites"][0].duplicate(true))
+	equal(_read(s, twice), null, "two offices")
+
+
 func test_the_finances_show_the_office_only_after_the_move() -> void:
 	var s: GameState = _state()
 	check(not MoneyReport.kinds(s).has("office"), "no row in the garage")
@@ -206,6 +254,10 @@ func test_the_finances_show_the_office_only_after_the_move() -> void:
 
 
 # --------------------------------------------------------------------------------- helpers
+
+func _read(s: GameState, d: Dictionary) -> GameState:
+	return GameState.from_dict(d, s.catalog, s.item_catalog, s.internet.plans)
+
 
 func _types() -> Array:
 	return _events.map(func(event: Dictionary) -> String: return event["type"])

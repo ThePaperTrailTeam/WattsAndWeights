@@ -13,7 +13,8 @@ extends RefCounted
 
 ## Version 2 added the orders and the ledger. Version 3 added the items and
 ## the mail. Version 4 added the repairs and the goals. Version 5 added the internet.
-const VERSION: int = 5
+## Version 6 added the places of the company.
+const VERSION: int = 6
 const FILE: String = "save.json"
 const BACKUP: String = "save.bak"
 const TEMPORARY: String = "save.tmp"
@@ -253,6 +254,11 @@ func _read_values(file: String) -> Dictionary:
 	if version < 5:
 		# `GameState.from_dict` gives the line that this save needs.
 		values["internet"] = {}
+	if version < 6:
+		values["sites"] = []
+		for machine: Variant in values.get("machines", []):
+			if machine is Dictionary:
+				(machine as Dictionary).merge({"site": Site.GARAGE, "rack": 0, "slot": 0})
 	_version = int(version)
 	var time: Variant = parser.data.get("saved_at")
 	_saved_at = int(time) if time is float and time > 0.0 else 0
