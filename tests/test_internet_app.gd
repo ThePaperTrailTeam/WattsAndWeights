@@ -41,7 +41,7 @@ func test_the_program_shows_the_line_of_now() -> void:
 	equal(app.line_label.text, "Test small, Small", "the line")
 	equal(app.state_label.text, "The line works.", "its state")
 	equal(app.users_label.text, "0 of 10", "the users")
-	equal(app.ports_label.text, "1 of 4", "the ports")
+	equal(app.ports_label.text, "1 of 2", "the ports")
 	equal(app.fee_label.text, "$72.00", "the fee")
 	equal(app.list.ids(), ["small", "middle", "large", "second"] as Array[String], "all lines")
 	equal(app.list.rows[0].cells[4], "Your line", "the present one")
@@ -184,15 +184,15 @@ func test_the_models_say_that_the_line_is_out() -> void:
 
 func test_the_paper_says_that_no_port_is_free() -> void:
 	var state: GameState = _selling()
-	for count: int in 4:
+	for count: int in 2:
 		_build(state)
-	equal(JobPaper.short_reason(state, state.machines[4], true), "", "a free port")
-	for index: int in 4:
+	equal(JobPaper.short_reason(state, state.machines[2], true), "", "a free port")
+	for index: int in 2:
 		equal(state.serve(state.machines[index].id), "", "serve")
-	equal(JobPaper.short_reason(state, state.machines[4], true), "no free port", "four PCs serve")
-	equal(JobPaper.short_reason(state, state.machines[4], false), "", "it can still train")
+	equal(JobPaper.short_reason(state, state.machines[2], true), "no free port", "two PCs serve")
+	equal(JobPaper.short_reason(state, state.machines[2], false), "", "it can still train")
 	state.buy_item("switch")
-	equal(JobPaper.short_reason(state, state.machines[4], true), "", "with a switch")
+	equal(JobPaper.short_reason(state, state.machines[2], true), "", "with a switch")
 
 
 func test_the_paper_knows_the_limit_of_the_line() -> void:
@@ -213,7 +213,7 @@ func test_the_store_shows_the_ports() -> void:
 	var app: StoreApp = StoreApp.new()
 	app.bind(state)
 	app.select("switch")
-	check(app.facts_label.text.contains("Ports of the router: 4 now, 12 with it"), app.facts_label.text)
+	check(app.facts_label.text.contains("Ports of the router: 2 now, 10 with it"), app.facts_label.text)
 	app.free()
 
 

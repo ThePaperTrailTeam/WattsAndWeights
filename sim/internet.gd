@@ -8,8 +8,9 @@ extends RefCounted
 
 ## A garage has no outage in this many days after it gets its first line.
 const QUIET_DAYS: int = 30
-## The router comes with the first line. Each PC that serves needs one port.
-const ROUTER_PORTS: int = 4
+## The router comes with the first line. Each PC that serves needs one free port, and the house uses
+## the other ports of the router.
+const ROUTER_PORTS: int = 2
 
 var plans: LineCatalog
 var plan_id: String

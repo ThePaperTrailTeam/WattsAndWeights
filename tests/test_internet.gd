@@ -216,24 +216,24 @@ func test_an_outage_with_a_bill_and_a_trip() -> void:
 		equal(keys.count(key), 1, key)
 
 
-func test_the_router_has_four_ports() -> void:
-	var s: GameState = _serving(4)
+func test_the_router_has_two_free_ports() -> void:
+	var s: GameState = _serving(2)
 	_add(s)
-	var fifth: int = s.machines[4].id
-	equal([s.ports(), s.ports_used()], [4, 4], "all ports are in use")
-	check(s.serve_problem(fifth).contains("no free port"), s.serve_problem(fifth))
-	check(not s.serve(fifth).is_empty(), "it does not serve")
-	equal(s.rent_out(fifth), "", "a rental needs no port of its own")
-	s.stop(fifth)
+	var third: int = s.machines[2].id
+	equal([s.ports(), s.ports_used()], [2, 2], "all ports are in use")
+	check(s.serve_problem(third).contains("no free port"), s.serve_problem(third))
+	check(not s.serve(third).is_empty(), "it does not serve")
+	equal(s.rent_out(third), "", "a rental needs no port of its own")
+	s.stop(third)
 	equal(s.buy_item("switch"), "", "buy the switch")
-	equal(s.ports(), 12, "more ports")
-	for i: int in 3:
+	equal(s.ports(), 10, "more ports")
+	for i: int in 5:
 		_add(s)
 	for machine: Machine in s.machines:
 		if machine.job == Machine.Job.IDLE:
 			equal(s.serve(machine.id), "", machine.name)
 	equal(s.ports_used(), 8, "eight PCs serve")
-	equal(s.equipment_preview("")["ports"], 12, "the preview")
+	equal(s.equipment_preview("")["ports"], 10, "the preview")
 
 
 func test_the_line_is_in_the_save_data() -> void:
@@ -270,9 +270,9 @@ func test_a_lost_plan_becomes_a_different_one() -> void:
 
 ## Eight PCs serve 40 users in a save from before the internet.
 func test_an_old_save_keeps_its_users() -> void:
-	var s: GameState = _serving(4)
+	var s: GameState = _serving(2)
 	s.buy_item("switch")
-	for i: int in 4:
+	for i: int in 6:
 		_add(s)
 		equal(s.serve(s.machines[-1].id), "", "serve")
 	s.items.clear()
@@ -281,7 +281,7 @@ func test_an_old_save_keeps_its_users() -> void:
 	if old == null:
 		check(false, "it loads")
 		return
-	equal([old.internet.plan_id, old.ports()], ["large", 12], "the line and the switch")
+	equal([old.internet.plan_id, old.ports()], ["large", 10], "the line and the switch")
 	near(old.paying_users(), 40.0, 1e-6, "all users stay")
 	near(old.cash, s.cash, 1e-9, "a gift costs nothing")
 	equal(_line_mails(old), ["line_gift_switch"], "one mail")

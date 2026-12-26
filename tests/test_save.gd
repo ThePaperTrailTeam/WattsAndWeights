@@ -542,7 +542,7 @@ func test_a_save_of_version_4_stays_a_good_game() -> void:
 	near(users, 238.183, 0.001, "the users")
 	near(s.paying_users(), minf(users, s.capacity()), 1e-9, "the line carries all that the PCs serve")
 	check(s.paying_users() > 0.75 * users, "most of them pay: %s" % s.paying_users())
-	equal([s.ports_used(), s.ports()], [8, 12], "each PC has a port")
+	equal([s.ports_used(), s.ports()], [8, 10], "each PC has a port")
 	var gifts: Array = s.mailbox.mails().filter(
 			func(m: Dictionary) -> bool: return m["key"].begins_with("line_"))
 	equal(gifts.map(func(m: Dictionary) -> String: return m["key"]), ["line_gift_switch"], "one mail")
