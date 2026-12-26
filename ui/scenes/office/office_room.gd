@@ -57,6 +57,11 @@ static func state_of(game: GameState) -> OfficeWorld.State:
 	var pcs: Array[Machine] = game.machines_in(Site.OFFICE)
 	out.is_first_day = pcs.is_empty()
 	out.has_dentist_chair = site.racks.size() < 2
+	for index: int in Staff.JOBS.size():
+		if game.person(Staff.JOBS[index]) != null:
+			out.desks[index] = OfficeWorld.Desk.USED
+		elif not out.is_first_day:
+			out.desks[index] = OfficeWorld.Desk.FREE
 	out.breaker_on = site.breaker_on
 	out.is_power_cut = site.is_cut()
 	for rack: Site.Rack in site.racks:

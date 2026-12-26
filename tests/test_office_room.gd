@@ -50,6 +50,17 @@ func test_the_boxes_and_the_chair_go_when_the_company_grows() -> void:
 	equal([later.is_first_day, later.has_dentist_chair], [false, false], "a PC is there, and the second rack took the place of the chair")
 
 
+func test_a_desk_waits_for_a_person() -> void:
+	var s: GameState = _state(0)
+	const NONE: OfficeWorld.Desk = OfficeWorld.Desk.NONE
+	const FREE: OfficeWorld.Desk = OfficeWorld.Desk.FREE
+	const USED: OfficeWorld.Desk = OfficeWorld.Desk.USED
+	equal(OfficeRoom.state_of(s).desks, [NONE, NONE] as Array[OfficeWorld.Desk], "the first day")
+	s.hire(Staff.SALES)
+	equal(OfficeRoom.state_of(s).desks, [NONE, USED] as Array[OfficeWorld.Desk], "a person before the first PC")
+	equal(OfficeRoom.state_of(_state(1)).desks, [FREE, FREE] as Array[OfficeWorld.Desk], "two free desks")
+
+
 func test_the_light_of_a_pc_tells_its_state() -> void:
 	var s: GameState = _state(3)
 	s.machines[0].dead_part = "gpu"
