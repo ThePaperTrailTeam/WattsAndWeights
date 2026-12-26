@@ -27,6 +27,9 @@ const EVENT_FIELDS: Dictionary = {
 }
 const CHAT_RANGES: Array[String] = ["0", "20", "40", "60", "80"]
 const REPAIRS_FILE: String = "res://data/text/repairs.json"
+const CONTRACTS_FILE: String = "res://data/text/contracts.json"
+## The largest number of characters of each text of a customer.
+const CONTRACT_TEXTS: Dictionary = {"name": 26, "letter": 420}
 const GOALS_FILE: String = "res://data/text/goals.json"
 const RACK_FILE: String = "res://data/text/rack.json"
 const SYSTEM_FILE: String = "res://data/text/os.json"
@@ -114,6 +117,10 @@ func test_each_chat_range_has_an_answer() -> void:
 
 func test_each_repair_has_its_four_texts() -> void:
 	_check_entries(REPAIRS_FILE, REPAIR_IDS, REPAIR_TEXTS)
+
+
+func test_each_customer_has_a_name_and_a_letter() -> void:
+	_check_entries(CONTRACTS_FILE, ContractBook.CUSTOMERS, CONTRACT_TEXTS)
 
 
 func test_each_goal_has_its_three_texts() -> void:

@@ -1,0 +1,50 @@
+{
+	"carpet": {
+		"name": "The carpet shop",
+		"letter": "We are the shop below you. Our customers ask which carpet fits their room, and we say 'the gray one'. We think that a computer can say this better.\n\nYou are close, so the cable is short. Please do not drill through the red carpet. It is sold."
+	},
+	"dentist": {
+		"name": "Dr. Molar and Daughter",
+		"letter": "Your office was our practice for nineteen years. We moved because of the stairs. We now want a model that answers patients at night, when a tooth is most convincing.\n\nIf you find a small mirror on a long handle, it is ours."
+	},
+	"parking": {
+		"name": "City Parking, Zone C",
+		"letter": "People write to us about their fines. Each of them has a good reason, and there are 40,000 of them. We need a model that reads the reason and is polite.\n\nIt does not need to accept the reason. That is a different department."
+	},
+	"aquarium": {
+		"name": "Bluewater Aquarium",
+		"letter": "Visitors ask our staff what the octopus thinks. The staff does not know. The octopus knows, but it does not say.\n\nWe want a model that answers for the octopus. It must be calm, and it must not promise a visit outside the tank."
+	},
+	"elevator": {
+		"name": "Upton Elevators",
+		"letter": "Our elevators now have a voice. It says the number of the floor. Passengers want to talk about more than that, and the ride is short.\n\nWe need answers of nine seconds or less. For the tower on Bank Street, we need answers of forty seconds."
+	},
+	"notary": {
+		"name": "Finch and Finch, Notaries",
+		"letter": "We, the undersigned, hereinafter 'we', want a model, hereinafter 'the model', that explains our letters to the people who get them.\n\nWe tried to explain them ourselves. This made more letters."
+	},
+	"bakery": {
+		"name": "Half Past Four Bakery",
+		"letter": "We bake at half past four in the morning, and nobody is awake to ask. We want a model that knows recipes and does not sleep.\n\nThe last one told us to add glue. We did not add it, but we thought about it for too long."
+	},
+	"museum": {
+		"name": "The Museum of Doors",
+		"letter": "We have 600 doors, and visitors ask where they go. They go nowhere. They are on a wall.\n\nWe want a model that says this in a nicer way, in each room, all day. School groups come on Tuesday."
+	},
+	"weather": {
+		"name": "Regional Weather Desk",
+		"letter": "We know the weather. Our problem is the people who call to say that we were wrong. We need a model that listens to them.\n\nIt must know the word 'locally'. It is the most important word in our work."
+	},
+	"piano": {
+		"name": "Lento Piano Movers",
+		"letter": "Customers ask if their piano fits through their door. The answer is no. Then they ask again, with other numbers.\n\nWe want a model that can say no 200 times a day and still sound sorry. Our people can only do it 30 times."
+	},
+	"umbrella": {
+		"name": "City Umbrella Rental",
+		"letter": "We rent out umbrellas. On a dry day, we have no users. On a wet day, all of them come in the same ten minutes, and they are not in a good mood.\n\nWe pay for all days. We only ask that you are there on the wet ones."
+	},
+	"crossword": {
+		"name": "The Crossword Weekly",
+		"letter": "Our readers want a hint, but not the answer. When we give the answer, they write a letter. When we give no hint, they write a longer one.\n\nWe need a model that knows the word and can keep it to itself. Four letters, 'agreement'. You see the problem."
+	}
+}

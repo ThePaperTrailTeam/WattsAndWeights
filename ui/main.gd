@@ -14,6 +14,7 @@ const NEWS_FILE: String = "res://data/text/news.json"
 const SYSTEM_FILE: String = "res://data/text/os.json"
 const ITEM_FILE: String = "res://data/text/items.json"
 const REPAIR_FILE: String = "res://data/text/repairs.json"
+const CONTRACT_FILE: String = "res://data/text/contracts.json"
 const GOAL_FILE: String = "res://data/text/goals.json"
 const CREDITS_FILE: String = "res://data/text/credits.json"
 const PLACES: Array[String] = ["computer", "workshop", "rack", "garage"]
@@ -620,6 +621,7 @@ func _make_screens() -> void:
 	computer.news.empty_text = empty.get("news", "")
 	computer.jobs.texts = _read_texts(REPAIR_FILE)
 	computer.jobs.empty_text = empty.get("jobs", "")
+	computer.contracts.texts = _read_texts(CONTRACT_FILE)
 	computer.goals.texts = _goals
 	computer.goals.empty_text = empty.get("goals", "")
 	computer.goals.line_chosen.connect(_on_goal_line_chosen)
