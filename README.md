@@ -11,9 +11,9 @@ real parts, build a PC that works, and train a small AI model on it. Sell
 access to the model, and pay the power bill. The simulation is serious. The
 world around it is not.
 
-| 225 | 8 | 12 | 11 | 11 |
+| 228 | 8 | 18 | 12 | 20 |
 |:---:|:---:|:---:|:---:|:---:|
-| real parts | PCs in the garage | repair jobs | goals | items for the desk and the garage |
+| real parts | PCs in the garage | PCs in the office | repair jobs | goals |
 
 ![Godot](https://img.shields.io/badge/godot-4.7.2-5f8a83?style=for-the-badge&logo=godotengine&logoColor=ffffff)
 ![GDScript](https://img.shields.io/badge/gdscript-typed-f4b223?style=for-the-badge&logoColor=ffffff)
@@ -40,8 +40,8 @@ world around it is not.
 ---
 
 > [!NOTE]
-> **Version 0.3.1 is an early demo.** Expect faults.
-> Only the **garage** stage exists, and saves of the demo can stop working in a later version.
+> **Version 0.4.0 is an early demo.** Expect faults.
+> The **garage** and the **office** exist, and saves of the demo can stop working in a later version.
 > The Windows and Linux files were made on a Mac and
 > have **never run** on Windows or Linux. Scripts tested the game on macOS,
 > and nobody has finished a long play by hand yet.
@@ -62,6 +62,12 @@ electricity. If the PCs draw too much power, the breaker trips and the room
 goes dark. You must go to the garage and reset it. Your users come through the
 internet line of the garage, and that line also has a limit and bad days.
 
+When the garage makes 200 dollars a day, a mail offers you an office. It has
+room for 18 PCs in three racks. Companies sign contracts there, and they want
+your model to work at all hours. Parts die, the street loses its power, and
+two desks wait for a technician and a salesperson. The garage stays, and it
+goes on with its work.
+
 The game is free, offline, and has no account. It sends nothing to anyone.
 
 ## Gallery
@@ -70,12 +76,16 @@ The game is free, offline, and has no account. It sends nothing to anyone.
 
 ![The lit garage: the PC on the left, the router and the switch above the window, the rack of 8 PCs ahead, and the workshop on the right, with the keys A, W, and D](docs/media/garage-night.png)
 
+![The office by day: three racks with 18 PCs below three air conditioners, two desks with a jacket on the chair, a whiteboard, a breaker box, and the workshop on the right](docs/media/office.png)
+
 | | |
 |:---:|:---:|
 | ![The shop of Shutters 99 on the PC in December 2022, with a list of graphics cards, the values of one card, and a sticky note with the next step](docs/media/pc.png) | ![The workshop seen from above: an open case with a board, a graphics card, and a drive, two parts on the table, and the sheet with the values of the PC on the wall](docs/media/bench.png) |
 | The shop on the PC | The workshop |
 | ![The near view of a PC on the rack that trains a model, with a paper to show or stop the training](docs/media/rack.png) | ![The dark garage after a breaker trip, with a red light on the breaker box](docs/media/breaker-off.png) |
 | A PC on the rack | The breaker is off |
+
+![The near view of the racks in the office: PCs with name tapes, network cables in five colors, a UPS at the bottom, and a paper with the values of one PC](docs/media/office-rack.png)
 
 ## How to play
 
@@ -94,6 +104,9 @@ The game is free, offline, and has no account. It sends nothing to anyone.
    out for some hours. Order a better line in the program Internet.
 9. **Connect the PCs that serve.** The router on the wall has 2 free ports, and
    each PC that serves needs one. A network switch from the store adds 8.
+10. **Move to the office.** Its offer comes by mail after the goal of 200
+    dollars a day. Build PCs in rack cases, sign contracts, and keep spare
+    parts.
 
 The game saves by itself and when you quit.
 
@@ -102,7 +115,8 @@ The game saves by itself and when you quit.
 | A | Go to the PC on the left |
 | W | Go to the rack, straight ahead |
 | D | Go to the workshop on the right |
-| S | Go back to the garage |
+| S | Go back to the room |
+| G | Go between the garage and the office |
 | Escape | Go back one step. In the garage it opens the menu |
 | Space | Pause and continue |
 | 1 to 6 | Set the speed of time |
@@ -149,8 +163,8 @@ is slow, lower the light in the video options.
 
 - A 3D garage with a PC, a rack, a workshop, and a breaker box, seen as
   a person who stands there sees it
-- 225 real parts, with real names and specifications: 60 graphics cards, 47
-  processors, 29 motherboards, 20 memory kits, 20 drives, 18 power supplies, 16
+- 228 real parts, with real names and specifications: 60 graphics cards, 47
+  processors, 29 motherboards, 20 memory kits, 20 drives, 18 power supplies, 19
   cases, and 15 coolers. The newest part is from September 2025
 - The real rules: socket, memory type, card length, thick cards, cooler height,
   case form, and power
@@ -167,10 +181,18 @@ is slow, lower the light in the video options.
   A second, mobile line has no outages and keeps up to 150 users online
 - Rental and repairs need no fast line, so an outage never stops all income
 - 12 repair jobs: take a broken PC, find the fault, and give it back
-- 11 goals on the sticky note
+- An office with three racks, a breaker for each rack, cooling, and a UPS. The
+  PCs of the office train one model together, and a slow switch limits them
+- Contracts with 12 companies. They pay more for a better model, and they want
+  money back if the service is down for too long
+- Dead parts and power cuts in the office. A spare part on the shelf ends a
+  fault sooner
+- A technician who changes dead parts, and a salesperson who brings contracts
+- 20 goals on the sticky note, the last one at 2,000 dollars a day
 - Shutters 99: shop, inventory, finances, models, chat, mail, news, store,
-  odd jobs, internet, goals, and display settings
-- 28 things in the store, 92 news items, and 33 mails. Most jokes are dry
+  odd jobs, internet, goals, and display settings. The office adds contracts,
+  the network, and people
+- 28 things in the store, 92 news items, and 45 mails. Most jokes are dry
 - 7 speeds, from paused to 100 times
 - A garage door as the main menu. It rolls up, and you walk in. The light below
   it grows with the number of your PCs
@@ -182,9 +204,9 @@ is slow, lower the light in the video options.
 
 ## What is not there yet
 
-- The full catalog of parts. The design plans 720, and this version has 225
-- The stages after the garage: the office and the data center
-- Rivals, research, and people
+- The full catalog of parts. The design plans 720, and this version has 228
+- The stage after the office: the data center
+- Rivals and research
 - A run on Windows and Linux. We only checked the files
 
 ## Build from source
@@ -247,7 +269,7 @@ this file and `tools/ci/install_godot.sh`.
 | Folder | What it holds |
 |---|---|
 | `sim/` | The rules of the game: parts, builds, money, power, and models. No scene |
-| `ui/` | The 3D garage, the rack, the workshop, and Shutters 99 |
+| `ui/` | The 3D garage, the office, the rack, the workshop, and Shutters 99 |
 | `data/` | The parts, the items, the repairs, and all texts, as JSON |
 | `tests/` | The tests, with their own parts and texts |
 | `tools/` | `check.sh`, `release.sh`, the games for the balance, and the code that makes the sounds |
