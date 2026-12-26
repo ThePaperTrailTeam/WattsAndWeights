@@ -28,7 +28,7 @@ const COOLING_DRAW: float = 0.4
 const RACK_PRICE: float = 900.0
 const COOLING_PRICE: float = 2200.0
 ## The UPS of one rack: a battery that holds its PCs in a power cut, but not the cooling.
-const UPS_PRICE: float = 1800.0
+const UPS_PRICE: float = 900.0
 const UPS_WH: float = 15000.0
 ## The speeds of a switch in Gbit/s. The first rack comes with the slowest one.
 const SWITCH_SPEEDS: Array[int] = [1, 10, 100]

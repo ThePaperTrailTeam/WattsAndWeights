@@ -93,7 +93,7 @@ func test_it_sells_a_ups_and_shows_the_battery_in_a_power_cut() -> void:
 	var app: NetworkApp = _app(state)
 	var sales: Array[bool] = []
 	app.bought.connect(func() -> void: sales.append(true))
-	check(app.ups_button.visible and app.ups_button.text.contains("$1,800.00"), app.ups_button.text)
+	check(app.ups_button.visible and app.ups_button.text.contains(UiKit.money(Site.UPS_PRICE)), app.ups_button.text)
 	app.ups_button.pressed.emit()
 	check(state.find_site(Site.OFFICE).rack(1).has_ups and sales.size() == 1, "it has one")
 	check(not app.ups_button.visible and app.button.visible, "the cooling unit is still for sale")
