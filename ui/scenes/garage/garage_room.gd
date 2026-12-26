@@ -1,5 +1,5 @@
 class_name GarageRoom
-extends Control
+extends StillRoom
 ## The garage as a 3D room. A still view shows the room in pictures that it makes only
 ## after a change of the shapes. The light of the day, the lamps, and a breaker trip only
 ## mix these pictures. The fans, the small lights, and the screen draw in 2D in each frame.
@@ -60,25 +60,6 @@ const ROUTER_COLORS: Dictionary[String, Color] = {
 }
 const PORT_COLOR: Color = Color(0.35, 1.0, 0.5)
 const CABLE_COLOR: Color = Color(0.17, 0.29, 0.47)
-
-## False with the setting for less motion: the view does not walk, and no blade turns.
-var motion: bool = true:
-	set(value):
-		motion = value
-		_redraw_live()
-
-## True while a message waits on the computer: a light on the monitor pulses slowly, and
-## a letter shows on its screen. The owner sets it.
-var is_waiting: bool = false:
-	set(value):
-		is_waiting = value
-		_redraw_live()
-
-## True while the system itself fills the glass of the monitor. The stage sets it.
-var has_system: bool = false:
-	set(value):
-		has_system = value
-		_redraw_live()
 
 var _state: GameState
 var _still: StillView
@@ -376,13 +357,6 @@ func settle() -> void:
 
 func set_clock_speed(speed: float) -> void:
 	_speed = speed
-
-
-## Uses the low or the high light quality.
-func set_low_quality(is_low: bool) -> void:
-	if _still.is_low != is_low:
-		_still.is_low = is_low
-		_still.refresh()
 
 
 ## Moves the trip, the reset, the fans, and the light by some seconds.
