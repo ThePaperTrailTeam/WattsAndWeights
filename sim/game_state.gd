@@ -207,7 +207,7 @@ static func from_dict(d: Dictionary, parts: Catalog, shop: ItemCatalog = null,
 	for entry: Dictionary in read.dictionaries(d, "runs"):
 		var run: TrainingRun = TrainingRun.new()
 		run.model = _model_from_dict(read.dictionary(entry, "model"), read)
-		run.machine_id = read.integer(entry, "machine_id", 1, MAX_COUNT)
+		run.machine_ids = read.integers(entry, "machines", 1, MAX_COUNT)
 		run.total_hours = read.number(entry, "total_hours", 0.0, INF)
 		run.done_hours = read.number(entry, "done_hours", 0.0, INF)
 		state.runs.append(run)
@@ -282,10 +282,10 @@ func find_model(model_id: int) -> AiModel:
 	return null
 
 
-## The run on this machine, or null.
+## The run that this machine works on, or null.
 func find_run(machine_id: int) -> TrainingRun:
 	for run: TrainingRun in runs:
-		if run.machine_id == machine_id:
+		if run.machine_ids.has(machine_id):
 			return run
 	return null
 
@@ -688,9 +688,14 @@ func sell_machine(machine_id: int) -> String:
 	return _done()
 
 
-## Why this run cannot start, or an empty text.
-func training_problem(machine_id: int, name: String, params_b: float, tokens_b: float) -> String:
-	var problem: String = _job_problem(machine_id)
+## Why this run cannot start, or an empty text. `others` are more PCs of the office for the same run.
+func training_problem(machine_id: int, name: String, params_b: float, tokens_b: float,
+		others: Array[int] = []) -> String:
+	var ids: Array[int] = _with(machine_id, others)
+	var problem: String = _team_problem(ids)
+	for id: int in ids:
+		if problem.is_empty():
+			problem = _job_problem(id)
 	if not problem.is_empty():
 		return problem
 	if name.strip_edges().is_empty():
@@ -699,27 +704,140 @@ func training_problem(machine_id: int, name: String, params_b: float, tokens_b: 
 		return "The size of the model must be a number above zero."
 	if not (is_finite(tokens_b) and tokens_b > 0.0):
 		return "The number of tokens must be above zero."
-	var machine: Machine = find_machine(machine_id)
-	problem = _memory_problem(name.strip_edges(), "train", ModelMath.train_memory_gb(params_b), machine)
+	for id: int in ids:
+		problem = _run_fit_problem(name.strip_edges(), params_b, tokens_b, find_machine(id))
+		if not problem.is_empty():
+			return problem
+	var hours: float = ModelMath.train_hours(params_b, tokens_b, team_tflops(ids))
+	if not (is_finite(hours) and hours > 0.0):
+		return "This run is too long or too short to calculate."
+	return ""
+
+
+## Why the memory or the drives of this machine are too small for a run. Each PC of a run holds the
+## full model and all of its text.
+func _run_fit_problem(name: String, params_b: float, tokens_b: float, machine: Machine) -> String:
+	var problem: String = _memory_problem(name, "train", ModelMath.train_memory_gb(params_b), machine)
 	if not problem.is_empty():
 		return problem
 	if tokens_b > machine.most_tokens_b():
 		return "%.1f billion tokens need %d GB of drives, but %s has %d GB. They hold %.1f billion tokens." % [
 			tokens_b, ceili(ModelMath.drive_gb_for(tokens_b)), machine.name, floori(machine.drive_gb),
 			floorf(machine.most_tokens_b() * 10.0 + 0.0001) / 10.0]
-	var hours: float = ModelMath.train_hours(params_b, tokens_b, machine.work_tflops())
-	if not (is_finite(hours) and hours > 0.0):
-		return "This run is too long or too short to calculate."
 	return ""
+
+
+## Why these machines cannot work on one run, or an empty text.
+func _team_problem(ids: Array[int]) -> String:
+	for index: int in ids.size():
+		var machine: Machine = find_machine(ids[index])
+		if machine == null:
+			return _no_machine(ids[index])
+		if ids.size() > 1 and machine.site_id != Site.OFFICE:
+			return "%s is in the garage. Only PCs in the office can train one model together." % machine.name
+		if ids.find(ids[index]) != index:
+			return "%s is in this run already." % machine.name
+	return ""
+
+
+func _with(machine_id: int, others: Array[int]) -> Array[int]:
+	var ids: Array[int] = [machine_id]
+	ids.append_array(others)
+	return ids
+
+
+## The speed of these machines on one run, with no heat. The network of the office takes a part.
+func team_tflops(ids: Array[int]) -> float:
+	var speeds: Array[float] = []
+	for id: int in ids:
+		speeds.append(find_machine(id).work_tflops())
+	return ModelMath.joint_tflops(speeds, _network_gbit())
+
+
+func _network_gbit() -> float:
+	return float(find_site(Site.OFFICE).switch_gb) if has_office() else 0.0
+
+
+## What a run of these PCs of the office is like, with all of them at work:
+## `speed`: the hours of work in one hour, with the heat and the items. `watts` of the PCs of the run.
+## `hottest_c`, `rack`: the first rack above its limit, or 0. `room_watts`: the office with its cooling.
+func team_outlook(ids: Array[int]) -> Dictionary:
+	var office: Site = find_site(Site.OFFICE)
+	var pc_watts: float = _pc_watts(Site.OFFICE)
+	var of_racks: Array[float] = []
+	for number: int in range(1, office.racks.size() + 1):
+		of_racks.append(rack_watts(number))
+	var watts: float = 0.0
+	for id: int in ids:
+		var machine: Machine = find_machine(id)
+		var more: float = machine.load_watts - machine.watts()
+		watts += machine.load_watts
+		pc_watts += more
+		of_racks[machine.rack - 1] += more
+	var room_c: float = office.office_temperature(pc_watts)
+	var hottest: float = room_c
+	var speeds: Array[float] = []
+	for id: int in ids:
+		var machine: Machine = find_machine(id)
+		var celsius: float = machine.busy_temperature(room_c)
+		hottest = maxf(hottest, celsius)
+		speeds.append(machine.work_tflops() * RoomPower.speed_factor(celsius))
+	var over: int = 0
+	for index: int in of_racks.size():
+		if over == 0 and of_racks[index] > Site.RACK_LIMIT_W:
+			over = index + 1
+	return {
+		"speed": ModelMath.joint_tflops(speeds, _network_gbit()) / team_tflops(ids) * (1.0 + buff("training_speed")),
+		"watts": watts, "hottest_c": hottest, "rack": over,
+		"room_watts": pc_watts + office.cooling_watts(pc_watts),
+	}
+
+
+## Why this machine cannot join the run of this model, or an empty text.
+func join_problem(machine_id: int, model_id: int) -> String:
+	var problem: String = _job_problem(machine_id)
+	if not problem.is_empty():
+		return problem
+	var run: TrainingRun = _run_of(model_id)
+	if run == null:
+		return "There is no training of a model with the number %d." % model_id
+	problem = _team_problem(_with(machine_id, run.machine_ids))
+	if not problem.is_empty():
+		return problem
+	return _run_fit_problem(run.model.name, run.model.params_b, run.model.tokens_b, find_machine(machine_id))
+
+
+## One more machine works on a run. The run keeps its progress.
+func join_training(machine_id: int, model_id: int) -> String:
+	var problem: String = join_problem(machine_id, model_id)
+	if not problem.is_empty():
+		return problem
+	var run: TrainingRun = _run_of(model_id)
+	run.machine_ids.append(machine_id)
+	_read_run(run)
+	_start_job(find_machine(machine_id), Machine.Job.TRAIN)
+	return _done()
+
+
+func _run_of(model_id: int) -> TrainingRun:
+	for run: TrainingRun in runs:
+		if run.model.id == model_id:
+			return run
+	return null
+
+
+## The machines of a run or the network changed, so its hours change.
+func _read_run(run: TrainingRun) -> void:
+	run.set_hours(ModelMath.train_hours(run.model.params_b, run.model.tokens_b, team_tflops(run.machine_ids)))
 
 
 ## If the power supply is too small, the command succeeds, but the machine turns off at once
 ## with the event `supply_overload`, and there is no run.
-func start_training(machine_id: int, name: String, params_b: float, tokens_b: float) -> String:
-	var problem: String = training_problem(machine_id, name, params_b, tokens_b)
+func start_training(machine_id: int, name: String, params_b: float, tokens_b: float,
+		others: Array[int] = []) -> String:
+	var problem: String = training_problem(machine_id, name, params_b, tokens_b, others)
 	if not problem.is_empty():
 		return problem
-	var machine: Machine = find_machine(machine_id)
 	var model: AiModel = AiModel.new()
 	model.id = _take_id()
 	model.name = name.strip_edges()
@@ -727,10 +845,12 @@ func start_training(machine_id: int, name: String, params_b: float, tokens_b: fl
 	model.tokens_b = tokens_b
 	var run: TrainingRun = TrainingRun.new()
 	run.model = model
-	run.machine_id = machine_id
-	run.total_hours = ModelMath.train_hours(params_b, tokens_b, machine.work_tflops())
+	run.machine_ids = _with(machine_id, others)
+	run.total_hours = ModelMath.train_hours(params_b, tokens_b, team_tflops(run.machine_ids))
 	runs.append(run)
-	_start_job(machine, Machine.Job.TRAIN)
+	# A machine with a weak supply leaves the run at once, so the loop reads a copy.
+	for id: int in run.machine_ids.duplicate():
+		_start_job(find_machine(id), Machine.Job.TRAIN)
 	return _done()
 
 
@@ -1228,6 +1348,9 @@ func buy_switch(gb: int) -> String:
 	var office: Site = find_site(Site.OFFICE)
 	_pay("items", -office.switch_price(gb))
 	office.switch_gb = gb
+	for run: TrainingRun in runs:
+		if run.machine_ids.size() > 1:
+			_read_run(run)
 	return _done()
 
 
@@ -1356,12 +1479,30 @@ func _step_training() -> void:
 		return
 	# A run that ends leaves the list, so the loop reads a copy.
 	for run: TrainingRun in runs.duplicate():
-		var machine: Machine = find_machine(run.machine_id)
-		if not machine.is_on:
-			continue
-		run.done_hours += training_speed(machine.temperature(find_site(machine.site_id).room_c))
+		run.done_hours += _speed_now(run)
 		if run.done_hours >= run.total_hours:
-			_finish_run(run, machine)
+			_finish_run(run)
+
+
+## The hours of work that a run does in one hour now. It is 0 if no machine of it has power. The
+## machines that have power go on without the others.
+func run_speed(run: TrainingRun) -> float:
+	_read_rooms()
+	return _speed_now(run)
+
+
+func _speed_now(run: TrainingRun) -> float:
+	if run.machine_ids.size() == 1:
+		var machine: Machine = find_machine(run.machine_id)
+		return training_speed(machine.temperature(find_site(machine.site_id).room_c)) if machine.is_on else 0.0
+	var speeds: Array[float] = []
+	for id: int in run.machine_ids:
+		var machine: Machine = find_machine(id)
+		if machine.is_on:
+			speeds.append(machine.work_tflops() * RoomPower.speed_factor(
+					machine.temperature(find_site(machine.site_id).room_c)))
+	return ModelMath.joint_tflops(speeds, _network_gbit()) / team_tflops(run.machine_ids) \
+			* (1.0 + buff("training_speed"))
 
 
 func _step_money(watts: float, limit: float, rent: float) -> void:
@@ -1447,11 +1588,13 @@ func _add_cash(amount: float) -> void:
 		_events.append({"type": "cash_negative", "cash": floori(cash)})
 
 
-func _finish_run(run: TrainingRun, machine: Machine) -> void:
+func _finish_run(run: TrainingRun) -> void:
 	var model: AiModel = run.model
 	model.quality = ModelMath.quality(run.final_loss())
 	models.append(model)
-	_end_job(machine)
+	runs.erase(run)
+	for id: int in run.machine_ids:
+		_end_job(find_machine(id))
 	_events.append({
 		"type": "training_done", "name": model.name, "quality": roundi(model.quality),
 		"model_id": model.id,
@@ -1609,9 +1752,17 @@ func _start_job(machine: Machine, job: Machine.Job) -> void:
 	_check_supply(machine)
 
 
+## A run goes on with its other machines. With no machine, it ends.
 func _end_job(machine: Machine) -> void:
 	machine.job = Machine.Job.IDLE
-	runs.erase(find_run(machine.id))
+	var run: TrainingRun = find_run(machine.id)
+	if run == null:
+		return
+	run.machine_ids.erase(machine.id)
+	if run.machine_ids.is_empty():
+		runs.erase(run)
+	else:
+		_read_run(run)
 
 
 func _check_supply(machine: Machine) -> void:
@@ -1690,7 +1841,7 @@ static func _model_to_dict(model: AiModel) -> Dictionary:
 
 static func _run_to_dict(run: TrainingRun) -> Dictionary:
 	return {
-		"model": _model_to_dict(run.model), "machine_id": run.machine_id,
+		"model": _model_to_dict(run.model), "machines": run.machine_ids.duplicate(),
 		"total_hours": run.total_hours, "done_hours": run.done_hours,
 	}
 
@@ -1860,6 +2011,11 @@ func _is_consistent() -> bool:
 			return false
 	if live_model_id != 0 and live_model() == null:
 		return false
+	var working: Array[int] = []
+	for run: TrainingRun in runs:
+		if run.machine_ids.is_empty() or not _team_problem(run.machine_ids).is_empty():
+			return false
+		working.append_array(run.machine_ids)
 	var training: int = 0
 	for machine: Machine in machines:
 		var has_power: bool = _has_power(machine)
@@ -1879,7 +2035,7 @@ func _is_consistent() -> bool:
 		elif machine.job == Machine.Job.SERVE and (live_model() == null \
 				or ModelMath.serve_memory_gb(live_model().params_b) > machine.memory_gb):
 			return false
-	return training == runs.size()
+	return training == working.size()
 
 
 ## True if each place comes one time, and each machine has its own place in one of them.
@@ -1989,6 +2145,12 @@ class Reader:
 				result.append(entry)
 			else:
 				ok = false
+		return result
+
+	func integers(d: Dictionary, key: String, low: int, high: int) -> Array[int]:
+		var result: Array[int] = []
+		for entry: Variant in _list(d, key):
+			result.append(integer({"value": entry}, "value", low, high))
 		return result
 
 	func dictionaries(d: Dictionary, key: String) -> Array[Dictionary]:

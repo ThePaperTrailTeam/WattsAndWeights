@@ -96,7 +96,7 @@ func test_a_machine_in_the_garage_shows_its_real_state() -> void:
 	var run: TrainingRun = TrainingRun.new()
 	run.model = AiModel.new()
 	run.model.name = "Kevin 0.1"
-	run.machine_id = busy.id
+	run.machine_ids = [busy.id]
 	run.total_hours = 100.0
 	run.done_hours = 43.0
 	state.runs.append(run)

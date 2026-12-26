@@ -8,6 +8,9 @@ extends RefCounted
 const START_LOSS: float = 10.0
 ## The speed in training that one core of the processor feeds with data.
 const TFLOPS_FOR_CORE: float = 1.25
+## The PCs of one run send their results to each other. This is the part of the work that waits, for
+## each TFLOPS of a PC and each Gbit/s of the network.
+const NETWORK_WAIT: float = 0.146
 ## The gigabytes of PC memory for each gigabyte of card memory that a model uses.
 const PC_GB_FOR_CARD_GB: float = 2.0
 ## The gigabytes of the drives for the system, and for each billion tokens of raw text.
@@ -25,6 +28,21 @@ static func train_hours(params_b: float, tokens_b: float, effective_tflops: floa
 	# Each parameter and each token takes six operations. Each billion is 1e9.
 	var operations: float = 6.0 * params_b * 1e9 * tokens_b * 1e9
 	return operations / (effective_tflops * 1e12) / 3600.0
+
+
+## The part of its speed that a PC keeps when it trains one model together with others.
+static func network_share(tflops: float, gbit: float) -> float:
+	return 1.0 / (1.0 + NETWORK_WAIT * tflops / gbit) if gbit > 0.0 else 0.0
+
+
+## The speed of some PCs that train one model together. One PC alone needs no network.
+static func joint_tflops(each: Array[float], gbit: float) -> float:
+	if each.size() == 1:
+		return each[0]
+	var total: float = 0.0
+	for tflops: float in each:
+		total += tflops * network_share(tflops, gbit)
+	return total
 
 
 ## The speed in training that a processor feeds. More speed of the cards gives nothing.

@@ -341,7 +341,7 @@ func test_bad_values() -> void:
 		[["machines", 0, "id"], 0], [["machines", 0, "id"], s.machines[1].id],
 		[["machines", 0, "name"], 3], [["models", 0, "quality"], 101.0],
 		[["models", 0, "params_b"], 0.0], [["models", 0, "params_b"], 50.0],
-		[["runs", 0, "machine_id"], 77], [["runs", 0, "total_hours"], 0.0],
+		[["runs", 0, "machines"], [77]], [["runs", 0, "machines"], []], [["runs", 0, "machines"], ["one"]], [["runs", 0, "total_hours"], 0.0],
 		[["runs", 0, "done_hours"], -1.0], [["runs", 0, "model"], null], [["runs"], []],
 		[["live_model_id"], 77], [["live_model_id"], 0], [["breaker_on"], false],
 		[["breaker_on"], 1], [["next_id"], 1], [["text_memory"], []],
@@ -609,6 +609,9 @@ func _add_places(want: Dictionary) -> void:
 	want["sites"] = []
 	for machine: Dictionary in want["machines"]:
 		machine.merge({"site": "garage", "rack": 0, "slot": 0})
+	for run: Dictionary in want["runs"]:
+		run["machines"] = [run["machine_id"]]
+		run.erase("machine_id")
 
 
 func _old(version: int) -> String:

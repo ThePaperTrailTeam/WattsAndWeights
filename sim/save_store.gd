@@ -259,6 +259,10 @@ func _read_values(file: String) -> Dictionary:
 		for machine: Variant in values.get("machines", []):
 			if machine is Dictionary:
 				(machine as Dictionary).merge({"site": Site.GARAGE, "rack": 0, "slot": 0})
+		for run: Variant in values.get("runs", []):
+			if run is Dictionary:
+				(run as Dictionary)["machines"] = [(run as Dictionary).get("machine_id")]
+				(run as Dictionary).erase("machine_id")
 	_version = int(version)
 	var time: Variant = parser.data.get("saved_at")
 	_saved_at = int(time) if time is float and time > 0.0 else 0

@@ -257,6 +257,130 @@ func test_a_pc_in_the_office_needs_no_port_of_the_router() -> void:
 	equal(s.ports_used(), 2, "the router does not see it")
 
 
+func test_the_network_takes_a_part_of_each_pc() -> void:
+	near(ModelMath.joint_tflops([17.08], 1.0), 17.08, 1e-9, "one PC alone needs no network")
+	near(ModelMath.joint_tflops([17.08, 17.08], 1.0) / 17.08, 0.572, 0.001, "two PCs on the slow switch are worse than one")
+	near(ModelMath.joint_tflops([17.08, 17.08], 10.0) / 17.08, 1.601, 0.001, "two PCs on 10 Gbit/s")
+	near(ModelMath.joint_tflops([17.08, 17.08, 17.08, 17.08], 100.0) / 17.08, 3.903, 0.001, "four PCs on 100 Gbit/s")
+	equal(ModelMath.joint_tflops([1.0, 1.0], 0.0), 0.0, "no network")
+
+
+func test_only_free_pcs_of_the_office_train_together() -> void:
+	var s: GameState = _team(3)
+	_add(s, Site.GARAGE)
+	_add(s, Site.GARAGE)
+	var ids: Array[int] = _all_ids(s)
+	check(s.start_training(ids[0], "Team", 0.1, 1.0, [ids[3]]).contains("garage"), "not with the garage")
+	check(s.start_training(ids[3], "Team", 0.1, 1.0, [ids[4]]).contains("garage"), "not in the garage")
+	check(not s.start_training(ids[0], "Team", 0.1, 1.0, [ids[0]]).is_empty(), "not two times")
+	check(not s.start_training(ids[0], "Team", 0.1, 1.0, [999]).is_empty(), "no such PC")
+	equal(s.rent_out(ids[1]), "", "one is busy")
+	check(s.start_training(ids[0], "Team", 0.1, 1.0, [ids[1]]).contains("busy"), "a busy one")
+	equal(s.runs.size(), 0, "no run starts")
+	equal(s.start_training(ids[0], "Team", 0.1, 1.0, [ids[2]]), "", "two free ones")
+	equal(s.find_run(ids[2]), s.find_run(ids[0]), "both have the same run")
+	equal(s.machines[2].job, Machine.Job.TRAIN, "both train")
+
+
+func test_a_run_of_two_pcs_is_faster_with_a_faster_switch() -> void:
+	var s: GameState = _team(2)
+	var ids: Array[int] = _all_ids(s)
+	s.find_site(Site.OFFICE).switch_gb = 10
+	var alone: float = ModelMath.train_hours(0.3, 20.0, s.machines[0].work_tflops())
+	equal(s.start_training(ids[0], "Team", 0.3, 20.0, [ids[1]]), "", "start")
+	var run: TrainingRun = s.runs[0]
+	var like: float = s.team_tflops(ids) / s.machines[0].work_tflops()
+	check(like > 1.0 and like < 2.0, "more than one PC, but less than two: %s" % like)
+	near(run.total_hours, alone / like, 1e-6, "its hours")
+	s.step_hour()
+	near(run.done_hours, 1.0, 1e-9, "one hour of work")
+	var progress: float = run.progress()
+	s.cash = 50000.0
+	equal(s.buy_switch(100), "", "a faster switch")
+	near(run.progress(), progress, 1e-9, "the progress stays")
+	check(run.total_hours < alone / like, "the run is shorter")
+	near(run.total_hours, ModelMath.train_hours(0.3, 20.0, s.team_tflops(ids)), 1e-9, "by the new speed")
+
+
+func test_a_pc_can_join_and_leave_a_run() -> void:
+	var s: GameState = _team(3)
+	var ids: Array[int] = _all_ids(s)
+	s.find_site(Site.OFFICE).switch_gb = 100
+	equal(s.start_training(ids[0], "Team", 0.3, 20.0), "", "one PC starts")
+	for i: int in 5:
+		s.step_hour()
+	var run: TrainingRun = s.runs[0]
+	var hours: float = run.total_hours
+	var progress: float = run.progress()
+	check(not s.join_training(ids[1], 999).is_empty(), "no such run")
+	equal(s.join_training(ids[1], run.model.id), "", "the second joins")
+	check(not s.join_training(ids[1], run.model.id).is_empty(), "it is in the run")
+	check(run.total_hours < hours, "the run gets faster")
+	near(run.progress(), progress, 1e-9, "with the same progress")
+	equal(s.stop(ids[0]), "", "the first one leaves")
+	equal([s.runs.size(), run.machine_id], [1, ids[1]], "the run goes on with the other")
+	near(run.total_hours, hours, 1e-6, "at the speed of one PC")
+	near(run.progress(), progress, 1e-9, "and the progress stays")
+	equal(s.stop(ids[1]), "", "the last one leaves")
+	equal(s.runs.size(), 0, "the run ends")
+
+
+func test_a_run_goes_on_when_one_rack_has_no_power() -> void:
+	var s: GameState = _team(7)
+	var ids: Array[int] = _all_ids(s)
+	s.find_site(Site.OFFICE).switch_gb = 100
+	equal(s.start_training(ids[0], "Team", 0.3, 20.0, [ids[6]]), "", "one PC in each rack")
+	near(s.run_speed(s.runs[0]), 1.0, 1e-9, "full speed")
+	s.find_site(Site.OFFICE).rack(2).breaker_on = false
+	s.machines[6].is_on = false
+	var one: float = s.machines[0].work_tflops()
+	near(s.run_speed(s.runs[0]), one / s.team_tflops([ids[0], ids[6]]), 1e-9, "one PC, and it waits for nobody")
+	s.find_site(Site.OFFICE).rack(1).breaker_on = false
+	for machine: Machine in s.machines:
+		machine.is_on = false
+	equal(s.run_speed(s.runs[0]), 0.0, "no power")
+	s.step_hour()
+	equal(s.runs[0].done_hours, 0.0, "the run waits")
+	check(_read(s, s.to_dict()) != null, "the save of it is good")
+
+
+func test_the_end_of_a_run_frees_each_pc() -> void:
+	var s: GameState = _team(2)
+	s.find_site(Site.OFFICE).switch_gb = 100
+	equal(s.start_training(s.machines[0].id, "Team", 0.1, 1.0, [s.machines[1].id]), "", "start")
+	for i: int in ceili(s.runs[0].total_hours) + 1:
+		s.step_hour()
+	equal([s.runs.size(), s.models.size()], [0, 1], "one model")
+	for machine: Machine in s.machines:
+		equal(machine.job, Machine.Job.IDLE, "free")
+
+
+func test_a_weak_supply_leaves_the_run_to_the_others() -> void:
+	var s: GameState = _team(2)
+	s.machines[0].supply_watts = 1.0
+	equal(s.start_training(s.machines[0].id, "Team", 0.1, 1.0, [s.machines[1].id]), "", "start")
+	check(not s.machines[0].is_on, "the first turns off")
+	equal(s.runs[0].machine_ids, [s.machines[1].id] as Array[int], "the other one trains")
+
+
+func test_the_outlook_agrees_with_the_run() -> void:
+	var s: GameState = _office(2)
+	for i: int in 8:
+		_add(s, Site.OFFICE, 1000)
+	s.find_site(Site.OFFICE).switch_gb = 10
+	s.find_site(Site.OFFICE).rack(1).has_cooling = true
+	var ids: Array[int] = _all_ids(s)
+	var look: Dictionary = s.team_outlook(ids)
+	equal(look["rack"], 0, "each rack holds it")
+	equal(s.start_training(ids[0], "Team", 0.1, 1.0, ids.slice(1)), "", "start")
+	near(look["speed"], s.run_speed(s.runs[0]), 1e-9, "the speed")
+	near(look["room_watts"], s.power_watts(Site.OFFICE), 1e-6, "the watts of the room")
+	near(look["hottest_c"], s.machines[0].temperature(s.temperature(Site.OFFICE)), 1e-9, "the heat")
+	for machine: Machine in s.machines:
+		machine.load_watts = 1300.0
+	equal(s.team_outlook(ids)["rack"], 1, "six PCs are too many for the first rack")
+
+
 func test_an_office_game_saves_and_loads() -> void:
 	var s: GameState = _office(2)
 	s.find_site(Site.OFFICE).rack(2).has_cooling = true
@@ -265,6 +389,9 @@ func test_an_office_game_saves_and_loads() -> void:
 	for i: int in 8:
 		_add(s, Site.OFFICE)
 	_serve_all(s)
+	s.stop(s.machines[2].id)
+	s.stop(s.machines[7].id)
+	equal(s.start_training(s.machines[2].id, "Team", 0.3, 20.0, [s.machines[7].id]), "", "a run on two PCs")
 	for i: int in 30:
 		s.step_hour()
 	var folder: String = OS.get_cache_dir().path_join("ww_site_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()])
@@ -344,6 +471,21 @@ func _office(racks: int) -> GameState:
 	for i: int in racks - 1:
 		s.find_site(Site.OFFICE).racks.append(Site.Rack.new())
 	return s
+
+
+## `count` free PCs in the office, in as many racks as they need.
+func _team(count: int) -> GameState:
+	var s: GameState = _office(ceili(count / float(Site.RACK_PLACES)))
+	for i: int in count:
+		_add(s, Site.OFFICE)
+	return s
+
+
+func _all_ids(s: GameState) -> Array[int]:
+	var ids: Array[int] = []
+	for machine: Machine in s.machines:
+		ids.append(machine.id)
+	return ids
 
 
 func _ids(card_watts: int) -> Array[String]:

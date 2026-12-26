@@ -168,7 +168,7 @@ func _run(s: GameState, machine: Machine, params_b: float, tokens_b: float) -> v
 	run.model.name = "Old"
 	run.model.params_b = params_b
 	run.model.tokens_b = tokens_b
-	run.machine_id = machine.id
+	run.machine_ids = [machine.id]
 	run.total_hours = 5.0
 	s.runs.append(run)
 	machine.job = Machine.Job.TRAIN
