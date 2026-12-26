@@ -17,6 +17,9 @@ signal changed
 ## `pc_fault`: a part of a PC in the office died. `machine`, `machine_id`, `part`, and `has_spare`.
 ## `power_cut`: `hours`, and `until` as a time of the day. `power_back` has no values.
 ## `ups_empty`: `rack`.
+## `contract_offer`: `customer` as a key, `users`, `quality`. `contract_down`: `customer`, `free` as
+## the free hours of this month. `contract_penalty`: `customer`, `cost` of each hour, one time in a
+## month. `contract_left` and `contract_done`: `customer`.
 ## `office_offer`: the mail with the offer of the office is there. It has no values.
 ## `goal_done`: `goal`, an id of `Goals`. It comes one time for each goal.
 ## `delivery`: `count` of all parts of this morning, and `names` as one text.
@@ -49,7 +52,7 @@ const LAST_BILL_PARTS: int = 3
 ## `daily_profit` uses this many days and these kinds of `Ledger.KINDS`. The pay of a repair is not
 ## one of them, because most of it is the price of the parts.
 const PROFIT_DAYS: int = 7
-const PROFIT_KINDS: Array[String] = ["income", "rent", "electricity", "internet", "office"]
+const PROFIT_KINDS: Array[String] = ["income", "rent", "electricity", "internet", "office", "contracts", "penalties"]
 const PRICE_MIN: float = 1.0
 const PRICE_MAX: float = 1000.0
 ## 1 January 2020, 00:00 UTC.
@@ -113,6 +116,8 @@ var repairs_done: int = 0
 var goals_done: Array[String] = []
 ## True from the mail with the offer of the office.
 var is_office_offered: bool = false
+## The offers and the contracts, in the order in which they came.
+var contracts: Array[Contract] = []
 ## What the player must know after a load, or an empty text.
 var load_notice: String = ""
 
@@ -137,6 +142,9 @@ var text_memory: Dictionary = {}
 
 ## The events of the current command or hour.
 var _events: Array[Dictionary] = []
+## The hour of the next offer of a contract, and the number of offers that came.
+var _next_offer: int = 0
+var _offer_count: int = 0
 var _next_id: int = 1
 
 
@@ -170,6 +178,8 @@ func to_dict() -> Dictionary:
 		"repair": {} if repair == null else repair.to_dict(), "repair_day": _repair_day,
 		"repairs_done": repairs_done, "goals_done": goals_done.duplicate(),
 		"office_offered": is_office_offered,
+		"contracts": contracts.map(func(one: Contract) -> Dictionary: return one.to_dict()),
+		"next_offer": _next_offer, "offer_count": _offer_count,
 		"machines": machines.map(_machine_to_dict),
 		"models": models.map(_model_to_dict),
 		"runs": runs.map(_run_to_dict),
@@ -198,6 +208,10 @@ static func from_dict(d: Dictionary, parts: Catalog, shop: ItemCatalog = null,
 	state._can_warn = read.flag(d, "can_warn")
 	state.breaker_on = read.flag(d, "breaker_on")
 	state.is_office_offered = read.flag(d, "office_offered")
+	for entry: Dictionary in read.dictionaries(d, "contracts"):
+		state.contracts.append(Contract.from_dict(entry, read))
+	state._next_offer = read.integer(d, "next_offer", 0, MAX_COUNT)
+	state._offer_count = read.integer(d, "offer_count", 0, MAX_COUNT)
 	for entry: Dictionary in read.dictionaries(d, "sites"):
 		state.sites.append(Site.from_dict(entry, state.hour, read))
 	state.live_model_id = read.integer(d, "live_model_id", 0, MAX_COUNT)
@@ -1000,6 +1014,9 @@ func release_problem(model_id: int) -> String:
 			var problem: String = _fit_problem(model, machine)
 			if not problem.is_empty():
 				return problem + " You must stop this machine first."
+	for one: Contract in signed_contracts():
+		if roundf(model.quality) < float(one.quality):
+			return "%s has the quality %d. A contract needs %d." % [model.name, roundi(model.quality), one.quality]
 	return ""
 
 
@@ -1236,6 +1253,7 @@ func step_hour() -> void:
 	_step_training()
 	# The rooms are the same for the users and for the rentals, so the step reads them one time.
 	_read_rooms()
+	_step_contracts()
 	var limit: float = minf(minf(target_users(), _capacity_now()), line_users())
 	users = Market.next_users(users, limit, buff("user_growth"))
 	_step_money(watts, limit, _rent_now())
@@ -1247,6 +1265,7 @@ func step_hour() -> void:
 		_check_goals()
 	if hour % 24 == DELIVERY_HOUR:
 		_offer_office()
+		_offer_contract()
 	_take_delivery()
 	_step_internet()
 	_step_faults()
@@ -1270,7 +1289,8 @@ func target_users() -> float:
 	return 0.0 if model == null else Market.target_users(model.quality, price)
 
 
-## The users that the machines can serve now. A hot machine serves fewer users.
+## The users that the machines can serve now, after the users of the contracts. A hot machine serves
+## fewer users.
 func capacity() -> float:
 	_read_rooms()
 	return _capacity_now()
@@ -1280,11 +1300,16 @@ func _capacity_now() -> float:
 	var model: AiModel = live_model()
 	if model == null:
 		return 0.0
+	return _capacity_in(Site.GARAGE) + _capacity_in(Site.OFFICE) - _contract_users_now()
+
+
+## The users that the PCs of one place can serve now, with the temperature of the present step.
+func _capacity_in(site_id: String) -> float:
 	var bandwidth: float = 0.0
 	for machine: Machine in machines:
-		if machine.is_on and machine.job == Machine.Job.SERVE:
-			bandwidth += machine.bandwidth_gbs * RoomPower.speed_factor(machine.temperature(find_site(machine.site_id).room_c))
-	return Market.capacity(bandwidth, model.params_b)
+		if machine.site_id == site_id and machine.is_on and machine.job == Machine.Job.SERVE:
+			bandwidth += machine.bandwidth_gbs * RoomPower.speed_factor(machine.temperature(find_site(site_id).room_c))
+	return Market.capacity(bandwidth, live_model().params_b)
 
 
 ## The users that pay now. A user pays only if a machine has room, the line has room, and the price
@@ -1295,7 +1320,13 @@ func paying_users() -> float:
 
 ## The profit for each real second at 1x, at each speed of the clock.
 func net_per_second() -> float:
-	return (income_per_hour + rent_per_hour() - cost_per_hour - internet.fee_per_hour() - office_rent_per_hour()) * SimClock.HOURS_PER_SECOND
+	return net_per_hour() * SimClock.HOURS_PER_SECOND
+
+
+## The profit of one hour with all rates of now.
+func net_per_hour() -> float:
+	return income_per_hour + rent_per_hour() + contract_money_per_hour() - cost_per_hour \
+			- internet.fee_per_hour() - office_rent_per_hour()
 
 
 ## The mean profit of the last seven full days: users and rental, minus the
@@ -1363,6 +1394,7 @@ func open_office() -> String:
 	if has_office():
 		return "You have an office already."
 	sites.append(Site.office(hour))
+	_next_offer = _next_morning() + (ContractBook.FIRST_DAYS - 1) * 24
 	return _done()
 
 
@@ -1489,6 +1521,146 @@ func _offer_office() -> void:
 	mailbox.add("office_offer", {
 		"price": roundi(Site.MOVE_PRICE), "rent": roundi(Site.OFFICE_RENT_PER_DAY * 30.0)}, hour)
 	_events.append({"type": "office_offer"})
+
+
+# ---------------------------------------------------------------- the contracts
+
+func offers() -> Array[Contract]:
+	return contracts.filter(func(one: Contract) -> bool: return one.start == 0)
+
+
+## The contracts with a signature, also before their service starts.
+func signed_contracts() -> Array[Contract]:
+	return contracts.filter(func(one: Contract) -> bool: return one.start > 0)
+
+
+## Null if there is none.
+func find_contract(id: int) -> Contract:
+	for one: Contract in contracts:
+		if one.id == id:
+			return one
+	return null
+
+
+## The users of all contracts with a signature.
+func promised_users() -> int:
+	var total: int = 0
+	for one: Contract in signed_contracts():
+		total += one.users
+	return total
+
+
+## The users that the PCs of the office can serve now. A contract counts only these PCs.
+func office_capacity() -> float:
+	if live_model() == null:
+		return 0.0
+	_read_rooms()
+	return _capacity_in(Site.OFFICE)
+
+
+## The money that the contracts bring or cost in one hour, as they are now.
+func contract_money_per_hour() -> float:
+	var total: float = 0.0
+	for one: Contract in contracts:
+		if one.is_running(hour):
+			total += one.money_now()
+	return total
+
+
+## Why the player cannot sign this offer, or an empty text.
+func sign_problem(id: int) -> String:
+	var one: Contract = find_contract(id)
+	if one == null or one.start > 0:
+		return "There is no offer with the number %d." % id
+	var model: AiModel = live_model()
+	if model == null:
+		return "The company wants a model that is on sale. Release one first."
+	if roundf(model.quality) < float(one.quality):
+		return "The company wants the quality %d. %s has %d." % [one.quality, model.name, roundi(model.quality)]
+	return ""
+
+
+## The service starts some days later, so the player has time to get the PCs ready.
+func sign_contract(id: int) -> String:
+	var problem: String = sign_problem(id)
+	if not problem.is_empty():
+		return problem
+	var one: Contract = find_contract(id)
+	one.until = 0
+	one.start = _next_morning() + (ContractBook.SETUP_DAYS - 1) * 24
+	one.end = one.start + Contract.TERM_DAYS * 24
+	return _done()
+
+
+func decline_contract(id: int) -> String:
+	var one: Contract = find_contract(id)
+	if one == null or one.start > 0:
+		return "There is no offer with the number %d." % id
+	contracts.erase(one)
+	return _done()
+
+
+func _offer_contract() -> void:
+	for one: Contract in offers():
+		if one.until > 0 and hour >= one.until:
+			contracts.erase(one)
+	if not has_office() or hour < _next_offer:
+		return
+	var best: float = 0.0
+	for model: AiModel in models:
+		best = maxf(best, roundf(model.quality))
+	var made: Contract = ContractBook.offer(rng.seed, _offer_count, best)
+	made.id = _take_id()
+	made.until = 0 if _offer_count == 0 else hour + ContractBook.OPEN_DAYS * 24
+	contracts.append(made)
+	_next_offer = hour + ContractBook.days_to_next(rng.seed, _offer_count) * 24
+	_offer_count += 1
+	_events.append({
+		"type": "contract_offer", "customer": made.customer, "users": made.users, "quality": made.quality})
+
+
+## The users of the contracts that the office serves now. The contracts come in their order, and one
+## that does not fit leaves its room to the next one.
+func _contract_users_now() -> float:
+	var total: float = 0.0
+	for one: Contract in contracts:
+		if one.is_running(hour) and not one.is_down:
+			total += float(one.users)
+	return minf(total, _capacity_in(Site.OFFICE))
+
+
+## One hour of all contracts: which ones are up, their money, and their end.
+func _step_contracts() -> void:
+	if contracts.is_empty():
+		return
+	var room: float = 0.0 if live_model() == null else _capacity_in(Site.OFFICE)
+	for one: Contract in contracts.duplicate():
+		if one.start == 0 or hour < one.start:
+			continue
+		if hour >= one.end:
+			contracts.erase(one)
+			_events.append({"type": "contract_done", "customer": one.customer})
+			continue
+		if (hour - one.start) % Contract.MONTH == 0:
+			one.down_hours = 0
+		var was_down: bool = one.is_down
+		one.is_down = float(one.users) > room
+		if not one.is_down:
+			room -= float(one.users)
+			_pay("contracts", one.pay_per_hour())
+			continue
+		one.down_hours += 1
+		if not was_down:
+			_events.append({"type": "contract_down", "customer": one.customer, "free": one.free_hours()})
+		if one.down_hours <= Contract.FREE_HOURS:
+			continue
+		_pay("penalties", -one.penalty_per_hour())
+		if one.down_hours == Contract.FREE_HOURS + 1:
+			_events.append({
+				"type": "contract_penalty", "customer": one.customer, "cost": roundi(one.penalty_per_hour())})
+		if one.down_hours >= Contract.LEAVE_HOURS:
+			contracts.erase(one)
+			_events.append({"type": "contract_left", "customer": one.customer})
 
 
 func office_rent_per_hour() -> float:
@@ -2207,7 +2379,11 @@ func _is_consistent() -> bool:
 		ids[model.id] = true
 	for run: TrainingRun in runs:
 		ids[run.model.id] = true
-	if ids.size() != machines.size() + models.size() + runs.size():
+	for one: Contract in contracts:
+		ids[one.id] = true
+	if not contracts.is_empty() and not has_office():
+		return false
+	if ids.size() != machines.size() + models.size() + runs.size() + contracts.size():
 		return false
 	for id: int in ids:
 		if id >= _next_id:

@@ -5,6 +5,7 @@ extends RefCounted
 
 const KINDS: Array[String] = [
 	"income", "electricity", "parts", "sales", "items", "rent", "repairs", "internet", "office",
+	"contracts", "penalties",
 ]
 ## Older days are removed.
 const MAX_DAYS: int = 90

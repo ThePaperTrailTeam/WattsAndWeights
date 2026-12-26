@@ -608,6 +608,7 @@ func test_the_notice_names_an_item_that_does_not_exist_any_more() -> void:
 func _add_places(want: Dictionary) -> void:
 	want["sites"] = []
 	want["office_offered"] = false
+	want.merge({"contracts": [], "next_offer": 0, "offer_count": 0})
 	for machine: Dictionary in want["machines"]:
 		machine.merge({"site": "garage", "rack": 0, "slot": 0, "dead": ""})
 	for run: Dictionary in want["runs"]:

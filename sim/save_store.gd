@@ -257,6 +257,9 @@ func _read_values(file: String) -> Dictionary:
 	if version < 6:
 		values["sites"] = []
 		values["office_offered"] = false
+		values["contracts"] = []
+		values["next_offer"] = 0
+		values["offer_count"] = 0
 		for machine: Variant in values.get("machines", []):
 			if machine is Dictionary:
 				(machine as Dictionary).merge({"site": Site.GARAGE, "rack": 0, "slot": 0, "dead": ""})
