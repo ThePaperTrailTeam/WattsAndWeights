@@ -88,5 +88,10 @@
 		"name": "$2,000 each day",
 		"text": "Get a profit of 2,000 dollars each day, as the mean of the last 7 days. The room cannot hold much more.",
 		"done": "2,000 dollars each day, from one room above a carpet shop. Desmond wants to talk about the rent."
+	},
+	"first_contract": {
+		"name": "The first contract",
+		"text": "Sign a contract with a company. The program Contracts has the offers. A contract counts only the PCs of the office.",
+		"done": "Your first contract. Somebody now has the right to be disappointed."
 	}
 }

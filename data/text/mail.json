@@ -519,5 +519,12 @@
 			"subject": "Your street is dark until {until}",
 			"body": "Your street has no power for {hours} hours, until {until}. A transformer in our station stopped. It is from 1974, and it never took a day off.\n\nWe found a new one. It fits, but the door of the station is 4 cm too small. The door is from 1974 too.\n\nA company with a battery in each rack does not notice this mail before the evening. We do not sell batteries. We only see who has one.\n\nVoltwell Power"
 		}
+	],
+	"goal_first_contract": [
+		{
+			"from": "Gerald, Brickwall Savings Bank",
+			"subject": "A contract",
+			"body": "I saw that you signed a contract with a company. I would like to say that this is a big day for the bank.\n\nIncome from people goes up and down. Income from a contract is a straight line, and I put a straight line on my wall. It is next to the window, and it is the better view.\n\nPlease read the part about the hours down. I read it twice, once for me and once for you.\n\nGerald\nBrickwall Savings Bank"
+		}
 	]
 }

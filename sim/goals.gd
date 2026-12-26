@@ -8,7 +8,7 @@ const LIST: Array[String] = [
 	"full_shelf", "quality_50", "day_200",
 ]
 ## The goals after the offer of the office.
-const OFFICE: Array[String] = ["office", "first_rack", "team_run", "quality_60", "day_500", "day_1000", "day_2000"]
+const OFFICE: Array[String] = ["office", "first_rack", "first_contract", "team_run", "quality_60", "day_500", "day_1000", "day_2000"]
 ## The PCs that must work at the same time for `cool_4`.
 const COOL_PCS: int = 4
 
@@ -52,6 +52,8 @@ static func progress(id: String, state: GameState) -> Vector2:
 			return Vector2(1.0 if state.has_office() else 0.0, 1)
 		"first_rack":
 			return Vector2(state.machines_in(Site.OFFICE).size(), Site.RACK_PLACES)
+		"first_contract":
+			return Vector2(mini(state.signed_contracts().size(), 1), 1)
 		"team_run":
 			var most: int = 0
 			for run: TrainingRun in state.runs:

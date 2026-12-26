@@ -56,6 +56,13 @@ func _steps(s: GameState, hours: int) -> void:
 		s.step_hour()
 
 
+func test_a_signature_reaches_the_goal() -> void:
+	var s: GameState = _office(1)
+	equal(Goals.progress("first_contract", s), Vector2(0, 1), "no contract")
+	_run(s, 100)
+	check(Goals.is_done("first_contract", s), "one contract")
+
+
 func _count(type: String) -> int:
 	return _events.filter(func(event: Dictionary) -> bool: return event["type"] == type).size()
 
