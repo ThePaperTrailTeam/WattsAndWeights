@@ -14,6 +14,8 @@ signal sale_wanted
 var machine_id: int = 0
 var train_key: PaperButton
 var run_key: PaperButton
+## Puts this PC on a run that other PCs of the office work on.
+var join_key: PaperButton
 var serve_key: PaperButton
 var rent_key: PaperButton
 var stop_key: PaperButton
@@ -28,6 +30,8 @@ var state_label: Label
 var note_label: Label
 
 var _state: GameState
+## The model of the run that `join_key` joins.
+var _join_id: int = 0
 var _keys: VBoxContainer
 
 
@@ -47,6 +51,7 @@ func _init() -> void:
 	ask.actions.add_child(_keys)
 	train_key = _key("Train a model", func() -> void: train_wanted.emit())
 	run_key = _key("Show the training", func() -> void: run_wanted.emit())
+	join_key = _key("Help with a training", func() -> void: _state.join_training(machine_id, _join_id))
 	serve_key = _key("Serve", func() -> void: _state.serve(machine_id))
 	rent_key = _key("Rent out", func() -> void: _state.rent_out(machine_id))
 	stop_key = _key("Stop", _on_stop)
@@ -86,7 +91,9 @@ func refresh() -> void:
 	state_label.text = values + ("   hot, %s" % label.slower if label.is_hot else "")
 	state_label.add_theme_color_override("font_color",
 			PaperTheme.BAD if label.is_hot else PaperTheme.INK)
-	if not _state.breaker_on:
+	if machine.site_id == Site.OFFICE:
+		power_label.text = _office_power(machine)
+	elif not _state.breaker_on:
 		power_label.text = "The breaker in the garage is off."
 	else:
 		power_label.text = "The garage uses %s of %s W." % [
@@ -102,12 +109,13 @@ func refresh() -> void:
 	stop_key.visible = not is_idle
 	run_key.visible = run != null
 	models_key.visible = machine.job == Machine.Job.SERVE
+	_show_join(machine)
 	train_key.reason = short_reason(_state, machine, false)
 	train_key.tooltip_text = _state.training_problem(
 			machine_id, "Model", TrainForm.SIZE_MIN, TrainForm.TOKENS_MIN)
 	_show_serve(machine)
 	_show_rent(machine)
-	stop_key.caption = "Stop the training" if run != null else (
+	stop_key.caption = "Leave the training" if run != null and run.machine_ids.size() > 1 else "Stop the training" if run != null else (
 			"Stop the rental" if machine.job == Machine.Job.RENT else "Stop serving")
 	if models_key.visible and _state.live_model() != null:
 		var paying: String = UiKit.count(floori(_state.paying_users()))
@@ -173,14 +181,14 @@ static func short_reason(state: GameState, machine: Machine, is_serve: bool) -> 
 		return "stop the job first"
 	if not machine.has_card():
 		return "no graphics card"
-	if not state.breaker_on:
+	if not state.has_power(machine):
 		return "no power"
 	var need: float = ModelMath.train_memory_gb(TrainForm.SIZE_MIN)
 	if is_serve:
 		var model: AiModel = state.live_model()
 		if model == null:
 			return "release a model first"
-		if state.ports_used() >= state.ports():
+		if machine.site_id == Site.GARAGE and state.ports_used() >= state.ports():
 			return "no free port"
 		need = ModelMath.serve_memory_gb(model.params_b)
 	elif machine.most_tokens_b() < TrainForm.TOKENS_MIN:
@@ -221,8 +229,12 @@ func _show_serve(machine: Machine) -> void:
 
 ## The dollars that a rental brings in one day, after the electricity of the PC at work.
 static func rent_a_day(state: GameState, machine: Machine) -> float:
-	var watts: float = state.power_watts() - machine.watts() + machine.load_watts
-	var celsius: float = machine.busy_temperature(state.temperature_at(watts))
+	var celsius: float = 0.0
+	if machine.site_id == Site.OFFICE:
+		celsius = state.team_outlook([machine.id] as Array[int])["hottest_c"]
+	else:
+		var watts: float = state.power_watts() - machine.watts() + machine.load_watts
+		celsius = machine.busy_temperature(state.temperature_at(watts))
 	return 24.0 * (Market.rent(machine.work_tflops()) * RoomPower.speed_factor(celsius)
 			- Market.electricity(machine.load_watts))
 
@@ -240,12 +252,43 @@ static func rent_help(machine: Machine) -> String:
 	return help
 
 
+## The watts of the rack of this machine, or the breaker that is off.
+func _office_power(machine: Machine) -> String:
+	var office: Site = _state.find_site(Site.OFFICE)
+	if not office.breaker_on:
+		return "The main breaker of the office is off."
+	if not office.rack(machine.rack).breaker_on:
+		return "The breaker of rack %d is off." % machine.rack
+	return "Rack %d uses %s of %s W." % [machine.rack,
+		UiKit.count(roundi(_state.rack_watts(machine.rack))), UiKit.count(roundi(Site.RACK_LIMIT_W))]
+
+
+## The key is there if a run of the office can use this PC. The last run that started is the first choice.
+func _show_join(machine: Machine) -> void:
+	_join_id = 0
+	join_key.visible = false
+	if machine.site_id != Site.OFFICE or machine.job != Machine.Job.IDLE:
+		return
+	for run: TrainingRun in _state.runs:
+		if _state.join_problem(machine_id, run.model.id).is_empty():
+			_join_id = run.model.id
+			join_key.caption = "Help to train %s" % run.model.name
+			join_key.visible = true
+			var ids: Array[int] = run.machine_ids.duplicate()
+			var before: float = _state.team_tflops(ids)
+			ids.append(machine_id)
+			var faster: float = _state.team_tflops(ids) / before - 1.0
+			join_key.detail = "%d %% %s" % [absi(roundi(faster * 100.0)), "faster" if faster >= 0.0 else "slower"]
+			join_key.tooltip_text = "%d PCs then work on this model. They wait for the switch of %d Gbit/s." % [
+				ids.size(), _state.find_site(Site.OFFICE).switch_gb]
+
+
 func _show_rent(machine: Machine) -> void:
 	var problem: String = _state.rent_problem(machine_id)
 	rent_key.reason = ""
 	if not problem.is_empty():
 		rent_key.reason = "no graphics card" if not machine.has_card() else (
-				"no power" if not _state.breaker_on else "stop the job first")
+				"no power" if not _state.has_power(machine) else "stop the job first")
 	rent_key.tooltip_text = problem
 	rent_key.detail = "%s a day" % UiKit.money(rent_a_day(_state, machine))
 	if problem.is_empty():
@@ -259,6 +302,10 @@ func _show_rent(machine: Machine) -> void:
 func _on_stop() -> void:
 	var run: TrainingRun = _state.find_run(machine_id)
 	if run == null:
+		_state.stop(machine_id)
+		return
+	if run.machine_ids.size() > 1:
+		# The run goes on with the others, so there is nothing to lose.
 		_state.stop(machine_id)
 		return
 	ask.ask("Stop the training of %s? You lose this model and its progress." % run.model.name,

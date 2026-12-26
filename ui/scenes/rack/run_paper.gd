@@ -35,7 +35,9 @@ func _init() -> void:
 
 func show_run(state: GameState, machine: Machine, run: TrainingRun) -> void:
 	title_label.text = run.model.name
-	detail_label.text = "%s trains it: %s billion, %s billion tokens" % [machine.name,
+	var who: String = "%s trains it" % machine.name if run.machine_ids.size() == 1 \
+			else "%d PCs train it" % run.machine_ids.size()
+	detail_label.text = "%s: %s billion, %s billion tokens" % [who,
 		UiKit.number(run.model.params_b), UiKit.number(run.model.tokens_b)]
 	chart.show_run(run)
 	loss_label.text = "%.2f" % run.loss()
@@ -45,7 +47,13 @@ func show_run(state: GameState, machine: Machine, run: TrainingRun) -> void:
 	done_label.text = "%d percent" % percent
 	UiKit.tip(done_label, "%d of %d hours of work = %d percent" % [
 		roundi(run.done_hours), roundi(run.total_hours), percent])
-	var speed: float = state.training_speed(machine.temperature(state.room_of(machine)))
+	var speed: float = state.run_speed(run)
+	if speed <= 0.0:
+		left_label.text = "It waits for power"
+		wait_label.text = "It waits for power"
+		UiKit.tip(left_label, "The breaker is off. The run keeps its progress.")
+		_show_tape(run)
+		return
 	var hours: float = (run.total_hours - run.done_hours) / speed
 	left_label.text = UiKit.game_time(hours)
 	wait_label.text = UiKit.real_time(hours)
@@ -53,6 +61,10 @@ func show_run(state: GameState, machine: Machine, run: TrainingRun) -> void:
 			"%d hours of work / %d percent speed of the cards = %s\nAt 10x you wait %s." % [
 				roundi(run.total_hours - run.done_hours), roundi(speed * 100.0),
 				UiKit.game_time(hours), UiKit.real_time(hours, 10.0)])
+	_show_tape(run)
+
+
+func _show_tape(run: TrainingRun) -> void:
 	if floori(run.progress() * float(HOLES)) != floori(_share * float(HOLES)):
 		_tape.queue_redraw()
 	_share = run.progress()

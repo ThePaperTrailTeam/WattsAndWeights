@@ -625,7 +625,7 @@ func assemble(build: PcBuild, name: String, site_id: String = Site.GARAGE) -> St
 		var place: Vector2i = free_place()
 		machine.rack = place.x
 		machine.slot = place.y
-	machine.is_on = _has_power(machine)
+	machine.is_on = has_power(machine)
 	machine.idle_buff = buff("idle_watts")
 	_set_heat_cut(machine)
 	machines.append(machine)
@@ -665,7 +665,7 @@ func rebuild(machine_id: int, build: PcBuild, name: String) -> String:
 	inventory = left
 	machine.name = clean_name
 	machine.build = own_build
-	machine.is_on = _has_power(machine)
+	machine.is_on = has_power(machine)
 	return _done()
 
 
@@ -791,6 +791,16 @@ func team_outlook(ids: Array[int]) -> Dictionary:
 		"watts": watts, "hottest_c": hottest, "rack": over,
 		"room_watts": pc_watts + office.cooling_watts(pc_watts),
 	}
+
+
+## The free PCs of the office that can work with this one, in the order of the player.
+func team_mates(machine_id: int) -> Array[int]:
+	var ids: Array[int] = []
+	if find_machine(machine_id).site_id == Site.OFFICE:
+		for machine: Machine in machines_in(Site.OFFICE):
+			if machine.id != machine_id and _job_problem(machine.id).is_empty():
+				ids.append(machine.id)
+	return ids
 
 
 ## Why this machine cannot join the run of this model, or an empty text.
@@ -1412,7 +1422,8 @@ func _all_watts() -> float:
 	return total
 
 
-func _has_power(machine: Machine) -> bool:
+## True if the breakers of the place and of the rack give power to this machine.
+func has_power(machine: Machine) -> bool:
 	var site: Site = find_site(machine.site_id)
 	return site != null and site.has_power(machine.rack)
 
@@ -1736,7 +1747,7 @@ func _job_problem(machine_id: int) -> String:
 		return "%s is busy. You must stop it first." % machine.name
 	if not machine.has_card():
 		return "%s has no graphics card, so it cannot train or serve a model." % machine.name
-	if not _has_power(machine):
+	if not has_power(machine):
 		return "The breaker is off. Reset it first."
 	return ""
 
@@ -2018,7 +2029,7 @@ func _is_consistent() -> bool:
 		working.append_array(run.machine_ids)
 	var training: int = 0
 	for machine: Machine in machines:
-		var has_power: bool = _has_power(machine)
+		var has_power: bool = has_power(machine)
 		if machine.is_on and not has_power:
 			return false
 		if machine.job == Machine.Job.IDLE:

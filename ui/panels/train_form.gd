@@ -11,6 +11,9 @@ const SIZE_MAX: float = 1.0
 const TOKENS_MIN: float = 1.0
 const TOKENS_MAX: float = 50.0
 const TOKENS_STEP: float = 0.5
+## A PC in the office can have more memory and help, so it can make a larger model.
+const OFFICE_SIZE_MAX: float = 3.0
+const OFFICE_TOKENS_MAX: float = 100.0
 ## The first run takes about two minutes at 1x. A later run can take five minutes.
 const FIRST_HOURS: float = 288.0
 const LATER_HOURS: float = 720.0
@@ -28,6 +31,9 @@ const NAMES: Array[String] = [
 var name_field: LineEdit
 var size_slider: HSlider
 var tokens_slider: HSlider
+## The PCs of the office for this run. The line and the slider show only if another PC is free.
+var team_slider: HSlider
+var team_label: Label
 var memory_label: Label
 var time_label: Label
 var real_label: Label
@@ -35,6 +41,8 @@ var cost_label: Label
 var quality_label: Label
 ## Names the processor when it feeds less than the speed of the cards.
 var slow_label: Label
+## Says what the network does to a run of more than one PC.
+var network_label: Label
 var better_label: Label
 var warning_label: Label
 var reason_label: Label
@@ -70,6 +78,8 @@ func _init() -> void:
 	_tokens_label = _slider_head(
 			"Training text", "More text makes a better model, but the run takes longer.")
 	tokens_slider = _slider(TOKENS_MIN, TOKENS_MAX, TOKENS_STEP)
+	team_label = _slider_head("PCs for this run", "More PCs work together, but they wait for the network.")
+	team_slider = _slider(1.0, 2.0, 1.0)
 
 	var well: PanelContainer = UiKit.panel("Well")
 	add_child(well)
@@ -82,6 +92,7 @@ func _init() -> void:
 	quality_label = _value(values, "Expected quality")
 
 	slow_label = _note()
+	network_label = _note()
 	better_label = _note()
 	warning_label = _note()
 	reason_label = _note()
@@ -96,6 +107,10 @@ func show_machine(state: GameState, machine_id: int) -> void:
 	_machine_id = machine_id
 	var machine: Machine = state.find_machine(machine_id)
 	var hours: float = FIRST_HOURS if state.models.is_empty() else LATER_HOURS
+	var is_office: bool = machine.site_id == Site.OFFICE
+	size_slider.max_value = OFFICE_SIZE_MAX if is_office else SIZE_MAX
+	tokens_slider.max_value = OFFICE_TOKENS_MAX if is_office else TOKENS_MAX
+	team_slider.set_value_no_signal(1.0)
 	var start: Vector2 = first_values(machine, hours)
 	size_slider.set_value_no_signal(start.x)
 	tokens_slider.set_value_no_signal(start.y)
@@ -131,19 +146,53 @@ func refresh() -> void:
 	var tokens: float = tokens_slider.value
 	_size_label.text = "%.2f billion parameters" % size
 	_tokens_label.text = "%.1f billion tokens" % tokens
+	_show_team(machine)
 	_show_memory(machine, size)
-	_show_time(machine, size, tokens)
+	if machine.site_id == Site.OFFICE:
+		_show_office_time(machine, size, tokens)
+	else:
+		_show_time(machine, size, tokens)
 	_show_slow(machine)
 	var guess: Vector2i = quality_range(size, tokens)
 	quality_label.text = "%d to %d of 100" % [guess.x, guess.y]
 	_show_best(ModelMath.quality(ModelMath.loss(size, tokens, 1.0)))
 	UiKit.tip(quality_label, "A guess from the size and the text of the model.\n"
 			+ "The run shows the exact quality at its end.")
-	var problem: String = _state.training_problem(_machine_id, name_field.text, size, tokens)
+	var problem: String = _state.training_problem(_machine_id, name_field.text, size, tokens, others())
 	reason_label.text = problem
 	reason_label.visible = not problem.is_empty()
 	start_button.disabled = not problem.is_empty()
 	start_button.tooltip_text = problem
+
+
+## The PCs that work with this one, as the slider says.
+func others() -> Array[int]:
+	return _state.team_mates(_machine_id).slice(0, roundi(team_slider.value) - 1)
+
+
+func _show_team(machine: Machine) -> void:
+	var mates: Array[int] = _state.team_mates(_machine_id)
+	team_slider.visible = not mates.is_empty()
+	(team_label.get_parent() as Control).visible = team_slider.visible
+	# A range of one value is no choice, so the slider then keeps its last range and is hidden.
+	team_slider.max_value = maxf(float(mates.size() + 1), 2.0)
+	if mates.is_empty():
+		team_slider.set_value_no_signal(1.0)
+	var ids: Array[int] = [_machine_id]
+	ids.append_array(others())
+	var like: float = _state.team_tflops(ids) / machine.work_tflops() if machine.has_card() else 1.0
+	team_label.text = "1 PC" if ids.size() == 1 else "%d PCs work like %.1f" % [ids.size(), like]
+	var names: PackedStringArray = PackedStringArray()
+	for id: int in ids:
+		names.append(_state.find_machine(id).name)
+	UiKit.tip(team_label, "This run uses: %s.\nEach PC holds the full model and all of its text." % ", ".join(names))
+	network_label.visible = ids.size() > 1 and like < 0.9 * float(ids.size())
+	if network_label.visible:
+		var gbit: int = _state.find_site(Site.OFFICE).switch_gb
+		network_label.text = "The PCs wait for the switch of %d Gbit/s.%s" % [gbit,
+			" This PC alone is faster." if like <= 1.0 else ""]
+		if gbit < Site.SWITCH_SPEEDS[-1]:
+			network_label.text += " A faster switch helps."
 
 
 ## Says when the player has a model that is as good as this one.
@@ -217,9 +266,48 @@ func _show_time(machine: Machine, size: float, tokens: float) -> void:
 	warning_label.visible = not warning.is_empty()
 
 
+## The time in the office, with the heat and the network of all PCs of the run.
+func _show_office_time(machine: Machine, size: float, tokens: float) -> void:
+	var ids: Array[int] = [machine.id]
+	ids.append_array(others())
+	var look: Dictionary = _state.team_outlook(ids)
+	var speed: float = look["speed"]
+	var tflops: float = _state.team_tflops(ids)
+	var hours: float = ModelMath.train_hours(size, tokens, tflops) / speed
+	time_label.text = UiKit.game_time(hours)
+	var help: String = "6 x %.2f billion x %.1f billion operations\n/ %s TFLOPS = %s" % [
+		size, tokens, UiKit.number(tflops), UiKit.game_time(hours * speed)]
+	if RoomPower.speed_factor(look["hottest_c"]) < 1.0:
+		help += "\nThe hottest PC gets %d °C at work, so it is slower." % roundi(look["hottest_c"])
+	if speed != 1.0:
+		help += "\n= %s" % UiKit.game_time(hours)
+	UiKit.tip(time_label, help)
+	real_label.text = UiKit.real_time(hours)
+	UiKit.tip(real_label, "One game day is 10 seconds at 1x.\nAt 10x: %s. At 100x: %s." % [
+		UiKit.real_time(hours, 10.0), UiKit.real_time(hours, 100.0)])
+	var cost: float = Market.electricity(look["watts"]) * hours
+	cost_label.text = UiKit.money(cost)
+	UiKit.tip(cost_label, "%d W x %d hours x $%.2f for each kWh = %s\nThe cooling is not in it." % [
+		roundi(look["watts"]), roundi(hours), Market.DOLLARS_PER_KWH, UiKit.money(cost)])
+	var warning: String = ""
+	for id: int in ids:
+		var one: Machine = _state.find_machine(id)
+		if warning.is_empty() and one.load_watts > one.supply_watts:
+			warning = "The power supply of %s gives %d W, but this PC needs %d W at work. It turns off." % [
+				one.name, roundi(one.supply_watts), roundi(one.load_watts)]
+	if warning.is_empty() and look["rack"] > 0:
+		warning = "Rack %d then needs too many watts. Its breaker trips above %s W." % [
+			look["rack"], UiKit.count(roundi(Site.RACK_LIMIT_W))]
+	elif warning.is_empty() and look["room_watts"] > Site.OFFICE_LIMIT_W:
+		warning = "The office then needs %s W. The breaker trips above %s W." % [
+			UiKit.count(roundi(look["room_watts"])), UiKit.count(roundi(Site.OFFICE_LIMIT_W))]
+	warning_label.text = warning
+	warning_label.visible = not warning.is_empty()
+
+
 func _start() -> void:
 	if _state.start_training(
-			_machine_id, name_field.text, size_slider.value, tokens_slider.value).is_empty():
+			_machine_id, name_field.text, size_slider.value, tokens_slider.value, others()).is_empty():
 		started.emit()
 
 
