@@ -7,13 +7,18 @@ GODOT="${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}"
 cd "$(dirname "$0")/.." || exit 1
 
 log="$(mktemp)" || exit 1
-trap 'rm -f "$log"' EXIT
+code_file="$(mktemp)" || exit 1
+trap 'rm -f "$log" "$code_file"' EXIT
 
-# Run Godot, show its output, and fail on a bad exit code or a script error.
+# Run Godot, show each line at once, and fail on a bad exit code or a script error.
+# A pipe gives the exit code of `tee`, so a file keeps the exit code of Godot.
 run() {
-	"$GODOT" --headless --path . "$@" >"$log" 2>&1
-	code=$?
-	cat "$log"
+	echo 1 >"$code_file"
+	{
+		"$GODOT" --headless --path . "$@"
+		echo $? >"$code_file"
+	} 2>&1 | tee "$log"
+	code="$(cat "$code_file")"
 	if grep -q "SCRIPT ERROR" "$log"; then
 		echo "check: script error"
 		exit 1
