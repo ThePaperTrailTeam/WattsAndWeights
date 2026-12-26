@@ -1166,6 +1166,75 @@ func open_office() -> String:
 	return _done()
 
 
+## Why the player cannot buy one more rack, or an empty text.
+func rack_problem() -> String:
+	var office: Site = find_site(Site.OFFICE)
+	if office == null:
+		return "You do not have an office."
+	if office.racks.size() >= Site.MAX_RACKS:
+		return "The office has space for %d racks." % Site.MAX_RACKS
+	return _price_problem("A rack", office.rack_price())
+
+
+func buy_rack() -> String:
+	var problem: String = rack_problem()
+	if not problem.is_empty():
+		return problem
+	var office: Site = find_site(Site.OFFICE)
+	_pay("items", -office.rack_price())
+	office.racks.append(Site.Rack.new())
+	return _done()
+
+
+## Why this rack cannot get a cooling unit, or an empty text.
+func cooling_problem(rack: int) -> String:
+	var office: Site = find_site(Site.OFFICE)
+	if office == null:
+		return "You do not have an office."
+	if office.rack(rack) == null:
+		return "The office has no rack with the number %d." % rack
+	if office.rack(rack).has_cooling:
+		return "Rack %d has a cooling unit." % rack
+	return _price_problem("A cooling unit", Site.COOLING_PRICE)
+
+
+func buy_cooling(rack: int) -> String:
+	var problem: String = cooling_problem(rack)
+	if not problem.is_empty():
+		return problem
+	_pay("items", -Site.COOLING_PRICE)
+	find_site(Site.OFFICE).rack(rack).has_cooling = true
+	return _done()
+
+
+## Why the office cannot get a switch of this speed, or an empty text.
+func switch_problem(gb: int) -> String:
+	var office: Site = find_site(Site.OFFICE)
+	if office == null:
+		return "You do not have an office."
+	if not Site.SWITCH_SPEEDS.has(gb):
+		return "There is no switch with %d Gbit/s." % gb
+	if gb == office.switch_gb:
+		return "The office has this switch."
+	if gb < office.switch_gb:
+		return "The office has a faster switch."
+	return _price_problem("The switch", office.switch_price(gb))
+
+
+func buy_switch(gb: int) -> String:
+	var problem: String = switch_problem(gb)
+	if not problem.is_empty():
+		return problem
+	var office: Site = find_site(Site.OFFICE)
+	_pay("items", -office.switch_price(gb))
+	office.switch_gb = gb
+	return _done()
+
+
+func _price_problem(name: String, price: float) -> String:
+	return _price_text(name, price) if price > cash else ""
+
+
 func office_rent_per_hour() -> float:
 	var total: float = 0.0
 	for site: Site in sites:

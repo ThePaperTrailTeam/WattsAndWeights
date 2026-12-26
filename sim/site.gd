@@ -23,6 +23,13 @@ const OFFICE_C_PER_WATT: float = 0.002
 ## One cooling unit takes away this heat, and it draws this part of the heat as power.
 const COOLING_W: float = 7300.0
 const COOLING_DRAW: float = 0.4
+const RACK_PRICE: float = 900.0
+const COOLING_PRICE: float = 2200.0
+## The speeds of a switch in Gbit/s. The first rack comes with the slowest one.
+const SWITCH_SPEEDS: Array[int] = [1, 10, 100]
+const SWITCH_PRICES: Dictionary[int, float] = {1: 0.0, 10: 1600.0, 100: 9000.0}
+## The network card for one place in a rack. A switch comes with a card for each place.
+const CARD_PRICES: Dictionary[int, float] = {1: 0.0, 10: 100.0, 100: 500.0}
 
 
 ## One rack of the office.
@@ -35,6 +42,8 @@ var id: String = GARAGE
 var breaker_on: bool = true
 ## The garage has none.
 var racks: Array[Rack] = []
+## The speed of the network between the PCs of the office, in Gbit/s.
+var switch_gb: int = 1
 ## The temperature of the room in the present step. `GameState` sets it.
 var room_c: float = RoomPower.ROOM_C
 
@@ -69,6 +78,16 @@ func rack(number: int) -> Rack:
 	return racks[number - 1] if number >= 1 and number <= racks.size() else null
 
 
+## An empty rack, with a network card for each of its places.
+func rack_price() -> float:
+	return RACK_PRICE + CARD_PRICES[switch_gb] * float(RACK_PLACES)
+
+
+## A switch, with a network card for each place in the racks of now.
+func switch_price(gb: int) -> float:
+	return SWITCH_PRICES[gb] + CARD_PRICES[gb] * float(RACK_PLACES * racks.size())
+
+
 ## True if a PC in this rack gets power. The garage has the rack 0.
 func has_power(rack_number: int) -> bool:
 	if not breaker_on:
@@ -100,7 +119,7 @@ func _cooled(pc_watts: float) -> float:
 
 func to_dict() -> Dictionary:
 	return {
-		"id": id, "breaker_on": breaker_on,
+		"id": id, "breaker_on": breaker_on, "switch_gb": switch_gb,
 		"racks": racks.map(func(one: Rack) -> Dictionary: return {
 			"breaker_on": one.breaker_on, "has_cooling": one.has_cooling}),
 	}
@@ -111,11 +130,12 @@ static func from_dict(d: Dictionary, read: GameState.Reader) -> Site:
 	var made: Site = Site.new()
 	made.id = read.text(d, "id")
 	made.breaker_on = read.flag(d, "breaker_on")
+	made.switch_gb = read.integer(d, "switch_gb", 1, SWITCH_SPEEDS[-1])
 	for entry: Dictionary in read.dictionaries(d, "racks"):
 		var one: Rack = Rack.new()
 		one.breaker_on = read.flag(entry, "breaker_on")
 		one.has_cooling = read.flag(entry, "has_cooling")
 		made.racks.append(one)
-	if not LATER.has(made.id) or made.racks.is_empty() or made.racks.size() > MAX_RACKS:
+	if not LATER.has(made.id) or not SWITCH_SPEEDS.has(made.switch_gb) or made.racks.is_empty() or made.racks.size() > MAX_RACKS:
 		read.ok = false
 	return made

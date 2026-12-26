@@ -147,6 +147,49 @@ func test_a_change_of_parts_looks_at_the_breaker_of_its_own_place() -> void:
 	check(not s.machines[1].is_on, "its rack has no power")
 
 
+func test_the_office_buys_racks_up_to_three() -> void:
+	var s: GameState = _state()
+	for problem: String in [s.buy_rack(), s.buy_cooling(1), s.buy_switch(10)]:
+		check(not problem.is_empty(), "nothing with no office")
+	s.open_office()
+	s.cash = 899.0
+	check(s.buy_rack().contains("$1"), "too little cash: " + s.buy_rack())
+	equal(s.cash, 899.0, "a refused command costs nothing")
+	s.cash = 2000.0
+	equal(s.buy_rack() + s.buy_rack(), "", "two more racks")
+	near(s.cash, 200.0, 0.0001, "$900 each")
+	near(s.ledger.day_total(0, "items"), -1800.0, 0.0001, "the ledger")
+	s.cash = 2000.0
+	check(not s.buy_rack().is_empty(), "no space for a fourth one")
+	equal(s.find_site(Site.OFFICE).racks.size(), 3, "three")
+
+
+func test_each_rack_gets_one_cooling_unit() -> void:
+	var s: GameState = _office(2)
+	s.cash = 5000.0
+	equal(s.buy_cooling(2), "", "the second rack")
+	near(s.cash, 2800.0, 0.0001, "$2,200")
+	check(not s.find_site(Site.OFFICE).rack(1).has_cooling, "the first one has none")
+	check(not s.buy_cooling(2).is_empty(), "not two times")
+	check(not s.buy_cooling(3).is_empty(), "no third rack")
+	near(s.cash, 2800.0, 0.0001, "no more money")
+
+
+func test_a_switch_comes_with_a_card_for_each_place() -> void:
+	var s: GameState = _office(1)
+	var office: Site = s.find_site(Site.OFFICE)
+	s.cash = 40000.0
+	equal(s.buy_switch(10), "", "10 Gbit/s")
+	near(s.cash, 40000.0 - 1600.0 - 600.0, 0.0001, "the switch and six cards")
+	equal(s.buy_rack(), "", "one more rack")
+	near(s.cash, 37800.0 - 900.0 - 600.0, 0.0001, "it comes with six cards")
+	near(office.switch_price(100), 9000.0 + 500.0 * 12.0, 0.0001, "the next switch needs cards for both racks")
+	equal(s.buy_switch(100), "", "100 Gbit/s")
+	for gb: int in [1, 10, 100, 25]:
+		check(not s.buy_switch(gb).is_empty(), "not %d" % gb)
+	equal(office.switch_gb, 100, "the fast one stays")
+
+
 func test_the_cooling_takes_the_heat_and_draws_power() -> void:
 	var office: Site = Site.office()
 	near(office.office_temperature(5000.0), 30.0, 0.0001, "with no cooling")
@@ -217,6 +260,7 @@ func test_a_pc_in_the_office_needs_no_port_of_the_router() -> void:
 func test_an_office_game_saves_and_loads() -> void:
 	var s: GameState = _office(2)
 	s.find_site(Site.OFFICE).rack(2).has_cooling = true
+	s.find_site(Site.OFFICE).switch_gb = 10
 	_add(s, Site.GARAGE)
 	for i: int in 8:
 		_add(s, Site.OFFICE)
@@ -246,7 +290,7 @@ func test_a_place_that_does_not_agree_makes_a_bad_save() -> void:
 	var changes: Array[Array] = [
 		[["sites"], []], [["sites", 0, "id"], "garage"], [["sites", 0, "racks"], []], [["sites", 0, "breaker_on"], 1],
 		[["sites", 0, "breaker_on"], false], [["sites", 0, "racks", 0, "breaker_on"], false],
-		[["sites", 0, "racks", 0, "has_cooling"], null], [["machines", 1, "slot"], 2], [["machines", 1, "slot"], 0],
+		[["sites", 0, "racks", 0, "has_cooling"], null], [["sites", 0, "switch_gb"], 25], [["sites", 0, "switch_gb"], 0], [["machines", 1, "slot"], 2], [["machines", 1, "slot"], 0],
 		[["machines", 1, "slot"], 7], [["machines", 1, "rack"], 2], [["machines", 1, "rack"], 0],
 		[["machines", 0, "slot"], 1], [["machines", 1, "site"], "garage"], [["machines", 0, "site"], "moon"],
 	]
