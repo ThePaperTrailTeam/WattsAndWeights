@@ -176,11 +176,27 @@ func test_a_player_buys_the_drive_that_a_run_needs() -> void:
 	player.state = _state(1)
 	player._search = PcSearch.on("2020-01-01", player.state.catalog)
 	var trainer: Dictionary = player._trainers()[0]
-	equal(player._run_of(trainer, 0.1, 22.0), {"machine": 1, "size": 0.1, "tokens": 22.0}, "500 GB hold 22 billion tokens")
-	var run: Dictionary = player._run_of(trainer, 0.1, 23.0)
+	equal(player._run_of(trainer, 0.1, 22.0, 100.0), {"machine": 1, "size": 0.1, "tokens": 22.0}, "500 GB hold 22 billion tokens")
+	var run: Dictionary = player._run_of(trainer, 0.1, 23.0, 100.0)
 	equal((run["parts"] as Array).count("storage"), 2, "one more drive")
-	player.state.cash = 79.0 + player.style.reserve
-	equal(player._run_of(trainer, 0.1, 23.0), {}, "no cash for the drive")
+	equal(player._run_of(trainer, 0.1, 23.0, 79.0), {}, "no cash for the drive")
+
+
+func test_the_parts_for_a_better_run_are_useful() -> void:
+	var parts: Catalog = _parts()
+	parts.find("storage").specs["size_gb"] = 80.0
+	parts.add(TestParts.make("storage", {"id": "drive_2000", "launch": "2019-01-31", "price": 1, "size_gb": 2000}))
+	var player: StylePlayer = StylePlayer.new("careful", 1, parts, _shop(), TestLines.unlimited())
+	player.state = GameState.create(parts, 1, _shop(), TestLines.unlimited())
+	player._search = PcSearch.on("2020-01-01", parts)
+	var build: PcBuild = PcBuild.new()
+	for type: String in PcBuild.SLOTS:
+		player.state.inventory.append(type)
+		build.place(parts.find(type))
+	equal(player.state.assemble(build, "Rig"), "", "assemble")
+	near(player._price_of_better_run(player._sum()), 1.0, 0.001, "the small drive holds 1 billion tokens")
+	player.style.does_train = false
+	equal(player._price_of_better_run(player._sum()), INF, "a player who trains nothing")
 
 
 func test_the_shop_changes_on_the_day_of_a_new_card() -> void:

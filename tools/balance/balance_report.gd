@@ -134,6 +134,7 @@ func _pace() -> void:
 			["Cash for a second PC, day", "second_pc"],
 			["Days with nothing useful to buy", "nothing"],
 			["Longest row of such days", "longest_nothing"],
+			["Longest row before the garage is full", "longest_early"],
 			["Days of saving for a useful thing", "waiting"],
 			["Days with less than $50", "no_cash"],
 			["Days in debt", "debt"],
@@ -142,7 +143,7 @@ func _pace() -> void:
 		_by_style(entry[0], func(list: Array[Dictionary]) -> String:
 			return spread(values(list, entry[1]), list.size()))
 	_line("")
-	_line("A thing is useful if it pays for itself in %d days at the best price of the model. The style decides which income counts, so a player with repairs only has nothing useful to buy." \
+	_line("A thing is useful if it pays for itself in %d days at the best price of the model. The parts for a better run also count. The style decides which income counts, so a player with repairs only has nothing useful to buy." \
 			% StylePlayer.USEFUL_DAYS)
 
 
