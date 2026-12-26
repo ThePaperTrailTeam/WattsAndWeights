@@ -27,6 +27,16 @@ static func share(made: StandardMaterial3D) -> StandardMaterial3D:
 	return made
 
 
+## Gives the solid materials of a scanned model the common settings.
+static func share_all(model: Node) -> void:
+	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh: Mesh = (node as MeshInstance3D).mesh
+		for index: int in (mesh.get_surface_count() if mesh != null else 0):
+			var made: StandardMaterial3D = mesh.surface_get_material(index) as StandardMaterial3D
+			if made != null and made.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
+				share(made)
+
+
 ## A scanned material of `assets/3d/<id>/`. `meters` is the real size of the picture.
 static func scan(id: String, res: String, meters: float, tint: Color = Color.WHITE) -> StandardMaterial3D:
 	var key: String = "scan %s %s %f %s" % [id, res, meters, tint.to_html()]

@@ -472,6 +472,7 @@ func _model(id: String, at: Vector3, turn: Vector3 = Vector3.ZERO, res: String =
 	var made: Node3D = (load("%s%s/%s_%s.gltf" % [WorldMats.ROOT, id, id, res]) as PackedScene).instantiate()
 	made.position = at
 	made.rotation_degrees = turn
+	WorldMats.share_all(made)
 	(parent if parent != null else self as Node3D).add_child(made)
 	return made
 

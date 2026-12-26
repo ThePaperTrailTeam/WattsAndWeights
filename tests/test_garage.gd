@@ -222,6 +222,22 @@ func test_a_scan_reads_each_value_from_its_own_channel() -> void:
 	equal(made.metallic, 1.0, "the picture alone tells where the metal is")
 
 
+func test_the_solid_materials_of_a_scanned_model_share_the_program() -> void:
+	var model: Node3D = Node3D.new()
+	var kinds: Array[StandardMaterial3D] = [StandardMaterial3D.new(), StandardMaterial3D.new()]
+	kinds[1].transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	for made: StandardMaterial3D in kinds:
+		var part: MeshInstance3D = MeshInstance3D.new()
+		var box: BoxMesh = BoxMesh.new()
+		box.material = made
+		part.mesh = box
+		model.add_child(part)
+	WorldMats.share_all(model)
+	equal(_settings(kinds[0]), _settings(WorldMats.paint(Color.WHITE, 0.5)), "a solid material gets the common settings")
+	check(not kinds[1].normal_enabled, "a transparent material keeps its own settings")
+	model.free()
+
+
 func test_a_batch_joins_boxes_and_rods_in_one_mesh() -> void:
 	var steel: StandardMaterial3D = WorldMats.paint(Color(0.2, 0.2, 0.2), 0.5, 0.7)
 	var wood: StandardMaterial3D = WorldMats.paint(Color(0.5, 0.4, 0.3), 0.6)
