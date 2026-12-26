@@ -165,8 +165,8 @@ func show_live(weights: Dictionary[String, Color]) -> void:
 # ------------------------------------------------------------------- the wall and the ground
 
 func _wall() -> void:
-	var brick: ORMMaterial3D = WorldMats.scan("painted_worn_brick", "2k", 1.8, Color(0.74, 0.7, 0.64))
-	var concrete: ORMMaterial3D = WorldMats.scan("concrete_wall_004", "1k", 2.0)
+	var brick: StandardMaterial3D = WorldMats.scan("painted_worn_brick", "2k", 1.8, Color(0.74, 0.7, 0.64))
+	var concrete: StandardMaterial3D = WorldMats.scan("concrete_wall_004", "1k", 2.0)
 	var left: float = MIDDLE - WIDE / 2.0
 	var right: float = MIDDLE + WIDE / 2.0
 	var top: float = 3.4
@@ -181,7 +181,7 @@ func _wall() -> void:
 		batch.box(Vector3(to - right, top, 0.1), material, Vector3((to + right) / 2.0, top / 2.0, z), 0.0)
 		batch.box(Vector3(WIDE, top - HIGH, 0.1), material, Vector3(MIDDLE, (top + HIGH) / 2.0, z), 0.0)
 	# The steel guides of the door, and the beam above it.
-	var steel: ORMMaterial3D = WorldMats.scan("rusty_metal_02", "1k", 0.9, Color(0.62, 0.64, 0.66))
+	var steel: StandardMaterial3D = WorldMats.scan("rusty_metal_02", "1k", 0.9, Color(0.62, 0.64, 0.66))
 	for x: float in [left + 0.02, right - 0.02]:
 		batch.box(Vector3(0.075, HIGH, 0.07), steel, Vector3(x, HIGH / 2.0, CREST_Z + 0.012), 0.004)
 	batch.box(Vector3(WIDE + 0.5, 0.26, 0.04), concrete, Vector3(MIDDLE, HIGH + 0.13, WALL_Z + 0.02), 0.01)
@@ -194,10 +194,10 @@ func _wall() -> void:
 
 func _ground() -> void:
 	var batch: WorldBatch = WorldBatch.new()
-	var asphalt: ORMMaterial3D = WorldMats.scan("asphalt_03", "1k", 2.05, Color(0.8, 0.82, 0.88))
+	var asphalt: StandardMaterial3D = WorldMats.scan("asphalt_03", "1k", 2.05, Color(0.8, 0.82, 0.88))
 	batch.box(Vector3(13.0, 0.2, 9.0), asphalt, Vector3(0.6, -0.1, WALL_Z + 4.5), 0.0)
 	# The concrete in front of the door, with a round edge.
-	var slab: ORMMaterial3D = WorldMats.scan("garage_floor", "2k", 1.9)
+	var slab: StandardMaterial3D = WorldMats.scan("garage_floor", "2k", 1.9)
 	batch.box(Vector3(WIDE + 0.36, 0.1, 0.42), slab, Vector3(MIDDLE, -0.044, WALL_Z + 0.2), 0.008)
 	batch.node(self).layers = ON_GROUND
 
@@ -208,7 +208,7 @@ func _curtain() -> void:
 	curtain = Node3D.new()
 	curtain.name = "Curtain"
 	add_child(curtain)
-	var metal: ORMMaterial3D = WorldMats.scan("painted_metal_shutter", "1k", float(ROWS) * SLAT, Color(0.86, 0.9, 0.98))
+	var metal: StandardMaterial3D = WorldMats.scan("painted_metal_shutter", "1k", float(ROWS) * SLAT, Color(0.86, 0.9, 0.98))
 	metal.uv1_scale = Vector3.ONE
 	metal.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var st: SurfaceTool = SurfaceTool.new()
@@ -239,7 +239,7 @@ func _curtain() -> void:
 	curtain.add_child(slats)
 	# The bar at the bottom, its rubber edge, a handle, and a bolt.
 	var batch: WorldBatch = WorldBatch.new()
-	var steel: ORMMaterial3D = WorldMats.scan("rusty_metal_02", "1k", 0.9, Color(0.55, 0.57, 0.6))
+	var steel: StandardMaterial3D = WorldMats.scan("rusty_metal_02", "1k", 0.9, Color(0.55, 0.57, 0.6))
 	var rubber: StandardMaterial3D = WorldMats.paint(Color(0.05, 0.05, 0.05), 0.9, 0.0, 10.0, 0.5, 40.0)
 	batch.box(Vector3(WIDE - 0.1, BAR, 0.03), steel, Vector3(MIDDLE, GAP + BAR / 2.0, CREST_Z - 0.004), 0.004)
 	batch.box(Vector3(WIDE - 0.12, 0.016, 0.022), rubber, Vector3(MIDDLE, GAP - 0.006, CREST_Z - 0.008), 0.003)
@@ -436,7 +436,7 @@ func _paper(at: Vector2, size: Vector2, turn: float, seed_value: int, lift: floa
 func _lamp(world: GarageWorld) -> void:
 	var batch: WorldBatch = WorldBatch.new()
 	var body: StandardMaterial3D = WorldMats.paint(Color(0.16, 0.17, 0.17), 0.55, 0.6, 12.0, 0.5, 40.0, 0.6)
-	var steel: ORMMaterial3D = WorldMats.scan("rusty_metal_02", "1k", 0.9, Color(0.62, 0.64, 0.66))
+	var steel: StandardMaterial3D = WorldMats.scan("rusty_metal_02", "1k", 0.9, Color(0.62, 0.64, 0.66))
 	_glass = WorldMats.lamp(LAMP_COLOR, 3.2).duplicate()
 	_glass.set_meta("energy", 3.2)
 	var turn: Vector3 = Vector3(90.0, 0.0, 0.0)
@@ -545,7 +545,7 @@ func _things(world: GarageWorld) -> void:
 	world._model("cardboard_box_01", Vector3(-1.02, 0.0, WALL_Z + 0.34), Vector3(0.0, 17.0, 0.0), "1k", self).scale = Vector3(0.9, 0.8, 0.9)
 	world._model("plastic_bottle_gallon", Vector3(2.12, 0.0, WALL_Z + 0.2), Vector3(0.0, 140.0, 0.0), "1k", self)
 	var batch: WorldBatch = WorldBatch.new()
-	var steel: ORMMaterial3D = WorldMats.scan("rusty_metal_02", "1k", 0.9, Color(0.62, 0.64, 0.66))
+	var steel: StandardMaterial3D = WorldMats.scan("rusty_metal_02", "1k", 0.9, Color(0.62, 0.64, 0.66))
 	# A small box for a switch, and the pipe of its cable.
 	batch.box(Vector3(0.09, 0.12, 0.05), WorldMats.paint(Color(0.3, 0.31, 0.3), 0.6, 0.4, 12.0, 0.5, 40.0, 0.6), Vector3(-1.0, 1.32, WALL_Z + 0.025), 0.006)
 	batch.rod(0.009, 2.0, steel, Vector3(-1.0, 2.38, WALL_Z + 0.011))

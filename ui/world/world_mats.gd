@@ -16,16 +16,32 @@ const NOTE_GLOW: float = 0.37
 const NOTE_FOLD: Array[Vector2] = [Vector2(0.77, 1.0), Vector2(1.0, 0.79)]
 
 
+## Gives a solid material the common settings. The graphics card compiles one program for each set of
+## settings, and at the first start this takes most of the time. With the same settings, all solid
+## materials share one program. A map that a material does not have changes nothing.
+static func share(made: StandardMaterial3D) -> StandardMaterial3D:
+	made.normal_enabled = true
+	made.emission_enabled = true
+	made.ao_enabled = true
+	made.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+	return made
+
+
 ## A scanned material of `assets/3d/<id>/`. `meters` is the real size of the picture.
-static func scan(id: String, res: String, meters: float, tint: Color = Color.WHITE) -> ORMMaterial3D:
+static func scan(id: String, res: String, meters: float, tint: Color = Color.WHITE) -> StandardMaterial3D:
 	var key: String = "scan %s %s %f %s" % [id, res, meters, tint.to_html()]
 	if not _made.has(key):
-		var made: ORMMaterial3D = ORMMaterial3D.new()
+		var made: StandardMaterial3D = share(StandardMaterial3D.new())
 		made.albedo_texture = load("%s%s/%s_diff_%s.jpg" % [ROOT, id, id, res])
 		made.albedo_color = tint
-		made.normal_enabled = true
 		made.normal_texture = load("%s%s/%s_nor_gl_%s.jpg" % [ROOT, id, id, res])
-		made.orm_texture = load("%s%s/%s_arm_%s.jpg" % [ROOT, id, id, res])
+		# One picture has the shadow in red, the roughness in green, and the metal in blue.
+		var maps: Texture2D = load("%s%s/%s_arm_%s.jpg" % [ROOT, id, id, res])
+		made.ao_texture = maps
+		made.roughness_texture = maps
+		made.metallic = 1.0
+		made.metallic_texture = maps
+		made.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
 		made.uv1_scale = Vector3(1.0 / meters, 1.0 / meters, 1.0 / meters)
 		_made[key] = made
 	return _made[key]
@@ -62,15 +78,13 @@ static func paint(color: Color, rough: float, metal: float = 0.0, grain: float =
 		uv: float = 30.0, dirt: float = 0.0) -> StandardMaterial3D:
 	var key: String = "paint %s %f %f %f %f %f %f" % [color.to_html(), rough, metal, grain, bump, uv, dirt]
 	if not _made.has(key):
-		var made: StandardMaterial3D = StandardMaterial3D.new()
+		var made: StandardMaterial3D = share(StandardMaterial3D.new())
 		made.albedo_color = color
 		made.roughness = rough
 		made.metallic = metal
-		made.normal_enabled = true
 		made.normal_texture = noise("normal", grain)
 		made.normal_scale = bump
 		made.roughness_texture = noise("rough", grain * 2.0, 7)
-		made.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
 		if dirt > 0.0:
 			made.albedo_texture = noise("grime", 150.0 / maxf(dirt, 0.2), 4)
 		made.uv1_scale = Vector3(uv, uv, uv)
@@ -96,7 +110,7 @@ static func coat(color: Color, rough: float, metal: float, grain: float, bump: f
 static func ink(color: Color) -> StandardMaterial3D:
 	var key: String = "ink %s" % color.to_html()
 	if not _made.has(key):
-		var made: StandardMaterial3D = StandardMaterial3D.new()
+		var made: StandardMaterial3D = share(StandardMaterial3D.new())
 		made.albedo_color = color
 		made.roughness = 1.0
 		# From a low angle, a gloss makes dark ink as light as the metal below it.
@@ -122,7 +136,7 @@ static func glass(color: Color, alpha: float, rough: float = 0.08) -> StandardMa
 ## that a lamp makes no bright disc on it.
 static func screen_glass() -> StandardMaterial3D:
 	if not _made.has("screen glass"):
-		var made: StandardMaterial3D = StandardMaterial3D.new()
+		var made: StandardMaterial3D = share(StandardMaterial3D.new())
 		made.albedo_color = Color(0.012, 0.014, 0.014)
 		made.roughness = 0.5
 		made.metallic_specular = 0.08
@@ -132,9 +146,8 @@ static func screen_glass() -> StandardMaterial3D:
 
 ## A surface that gives light. A scene sets the energy to 0 for a picture with no power.
 static func lamp(color: Color, energy: float) -> StandardMaterial3D:
-	var made: StandardMaterial3D = StandardMaterial3D.new()
+	var made: StandardMaterial3D = share(StandardMaterial3D.new())
 	made.albedo_color = Color(0.05, 0.05, 0.05)
-	made.emission_enabled = true
 	made.emission = color
 	made.emission_energy_multiplier = energy
 	made.set_meta("energy", energy)
@@ -158,9 +171,8 @@ static func holes(color: Color, gap: float, rough: float, metal: float) -> Stand
 		high.bump_map_to_normal_map(2.5)
 		image.generate_mipmaps()
 		high.generate_mipmaps()
-		var made: StandardMaterial3D = StandardMaterial3D.new()
+		var made: StandardMaterial3D = share(StandardMaterial3D.new())
 		made.albedo_texture = ImageTexture.create_from_image(image)
-		made.normal_enabled = true
 		made.normal_texture = ImageTexture.create_from_image(high)
 		made.roughness = rough
 		made.metallic = metal
@@ -217,9 +229,8 @@ static func board(size: Vector2) -> StandardMaterial3D:
 		bump.generate_mipmaps()
 		_maps["board"] = ImageTexture.create_from_image(image)
 		_maps["board normal"] = ImageTexture.create_from_image(bump)
-	var made: StandardMaterial3D = StandardMaterial3D.new()
+	var made: StandardMaterial3D = share(StandardMaterial3D.new())
 	made.albedo_texture = _maps["board"]
-	made.normal_enabled = true
 	made.normal_texture = _maps["board normal"]
 	made.roughness = 0.36
 	made.metallic = 0.12
@@ -561,11 +572,10 @@ static func bench_mat() -> StandardMaterial3D:
 static func sheet_paper() -> StandardMaterial3D:
 	if _made.has("sheet paper"):
 		return _made["sheet paper"]
-	var made: StandardMaterial3D = StandardMaterial3D.new()
+	var made: StandardMaterial3D = share(StandardMaterial3D.new())
 	made.albedo_color = PaperArt.sheet_tone(Color(0.9, 0.89, 0.83))
 	made.albedo_texture = PaperArt.sheet_picture()
 	made.roughness = 0.9
-	made.normal_enabled = true
 	made.normal_texture = noise("normal", 4.0, 6)
 	made.normal_scale = 0.12
 	made.cull_mode = BaseMaterial3D.CULL_DISABLED

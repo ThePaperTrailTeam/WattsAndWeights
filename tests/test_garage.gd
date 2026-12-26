@@ -194,6 +194,34 @@ func test_a_trip_makes_the_room_dark_and_a_reset_starts_the_machines_in_order() 
 
 # ------------------------------------------------------------------- the tags of the events
 
+# The settings that decide which program the graphics card compiles for a material.
+func _settings(made: BaseMaterial3D) -> Array[int]:
+	return [int(made.normal_enabled), int(made.emission_enabled), int(made.ao_enabled), int(made.emission_operator),
+			made.roughness_texture_channel, made.cull_mode, made.transparency, int(made.uv1_triplanar), made.shading_mode] as Array[int]
+
+
+func test_all_solid_materials_share_one_program() -> void:
+	var color: Color = Color(0.4, 0.3, 0.2)
+	var common: Array[int] = _settings(WorldMats.paint(color, 0.5))
+	var others: Dictionary[String, BaseMaterial3D] = {
+		"scan": WorldMats.scan("plywood", "1k", 1.0), "paint with dirt": WorldMats.paint(color, 0.5, 0.2, 24.0, 0.25, 30.0, 0.5),
+		"coat": WorldMats.coat(color, 0.4, 0.5, 20.0, 0.1, Vector3(6.0, 260.0, 6.0), 0.4), "ink": WorldMats.ink(color),
+		"screen glass": WorldMats.screen_glass(), "lamp": WorldMats.lamp(color, 2.0),
+		"holes": WorldMats.holes(color, 0.007, 0.6, 0.0), "board": WorldMats.board(Vector2(0.2, 0.2)),
+	}
+	for name: String in others:
+		equal(_settings(others[name]), common, "the material %s has the common settings" % name)
+
+
+func test_a_scan_reads_each_value_from_its_own_channel() -> void:
+	var made: StandardMaterial3D = WorldMats.scan("plywood", "1k", 1.0)
+	check(made.ao_texture != null and made.ao_texture == made.roughness_texture and made.roughness_texture == made.metallic_texture, "one picture has three values")
+	equal(made.ao_texture_channel, BaseMaterial3D.TEXTURE_CHANNEL_RED, "the shadow is in red")
+	equal(made.roughness_texture_channel, BaseMaterial3D.TEXTURE_CHANNEL_GREEN, "the roughness is in green")
+	equal(made.metallic_texture_channel, BaseMaterial3D.TEXTURE_CHANNEL_BLUE, "the metal is in blue")
+	equal(made.metallic, 1.0, "the picture alone tells where the metal is")
+
+
 func test_a_batch_joins_boxes_and_rods_in_one_mesh() -> void:
 	var steel: StandardMaterial3D = WorldMats.paint(Color(0.2, 0.2, 0.2), 0.5, 0.7)
 	var wood: StandardMaterial3D = WorldMats.paint(Color(0.5, 0.4, 0.3), 0.6)

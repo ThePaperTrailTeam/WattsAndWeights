@@ -597,8 +597,8 @@ func _lamp(color: Color, energy: float) -> StandardMaterial3D:
 func _room() -> void:
 	var room: AABB = GarageLayout.ROOM
 	# The paint of the wall is a cold white, so that a warm lamp does not make the room yellow.
-	var brick: ORMMaterial3D = WorldMats.scan("painted_worn_brick", "2k", 1.8, Color(0.84, 0.88, 0.95))
-	var concrete: ORMMaterial3D = WorldMats.scan("concrete_wall_004", "1k", 2.0)
+	var brick: StandardMaterial3D = WorldMats.scan("painted_worn_brick", "2k", 1.8, Color(0.84, 0.88, 0.95))
+	var concrete: StandardMaterial3D = WorldMats.scan("concrete_wall_004", "1k", 2.0)
 	var batch: WorldBatch = WorldBatch.new()
 	var mid: Vector3 = room.get_center()
 	batch.box(Vector3(room.size.x + 0.4, 0.2, room.size.z + 0.4), WorldMats.scan("garage_floor", "2k", 1.9), Vector3(mid.x, -0.1, mid.z), 0.0)
@@ -613,7 +613,7 @@ func _room() -> void:
 	batch.box(Vector3(w.position.x - room.position.x, w.size.y, 0.2), brick, Vector3((w.position.x + room.position.x) / 2.0, w.get_center().y, -0.1), 0.0)
 	batch.box(Vector3(room.end.x - w.end.x, w.size.y, 0.2), brick, Vector3((room.end.x + w.end.x) / 2.0, w.get_center().y, -0.1), 0.0)
 	# The frame of the window, its cross, and its sill.
-	var wood: ORMMaterial3D = WorldMats.scan("plywood", "1k", 0.5, Color(0.62, 0.64, 0.6))
+	var wood: StandardMaterial3D = WorldMats.scan("plywood", "1k", 0.5, Color(0.62, 0.64, 0.6))
 	for y: float in [w.position.y + 0.015, w.end.y - 0.015]:
 		batch.box(Vector3(w.size.x, 0.04, 0.1), wood, Vector3(w.get_center().x, y, -0.05), 0.004)
 	for x: float in [w.position.x + 0.015, w.end.x - 0.015]:
@@ -622,7 +622,7 @@ func _room() -> void:
 	batch.box(Vector3(w.size.x, 0.03, 0.04), wood, Vector3(w.get_center().x, w.get_center().y, -0.04), 0.003)
 	batch.box(Vector3(w.size.x + 0.1, 0.03, 0.14), wood, Vector3(w.get_center().x, w.position.y - 0.015, 0.05), 0.006)
 	# A pipe for the cables goes from the breaker box to the ceiling.
-	var pipe: ORMMaterial3D = WorldMats.scan("rusty_metal_02", "1k", 0.5)
+	var pipe: StandardMaterial3D = WorldMats.scan("rusty_metal_02", "1k", 0.5)
 	var box: AABB = GarageLayout.BREAKER
 	batch.rod(0.011, room.size.y - box.end.y, pipe, Vector3(box.get_center().x, (room.size.y + box.end.y) / 2.0, 0.02))
 	batch.rod(0.011, 3.6, pipe, Vector3(box.get_center().x + 1.8, room.size.y - 0.12, 0.02), Vector3(0.0, 0.0, 90.0))

@@ -27,7 +27,7 @@ static func sheet_corners() -> PackedVector3Array:
 ## Builds the shapes. The owner puts the clipboard at `HOLD` in front of its camera.
 func build() -> void:
 	var batch: WorldBatch = WorldBatch.new()
-	var wood: ORMMaterial3D = WorldMats.scan("plywood", "1k", 0.45, Color(0.5, 0.36, 0.24))
+	var wood: StandardMaterial3D = WorldMats.scan("plywood", "1k", 0.45, Color(0.5, 0.36, 0.24))
 	# The steel is old and dull, so that it does not shine more than the page.
 	var steel: StandardMaterial3D = WorldMats.paint(Color(0.43, 0.44, 0.46), 0.46, 0.6, 40.0, 0.0, 9.0, 0.7)
 	batch.box(Vector3(BOARD.x, BOARD.y, 0.004), wood, Vector3.ZERO, 0.0018)

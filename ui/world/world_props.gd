@@ -233,7 +233,7 @@ static func mug(batch: WorldBatch, base: Transform3D) -> void:
 ## `GarageLayout`.
 static func rack(batch: WorldBatch) -> void:
 	var box: AABB = GarageLayout.RACK
-	var deck: ORMMaterial3D = WorldMats.scan("plywood", "1k", 0.5, Color(0.75, 0.7, 0.62))
+	var deck: StandardMaterial3D = WorldMats.scan("plywood", "1k", 0.5, Color(0.75, 0.7, 0.62))
 	for x: float in [box.position.x + 0.02, box.end.x - 0.02]:
 		for z: float in [box.position.z + 0.02, box.end.z - 0.02]:
 			batch.box(Vector3(0.04, box.size.y, 0.04), frame_steel(), Vector3(x, box.size.y / 2.0, z), 0.004)
@@ -256,8 +256,8 @@ static func rack(batch: WorldBatch) -> void:
 ## The workbench: thick boards on a frame of square wood, and a lower board for boxes.
 static func bench(batch: WorldBatch) -> void:
 	var box: AABB = GarageLayout.BENCH
-	var wood: ORMMaterial3D = WorldMats.scan("wood_table_worn", "1k", 0.55)
-	var leg: ORMMaterial3D = WorldMats.scan("wood_table_worn", "1k", 0.55, Color(0.7, 0.66, 0.6))
+	var wood: StandardMaterial3D = WorldMats.scan("wood_table_worn", "1k", 0.55)
+	var leg: StandardMaterial3D = WorldMats.scan("wood_table_worn", "1k", 0.55, Color(0.7, 0.66, 0.6))
 	for plank: int in 4:
 		var wide: float = box.size.x / 4.0
 		batch.box(Vector3(wide - 0.004, 0.045, box.size.z + (0.012 if plank == 1 else 0.0)), wood,
@@ -552,7 +552,7 @@ static func air_conditioner(batch: WorldBatch) -> void:
 
 ## The large door of the garage, in the right wall. A wide window shows it.
 static func door(batch: WorldBatch) -> void:
-	var metal: ORMMaterial3D = WorldMats.scan("painted_metal_shutter", "1k", 2.0)
+	var metal: StandardMaterial3D = WorldMats.scan("painted_metal_shutter", "1k", 2.0)
 	var x: float = GarageLayout.ROOM.end.x - 0.03
 	for panel: int in 5:
 		batch.box(Vector3(0.04, 0.43, 2.5), metal, Vector3(x, 0.22 + float(panel) * 0.44, 3.0), 0.006)
