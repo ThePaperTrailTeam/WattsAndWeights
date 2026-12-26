@@ -150,7 +150,7 @@ comes after the garage loop, so that the balance of the loop is known first.
   from the seed of the game, so it is the same at each speed. It ends after some hours, and
   the first 30 days have none.
 - **Compute rental and repairs need no fast line,** so an outage never stops all income.
-- **The router has 4 ports,** and each PC that serves needs one. A network switch from the
+- **The router has 2 free ports,** and each PC that serves needs one. A network switch from the
   store adds 8. With no free port, the paper at the rack says so.
 - **An old save keeps its users.** It gets the smallest line that carries them, and the switch
   if it needs one, as a gift with one mail.
@@ -167,7 +167,7 @@ comes after the garage loop, so that the balance of the loop is known first.
 
 At its fair price, a model has 10 possible users for each point of its quality. A PC gives 10
 percent of its memory bandwidth to its users, so a GTX 1060 serves 96 users of a model with 0.1
-billion parameters. More users need more PCs, and a fifth PC that serves needs the switch.
+billion parameters. More users need more PCs, and a third PC that serves needs the switch.
 
 The pacing test plays these numbers. The basic line is no limit before the second PC. A better
 line pays from about day 45. Later, Fiber 30 with the mobile line and Business 120 are both good
