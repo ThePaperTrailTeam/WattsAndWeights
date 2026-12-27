@@ -1709,5 +1709,43 @@
 			"efficiency": 0.18,
 			"fans": 2
 		}
+	},
+	{
+		"id": "asrock_arc_b580",
+		"type": "gpu",
+		"name": "Arc B580 Challenger",
+		"maker": "ASRock",
+		"launch": "2024-12-13",
+		"price": 249,
+		"watts": 190,
+		"source": "https://www.asrock.com/Graphics-Card/Intel/Intel%20Arc%20B580%20Challenger%2012GB%20OC/",
+		"specs": {
+			"vram_gb": 12,
+			"tflops": 14.03,
+			"bandwidth_gbs": 456,
+			"length_mm": 249,
+			"slots": 2,
+			"efficiency": 0.18,
+			"fans": 2
+		}
+	},
+	{
+		"id": "asrock_arc_b570",
+		"type": "gpu",
+		"name": "Arc B570 Challenger",
+		"maker": "ASRock",
+		"launch": "2025-01-16",
+		"price": 219,
+		"watts": 150,
+		"source": "https://www.asrock.com/Graphics-Card/Intel/Intel%20Arc%20B570%20Challenger%2010GB%20OC/",
+		"specs": {
+			"vram_gb": 10,
+			"tflops": 11.98,
+			"bandwidth_gbs": 380,
+			"length_mm": 249,
+			"slots": 2,
+			"efficiency": 0.18,
+			"fans": 2
+		}
 	}
 ]
