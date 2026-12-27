@@ -118,8 +118,8 @@ static func warnings(state: GameState, rack: int, team: Array[int]) -> Array[Str
 	var then: ShiftOutlook = of(state, rack, team)
 	if not then.short.is_empty():
 		var is_one: bool = then.short.size() == 1
-		made.append("At night, your racks then serve %d users, but your contracts promise %d. %s no service for %d hours each night. After %d hours in a month, this costs %s an hour, and in night %d the %s." % [
-			floori(then.night_users), state.promised_users(), "1 contract gets" if is_one else "%d contracts get" % then.short.size(),
+		made.append("At night, your racks then serve %s users, but your contracts promise %s. %s no service for %d hours each night. After %d hours in a month, this costs %s an hour, and in night %d the %s." % [
+			Money.count(floori(then.night_users)), Money.count(state.promised_users()), "1 contract gets" if is_one else "%d contracts get" % then.short.size(),
 			ShiftPlan.night_hours(), Contract.FREE_HOURS, Money.text(then.penalty_per_hour()), last_night(),
 			"company leaves" if is_one else "companies leave"])
 	var part: float = then.answered(state.api)
