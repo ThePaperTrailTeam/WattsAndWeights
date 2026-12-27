@@ -68,5 +68,6 @@ func test_the_progress_in_words() -> void:
 	equal(GoalWords.progress("day_20", state), "-$5.90 of $20", "a loss")
 	equal(GoalWords.share("day_20", state), 0.0, "a loss is no progress")
 	equal(GoalWords.progress("circuit", state), "0 of 1", "a thing")
+	check(not GoalWords.progress("day_10000", state).contains("."), "a large goal has no cents: " + GoalWords.progress("day_10000", state))
 
 

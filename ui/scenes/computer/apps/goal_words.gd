@@ -4,11 +4,17 @@ extends RefCounted
 ## functions are static.
 
 
-## How much is done, such as `1 of 2` or `$4.10 of $20`.
+## A money goal from this size has no cents, so that the text fits into its column.
+const LARGE: float = 1000.0
+
+
+## How much is done, such as `1 of 2`, `$4.10 of $20`, or `$2,144 of $10,000`.
 static func progress(id: String, state: GameState) -> String:
 	var now: Vector2 = Goals.progress(id, state)
 	if id.begins_with("day_"):
-		return "%s of %s" % [UiKit.money(now.x), UiKit.money(now.y).trim_suffix(".00")]
+		# The sum goes down to the full dollar, so that it never shows a goal as done too early.
+		var sum: float = now.x if now.y < LARGE else floorf(now.x)
+		return "%s of %s" % [UiKit.money(sum) if now.y < LARGE else UiKit.money(sum).trim_suffix(".00"), UiKit.money(now.y).trim_suffix(".00")]
 	return "%s of %s" % [UiKit.count(floori(now.x)), UiKit.count(roundi(now.y))]
 
 
