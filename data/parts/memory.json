@@ -347,5 +347,69 @@
 			"size_gb": 32,
 			"sticks": 1
 		}
+	},
+	{
+		"id": "kingston_rdimm_32gb_4800",
+		"type": "memory",
+		"name": "32 GB (1 x 32 GB) DDR5-4800 RDIMM",
+		"maker": "Kingston",
+		"launch": "2023-01-23",
+		"price": 260,
+		"watts": 0,
+		"source": "https://www.kingston.com/en/company/press/article/68225",
+		"server": true,
+		"specs": {
+			"ddr": 5,
+			"size_gb": 32,
+			"sticks": 1
+		}
+	},
+	{
+		"id": "kingston_rdimm_64gb_4800",
+		"type": "memory",
+		"name": "64 GB (1 x 64 GB) DDR5-4800 RDIMM",
+		"maker": "Kingston",
+		"launch": "2023-01-23",
+		"price": 400,
+		"watts": 0,
+		"source": "https://www.kingston.com/en/company/press/article/68225",
+		"server": true,
+		"specs": {
+			"ddr": 5,
+			"size_gb": 64,
+			"sticks": 1
+		}
+	},
+	{
+		"id": "micron_rdimm_96gb_4800",
+		"type": "memory",
+		"name": "96 GB (1 x 96 GB) DDR5-4800 RDIMM",
+		"maker": "Micron",
+		"launch": "2023-06-07",
+		"price": 900,
+		"watts": 0,
+		"source": "https://www.techpowerup.com/309737/micron-announces-high-capacity-96-gb-ddr5-4800-rdimms",
+		"server": true,
+		"specs": {
+			"ddr": 5,
+			"size_gb": 96,
+			"sticks": 1
+		}
+	},
+	{
+		"id": "micron_rdimm_128gb_5600",
+		"type": "memory",
+		"name": "128 GB (1 x 128 GB) DDR5-5600 RDIMM",
+		"maker": "Micron",
+		"launch": "2023-11-09",
+		"price": 1600,
+		"watts": 0,
+		"source": "https://www.techpowerup.com/315579/micron-announces-128gb-dram-low-latency-high-capacity-rdimms",
+		"server": true,
+		"specs": {
+			"ddr": 5,
+			"size_gb": 128,
+			"sticks": 1
+		}
 	}
 ]
