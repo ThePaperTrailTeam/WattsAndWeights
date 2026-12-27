@@ -138,7 +138,8 @@ last PCs, and no goal after the guide. These four things close them.
 - **The offer** comes by mail on the morning after the goal of $2,000 a day. An old save with this
   goal gets it too. Nothing else changes before the player pays.
 - **The price** is $60,000 for the deposit, the first rack, and the first power line. The rent is
-  $400 a day. The garage and the office stay, and they still earn.
+  $2,000 a day. The garage and the office stay, and they still earn. The reason for the rent: a small hall must feel
+  its cost, and a full one must not. With $400 a day, a hall of cheap servers got $10,000 a day before day 150.
 - **The first walk** starts with the payment. The hall is dark, and its three rows of lamps go on
   one after the other while the player walks in. A key or a click ends it at once. With less
   motion, the hall shows with no walk.
@@ -146,7 +147,11 @@ last PCs, and no goal after the guide. These four things close them.
   to the office and H goes to the garage. A, W, D, and S work as in each other room.
 - **The shop** sells server parts only to a company with a hall.
 - **The goals** after the offer: the hall, the first server, the first order of copies, one full rack, the first money
-  from the API, $3,000 a day, two full racks, $5,000 a day, and $10,000 a day.
+  from the API, $3,000 a day, two full racks, a larger power contract, $5,000 a day, a second source of power, eight
+  full racks, and $10,000 a day. The full hall comes before the last goal, because no hall gets $10,000 without it.
+- **The lawyer:** the driver of a GeForce card does not permit a data center. A hall with such cards gets a very
+  polite letter on day 21 and then each 90 days, with a fee of $25 for each card. The cards still work.
+- **The status bar** shows the power of the place that draws the most of its limit.
 
 ### The server plans
 
@@ -171,10 +176,11 @@ last PCs, and no goal after the guide. These four things close them.
   and it always comes before the API. The subscribers get the room that is left.
 - **The day:** the customers want the most at 14:00. At 02:00 they want 24 percent of it. The mean is 62 percent.
 - **The market price** of a user is the pay of a contract, with 10 million tokens for a user and month:
-  $9.83 for a million tokens at quality 60, and $24.57 at quality 70.
-- **The customers** start with 300 users at the peak and grow by 1.2 percent each day. A price below the
-  market brings them faster, up to three times. At most, 250 x (quality - 40) users come at the
-  market price. A price above it keeps many of them away.
+  $7.56 for a million tokens at quality 60, and $18.90 at quality 70.
+- **The customers** start with 300 users at the peak and grow by 0.6 percent each day. A price below the
+  market brings them faster, up to three times. At most, 100 x (quality - 40) users come at the
+  market price. A price above it keeps many of them away. The reason for these numbers: with 250 users and 1.2
+  percent, the API took a full hall of server cards to $40,000 a day, and no other plan was near it.
 - **An answer for each request:** if less than 90 percent of a day's requests get an answer, nobody new comes. Below
   60 percent, 3 percent of the customers leave each day.
 - **The choice:** a low price fills a new hall, and a price of about 1.2 to 1.4 times the market earns the most in
@@ -197,18 +203,20 @@ last PCs, and no goal after the guide. These four things close them.
   less polite. The bank takes no PC and does not end the game.
 - **The ledger** counts the interest and the fees as a cost. The borrowed money has its own kind, `capital`. It is
   not income, and no goal, profit, or record counts it. The money of an investor can use the same kind later.
-- **The use:** the company has 8 servers on day 2, and not on day 23 or 51.
+- **The use:** a company with GeForce servers has 8 of them on day 5, and not on day 34. With server cards it is
+  day 44, and not day 94.
 
 ### The night technician
 
 - **The technician of the office** also repairs the hall, but there no work starts between 20:00 and 08:00, because
   the last bus to Harbor Road goes at 20:00. A repair that started before goes on. The office has no such hours.
 - **The night technician** comes with the hall and works only there, from 20:00 to 08:00. The job has the same
-  letter, wage, and last week of wages as the other jobs. The wage is $20 a day.
+  letter, wage, and last week of wages as the other jobs. The wage is $10 a day.
 - **The spare parts:** each person orders a missing part for a PC that they see. A part that one person has in the hand
   is not free for the other one, and two people never repair the same PC.
-- **The use** grows with the hall. A hall of 32 servers with no spare parts saves about $27 a day, and one of 16 servers
-  saves $12. Spare parts on the shelf do a part of the same work.
+- **The use** depends on the customers, and not on the size of the hall. In a year, this person brings $1,700 more than
+  the wage in a hall of 16 servers, and $300 in one of 32 that has room to spare. In a small hall with work for each
+  server, one bad night can pay for a year. Spare parts on the shelf do a part of the same work.
 
 ### The shifts
 
@@ -226,8 +234,8 @@ last PCs, and no goal after the guide. These four things close them.
   shift, the progress is lost. The game asks first.
 - **Copies** that arrive in a rack with a shift start to work at once.
 - **The warning:** before the training starts, the form shows the users that the racks can serve at night, the
-  contracts that get no service, and what this costs. It also shows the part of the API requests that gets an
-  answer. The player can still start.
+  contracts that get no service, and what this costs. When a shift takes the service from a contract, a message
+  tells it one time. It also shows the part of the API requests that gets an answer. The player can still start.
 - **The balance:** a shift earns more than a hall that only serves. In a small hall with no contracts it is
   the best choice. In a large hall, a fixed group of servers that always trains can earn more.
 - **The lights** of the servers are brighter in the hours with many requests. A rack that trains is orange.
@@ -251,14 +259,48 @@ last PCs, and no goal after the guide. These four things close them.
 - **The choice:** air is better in a hall that is not more than half full. Water is better when it saves a step
   of the contract.
 - **The second line** costs $2,000 and $150 each month, and it takes 8 days. The hall goes on when one line is
-  out. One of four cuts takes the whole harbor with both lines, and it is 8 hours longer.
-- **The generator** costs $7,500 and takes 4 days. It starts at the end of the first hour of a cut, and the UPS
+  out. One of four cuts takes the whole harbor with both lines, and it is 14 hours longer. Each cut of Harbor Road is 4 hours
+  longer than one of the street of the office. A letter tells its cause and its end.
+- **The generator** costs $12,000 and takes 4 days. It starts at the end of the first hour of a cut, and the UPS
   of each rack covers that hour. The fuel costs $0.60 for each kWh, for 10 kW or more. A test run on the first
   day of each month costs $40.
 - **The room** shows the generator between the cart and the bench. The pump of the water is beside the last
   rack, and its two pipes are on the floor in front of the racks. A leak leaves water on the floor.
 - **An old save** with a hall has 50 kW, air, one line, and no generator. The garage and the office have none
   of this.
+
+### The balance of the hall
+
+`tools/balance/run_hall.sh` plays the hall with the real rules for 400 days, with 16 styles. These are the medians of
+two games. The days count from the move, and the profit is for one day.
+
+| Style | 8 servers | 32 servers | $5,000 a day | $10,000 a day | Profit, day 180 | Profit, day 400 |
+|---|---|---|---|---|---|---|
+| GeForce, all serve | 25 | 98 | 71 | - | $8,015 | $7,243 |
+| GeForce, a part trains | 34 | 114 | 75 | 220 | $8,615 | $11,256 |
+| GeForce, a part trains, loan | 5 | 71 | 72 | 217 | $8,339 | $11,317 |
+| Workstation cards, a part trains | 86 | 146 | 130 | 266 | $6,437 | $10,352 |
+| Workstation cards, a part trains, loan | 28 | 130 | 104 | 224 | $7,607 | $11,779 |
+| Server cards, a part trains | 94 | 286 | 145 | 249 | $6,280 | $14,162 |
+| Server cards, a part trains, loan | 44 | 221 | 101 | 221 | $9,034 | $16,724 |
+| Server cards, shifts | 98 | 267 | 124 | 226 | $6,607 | $13,771 |
+| Careless, loan | 15 | 63 | - | - | $3,026 | $3,623 |
+
+- **The cards:** a GeForce server pays its price back first, in about 60 days. A server card takes 100 to 130 days, but
+  it earns more than two times as much in the same place, and the hall has only 32 places. A server
+  with workstation cards draws about half the power of a GeForce server, and no lawyer writes about it.
+- **The training:** a company that never trains in the hall stays below $10,000 a day with cheap cards.
+- **The contracts:** a company that signs none loses money in the hall. The rent is higher than its other income.
+- **The purchases:** the table shows what each one brings in a year, less its price. The hall is the same in both games.
+
+| Purchase | 8 servers | 16 servers | 32 servers |
+|---|---|---|---|
+| UPS for each rack | $12,788 | $22,583 | $11,996 |
+| Second line | -$1,083 | $2,351 | $9,583 |
+| Generator | $2,275 | $14,681 | $11,307 |
+| Generator after the second line | -$260 | $8,962 | $158 |
+| Water cooling | -$22,119 | -$14,641 | $43,543 |
+| Night technician | $9,631 | $1,726 | $278 |
 
 ### The internet of the garage
 
@@ -522,7 +564,8 @@ The accelerator rows use 16-bit speed, because that is how they train.
 
 Three parts of the PC limit the work of its cards:
 
-- **Processor:** each core prepares the data for 1.25 TFLOPS in training. The speed for
+- **Processor:** each core prepares the data for 1.25 TFLOPS in training. A card for a server reads the text directly
+  from the drives, so it asks for 20 cores at most. The speed for
   training and rental is the smaller of the speed of the cards and the speed that the cores
   feed. It does not change the number of users of a server.
 - **Memory of the PC:** each GB of card memory that a model uses needs 2 GB in the PC. The
@@ -591,7 +634,9 @@ The player sets each price, each usage limit, and the speed for each plan.
 A company pays for the quality of the model that serves, and never for less than the contract asks.
 Up to quality 60, it pays 0.8 x the fair price x (quality / 40)^3 for each user and month. Above
 60, each 10 points more multiply the pay by 2.5, because a better model needs more cards for each
-user. A penalty is three times the pay for the quality that the contract asks for.
+user. It pays for a better model only up to 60, or up to 5 points above the quality that it asks for. The
+reason: a company that wants a small bot does not pay for a professor, and without this limit one good model made
+each old contract rich. A penalty is three times the pay for the quality that the contract asks for.
 
 ### Costs
 
