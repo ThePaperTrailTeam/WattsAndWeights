@@ -1139,5 +1139,24 @@
 			"efficiency": 0.24,
 			"fans": 1
 		}
+	},
+	{
+		"id": "nvidia_a100_80gb_pcie",
+		"type": "gpu",
+		"name": "A100 80 GB PCIe",
+		"maker": "NVIDIA",
+		"launch": "2021-06-28",
+		"price": 15000,
+		"watts": 300,
+		"source": "https://www.nvidia.com/en-us/data-center/a100/",
+		"specs": {
+			"vram_gb": 80,
+			"tflops": 156,
+			"bandwidth_gbs": 1935,
+			"length_mm": 267,
+			"slots": 2,
+			"efficiency": 0.154,
+			"fans": 0
+		}
 	}
 ]
