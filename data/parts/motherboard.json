@@ -510,5 +510,23 @@
 			"pcie_slots": 7,
 			"memory_slots": 8
 		}
+	},
+	{
+		"id": "supermicro_h12ssl_i",
+		"type": "motherboard",
+		"name": "H12SSL-i",
+		"maker": "Supermicro",
+		"launch": "2019-08-07",
+		"price": 600,
+		"watts": 0,
+		"source": "https://www.supermicro.com/en/products/motherboard/h12ssl-i",
+		"server": true,
+		"specs": {
+			"socket": "SP3",
+			"ddr": 4,
+			"form": "ATX",
+			"pcie_slots": 5,
+			"memory_slots": 8
+		}
 	}
 ]
