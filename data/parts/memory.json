@@ -683,5 +683,69 @@
 			"size_gb": 64,
 			"sticks": 2
 		}
+	},
+	{
+		"id": "kingston_rdimm_8gb_1x8_3200",
+		"type": "memory",
+		"name": "8 GB (1 x 8 GB) DDR4-3200 RDIMM",
+		"maker": "Kingston",
+		"launch": "2019-08-08",
+		"price": 65,
+		"watts": 0,
+		"source": "https://www.kingston.com/datasheets/KSM32RS8_8HDR.pdf",
+		"server": true,
+		"specs": {
+			"ddr": 4,
+			"size_gb": 8,
+			"sticks": 1
+		}
+	},
+	{
+		"id": "kingston_rdimm_16gb_1x16_3200",
+		"type": "memory",
+		"name": "16 GB (1 x 16 GB) DDR4-3200 RDIMM",
+		"maker": "Kingston",
+		"launch": "2019-08-08",
+		"price": 115,
+		"watts": 0,
+		"source": "https://www.kingston.com/datasheets/KSM32RS8_16MFR.pdf",
+		"server": true,
+		"specs": {
+			"ddr": 4,
+			"size_gb": 16,
+			"sticks": 1
+		}
+	},
+	{
+		"id": "kingston_rdimm_32gb_1x32_3200",
+		"type": "memory",
+		"name": "32 GB (1 x 32 GB) DDR4-3200 RDIMM",
+		"maker": "Kingston",
+		"launch": "2019-08-08",
+		"price": 220,
+		"watts": 0,
+		"source": "https://www.kingston.com/datasheets/KSM32RD4_32HDR.pdf",
+		"server": true,
+		"specs": {
+			"ddr": 4,
+			"size_gb": 32,
+			"sticks": 1
+		}
+	},
+	{
+		"id": "kingston_rdimm_64gb_1x64_3200",
+		"type": "memory",
+		"name": "64 GB (1 x 64 GB) DDR4-3200 RDIMM",
+		"maker": "Kingston",
+		"launch": "2022-03-12",
+		"price": 400,
+		"watts": 0,
+		"source": "https://www.kingston.com/datasheets/KSM32RD4_64MFR.pdf",
+		"server": true,
+		"specs": {
+			"ddr": 4,
+			"size_gb": 64,
+			"sticks": 1
+		}
 	}
 ]
