@@ -468,6 +468,11 @@ func is_moving() -> bool:
 	return _move != Move.NONE
 
 
+## True from the start of the way to the hall until the end of the first walk into it.
+func is_first_walk() -> bool:
+	return _is_first_walk
+
+
 ## Gives the door the last save: the light below the door grows with the number of PCs
 ## in it. With no save, the light is weak.
 func set_door_save(has_save: bool, pc_count: int) -> void:

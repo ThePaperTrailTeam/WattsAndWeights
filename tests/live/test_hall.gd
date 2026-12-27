@@ -21,13 +21,15 @@ func _pay(less_motion: bool = false) -> Main:
 
 
 func _is_walking(main: Main) -> bool:
-	return main.stage.is_moving() and main.stage._is_first_walk
+	return main.stage.is_moving() and main.stage.is_first_walk()
 
 
 func test_the_payment_starts_the_first_walk() -> void:
 	var main: Main = await _pay()
 	check(_is_walking(main), "the walk")
+	equal([main.key_hints.visible, main.speed_sign.visible], [false, false], "no sign covers it")
 	await arrive(main)
+	equal([main.key_hints.visible, main.speed_sign.visible], [true, true], "the signs are back")
 	equal([main.scene_name, main.scenes["hall"].visible], ["hall", true], "the player stands in the hall")
 	main.go("garage")
 	await arrive(main)

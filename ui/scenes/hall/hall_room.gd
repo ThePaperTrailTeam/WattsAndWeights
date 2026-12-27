@@ -2,8 +2,9 @@ class_name HallRoom
 extends WorkRoom
 ## The hall as a 3D room of the stage: it gives `HallWorld` the state of the game.
 
-## How strong the weak light of the night is before the first lamp goes on.
-const DARK: float = 0.45
+## The weak light of the night before the first lamp goes on. It takes the strong blue away, because the camera
+## at the door sees the ceiling.
+const DARK: Color = Color(0.4, 0.34, 0.18)
 
 ## True while the lamps go on for the first time. Then the hour does not change the light.
 var _has_rows: bool = false
@@ -70,7 +71,7 @@ func show_rows(rows: Array[float]) -> void:
 	var bright: Dictionary[String, Color] = RoomWorld.mix(12.0)
 	var mix: Dictionary[String, Color] = {}
 	for layer: String in bright:
-		mix[layer] = (dark[layer] * (DARK if layer == "night" else 1.0)).lerp(bright[layer], part)
+		mix[layer] = (DARK if layer == "night" else dark[layer]).lerp(bright[layer], part)
 	_still.set_mix(mix, lerpf(GarageLight.exposure(0.0), GarageLight.exposure(12.0), part), true)
 
 

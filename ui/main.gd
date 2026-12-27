@@ -345,10 +345,10 @@ func _on_door_choice(id: String) -> void:
 			front.quit()
 
 
-## The letters and the speed are for the garage.
+## The letters and the speed are for a player who stands in a room, not for one who sees it for the first time.
 func _show_signs() -> void:
-	key_hints.visible = not is_outside()
-	speed_sign.visible = not is_outside()
+	key_hints.visible = not is_outside() and not stage.is_first_walk()
+	speed_sign.visible = key_hints.visible
 
 
 # ---------------------------------------------------------------- the scenes
@@ -368,6 +368,7 @@ func _on_hall_rented() -> void:
 	_is_first_walk = true
 	show_scene(Site.HALL)
 	_is_first_walk = false
+	_show_signs()
 
 
 ## False for the office or the hall while the company does not have it.
@@ -524,7 +525,7 @@ func _on_arrived(place: String) -> void:
 		return
 	if place == "garage" and _is_walking_in:
 		_is_walking_in = false
-		_show_signs()
+	_show_signs()
 	var racks: RackRoomScene = scenes.get(scene_name) as RackRoomScene
 	if (place == scene_name or (racks != null and racks.has_view(place))) and not stage.is_moving():
 		_show_place()
