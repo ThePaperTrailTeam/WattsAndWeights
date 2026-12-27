@@ -704,5 +704,73 @@
 			"pcie_slots": 1,
 			"memory_slots": 2
 		}
+	},
+	{
+		"id": "asrock_x670e_taichi",
+		"type": "motherboard",
+		"name": "X670E Taichi",
+		"maker": "ASRock",
+		"launch": "2022-09-27",
+		"price": 500,
+		"watts": 0,
+		"source": "https://www.asrock.com/mb/AMD/X670E%20Taichi/index.asp",
+		"specs": {
+			"socket": "AM5",
+			"ddr": 5,
+			"form": "EATX",
+			"pcie_slots": 2,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "asrock_b650e_taichi",
+		"type": "motherboard",
+		"name": "B650E Taichi",
+		"maker": "ASRock",
+		"launch": "2022-10-10",
+		"price": 350,
+		"watts": 0,
+		"source": "https://www.asrock.com/mb/AMD/B650E%20Taichi/index.asp",
+		"specs": {
+			"socket": "AM5",
+			"ddr": 5,
+			"form": "EATX",
+			"pcie_slots": 2,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "asrock_b650_pro_rs",
+		"type": "motherboard",
+		"name": "B650 Pro RS",
+		"maker": "ASRock",
+		"launch": "2022-10-10",
+		"price": 170,
+		"watts": 0,
+		"source": "https://www.asrock.com/mb/AMD/B650%20Pro%20RS/index.asp",
+		"specs": {
+			"socket": "AM5",
+			"ddr": 5,
+			"form": "ATX",
+			"pcie_slots": 2,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "asrock_a620m_pro_rs",
+		"type": "motherboard",
+		"name": "A620M Pro RS",
+		"maker": "ASRock",
+		"launch": "2023-03-31",
+		"price": 110,
+		"watts": 0,
+		"source": "https://www.asrock.com/mb/AMD/A620M%20Pro%20RS/index.asp",
+		"specs": {
+			"socket": "AM5",
+			"ddr": 5,
+			"form": "mATX",
+			"pcie_slots": 1,
+			"memory_slots": 4
+		}
 	}
 ]
