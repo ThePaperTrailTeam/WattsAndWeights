@@ -12,10 +12,10 @@ const EFFECTS: Dictionary[String, Dictionary] = {
 }
 ## Each challenge: the day of its start, its cash, its goal in dollars of profit each day, and its days.
 const CHALLENGES: Dictionary[String, Dictionary] = {
-	"one_circuit": {"start": 0, "cash": GameState.START_CASH, "profit": 150.0, "days": 365},
-	"small_budget": {"start": 0, "cash": 600.0, "profit": 100.0, "days": 300},
-	"sun": {"start": 60, "cash": GameState.START_CASH, "profit": 150.0, "days": 365},
-	"shortage": {"start": 396, "cash": 1000.0, "profit": 150.0, "days": 365},
+	"one_circuit": {"start": 0, "cash": GameState.START_CASH, "profit": 300.0, "days": 365},
+	"small_budget": {"start": 0, "cash": 600.0, "profit": 300.0, "days": 300},
+	"sun": {"start": 60, "cash": GameState.START_CASH, "profit": 400.0, "days": 365},
+	"shortage": {"start": 396, "cash": 1000.0, "profit": 300.0, "days": 365},
 	"serious_cards": {"start": 700, "cash": 3000.0, "profit": 100.0, "days": 365},
 }
 ## The makers sell these cards to players. The words are in the names of all of them.

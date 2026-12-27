@@ -210,7 +210,7 @@ func test_the_player_selects_the_kind_of_a_new_game() -> void:
 	_board._on_changed("kind", GameSetup.CHALLENGE)
 	_board._on_changed("challenge", "sun")
 	equal(_board.field.text, "Mine", "the name stays")
-	check(_words().contains("Goal: a profit of $150 a day"), "the goal: " + _words())
+	check(_words().contains("Goal: a profit of $%d a day" % HouseRules.CHALLENGES["sun"]["profit"]), "the goal: " + _words())
 	_board.field.text = ""
 	_select("Start")
 	equal([_main.state.rules().challenge, _main.front.slots()[1].name], ["sun", "Only the sun"], "the challenge")
