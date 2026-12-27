@@ -112,6 +112,9 @@ func test_the_messages_of_a_place_lead_to_this_place() -> void:
 			equal([main.guide.text(), main.guide.path], [want[1], want[2]], "%s in the %s" % [event["type"], site_id])
 			if event["type"] != "pc_fault":
 				equal(main.guide.action(), "Go to the %s" % site_id, "the words of the way")
+	main.state.happened.emit({"type": "copies_here", "site": Site.HALL, "name": "Box", "count": 4, "rack": 1, "machine_ids": [] as Array[int]})
+	equal([main.guide.text(), main.guide.path], ["New servers in the hall: 4.", Site.HALL], "an order of copies")
+	equal(main.guide.action(), "Go to the hall", "the words of the way of the order")
 	_close(main)
 
 

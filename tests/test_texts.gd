@@ -21,6 +21,7 @@ const EVENT_FIELDS: Dictionary = {
 	"second_ended": ["provider"],
 	"office_offer": [],
 	"hall_offer": [],
+	"copies_here": ["name", "count"],
 	"office_tripped": ["place", "watts", "limit"],
 	"power_cut": ["hours", "until"],
 	"power_back": [],

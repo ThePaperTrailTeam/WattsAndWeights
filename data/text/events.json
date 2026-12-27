@@ -268,6 +268,19 @@
 			"A cat from the harbor recommends it."
 		]
 	},
+	"copies_here": {
+		"fact": "The order of {name} is here. Servers that now stand in the hall: {count}.",
+		"dry": [
+			"The builder left no tools in them. There is a list of the tools.",
+			"They all look the same. This was the idea, and it is still strange.",
+			"The boxes went away with the truck. The tape did not.",
+			"Give them a job. Until then they are warm furniture."
+		],
+		"absurd": [
+			"One of them says that it is the original.",
+			"They held a short meeting in the truck and chose a leader."
+		]
+	},
 	"office_tripped": {
 		"fact": "{place} tripped. It gives {limit} W, and the PCs wanted {watts} W. Reset it in the office, and give fewer PCs a job at one time.",
 		"dry": [

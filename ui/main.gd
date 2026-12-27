@@ -31,7 +31,7 @@ const CARD_SEEN_SECONDS: float = 1.5
 ## An event of these types returns a higher speed to 1x.
 const IMPORTANT: Array[String] = [
 	"breaker_tripped", "supply_overload", "training_done", "first_dollar", "cash_negative",
-	"office_tripped", "power_cut", "contract_offer", "contract_down",
+	"office_tripped", "power_cut", "contract_offer", "contract_down", "copies_here",
 ]
 ## A dead part is important only for the first times. Later, the player knows it, and an office with
 ## many PCs would stop too often.
@@ -61,6 +61,7 @@ const NOTES: Dictionary[String, Array] = {
 	"contract_done": ["The contract with {company} is complete.", "Show the contracts", "computer/contracts"],
 	"office_offer": ["Somebody has an office for you.", "Read the mail", "computer/mail"],
 	"hall_offer": ["Somebody has a hall for you.", "Read the mail", "computer/mail"],
+	"copies_here": ["New servers in the hall: {count}.", "", ""],
 }
 
 ## The events of the hall that have their own texts, because the ones of the office tell of its carpet.
