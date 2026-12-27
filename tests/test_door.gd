@@ -326,7 +326,7 @@ func test_the_note_about_the_demo_says_the_version() -> void:
 	check(not DoorSheet.version().is_empty(), "the project has a version")
 	check(DoorSheet.NOTE_WORD == "DEMO", "the note says that this is a demo")
 	var text: String = DoorSheet.NOTE_TEXT.to_lower()
-	check(text.contains("garage stage") and text.contains("saves") and text.contains("later version"), "the note says what the demo holds, and what can occur with its saves")
+	check(text.contains("not complete") and text.contains("saves") and text.contains("later version"), "the note says what the demo holds, and what can occur with its saves")
 	check(DoorSheet.NOTE.x < DoorSheet.SHEET.x and DoorSheet.NOTE.y < DoorSheet.SHEET.y, "the note is smaller than the sheet")
 	equal(DoorSheet.NOTE, WorldDoor.NOTE * 1000.0, "one unit of the note is one millimeter of its paper")
 	equal(DoorSheet.SHEET, WorldDoor.SHEET * 1000.0, "and of the sheet")

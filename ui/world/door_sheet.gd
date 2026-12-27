@@ -36,7 +36,7 @@ const NOTE_HEAD_LINE: float = 92.0
 const VERSION_LINE: float = 88.0
 const VERSION_LETTER: float = 50.0
 const NOTE_WORD: String = "DEMO"
-const NOTE_TEXT: String = "Only the garage stage. Saves of the demo can stop working in a later version."
+const NOTE_TEXT: String = "Not complete. Saves of the demo can stop working in a later version."
 const INK_COLOR: Color = Color(0.09, 0.09, 0.13)
 ## The largest letters in pixels, and the size of one unit of a paper for the pen while
 ## the camera moves.
