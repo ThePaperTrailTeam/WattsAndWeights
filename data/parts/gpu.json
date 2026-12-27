@@ -1842,5 +1842,81 @@
 			"efficiency": 0.24,
 			"fans": 1
 		}
+	},
+	{
+		"id": "pny_rtx_4000_ada",
+		"type": "gpu",
+		"name": "RTX 4000 Ada",
+		"maker": "PNY",
+		"launch": "2023-08-08",
+		"price": 1250,
+		"watts": 130,
+		"source": "https://www.pny.com/nvidia-rtx-4000-ada",
+		"specs": {
+			"vram_gb": 20,
+			"tflops": 26.7,
+			"bandwidth_gbs": 360,
+			"length_mm": 241.3,
+			"slots": 1,
+			"efficiency": 0.24,
+			"fans": 1
+		}
+	},
+	{
+		"id": "pny_rtx_4500_ada",
+		"type": "gpu",
+		"name": "RTX 4500 Ada",
+		"maker": "PNY",
+		"launch": "2023-08-08",
+		"price": 2250,
+		"watts": 210,
+		"source": "https://www.pny.com/nvidia-rtx-4500-ada",
+		"specs": {
+			"vram_gb": 24,
+			"tflops": 39.9,
+			"bandwidth_gbs": 432,
+			"length_mm": 266.7,
+			"slots": 2,
+			"efficiency": 0.24,
+			"fans": 1
+		}
+	},
+	{
+		"id": "pny_rtx_5000_ada",
+		"type": "gpu",
+		"name": "RTX 5000 Ada",
+		"maker": "PNY",
+		"launch": "2023-08-08",
+		"price": 4000,
+		"watts": 250,
+		"source": "https://www.pny.com/nvidia-rtx-5000-ada",
+		"specs": {
+			"vram_gb": 32,
+			"tflops": 65.3,
+			"bandwidth_gbs": 576,
+			"length_mm": 266.7,
+			"slots": 2,
+			"efficiency": 0.24,
+			"fans": 1
+		}
+	},
+	{
+		"id": "pny_rtx_2000_ada",
+		"type": "gpu",
+		"name": "RTX 2000 Ada",
+		"maker": "PNY",
+		"launch": "2024-02-12",
+		"price": 625,
+		"watts": 70,
+		"source": "https://www.pny.com/nvidia-rtx-2000-ada",
+		"specs": {
+			"vram_gb": 16,
+			"tflops": 12.0,
+			"bandwidth_gbs": 224,
+			"length_mm": 167.6,
+			"slots": 2,
+			"efficiency": 0.24,
+			"fans": 1
+		}
 	}
 ]
