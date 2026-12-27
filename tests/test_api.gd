@@ -98,6 +98,29 @@ func test_a_hall_that_is_too_small_does_not_grow() -> void:
 	near(s.api.reach, 970.0, 0.01, "customers leave")
 
 
+func test_the_reports_use_the_mean_of_the_day() -> void:
+	var s: GameState = _open(1)
+	_add(s, Site.OFFICE)
+	s.hour = DAY_40 + 2
+	var day: float = s.api_money_per_day()
+	s.hour = DAY_40 + ApiDesk.NOON
+	near(s.api_money_per_day(), day, 1e-6, "the same at night and at noon")
+	check(day < s.api_money_per_hour() * 24.0, "less than 24 hours like noon")
+	near(MoneyReport._net_per_hour(s), s.net_per_hour() - s.api_money_per_hour() + day / 24.0, 1e-6, "the mean")
+	var lines: Array[MoneyReport.Line] = MoneyReport.machine_lines(s)
+	near(lines[0].income - lines[1].income, day, 1e-6, "only the server of the hall earns it")
+
+
+func test_the_bar_tells_each_part_of_the_money() -> void:
+	var s: GameState = _open(1)
+	var bar: StatusBar = StatusBar.new()
+	bar.bind(s)
+	var tip: String = bar.value_tip("rate")
+	check(tip.contains("API: ") and tip.contains("Rooms: "), tip)
+	check(not tip.contains("Contracts: ") and not tip.contains("Wages: "), "only what the company has")
+	bar.free()
+
+
 func test_a_closed_api_costs_nothing_and_pays_nothing() -> void:
 	var s: GameState = _open(1)
 	_steps(s, 5)

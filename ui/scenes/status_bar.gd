@@ -185,19 +185,7 @@ func value_tip(name: String) -> String:
 				"All income from users: %s" % UiKit.money(_state.earned),
 			])
 		"rate":
-			return "\n".join([
-				"Income: %s each hour, from %s users who pay %s a month" % [
-					UiKit.money(_state.income_per_hour),
-					UiKit.count(floori(_state.paying_users())), UiKit.money(_state.price)],
-				"Rental of cards: %s each hour" % UiKit.money(_state.rent_per_hour()),
-				"Electricity: $%.4f each hour" % _state.cost_per_hour,
-				"Internet: $%.4f each hour" % _state.internet.fee_per_hour(),
-				"One second at 1x is %s game hours" % SimClock.HOURS_PER_SECOND,
-				"(%.4f + %.4f - %.4f - %.4f) x %s = %s each second" % [
-					_state.income_per_hour, _state.rent_per_hour(), _state.cost_per_hour,
-					_state.internet.fee_per_hour(), SimClock.HOURS_PER_SECOND,
-					UiKit.rate(_state.net_per_second())],
-			])
+			return _rate_tip()
 		"power":
 			return _power_tip()
 	return "%s, %02d:00\nDay %s of the company" % [
@@ -246,6 +234,31 @@ func _show(name: String, text: String) -> void:
 	if _numbers[name] != text:
 		_numbers[name] = text
 		_values[name].queue_redraw()
+
+
+## All money of one hour. A line that the company does not have yet is not there.
+func _rate_tip() -> String:
+	var lines: PackedStringArray = PackedStringArray([
+		"Income: %s each hour, from %s users who pay %s a month" % [
+			UiKit.money(_state.income_per_hour),
+			UiKit.count(floori(_state.paying_users())), UiKit.money(_state.price)],
+		"Rental of cards: %s each hour" % UiKit.money(_state.rent_per_hour()),
+	])
+	if not _state.signed_contracts().is_empty():
+		lines.append("Contracts: %s each hour" % UiKit.money(_state.contract_money_per_hour()))
+	if _state.api.is_open:
+		lines.append("API: %s each hour, for the requests of %02d:00" % [
+			UiKit.money(_state.api_money_per_hour()), _state.hour % 24])
+	lines.append("Electricity: $%.4f each hour" % _state.cost_per_hour)
+	lines.append("Internet: $%.4f each hour" % _state.internet.fee_per_hour())
+	if _state.has_office():
+		lines.append("Rooms: %s each hour" % UiKit.money(_state.office_rent_per_hour()))
+	if not _state.staff.is_empty():
+		lines.append("Wages: %s each hour" % UiKit.money(_state.wages_per_hour()))
+	lines.append("One second at 1x is %s game hours" % SimClock.HOURS_PER_SECOND)
+	lines.append("Together: %s each hour x %s = %s each second" % [
+		UiKit.money(_state.net_per_hour()), SimClock.HOURS_PER_SECOND, UiKit.rate(_state.net_per_second())])
+	return "\n".join(lines)
 
 
 func _power_tip() -> String:

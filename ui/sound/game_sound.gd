@@ -324,7 +324,7 @@ func _on_changed() -> void:
 		if _state.cash > _cash:
 			# The player sold something, or a customer paid.
 			play("money")
-	elif _state.hour % 24 == 0 and _state.income_per_hour + _state.rent_per_hour() > 0.0:
+	elif _state.hour % 24 == 0 and _state.income_per_hour + _state.rent_per_hour() + _state.api_money_per_hour() > 0.0:
 		_has_income = true
 	_look()
 

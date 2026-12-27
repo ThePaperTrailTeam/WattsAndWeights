@@ -2088,6 +2088,17 @@ func api_money_per_hour() -> float:
 	return ApiDesk.income(api_users(), api.price)
 
 
+## The money of a full day and night with the customers, the price, and the servers of now.
+func api_money_per_day() -> float:
+	if not api.is_open:
+		return 0.0
+	var room: float = api_room()
+	var total: float = 0.0
+	for of_day: int in 24:
+		total += ApiDesk.income(minf(api.demand(of_day), room), api.price)
+	return total
+
+
 func _api_room_now() -> float:
 	var hall: float = _capacity_in(Site.HALL)
 	var others: float = 0.0

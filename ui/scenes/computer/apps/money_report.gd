@@ -60,11 +60,12 @@ static func kinds(state: GameState) -> Array[String]:
 
 
 ## The machines that earn money now. The users share the machines, so each one that serves
-## earns the part of the income that is its part of the speed.
+## earns the part of the income that is its part of the speed. Only the ones of the hall work for the API.
 static func machine_lines(state: GameState) -> Array[Line]:
 	var lines: Array[Line] = []
 	var speeds: Array[float] = []
 	var all: float = 0.0
+	var of_hall: float = 0.0
 	for machine: Machine in state.machines:
 		if machine.job != Machine.Job.SERVE or not machine.is_on:
 			continue
@@ -76,9 +77,14 @@ static func machine_lines(state: GameState) -> Array[Line]:
 		lines.append(line)
 		speeds.append(speed)
 		all += speed
+		if machine.site_id == Site.HALL:
+			of_hall += speed
+	var api: float = state.api_money_per_day()
 	for index: int in lines.size():
 		if all > 0.0:
 			lines[index].income = state.income_per_hour * float(DAY) * speeds[index] / all
+		if of_hall > 0.0 and lines[index].machine.site_id == Site.HALL:
+			lines[index].income += api * speeds[index] / of_hall
 	for machine: Machine in state.machines:
 		if machine.job != Machine.Job.RENT or not machine.is_on:
 			continue
@@ -114,8 +120,9 @@ static func days_left_text(state: GameState) -> String:
 	return "At the loss of now, your cash lasts %s days." % UiKit.count(floori(days))
 
 
+## The API earns much at noon and little at night, so its part is the mean of the day.
 static func _net_per_hour(state: GameState) -> float:
-	return state.net_per_hour()
+	return state.net_per_hour() - state.api_money_per_hour() + state.api_money_per_day() / float(DAY)
 
 
 ## Money with a minus sign for a cost.
