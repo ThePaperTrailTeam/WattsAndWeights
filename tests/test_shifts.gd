@@ -21,6 +21,26 @@ func test_the_night_comes_from_the_curve_of_the_api() -> void:
 		check(not ShiftPlan.is_night(hour) or ApiDesk.curve(hour) < ApiDesk.MIDDLE, "few requests at %d" % hour)
 
 
+## The clock says when a run of the game really ends.
+func test_the_clock_of_a_training_at_night() -> void:
+	equal(ShiftPlan.clock_hours(21, 11.0), 11.0, "one night")
+	equal(ShiftPlan.clock_hours(10, 11.0), 22.0, "the day before it")
+	equal(ShiftPlan.clock_hours(10, 12.0), 36.0, "one hour of the second night")
+	near(ShiftPlan.clock_hours(7, 1.5), 14.5, 1e-9, "two hours in two nights")
+	equal(ShiftPlan.clock_hours(7, 0.0), 0.0, "nothing left")
+	var s: GameState = _hall(1, 2)
+	_shift(s)
+	_go_to(s, EVENING)
+	var run: TrainingRun = s.runs[0]
+	# Two nights only: dust makes a server slow after many days.
+	run.done_hours = run.total_hours - 15.0 * s.run_speed(run)
+	var end: int = s.hour + ceili(ShiftPlan.clock_hours(s.hour, 15.0))
+	_go_to(s, end - 1)
+	check(_run(s) != null, "one hour before")
+	s.step_hour()
+	check(_run(s) == null, "at this hour")
+
+
 func test_a_rack_says_why_it_has_no_shift() -> void:
 	var s: GameState = _state()
 	check(s.start_shift(1).contains("hall"), "no hall")

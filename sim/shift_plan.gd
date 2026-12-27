@@ -43,6 +43,24 @@ static func is_change(hour: int) -> bool:
 	return is_night(hour) != is_night(hour + ApiDesk.DAY - 1)
 
 
+## The hours of the clock, from this one, that a training at night needs for its hours of work.
+static func clock_hours(hour: int, work_hours: float) -> float:
+	if not is_finite(work_hours):
+		return INF
+	# The last night is counted hour by hour, and the ones before it are full days.
+	var nights: int = maxi(ceili(work_hours / float(night_hours())) - 1, 0)
+	var left: float = work_hours - float(nights * night_hours())
+	var hours: float = float(nights * ApiDesk.DAY)
+	while left > 0.0:
+		if is_night(hour):
+			hours += minf(left, 1.0)
+			left -= 1.0
+		else:
+			hours += 1.0
+		hour += 1
+	return hours
+
+
 ## The shift of a rack, or null.
 func find(rack: int) -> Shift:
 	for one: Shift in shifts:
