@@ -100,7 +100,7 @@ func test_only_a_company_with_a_hall_gets_the_mail_about_a_server_card() -> void
 	for has_hall: bool in [false, true]:
 		var s: GameState = _hall(1) if has_hall else _state()
 		s.catalog.add(TestParts.make("gpu", {"id": "gpu_server", "fans": 0, "launch": s.iso_date()}))
-		s._send_new_cards()
+		MailRules._send_new_cards(s)
 		var mails: int = s.mailbox.mails().filter(func(mail: Dictionary) -> bool: return mail["key"] == "new_card").size()
 		equal(mails, 1 if has_hall else 0, "the mails with a hall: %s" % has_hall)
 

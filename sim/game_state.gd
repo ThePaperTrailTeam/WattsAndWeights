@@ -47,14 +47,8 @@ const SELL_SHARE: float = 0.6
 const MAX_MACHINES: int = 8
 ## Parts arrive each day at this hour.
 const DELIVERY_HOUR: int = 8
-## The mail about new graphics cards names no more than this.
-const MAX_CARD_NAMES: int = 3
 ## The days on which a mail of the story comes. The first day of the game is day 1.
 const STORY_DAYS: Array[int] = [1, 10, 25, 45, 70, 100, 130, 165, 200, 240, 290, 350]
-## The texts of the power bills tell one story in this many parts. After it, one of the last
-## parts comes again.
-const BILL_PARTS: int = 9
-const LAST_BILL_PARTS: int = 3
 ## `daily_profit` uses this many days and these kinds of `Ledger.KINDS`. The pay of a repair is not
 ## one of them, because most of it is the price of the parts.
 const PROFIT_DAYS: int = 7
@@ -180,7 +174,7 @@ static func create(parts: Catalog, seed_value: int, shop: ItemCatalog = null,
 	state.mailbox = Mailbox.create(seed_value)
 	state.internet = Internet.create(LineCatalog.standard() if lines == null else lines)
 	ItemRules._update_buffs(state)
-	state._send_story()
+	MailRules._send_story(state)
 	return state
 
 
@@ -298,7 +292,7 @@ static func from_dict(d: Dictionary, parts: Catalog, shop: ItemCatalog = null,
 	elif line.is_empty() and Goals.is_done("fast_line", state):
 		# The line is a gift, so there is no mail for its goal.
 		state.goals_done.append("fast_line")
-	state._send_story()
+	MailRules._send_story(state)
 	return state
 
 
@@ -390,9 +384,9 @@ func step_hour() -> void:
 	_step_money(watts, limit, JobRules._rent_now(self))
 	hour += 1
 	if hour % 24 == 0:
-		_send_bill()
-		_send_story()
-		_send_new_cards()
+		MailRules._send_bill(self)
+		MailRules._send_story(self)
+		MailRules._send_new_cards(self)
 		ApiRules._end_api_day(self)
 		_check_goals()
 	if hour % 24 == DELIVERY_HOUR:
@@ -648,54 +642,6 @@ func _add_cash(amount: float) -> void:
 		_events.append({"type": "cash_negative", "cash": floori(cash)})
 
 
-## The power company writes on the first day of each month. The hours of the last month are
-## already paid. The ledger of an older save can start in the middle of a month, and then the
-## bill has only the days that the ledger knows.
-func _send_bill() -> void:
-	if not _iso_date(hour).ends_with("-01"):
-		return
-	var yesterday: PackedStringArray = _iso_date(hour - 1).split("-")
-	var today: int = hour / 24
-	var amount: float = 0.0
-	for day: int in range(today - yesterday[2].to_int(), today):
-		amount -= ledger.day_total(day, "electricity")
-	var part: int = _bills
-	if part >= BILL_PARTS:
-		part = mailbox.random(BILL_PARTS - LAST_BILL_PARTS, BILL_PARTS - 1)
-	_bills += 1
-	mailbox.add("power_bill", {
-		"month": MONTHS[yesterday[1].to_int() - 1],
-		"kwh": roundi(amount / Market.DOLLARS_PER_KWH), "amount": roundi(amount),
-	}, hour, part)
-
-
-## Sends the newest mail of the story that is due. An older one that did not come is lost.
-func _send_story() -> void:
-	var due: int = 0
-	while due < STORY_DAYS.size() and hour / 24 + 1 >= STORY_DAYS[due]:
-		due += 1
-	if due > _story:
-		_story = due
-		mailbox.add("story_%02d" % due, {}, hour)
-
-
-## One mail for all graphics cards that go on sale today, with the lowest price of them.
-func _send_new_cards() -> void:
-	var names: PackedStringArray = PackedStringArray()
-	var price: float = INF
-	for part: Part in (catalog.for_hall("gpu") if has_hall() else catalog.of_type("gpu")):
-		if part.launch == iso_date():
-			names.append(part.name)
-			price = minf(price, part.price)
-	if names.is_empty():
-		return
-	var rest: int = names.size() - MAX_CARD_NAMES
-	var text: String = ", ".join(names.slice(0, MAX_CARD_NAMES))
-	if rest > 0:
-		text += ", and %d more" % rest
-	mailbox.add("new_card", {"names": text, "price": roundi(price)}, hour)
-
-
 ## The goals that are true now and were not reached before.
 func _new_goals() -> Array[String]:
 	var found: Array[String] = []
@@ -709,33 +655,6 @@ func _check_goals() -> void:
 	for id: String in _new_goals():
 		goals_done.append(id)
 		_events.append({"type": "goal_done", "goal": id})
-
-
-## Some events also give a mail.
-func _mail_event(event: Dictionary) -> void:
-	match event["type"]:
-		"first_dollar":
-			mailbox.add("first_dollar", {"name": event["name"]}, hour)
-		"cash_negative":
-			mailbox.add("cash_low", {"cash": event["cash"]}, hour)
-		"breaker_tripped":
-			mailbox.add("breaker", {"watts": event["watts"], "limit": event["limit"]}, hour)
-		"line_out", "line_second":
-			mailbox.add("line_out", {
-				"provider": event["provider"], "hours": event["hours"], "until": event["until"],
-			}, hour)
-		"power_cut":
-			# The letters of the power company are only about the street of the office.
-			if event["site"] == Site.OFFICE:
-				mailbox.add("power_cut", {"hours": event["hours"], "until": event["until"]}, hour)
-		"hall_load":
-			mailbox.add("hall_load", {"percent": event["percent"], "kw": event["kw"]}, hour)
-		"water_leak":
-			mailbox.add("water_leak", {"hours": event["hours"], "until": event["until"], "cost": event["cost"]}, hour)
-		"generator_test":
-			mailbox.add("generator_test", {"cost": event["cost"]}, hour)
-		"goal_done":
-			mailbox.add("goal_" + event["goal"], {}, hour)
 
 
 func _price_text(name: String, amount: float) -> String:
@@ -758,7 +677,7 @@ func _send() -> void:
 	_events = []
 	for event: Dictionary in events:
 		event["hour"] = hour
-		_mail_event(event)
+		MailRules._mail_event(self, event)
 	for event: Dictionary in events:
 		happened.emit(event)
 	changed.emit()
