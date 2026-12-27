@@ -891,5 +891,22 @@
 			"pcie_slots": 3,
 			"memory_slots": 4
 		}
+	},
+	{
+		"id": "asrock_z390_taichi",
+		"type": "motherboard",
+		"name": "Z390 Taichi",
+		"maker": "ASRock",
+		"launch": "2018-10-19",
+		"price": 230,
+		"watts": 0,
+		"source": "https://www.asrock.com/mb/Intel/Z390%20Taichi/index.asp",
+		"specs": {
+			"socket": "LGA1151",
+			"ddr": 4,
+			"form": "ATX",
+			"pcie_slots": 3,
+			"memory_slots": 4
+		}
 	}
 ]
