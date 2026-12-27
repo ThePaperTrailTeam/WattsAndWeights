@@ -30,8 +30,9 @@ func test_a_free_desk_shows_the_letter_of_the_person_who_wants_it() -> void:
 	var state: GameState = _state()
 	var app: PeopleApp = _app(state)
 	var key: String = state.applicant(Staff.TECHNICIAN)
-	equal(app.list.rows[0].cells, PackedStringArray(["Technician", "The " + key,
-		UiKit.money(Staff.WAGES[Staff.TECHNICIAN]), "Wants the job"]), "the row")
+	equal(app.list.rows[0].cells, PackedStringArray(["Technician", "Free", "", "", "", "3 letters"]), "the row")
+	check(app.name_label.text.contains("The " + key), app.name_label.text)
+	check(app.hire_button.text.contains(UiKit.money(Staff.WAGES[Staff.TECHNICIAN])), app.hire_button.text)
 	equal(app.letter_label.text, "Letter of " + key, "the letter")
 	check(app.hire_button.visible and not app.hire_button.disabled and not app.go_button.visible, "the player can hire")
 	app.free()
@@ -45,7 +46,7 @@ func test_the_player_hires_and_lets_go_after_a_question() -> void:
 	var key: String = state.applicant(Staff.SALES)
 	app.hire_button.pressed.emit()
 	equal(state.person(Staff.SALES).key, key, "the person of the letter")
-	equal(app.list.rows[1].cells[3], "On the phone", "the state")
+	equal(app.list.rows[1].cells[5], "On the phone", "the state")
 	equal(app.letter_label.text, "Desk of " + key, "the desk")
 	check(app.wage_label.text.contains(UiKit.money(Staff.WAGES[Staff.SALES])), app.wage_label.text)
 	check(app.go_button.visible and not app.hire_button.visible, "the button")
@@ -80,25 +81,89 @@ func test_the_technician_says_what_is_missing() -> void:
 	state.person(Staff.TECHNICIAN).work_hours = 2
 	app.refresh()
 	check(app.state_label.text.contains("hour 2 of 4"), app.state_label.text)
-	equal(app.list.rows[0].cells[3], "Repairs a PC", "the state")
+	equal(app.list.rows[0].cells[5], "Repairs a PC", "the state")
+	app.free()
+
+
+func test_the_player_reads_all_letters_and_hires_one() -> void:
+	var state: GameState = _state()
+	var app: PeopleApp = _app(state)
+	app.open(Staff.LAWYER)
+	var keys: Array[String] = state.applicants(Staff.LAWYER)
+	app.next_button.pressed.emit()
+	equal(app.letter_label.text, "Letter of " + keys[1], "the second letter")
+	check(app.skill_label.text.contains("The skill is"), app.skill_label.text)
+	app.hire_button.pressed.emit()
+	equal(state.person(Staff.LAWYER).key, keys[1], "the person of this letter")
+	check(not app.next_button.visible, "no more letters")
+	app.free()
+
+
+func test_the_player_changes_a_wage_and_sees_the_reason() -> void:
+	var state: GameState = _state()
+	var app: PeopleApp = _app(state)
+	app.open(Staff.SALES)
+	app.hire_button.pressed.emit()
+	app.more_button.pressed.emit()
+	near(state.person(Staff.SALES).wage, 132.0, 1e-9, "ten percent more")
+	check(app.skill_label.text.contains("above the usual one"), app.skill_label.text)
+	for index: int in 40:
+		app.less_button.pressed.emit()
+	near(state.person(Staff.SALES).wage, 60.0, 1e-9, "the least wage")
+	check(app.less_button.disabled and app.skill_label.text.contains("pay more"), app.skill_label.text)
+	app.free()
+
+
+func test_an_offer_waits_for_an_answer() -> void:
+	var state: GameState = _state()
+	var app: PeopleApp = _app(state)
+	state.hire(Staff.SUPPORT, "mabel")
+	app.open(Staff.SUPPORT)
+	check(not app.offer_panel.visible and app.badge() == 0, "no offer")
+	check(state.crew().job_offer(state, state.person(Staff.SUPPORT), "Everdawn", 500.0), "an offer")
+	app.refresh()
+	check(app.offer_panel.visible and app.offer_label.text.contains("Everdawn"), app.offer_label.text)
+	equal([app.badge(), app.list.rows[4].cells[5]], [1, "Has an offer"], "the badge")
+	app.pay_button.pressed.emit()
+	near(state.person(Staff.SUPPORT).wage, 500.0, 1e-9, "the new wage")
+	check(not app.offer_panel.visible and app.badge() == 0, "the answer")
+	app.free()
+
+
+func test_a_person_takes_a_task_after_ten_times() -> void:
+	var state: GameState = _state()
+	var app: PeopleApp = _app(state)
+	check(not app.help_check.visible, "nobody is there")
+	state.hire(Staff.TECHNICIAN)
+	app.refresh()
+	check(app.help_check.visible and app.help_check.disabled, "not yet")
+	check(app.help_label.visible and app.help_label.text.contains("10 more times"), app.help_label.text)
+	for index: int in Crew.BY_HAND:
+		state.crew().did(Crew.BREAKER, state.hour)
+	app._show_desk()
+	check(not app.help_check.disabled, "now")
+	app.help_check.button_pressed = true
+	equal(state.crew().helped, [Crew.BREAKER] as Array[String], "the technician does it")
+	app.help_check.button_pressed = false
+	check(state.crew().helped.is_empty(), "the player does it again")
 	app.free()
 
 
 func test_the_night_shift_comes_with_the_hall() -> void:
 	var state: GameState = _state()
 	var app: PeopleApp = _app(state)
-	equal(app.list.rows.size(), 2, "the office")
+	equal(app.list.rows.size(), 6, "the office")
 	check(not app.job_label.text.contains("hall"), app.job_label.text)
 	state.open_hall()
 	app.refresh()
-	equal([app.list.rows.size(), app.list.rows[2].cells[0]], [3, "Night technician"], "the hall")
+	equal([app.list.rows.size(), app.list.rows[6].cells[0]], [7, "Night technician"], "the hall")
 	check(app.job_label.text.contains("In the hall"), app.job_label.text)
 	app.list.select(Staff.NIGHT)
 	app._show_desk()
 	state.hour = 24 * 3 + 12
 	app.hire_button.pressed.emit()
 	check(state.person(Staff.NIGHT) != null, "the player hires")
-	equal(app.list.rows[2].cells[3], "At home", "at noon")
+	equal(app.list.rows[6].cells[5], "At home", "at noon")
 	state.catalog.add(TestParts.make("gpu"))
 	var machine: Machine = Machine.new()
 	machine.id = state._take_id()
@@ -111,7 +176,7 @@ func test_the_night_shift_comes_with_the_hall() -> void:
 	state.hour += 9
 	app.refresh()
 	check(app.state_label.text.contains("Server 3 waits for a spare part"), app.state_label.text)
-	equal(app.list.rows[2].cells[3], "Ready", "at night")
+	equal(app.list.rows[6].cells[5], "Ready", "at night")
 	app.free()
 
 
