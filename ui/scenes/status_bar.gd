@@ -255,6 +255,8 @@ func _rate_tip() -> String:
 		lines.append("Rooms: %s each hour" % UiKit.money(_state.office_rent_per_hour()))
 	if not _state.staff.is_empty():
 		lines.append("Wages: %s each hour" % UiKit.money(_state.wages_per_hour()))
+	if _state.bank.has_loan():
+		lines.append("Interest of the loan: %s each hour, paid one time a month" % UiKit.money(_state.bank.interest_per_hour()))
 	lines.append("One second at 1x is %s game hours" % SimClock.HOURS_PER_SECOND)
 	lines.append("Together: %s each hour x %s = %s each second" % [
 		UiKit.money(_state.net_per_hour()), SimClock.HOURS_PER_SECOND, UiKit.rate(_state.net_per_second())])
