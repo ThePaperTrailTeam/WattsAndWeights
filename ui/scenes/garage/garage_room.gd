@@ -29,7 +29,7 @@ const RESET_STEP: float = 0.4
 ## A machine that is new comes to speed in this time.
 const START_SECONDS: float = 1.2
 ## The load of a machine for each job: idle, train, serve, rent.
-const LOADS: Array[float] = [0.06, 0.8, 0.5, 0.7]
+const LOADS: Array[float] = [0.06, 0.8, 0.5, 0.7, 0.6]
 const SPOT_NAMES: Array[String] = ["computer", "rack", "workshop", "breaker"]
 ## The small lights of a PC. Each job has its own place in the row and its own rhythm, so
 ## that the color is never the only sign.
@@ -39,7 +39,7 @@ const LIGHT_COLORS: Dictionary[String, Color] = {
 	"rent": Color(0.75, 0.8, 1.0), "hot": Color(1.0, 0.22, 0.16),
 }
 ## The light of a job for each value of `Machine.Job`.
-const JOB_LIGHTS: Array[String] = ["", "train", "serve", "rent"]
+const JOB_LIGHTS: Array[String] = ["", "train", "serve", "rent", "serve"]
 ## The breaker box warns above this part of the limit.
 const NEAR_LIMIT: float = 0.9
 ## The colors of the small lights of the parts. A part with a clear color has no light.
@@ -483,8 +483,10 @@ func state_text(machine_id: int) -> PackedStringArray:
 		job = "Hot  %d °C" % roundi(machine.temperature(_state.temperature()))
 	elif run != null:
 		job = "Training %d %%" % floori(run.progress() * 100.0)
-	elif machine.job in [Machine.Job.SERVE, Machine.Job.HOST]:
+	elif machine.job == Machine.Job.SERVE:
 		job = "Serving"
+	elif machine.job == Machine.Job.HOST:
+		job = "Serving %s" % ModelType.of(machine.product).name.to_lower()
 	elif machine.job == Machine.Job.TRAIN:
 		job = "Training"
 	elif machine.job != Machine.Job.IDLE:
