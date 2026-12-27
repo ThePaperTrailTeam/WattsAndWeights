@@ -13,6 +13,7 @@ const WORDS: Dictionary[String, String] = {
 	"power_price": "bill for electricity", "api_demand": "customers of the API", "data_quality": "quality of the text",
 	"quality": "quality of new models", "train_memory": "memory for a run", "serve_memory": "memory to serve a model",
 	"heat": "heat in the rooms", "network": "speed of the network", "case_risk": "risk of a case about text",
+	"fault_rate": "dead parts",
 }
 ## What a rule opens.
 const OPENED: Dictionary[String, String] = {

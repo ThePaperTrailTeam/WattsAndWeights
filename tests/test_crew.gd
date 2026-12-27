@@ -161,12 +161,12 @@ func test_a_loyal_person_gets_no_offer() -> void:
 	check(not s.crew().job_offer(s, _hire(s, Staff.LAWYER, "gwendolyn", 5), "Everdawn", 900.0), "she stays")
 
 
-func test_the_tasks_need_a_person_and_ten_times_by_hand() -> void:
+func test_the_tasks_need_a_person_and_the_player_first() -> void:
 	var s: GameState = _office()
 	check(not s.crew().set_help(s, Crew.PRICE, true).is_empty(), "nobody is there")
 	_hire(s, Staff.SALES, "kit")
 	check(not s.crew().set_help(s, Crew.PRICE, true).is_empty(), "nobody knows how")
-	for day: int in Crew.BY_HAND:
+	for day: int in Crew.BY_HAND[Crew.PRICE]:
 		s.set_price(20.0 + day)
 		s.set_price(30.0 + day)
 		equal(s.crew().by_hand.get(Crew.PRICE), day + 1, "one time a day")
@@ -177,7 +177,7 @@ func test_the_tasks_need_a_person_and_ten_times_by_hand() -> void:
 func test_the_salesperson_sets_the_fair_price() -> void:
 	var s: GameState = _office()
 	_hire(s, Staff.SALES, "kit")
-	s.crew().by_hand[Crew.PRICE] = Crew.BY_HAND
+	s.crew().by_hand[Crew.PRICE] = Crew.BY_HAND[Crew.PRICE]
 	s.crew().set_help(s, Crew.PRICE, true)
 	var model: AiModel = AiModel.new()
 	model.id = s._take_id()
@@ -197,7 +197,7 @@ func test_a_save_keeps_the_people_and_the_tasks() -> void:
 	var one: Staff.Person = _hire(s, Staff.RESEARCHER, "ingeborg", 4)
 	_hire(s, Staff.TECHNICIAN, "bram")
 	s.crew().job_offer(s, one, "Everdawn", 900.0)
-	s.crew().by_hand[Crew.BREAKER] = Crew.BY_HAND
+	s.crew().by_hand[Crew.BREAKER] = Crew.BY_HAND[Crew.BREAKER]
 	s.crew().set_help(s, Crew.BREAKER, true)
 	one.mood = 41.5
 	var again: GameState = GameState.from_dict(s.to_dict(), s.catalog, s.item_catalog, s.internet.plans)
@@ -218,7 +218,7 @@ func test_the_technician_resets_a_breaker() -> void:
 	var site: Site = s.find_site(Site.OFFICE)
 	_hire(s, Staff.TECHNICIAN, "bram")
 	site.rack(1).breaker_on = false
-	s.crew().by_hand[Crew.BREAKER] = Crew.BY_HAND
+	s.crew().by_hand[Crew.BREAKER] = Crew.BY_HAND[Crew.BREAKER]
 	_days(s, 1)
 	check(not site.rack(1).breaker_on, "nobody asked the technician")
 	equal(s.crew().set_help(s, Crew.BREAKER, true), "", "the player asks")

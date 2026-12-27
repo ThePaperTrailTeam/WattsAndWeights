@@ -111,6 +111,9 @@ func _decide() -> void:
 	_search = PcSearch.on(state.iso_date(), state.catalog)
 	if not state.breaker_on:
 		must(state.reset_breaker())
+	for site: Site in state.sites:
+		if state.dust().of(site.id) >= Dust.TO_CLEAN and state.dust().clean_problem(state, site.id).is_empty():
+			must(state.dust().clean(state, site.id))
 	if state.machines.is_empty():
 		_first_pc()
 		return

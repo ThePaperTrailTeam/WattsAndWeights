@@ -30,7 +30,7 @@ func test_each_effect_changes_its_value() -> void:
 		"data_quality": LabRules.text_quality(s, Recipe.new()), "quality": LabRules.expected(s, Recipe.new(), 0.1, 2.0).quality,
 		"train_memory": s.train_memory_gb(1.0), "serve_memory": s.serve_memory_gb(s.models[0]),
 		"heat": s.temperature_at(1000.0) - RoomPower.ROOM_C, "network": _network(s),
-		"case_risk": Claims.case_chance(s, _risky()),
+		"case_risk": Claims.case_chance(s, _risky()), "fault_rate": FaultRules.rate_of(s, Site.office()),
 	}
 	var before: Dictionary = values.call()
 	equal(before.keys(), Array(GameState.EFFECTS), "each key has a test")

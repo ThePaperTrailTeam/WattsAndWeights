@@ -216,6 +216,26 @@ func test_a_key_that_does_not_work_says_why() -> void:
 	_close(main)
 
 
+func test_a_key_blows_out_the_dust() -> void:
+	var main: Main = _open()
+	var machine: Machine = _add_machine(main)
+	main.go("rack/%d" % machine.id)
+	var keys: JobPaper = _rack(main).keys
+	check(not keys.dust_key.visible, "a clean garage")
+	main.state.dust().amounts[Site.GARAGE] = Alerts.DUSTY
+	main.state.changed.emit()
+	main.advance(0.0)
+	check(keys.dust_key.visible and keys.dust_key.tooltip_text.contains("60 percent"), keys.dust_key.tooltip_text)
+	var dusty: Callable = func() -> bool:
+		return Alerts.list(main.state).any(func(a: Alerts.Alert) -> bool: return a.kind == "dust")
+	check(dusty.call(), "the alert")
+	keys.dust_key.pressed.emit()
+	main.advance(0.0)
+	check(not keys.dust_key.visible and not dusty.call(), "no dust")
+	equal(main.state.crew().by_hand.get(Crew.DUST), 1, "a technician can learn it")
+	_close(main)
+
+
 func test_keys_follow_the_job() -> void:
 	var main: Main = _open()
 	var machine: Machine = _add_machine(main)

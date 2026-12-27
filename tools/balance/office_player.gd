@@ -106,6 +106,12 @@ func play(days: int) -> void:
 	log["problems"] = problems
 
 
+func _clean() -> void:
+	for site: Site in state.sites:
+		if state.dust().of(site.id) >= Dust.TO_CLEAN and state.dust().clean_problem(state, site.id).is_empty():
+			must(state.dust().clean(state, site.id))
+
+
 func _decide() -> void:
 	if not state.has_office():
 		if state.cash >= Site.MOVE_PRICE + RESERVE:
@@ -113,6 +119,7 @@ func _decide() -> void:
 				log["move_day"] = today()
 				_start = today()
 		return
+	_clean()
 	var office: Site = state.find_site(Site.OFFICE)
 	if not state.breaker_on:
 		must(state.reset_breaker())

@@ -149,6 +149,7 @@ func _decide() -> void:
 		for number: int in range(0, site.racks.size() + 1):
 			if not site.is_cut() and not (site.breaker_on if number == 0 else site.rack(number).breaker_on):
 				must(state.reset_breaker(site.id, number))
+	_clean()
 	_repair(state.find_site(Site.OFFICE))
 	_repair_hall()
 	_hire()

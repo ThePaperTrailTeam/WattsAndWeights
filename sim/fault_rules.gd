@@ -21,11 +21,22 @@ static func _step_faults(state: GameState) -> void:
 		if site.power != null:
 			_step_hall_power(state, site)
 		_step_cut(state, site)
+		var rate: float = rate_of(state, site)
+		var more: RandomNumberGenerator = FaultBook.more_faults(seed_value, site.id, hour)
 		for machine: Machine in state.machines:
-			if machine.site_id == site.id and machine.is_on and FaultBook.is_fault(seed_value, machine.id, hour):
+			if machine.site_id != site.id or not machine.is_on:
+				continue
+			var is_fault: bool = FaultBook.is_fault(seed_value, machine.id, hour) and (rate >= 1.0 or more.randf() < rate)
+			if is_fault or (rate > 1.0 and more.randf() < (rate - 1.0) / float(FaultBook.FAULT_DAYS * 24)):
 				_break_part(state, machine)
 	if state._events.size() > count:
 		state._set_rates(state._all_watts(), state._user_limit())
+
+
+## How often a part dies in this place, as a factor of the usual rate.
+static func rate_of(state: GameState, site: Site) -> float:
+	var dust: Dust = state.dust()
+	return state.effect("fault_rate") * (1.0 + (dust.harm(site.id) if dust != null else 0.0) * Dust.FAULTS)
 
 
 ## The works, the leaks, the test run, and the letters of the hall.

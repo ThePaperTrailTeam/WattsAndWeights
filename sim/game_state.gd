@@ -36,6 +36,7 @@ const PROFIT_KINDS: Array[String] = ["income", "rent", "electricity", "internet"
 const EFFECTS: Array[String] = [
 	"train_speed", "serve_users", "user_growth", "users_wanted", "fair_price", "contract_pay", "power_price",
 	"api_demand", "data_quality", "quality", "train_memory", "serve_memory", "heat", "network", "case_risk",
+	"fault_rate",
 ]
 ## All areas together leave at least this part of the memory that a model needs.
 const LEAST_MEMORY: float = 0.5
@@ -215,12 +216,17 @@ func buff(value: String) -> float:
 ## The temperature of the room if the garage draws this many watts. As in `power_watts`, this is
 ## the sum with the equipment, which does not heat the room.
 func temperature_at(watts: float) -> float:
-	return RoomPower.temperature(watts - equipment_watts(), heat_change())
+	return RoomPower.temperature(watts - equipment_watts(), heat_change()) + _dust_warming(Site.GARAGE)
+
+
+func _dust_warming(site_id: String) -> float:
+	var one: Dust = dust()
+	return one.warming(site_id) if one != null else 0.0
 
 
 ## The temperature of a place with racks, if its PCs draw this many watts.
 func site_temperature(site: Site, pc_watts: float) -> float:
-	return RoomPower.ROOM_C + (site.temperature_at(pc_watts) - RoomPower.ROOM_C) * effect("heat")
+	return RoomPower.ROOM_C + (site.temperature_at(pc_watts) - RoomPower.ROOM_C) * effect("heat") + _dust_warming(site.id)
 
 
 ## Gigabytes of card memory that a run of this size needs. No recipe is the usual one.
@@ -322,6 +328,14 @@ func rivals() -> Rivals:
 func crew() -> Crew:
 	for area: GameArea in areas:
 		if area is Crew:
+			return area
+	return null
+
+
+## The dust of the places.
+func dust() -> Dust:
+	for area: GameArea in areas:
+		if area is Dust:
 			return area
 	return null
 

@@ -5,12 +5,14 @@ extends RefCounted
 
 ## An alert tells about a payment of the loan this many days before it.
 const LOAN_DAYS: int = 5
+## An alert tells about this much dust.
+const DUSTY: float = 0.6
 
 
 ## One thing, and the place where the player can correct it.
 class Alert:
 	## `breaker`, `hot`, `cash`, `line`, `cut`, `dead`, `off`, `idle`, `contract`,
-	## `loan`, `letter`, `delivery`, `generator`, `leak`, `second`, or `load`.
+	## `loan`, `letter`, `delivery`, `generator`, `leak`, `second`, `load`, or `dust`.
 	var kind: String
 	## The machine of this alert, or 0.
 	var machine_id: int = 0
@@ -53,6 +55,10 @@ static func list(state: GameState) -> Array[Alert]:
 				Money.text(rivals.letter_cost), GameState.date_of(rivals.letter_until)], "computer/rivals", "Show the letter", false))
 	if state.internet.is_out():
 		found.append(_make("line", InternetApp.state_text(state), "computer/internet", "Show the line", false))
+	for site: Site in state.sites:
+		if state.dust().of(site.id) >= DUSTY:
+			found.append(_make("dust", "There is much dust in the %s. It makes the PCs warmer." % site.kind.title,
+					PowerWords.path(state.machines_in(site.id)[0]) if not state.machines_in(site.id).is_empty() else site.id, "Go to a PC", false))
 	# The office and the hall can have many PCs with no job, so the ones of a place share one line.
 	var idle: Dictionary[String, Array] = {}
 	for machine: Machine in state.machines:

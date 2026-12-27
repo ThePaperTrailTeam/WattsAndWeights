@@ -29,6 +29,8 @@ var models_key: PaperButton
 var workshop_key: PaperButton
 ## Saves the parts of a server as a plan, or shows the plan that has these parts.
 var plan_key: PaperButton
+## Removes the dust of the place of this PC. It shows only when the dust does harm.
+var dust_key: PaperButton
 var sell_key: PaperButton
 var ask: AskBox
 ## The watts of the garage and the limit of the breaker. The player needs them before a new job.
@@ -70,6 +72,7 @@ func _init() -> void:
 	models_key = _key("Go to the models", func() -> void: models_wanted.emit())
 	workshop_key = _key("To the workshop", func() -> void: workshop_wanted.emit())
 	plan_key = _key("Save as a plan", _on_plan)
+	dust_key = _key("Blow out the dust", _on_dust)
 	sell_key = _key("Sell", _on_sell)
 	repair_key.is_main = true
 	train_key.is_main = true
@@ -119,6 +122,7 @@ func refresh() -> void:
 		# The run ended while the question was open, so the question makes no sense.
 		ask.close()
 	_show_repair(machine)
+	_show_dust(machine)
 	# A PC with a dead part needs the part first, so the paper offers no job.
 	train_key.visible = is_idle and not is_dead
 	serve_key.visible = train_key.visible
@@ -334,6 +338,27 @@ func _show_repair(machine: Machine) -> void:
 	if not refusal.is_empty():
 		repair_key.reason = "%s, no cash" % UiKit.money(part.price) if part.price > _state.cash else "not in the shop"
 		repair_key.tooltip_text = refusal
+
+
+func _show_dust(machine: Machine) -> void:
+	var dust: Dust = _state.dust()
+	dust_key.visible = dust.harm(machine.site_id) > 0.0
+	if not dust_key.visible:
+		return
+	var problem: String = dust.clean_problem(_state, machine.site_id)
+	dust_key.detail = UiKit.money(Dust.COST[machine.site_id])
+	dust_key.reason = "" if problem.is_empty() else "no cash"
+	dust_key.tooltip_text = problem if not problem.is_empty() else \
+			"The dust is %d percent of the worst. It makes the %s %.1f °C warmer%s. The air cleans all PCs here." % [
+				roundi(dust.of(machine.site_id) * 100.0), SiteKind.of(machine.site_id).title, dust.warming(machine.site_id),
+				"" if machine.site_id == Site.GARAGE else ", and parts die %d percent more often" % roundi(dust.harm(machine.site_id) * Dust.FAULTS * 100.0)]
+
+
+func _on_dust() -> void:
+	var dust: Dust = _state.dust()
+	if dust.clean(_state, _state.find_machine(machine_id).site_id).is_empty():
+		_state.crew().did(Crew.DUST, _state.hour)
+	refresh()
 
 
 ## Only a server of the hall can be a plan. The name of the plan is the name of the server.

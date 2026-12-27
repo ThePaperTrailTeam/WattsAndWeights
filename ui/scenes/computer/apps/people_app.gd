@@ -8,6 +8,7 @@ extends OsApp
 const WAGE_STEP: float = 0.1
 const HELP_TEXTS: Dictionary[String, String] = {
 	Crew.BREAKER: "Resets a breaker and stops the newest work that is too much for it.",
+	Crew.DUST: "Blows out the dust of a place when there is much of it.",
 	Crew.PRICE: "Sets the fair price of your models each morning.",
 }
 
@@ -27,9 +28,9 @@ var offer_panel: PanelContainer
 var offer_label: Label
 var pay_button: Button
 var leave_button: Button
-var help_check: CheckBox
-## Why the person cannot do the task yet.
-var help_label: Label
+## The tasks that a person can do for the player, by the task, and why the person cannot do each one yet.
+var help_checks: Dictionary[String, CheckBox] = {}
+var help_labels: Dictionary[String, Label] = {}
 var hire_button: Button
 var next_button: Button
 var less_button: Button
@@ -81,11 +82,17 @@ func _init() -> void:
 	job_label = UiKit.paragraph("")
 	state_label = UiKit.paragraph("", "DimLabel")
 	_make_offer()
-	help_check = CheckBox.new()
-	help_check.toggled.connect(_on_help_changed)
-	help_label = UiKit.paragraph("", "DimLabel")
-	for each: Control in [name_label, offer_panel, letter_label, skill_label, job_label, state_label, help_check, help_label]:
+	for each: Control in [name_label, offer_panel, letter_label, skill_label, job_label, state_label]:
 		side_body.add_child(each)
+	for task: String in Crew.TASKS:
+		var box: CheckBox = CheckBox.new()
+		box.text = HELP_TEXTS[task]
+		box.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.toggled.connect(func(is_on: bool) -> void: _do(_state.crew().set_help(_state, task, is_on)))
+		help_checks[task] = box
+		help_labels[task] = UiKit.paragraph("", "DimLabel")
+		side_body.add_child(box)
+		side_body.add_child(help_labels[task])
 	var keys: HBoxContainer = UiKit.row(6)
 	body.add_child(keys)
 	hire_button = UiKit.button("Hire", "", "PrimaryButton")
@@ -282,19 +289,16 @@ func _show_offer(one: Staff.Person) -> void:
 	pay_button.text = "Pay %s a day" % UiKit.money(one.offer.wage)
 
 
-## The task that the person of this job can do for the player, if there is one.
+## The tasks that the person of this job can do for the player.
 func _show_help(job: String) -> void:
-	var task: Variant = Crew.TASKS.find_key(job)
-	help_check.visible = task != null and _state.person(job) != null
-	help_label.visible = false
-	if not help_check.visible:
-		return
-	var problem: String = _state.crew().help_problem(_state, task)
-	help_check.set_pressed_no_signal(_state.crew().helped.has(task))
-	help_check.disabled = not problem.is_empty()
-	help_check.text = HELP_TEXTS[task]
-	help_label.text = problem
-	help_label.visible = not problem.is_empty()
+	for task: String in Crew.TASKS:
+		var problem: String = _state.crew().help_problem(_state, task)
+		var is_shown: bool = Crew.TASKS[task] == job and _state.person(job) != null
+		help_checks[task].visible = is_shown
+		help_checks[task].set_pressed_no_signal(_state.crew().helped.has(task))
+		help_checks[task].disabled = not problem.is_empty()
+		help_labels[task].text = problem
+		help_labels[task].visible = is_shown and not problem.is_empty()
 
 
 func _job_text(job: String) -> String:
@@ -358,10 +362,6 @@ func _change_wage(direction: int) -> void:
 	var one: Staff.Person = _state.person(list.selected)
 	if one != null:
 		_do(_state.set_wage(one.job, _next_wage(one, direction)))
-
-
-func _on_help_changed(is_on: bool) -> void:
-	_do(_state.crew().set_help(_state, Crew.TASKS.find_key(list.selected), is_on))
 
 
 func _ask_to_let_go() -> void:

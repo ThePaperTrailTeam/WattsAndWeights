@@ -28,6 +28,11 @@ static func is_fault(seed_value: int, machine_id: int, hour: int) -> bool:
 	return rng.randi_range(0, length - 1) == hour % length
 
 
+## The random numbers of one hour for the faults above or below the usual rate.
+static func more_faults(seed_value: int, site_id: String, hour: int) -> RandomNumberGenerator:
+	return _rng("more %d %s %d" % [seed_value, site_id, hour])
+
+
 ## True if this PC gets a dead part because its power went away in this hour.
 static func is_hurt(seed_value: int, machine_id: int, hour: int) -> bool:
 	return _rng("hurt %d %d %d" % [seed_value, machine_id, hour]).randf() < CUT_CHANCE

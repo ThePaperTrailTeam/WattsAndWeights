@@ -324,6 +324,8 @@ func _garage_tip() -> String:
 	lines.append("The room: %d °C + %s W x %s °C for each watt = %.1f °C" % [
 		roundi(RoomPower.ROOM_C), UiKit.count(roundi(watts)),
 		UiKit.number(RoomPower.C_PER_WATT * (1.0 + _state.heat_change()), 5), room_c])
+	if _state.dust().warming(Site.GARAGE) >= 0.05:
+		lines.append("The dust adds %.1f °C of this. Compressed air removes it." % _state.dust().warming(Site.GARAGE))
 	lines.append("A PC above %d °C slows down." % roundi(RoomPower.HOT_C))
 	return "\n".join(lines)
 
@@ -340,6 +342,8 @@ func _racks_tip(site: Site) -> String:
 	lines.append("The cooling: %s W" % UiKit.count(roundi(site.cooling_watts(watts))))
 	lines.append("Above %s W the main breaker trips." % UiKit.count(roundi(site.limit_w())))
 	lines.append("The room: %d °C" % roundi(_state.temperature(site.id)))
+	if _state.dust().warming(Site.GARAGE) >= 0.05:
+		lines.append("The dust adds %.1f °C of this. Compressed air removes it." % _state.dust().warming(Site.GARAGE))
 	lines.append("A PC above %d °C slows down." % roundi(RoomPower.HOT_C))
 	return "\n".join(lines)
 

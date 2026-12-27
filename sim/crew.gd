@@ -46,8 +46,10 @@ const HAPPY_MOOD: float = 80.0
 ## The tasks that a person can do after the player did them by hand, with the job of the person.
 const BREAKER: String = "breaker"
 const PRICE: String = "price"
-const TASKS: Dictionary[String, String] = {BREAKER: Staff.TECHNICIAN, PRICE: Staff.SALES}
-const BY_HAND: int = 10
+const DUST: String = "dust"
+const TASKS: Dictionary[String, String] = {BREAKER: Staff.TECHNICIAN, DUST: Staff.TECHNICIAN, PRICE: Staff.SALES}
+## How many times the player does a task before a person knows it.
+const BY_HAND: Dictionary[String, int] = {BREAKER: 5, DUST: 2, PRICE: 10}
 ## The hour of the day in which the salesperson looks at the prices.
 const PRICE_HOUR: int = 9
 
@@ -224,15 +226,15 @@ func did(task: String, hour: int) -> void:
 		if hour / DAY == _price_day:
 			return
 		_price_day = hour / DAY
-	by_hand[task] = mini(by_hand.get(task, 0) + 1, BY_HAND)
+	by_hand[task] = mini(by_hand.get(task, 0) + 1, BY_HAND[task])
 
 
 ## Why nobody can do this task for the player, or an empty text.
 func help_problem(state: GameState, task: String) -> String:
 	if state.person(TASKS[task]) == null:
 		return "You have no %s." % Staff.TITLES[TASKS[task]]
-	var left: int = BY_HAND - by_hand.get(task, 0)
-	return "" if left <= 0 else "Do it %d more times yourself. Then the %s knows how you want it." % [left, Staff.TITLES[TASKS[task]]]
+	var left: int = BY_HAND[task] - by_hand.get(task, 0)
+	return "" if left <= 0 else "Do it %s yourself. Then the %s knows how you want it." % ["one more time" if left == 1 else "%d more times" % left, Staff.TITLES[TASKS[task]]]
 
 
 func set_help(state: GameState, task: String, is_on: bool) -> String:
@@ -253,6 +255,8 @@ func _help(state: GameState) -> void:
 			continue
 		if task == BREAKER:
 			_reset_breakers(state)
+		elif task == DUST and state.hour % DAY == PRICE_HOUR:
+			_clean(state)
 		elif task == PRICE and state.hour % DAY == PRICE_HOUR:
 			_set_prices(state)
 
@@ -285,6 +289,13 @@ static func _lower(state: GameState, site: Site, rack: int, limit_w: float) -> v
 		JobRules._end_job(state, last)
 
 
+## The technician blows out each place that needs it.
+func _clean(state: GameState) -> void:
+	for site: Site in state.sites:
+		if state.dust().of(site.id) >= Dust.TO_CLEAN and state.dust().clean_problem(state, site.id).is_empty():
+			state.dust().remove(state, site.id)
+
+
 ## The salesperson sets the fair price of all that is on sale.
 func _set_prices(state: GameState) -> void:
 	if state.live_model() != null:
@@ -315,7 +326,7 @@ func read(data: Dictionary, state: GameState) -> void:
 	var counts: Dictionary = reader.dictionary(data, "by_hand")
 	for task: String in TASKS:
 		if counts.has(task):
-			by_hand[task] = reader.integer(counts, task, 0, BY_HAND)
+			by_hand[task] = reader.integer(counts, task, 0, BY_HAND[task])
 		if data.has("helped") and reader.texts(data, "helped").has(task):
 			helped.append(task)
 	count(state)

@@ -130,22 +130,24 @@ func test_an_offer_waits_for_an_answer() -> void:
 	app.free()
 
 
-func test_a_person_takes_a_task_after_ten_times() -> void:
+func test_a_person_takes_a_task_after_the_player_did_it() -> void:
 	var state: GameState = _state()
 	var app: PeopleApp = _app(state)
-	check(not app.help_check.visible, "nobody is there")
+	check(not app.help_checks[Crew.BREAKER].visible, "nobody is there")
 	state.hire(Staff.TECHNICIAN)
 	app.refresh()
-	check(app.help_check.visible and app.help_check.disabled, "not yet")
-	check(app.help_label.visible and app.help_label.text.contains("10 more times"), app.help_label.text)
-	for index: int in Crew.BY_HAND:
+	check(app.help_checks[Crew.BREAKER].visible and app.help_checks[Crew.BREAKER].disabled, "not yet")
+	check(app.help_labels[Crew.BREAKER].visible and app.help_labels[Crew.BREAKER].text.contains("5 more times"), app.help_labels[Crew.BREAKER].text)
+	for index: int in Crew.BY_HAND[Crew.BREAKER]:
 		state.crew().did(Crew.BREAKER, state.hour)
 	app._show_desk()
-	check(not app.help_check.disabled, "now")
-	app.help_check.button_pressed = true
+	check(not app.help_checks[Crew.BREAKER].disabled, "now")
+	app.help_checks[Crew.BREAKER].button_pressed = true
 	equal(state.crew().helped, [Crew.BREAKER] as Array[String], "the technician does it")
-	app.help_check.button_pressed = false
+	app.help_checks[Crew.BREAKER].button_pressed = false
 	check(state.crew().helped.is_empty(), "the player does it again")
+	check(app.help_checks[Crew.DUST].visible and app.help_checks[Crew.DUST].disabled, "each task has its own line")
+	check(not app.help_checks[Crew.PRICE].visible, "a task of a different job")
 	app.free()
 
 
