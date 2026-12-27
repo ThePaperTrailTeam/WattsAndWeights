@@ -1557,5 +1557,81 @@
 			"efficiency": 0.18,
 			"fans": 2
 		}
+	},
+	{
+		"id": "asrock_rx_9070",
+		"type": "gpu",
+		"name": "Radeon RX 9070 Challenger",
+		"maker": "ASRock",
+		"launch": "2025-03-06",
+		"price": 549,
+		"watts": 220,
+		"source": "https://www.asrock.com/Graphics-Card/AMD/Radeon%20RX%209070%20Challenger%2016GB/",
+		"specs": {
+			"vram_gb": 16,
+			"tflops": 36.13,
+			"bandwidth_gbs": 640,
+			"length_mm": 290,
+			"slots": 2.5,
+			"efficiency": 0.2,
+			"fans": 3
+		}
+	},
+	{
+		"id": "asrock_rx_9070_xt",
+		"type": "gpu",
+		"name": "Radeon RX 9070 XT Steel Legend",
+		"maker": "ASRock",
+		"launch": "2025-03-06",
+		"price": 599,
+		"watts": 304,
+		"source": "https://www.asrock.com/Graphics-Card/AMD/Radeon%20RX%209070%20XT%20Steel%20Legend%2016GB/",
+		"specs": {
+			"vram_gb": 16,
+			"tflops": 48.66,
+			"bandwidth_gbs": 640,
+			"length_mm": 298,
+			"slots": 2.9,
+			"efficiency": 0.2,
+			"fans": 3
+		}
+	},
+	{
+		"id": "asrock_rx_9060_xt_8gb",
+		"type": "gpu",
+		"name": "Radeon RX 9060 XT 8GB Challenger",
+		"maker": "ASRock",
+		"launch": "2025-06-05",
+		"price": 299,
+		"watts": 150,
+		"source": "https://www.asrock.com/Graphics-Card/AMD/Radeon%20RX%209060%20XT%20Challenger%208GB%20OC/",
+		"specs": {
+			"vram_gb": 8,
+			"tflops": 26.95,
+			"bandwidth_gbs": 320,
+			"length_mm": 249,
+			"slots": 2,
+			"efficiency": 0.2,
+			"fans": 2
+		}
+	},
+	{
+		"id": "asrock_rx_9060_xt_16gb",
+		"type": "gpu",
+		"name": "Radeon RX 9060 XT 16GB Challenger",
+		"maker": "ASRock",
+		"launch": "2025-06-05",
+		"price": 349,
+		"watts": 160,
+		"source": "https://www.asrock.com/Graphics-Card/AMD/Radeon%20RX%209060%20XT%20Challenger%2016GB%20OC/",
+		"specs": {
+			"vram_gb": 16,
+			"tflops": 26.95,
+			"bandwidth_gbs": 320,
+			"length_mm": 249,
+			"slots": 2,
+			"efficiency": 0.2,
+			"fans": 2
+		}
 	}
 ]
