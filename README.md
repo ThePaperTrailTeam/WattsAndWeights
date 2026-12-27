@@ -201,7 +201,8 @@ is slow, lower the light in the video options.
   money back if the service is down for too long
 - Dead parts and power cuts in the office. A spare part on the shelf ends a
   fault sooner
-- A technician who changes dead parts, and a salesperson who brings contracts
+- A technician who changes dead parts, a salesperson who brings contracts, and a night technician for the hall
+- A bank with one loan for the hall, and with letters that get less polite
 - 29 goals on the sticky note, the last one at 10,000 dollars a day
 - Shutters 99: shop, inventory, finances, models, chat, mail, news, store,
   odd jobs, internet, goals, and display settings. The office adds contracts,

@@ -183,6 +183,33 @@ last PCs, and no goal after the guide. These four things close them.
   requests with and without an answer, and the room of the hall.
 - **An old save** has a closed API.
 
+### The bank loan
+
+- **One bank, one loan.** Brickwall Savings Bank writes at 08:00 on the first morning after the hall opens. An old
+  save with a hall gets the letter too. The program Bank comes with it.
+- **The amount** goes in steps of $10,000 up to $150,000. One payment is never more than the profit of 10 days, so the
+  full loan needs about $1,319 a day. The bank looks at the profit and not at the cash, so a company
+  below zero can also get a loan.
+- **The cost** is 10 percent a year. The loan goes back in 12 equal payments, one each 30 days. For $150,000 this is
+  $13,187 a month and about $8,250 of interest. The program shows all of it before the player signs.
+- **Early payback** is possible at each hour, for the full rest. It costs nothing and saves the interest to come.
+- **A missed payment** costs a fee of 5 percent of the payment, and the bank tries again after 7 days. The letters get
+  less polite. The bank takes no PC and does not end the game.
+- **The ledger** counts the interest and the fees as a cost. The borrowed money has its own kind, `capital`. It is
+  not income, and no goal, profit, or record counts it. The money of an investor can use the same kind later.
+- **The use:** the company has 8 servers on day 2, and not on day 23 or 51.
+
+### The night technician
+
+- **The technician of the office** also repairs the hall, but there no work starts between 20:00 and 08:00, because
+  the last bus to Harbor Road goes at 20:00. A repair that started before goes on. The office has no such hours.
+- **The night technician** comes with the hall and works only there, from 20:00 to 08:00. The job has the same
+  letter, wage, and last week of wages as the other jobs. The wage is $20 a day.
+- **The spare parts:** each person orders a missing part for a PC that they see. A part that one person has in the hand
+  is not free for the other one, and two people never repair the same PC.
+- **The use** grows with the hall. A hall of 32 servers with no spare parts saves about $27 a day, and one of 16 servers
+  saves $12. Spare parts on the shelf do a part of the same work.
+
 ### The internet of the garage
 
 The human decided that the garage has an internet connection that the player manages. It
