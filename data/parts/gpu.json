@@ -2545,5 +2545,100 @@
 			"efficiency": 0.24,
 			"fans": 2
 		}
+	},
+	{
+		"id": "asus_rtx_4090_tuf",
+		"type": "gpu",
+		"name": "TUF Gaming GeForce RTX 4090 OC",
+		"maker": "ASUS",
+		"launch": "2022-10-12",
+		"price": 1699,
+		"watts": 450,
+		"source": "https://www.asus.com/motherboards-components/graphics-cards/tuf-gaming/tuf-rtx4090-o24g-gaming/techspec/",
+		"specs": {
+			"vram_gb": 24,
+			"tflops": 84.05,
+			"bandwidth_gbs": 1008,
+			"length_mm": 348.2,
+			"slots": 3.65,
+			"efficiency": 0.24,
+			"fans": 3
+		}
+	},
+	{
+		"id": "asus_rtx_4060_dual",
+		"type": "gpu",
+		"name": "Dual GeForce RTX 4060 OC",
+		"maker": "ASUS",
+		"launch": "2023-06-29",
+		"price": 309,
+		"watts": 115,
+		"source": "https://www.asus.com/motherboards-components/graphics-cards/dual/dual-rtx4060-o8g/techspec/",
+		"specs": {
+			"vram_gb": 8,
+			"tflops": 15.39,
+			"bandwidth_gbs": 272,
+			"length_mm": 227.2,
+			"slots": 2.5,
+			"efficiency": 0.24,
+			"fans": 2
+		}
+	},
+	{
+		"id": "asus_rtx_4060_ti_16gb_dual",
+		"type": "gpu",
+		"name": "Dual GeForce RTX 4060 Ti OC 16GB",
+		"maker": "ASUS",
+		"launch": "2023-07-18",
+		"price": 499,
+		"watts": 165,
+		"source": "https://www.asus.com/motherboards-components/graphics-cards/dual/dual-rtx4060ti-o16g/techspec/",
+		"specs": {
+			"vram_gb": 16,
+			"tflops": 22.59,
+			"bandwidth_gbs": 288,
+			"length_mm": 227.2,
+			"slots": 2.5,
+			"efficiency": 0.24,
+			"fans": 2
+		}
+	},
+	{
+		"id": "asus_rtx_4070_super_dual",
+		"type": "gpu",
+		"name": "Dual GeForce RTX 4070 SUPER OC",
+		"maker": "ASUS",
+		"launch": "2024-01-17",
+		"price": 609,
+		"watts": 220,
+		"source": "https://www.asus.com/motherboards-components/graphics-cards/dual/dual-rtx4070s-o12g/techspec/",
+		"specs": {
+			"vram_gb": 12,
+			"tflops": 36.13,
+			"bandwidth_gbs": 504,
+			"length_mm": 267,
+			"slots": 2.56,
+			"efficiency": 0.24,
+			"fans": 2
+		}
+	},
+	{
+		"id": "asus_rtx_4070_ti_super_tuf",
+		"type": "gpu",
+		"name": "TUF Gaming GeForce RTX 4070 Ti SUPER OC",
+		"maker": "ASUS",
+		"launch": "2024-01-24",
+		"price": 849,
+		"watts": 285,
+		"source": "https://www.asus.com/motherboards-components/graphics-cards/tuf-gaming/tuf-rtx4070tis-o16g-gaming/techspec/",
+		"specs": {
+			"vram_gb": 16,
+			"tflops": 44.61,
+			"bandwidth_gbs": 672,
+			"length_mm": 304.8,
+			"slots": 3.25,
+			"efficiency": 0.24,
+			"fans": 3
+		}
 	}
 ]
