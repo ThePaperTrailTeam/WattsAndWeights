@@ -343,100 +343,6 @@ func find_run(machine_id: int) -> TrainingRun:
 	return null
 
 
-## Why the player cannot order this internet plan now, or an empty text.
-func line_problem(id: String) -> String:
-	var plan: LinePlan = internet.plans.find(id)
-	if plan == null:
-		return "There is no internet plan with the id %s." % id
-	if not internet.ordered_id.is_empty():
-		return "The line of %s starts at %02d:00. You can order a new one after that." % [
-			internet.plans.find(internet.ordered_id).provider, DELIVERY_HOUR]
-	if id == internet.plan_id:
-		return "You already have the line of %s." % plan.provider
-	return _install_problem(plan)
-
-
-## The new line works from the next morning. The technician costs money now.
-func order_line(id: String) -> String:
-	var problem: String = line_problem(id)
-	if not problem.is_empty():
-		return problem
-	_pay("internet", -internet.plans.find(id).install)
-	internet.ordered_id = id
-	return _done()
-
-
-## Why the player cannot order the second line now, or an empty text.
-func second_line_problem() -> String:
-	var plan: LinePlan = internet.plans.second()
-	if internet.changes_second:
-		return "The change of the second line starts at %02d:00." % DELIVERY_HOUR
-	if internet.has_second:
-		return "You already have the line of %s." % plan.provider
-	return _install_problem(plan)
-
-
-## The second line works from the next morning. It carries the users while the first line is out.
-func order_second_line() -> String:
-	var problem: String = second_line_problem()
-	if not problem.is_empty():
-		return problem
-	_pay("internet", -internet.plans.second().install)
-	internet.changes_second = true
-	return _done()
-
-
-## Why the player cannot end the second line now, or an empty text.
-func end_second_line_problem() -> String:
-	if internet.changes_second:
-		return "The change of the second line starts at %02d:00." % DELIVERY_HOUR
-	return "" if internet.has_second else "You have no second line."
-
-
-## The second line works, and costs money, until the next morning.
-func end_second_line() -> String:
-	var problem: String = end_second_line_problem()
-	if not problem.is_empty():
-		return problem
-	internet.changes_second = true
-	return _done()
-
-
-func _install_problem(plan: LinePlan) -> String:
-	# A line with no price for the technician is also there for a player with a debt.
-	if plan.install <= maxf(cash, 0.0):
-		return ""
-	return "The technician of %s costs %s. You need %s more." % [
-		plan.provider, Money.text(plan.install), Money.missing(plan.install, cash)]
-
-
-## The users that the internet can carry now. 0 if the line is out and there is no second one.
-func line_users() -> float:
-	return internet.users()
-
-
-## What stops more users from paying: `demand`, `pcs`, or `line`.
-func user_limit() -> String:
-	var demand: float = target_users()
-	var pcs: float = capacity()
-	if demand <= minf(pcs, line_users()):
-		return "demand"
-	return "pcs" if pcs < line_users() else "line"
-
-
-## The PCs of the garage that can serve at the same time. A rack in the office has its own switch.
-func ports() -> int:
-	return Internet.ROUTER_PORTS + _equipment.ports
-
-
-func ports_used() -> int:
-	var used: int = 0
-	for machine: Machine in machines:
-		if machine.job == Machine.Job.SERVE and machine.site_id == Site.GARAGE:
-			used += 1
-	return used
-
-
 ## Why the player cannot buy this item now, or an empty text.
 func item_problem(id: String) -> String:
 	var item: StoreItem = item_catalog.find(id)
@@ -1354,7 +1260,7 @@ func step_hour() -> void:
 	if shift_plan.step(self):
 		_set_rates(_all_watts(), _user_limit())
 		_check_goals()
-	_step_internet()
+	LineRules._step_internet(self)
 	_step_repairs()
 	_step_faults()
 	_send()
@@ -2676,15 +2582,6 @@ func _step_money(watts: float, limit: float, rent: float) -> void:
 	_add_cash(income_per_hour + rent - cost_per_hour - fee - office - wages - power)
 
 
-func _step_internet() -> void:
-	var events: Array[Dictionary] = internet.step(hour, rng.seed, DELIVERY_HOUR)
-	if events.is_empty():
-		return
-	_events.append_array(events)
-	_set_rates(_all_watts(), _user_limit())
-	_check_goals()
-
-
 func _set_rates(watts: float, limit: float) -> void:
 	income_per_hour = Market.income(minf(users, limit), price)
 	cost_per_hour = Market.electricity(watts)
@@ -3284,3 +3181,45 @@ func ordered_count(part_id: String) -> int:
 
 func sell_part(part_id: String) -> String:
 	return ShopRules.sell_part(self, part_id)
+
+
+# ---------------------------------------------------------------- the internet: `LineRules`
+
+func line_problem(id: String) -> String:
+	return LineRules.line_problem(self, id)
+
+
+func order_line(id: String) -> String:
+	return LineRules.order_line(self, id)
+
+
+func second_line_problem() -> String:
+	return LineRules.second_line_problem(self)
+
+
+func order_second_line() -> String:
+	return LineRules.order_second_line(self)
+
+
+func end_second_line_problem() -> String:
+	return LineRules.end_second_line_problem(self)
+
+
+func end_second_line() -> String:
+	return LineRules.end_second_line(self)
+
+
+func line_users() -> float:
+	return LineRules.line_users(self)
+
+
+func user_limit() -> String:
+	return LineRules.user_limit(self)
+
+
+func ports() -> int:
+	return LineRules.ports(self)
+
+
+func ports_used() -> int:
+	return LineRules.ports_used(self)
