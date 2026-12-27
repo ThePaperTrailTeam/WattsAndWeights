@@ -452,6 +452,8 @@
 			"sockets": [
 				"SP3",
 				"TR4",
+				"sTRX4",
+				"sTR5",
 				"LGA4189",
 				"LGA4677"
 			],
