@@ -519,5 +519,44 @@
 		"specs": {
 			"size_gb": 1000
 		}
+	},
+	{
+		"id": "kingston_fury_renegade_1tb",
+		"type": "storage",
+		"name": "FURY Renegade 1 TB",
+		"maker": "Kingston",
+		"launch": "2021-11-01",
+		"price": 185,
+		"watts": 2.8,
+		"source": "https://www.kingston.com/datasheets/sfyr_en.pdf",
+		"specs": {
+			"size_gb": 1000
+		}
+	},
+	{
+		"id": "kingston_fury_renegade_2tb",
+		"type": "storage",
+		"name": "FURY Renegade 2 TB",
+		"maker": "Kingston",
+		"launch": "2021-11-01",
+		"price": 420,
+		"watts": 2.8,
+		"source": "https://www.kingston.com/datasheets/sfyr_en.pdf",
+		"specs": {
+			"size_gb": 2000
+		}
+	},
+	{
+		"id": "kingston_fury_renegade_4tb",
+		"type": "storage",
+		"name": "FURY Renegade 4 TB",
+		"maker": "Kingston",
+		"launch": "2021-11-01",
+		"price": 1050,
+		"watts": 2.7,
+		"source": "https://www.kingston.com/datasheets/sfyr_en.pdf",
+		"specs": {
+			"size_gb": 4000
+		}
 	}
 ]
