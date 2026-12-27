@@ -18,10 +18,11 @@ const ZERO: float = 40.0
 const USERS_PER_POINT: float = 250.0
 ## The customers of the first day, as the users of their peak hour.
 const START: float = 300.0
-## The customers grow by this part each day at the market price, and faster at a lower price.
+## The customers grow by this part each day at the market price. Half of the price brings them four times as
+## fast, up to `FASTEST`, so a low price fills a new hall, and a higher one earns more in a full hall.
 const GROWTH: float = 0.012
-const SLOWEST: float = 0.5
-const FASTEST: float = 2.0
+const SLOWEST: float = 0.4
+const FASTEST: float = 3.0
 ## The customers stay away faster above the market price than they come below it.
 const DEAR: float = 6.0
 ## The part of a day's requests that must get an answer. Below `GOOD` nobody new comes, and below `BAD`
@@ -126,7 +127,7 @@ func next_reach(quality: float, part: float) -> float:
 		next = reach + (most - reach) * FALL
 	elif part >= GOOD:
 		# An API with no customers starts again from a small number.
-		var growth: float = GROWTH * clampf(market_price(quality) / price, SLOWEST, FASTEST)
+		var growth: float = GROWTH * clampf(pow(market_price(quality) / price, 2.0), SLOWEST, FASTEST)
 		next = minf(maxf(reach, minf(START, most)) * (1.0 + growth), most)
 	if part < BAD:
 		next = minf(next, reach * (1.0 - LEAVE))

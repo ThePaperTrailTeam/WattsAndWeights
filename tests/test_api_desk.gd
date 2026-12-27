@@ -52,10 +52,12 @@ func test_it_opens_at_the_market_price() -> void:
 func test_answered_requests_bring_customers() -> void:
 	var desk: ApiDesk = _desk()
 	near(desk.next_reach(QUALITY, 1.0), 300.0 * 1.012, 0.01, "the market price")
-	desk.price = ApiDesk.market_price(QUALITY) / 2.0
-	near(desk.next_reach(QUALITY, 1.0), 300.0 * 1.024, 0.01, "a low price brings them faster")
+	desk.price = ApiDesk.market_price(QUALITY) * 0.8
+	near(desk.next_reach(QUALITY, 1.0), 300.0 * (1.0 + 0.012 / 0.64), 0.01, "a low price brings them faster")
+	desk.price = ApiDesk.market_price(QUALITY) * 0.1
+	near(desk.next_reach(QUALITY, 1.0), 300.0 * 1.036, 0.01, "but not faster than this")
 	desk.price = ApiDesk.market_price(QUALITY) * 1.25
-	near(desk.next_reach(QUALITY, 1.0), 300.0 * (1.0 + 0.012 / 1.25), 0.01, "a high price slower")
+	near(desk.next_reach(QUALITY, 1.0), 300.0 * (1.0 + 0.012 / 1.5625), 0.01, "a high price slower")
 
 
 func test_requests_with_no_answer_stop_and_then_lose_customers() -> void:
