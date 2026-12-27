@@ -36,8 +36,8 @@ const RACK_SPECS: Dictionary = {
 	"drive_places": Kind.POSITIVE, "front_fans": Kind.POSITIVE, "front_bays": Kind.ZERO_OR_MORE,
 }
 ## The specs that a server case has, and a rack case does not need. `supply_places` is the
-## number of power supplies that it holds.
-const SERVER_SPECS: Dictionary = {"supply_places": Kind.POSITIVE}
+## number of power supplies that it holds. A server case can have no place for a drive.
+const SERVER_SPECS: Dictionary = {"supply_places": Kind.POSITIVE, "drive_places": Kind.ZERO_OR_MORE}
 
 var errors: PackedStringArray = PackedStringArray()
 
@@ -164,7 +164,7 @@ func _value_problem(part: Part) -> String:
 		if part.is_rack():
 			wanted = wanted.merged(RACK_SPECS)
 		if part.is_server():
-			wanted = wanted.merged(SERVER_SPECS)
+			wanted = wanted.merged(SERVER_SPECS, true)
 	for key: String in wanted:
 		if not _fits(part.specs.get(key), wanted[key]):
 			return "spec %s is absent or not possible" % key

@@ -288,3 +288,17 @@ func test_the_case_of_a_server_covers_no_free_part_on_the_bench() -> void:
 		bench.show_build(null)
 		check(bench.free_rect(WorldBench.FREE_PLACES - 1).has_area(), "all places are back with no case")
 		bench.free()
+
+
+func test_a_server_case_with_no_place_for_a_drive_holds_two() -> void:
+	var box: Part = TestParts.server_case({"drive_places": 0})
+	equal(_catalog([box]).errors, PackedStringArray(), "a server case can have no place")
+	equal(_catalog([TestParts.make("case", TestParts.rack_case().specs.merged({"drive_places": 0}, true))]).errors.size(), 1, "a rack case has one or more")
+	var build: PcBuild = _build(box)
+	equal(_code(build.place(TestParts.make("storage", {"id": "second"}))), "", "the second drive lies on the bottom sheet")
+	var issue: BuildIssue = build.place(TestParts.make("storage", {"id": "third"}))
+	equal(_code(issue), "no_drive_room", "a third drive has no room")
+	equal(issue.message if issue else "", "Test case has room for 2 drives, but the build has 3.", "the text")
+	for fact: PartFacts.Fact in PartFacts.all(box):
+		if fact.key == "drive_places":
+			equal(fact.help, "This case has no holder for a drive. Two 2.5-inch drives lie on its bottom sheet.", "the shop tells it")

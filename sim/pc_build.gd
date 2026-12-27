@@ -12,6 +12,8 @@ const REQUIRED: Array[String] = [
 ## A slot that holds more than one part in each PC. Each other slot holds one part, but see
 ## `is_many`.
 const MANY: Array[String] = ["memory", "storage", "gpu"]
+## The drives that lie on the bottom sheet of a server case with no place for a drive.
+const LOOSE_DRIVES: int = 2
 ## The load of the parts that have no watts of their own, such as fans and drives.
 const BASE_WATTS: float = 50.0
 
@@ -261,10 +263,15 @@ func _card_room_issue(box: Part, cards: Array[Part]) -> BuildIssue:
 
 ## The same for the drives.
 func _drive_room_issue(box: Part, drives: Array[Part]) -> BuildIssue:
-	if box == null or box.num("drive_places") <= 0.0 or drives.size() <= box.num("drive_places"):
+	if box == null:
+		return null
+	var room: int = int(box.num("drive_places"))
+	if room <= 0 and box.is_server():
+		room = LOOSE_DRIVES
+	if room <= 0 or drives.size() <= room:
 		return null
 	return _issue("no_drive_room", "%s has room for %d drives, but the build has %d." % [
-		box.name, box.num("drive_places"), drives.size()])
+		box.name, room, drives.size()])
 
 
 static func _supply_places(box: Part) -> int:

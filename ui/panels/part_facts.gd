@@ -152,7 +152,9 @@ static func _spec(part: Part, key: String) -> Fact:
 			return Fact.make(key, "Slots for cards", UiKit.number(value),
 					"The cards can use this number of slots together.")
 		"drive_places":
-			return Fact.make(key, "Places for drives", UiKit.number(value), "The number of 2.5-inch drives that the case holds.")
+			return Fact.make(key, "Places for drives", UiKit.number(value),
+					"The number of 2.5-inch drives that the case holds." if value > 0.0
+					else "This case has no holder for a drive. Two 2.5-inch drives lie on its bottom sheet.")
 		"front_fans":
 			return Fact.make(key, "Fans in the front", UiKit.number(value), "The places for fans of 120 mm.")
 		"supply_places":
