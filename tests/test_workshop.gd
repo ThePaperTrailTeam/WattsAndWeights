@@ -457,6 +457,33 @@ func test_a_pc_comes_apart_after_a_question() -> void:
 	_close(main)
 
 
+func test_a_server_on_the_bench_can_be_a_plan() -> void:
+	var main: Main = _open()
+	main.catalog.add(TestParts.rack_case())
+	_build_all(main)
+	var scene: WorkshopScene = _shop_floor(main)
+	main.state.open_office()
+	main.state.open_hall()
+	scene.refresh()
+	check(not scene.plan_button.visible, "not a PC of the garage")
+	scene.clear_build()
+	main.state.inventory.append("case_rack")
+	main.state.changed.emit()
+	check(not scene.plan_button.visible, "not an empty bench")
+	for id: String in TestParts.ids(Site.HALL):
+		scene.take(id)
+		scene.drop_on(main.catalog.find(id).type)
+	check(scene.plan_button.visible and not scene.plan_button.disabled, "a complete server: " + scene.plan_button.tooltip_text)
+	scene.plan_button.pressed.emit()
+	main.advance(0.0)
+	equal(main.state.plan_book.plans.size(), 1, "the plan")
+	equal(scene.plan_button.text, "Show the plan", "the next push leads to it")
+	scene.plan_button.pressed.emit()
+	equal(main.scene_name, "computer", "the program")
+	check((main.scenes["computer"] as ComputerScene).is_at("plans/%d" % main.state.plan_book.plans[0].id), "with this plan")
+	_close(main)
+
+
 func test_a_trip_puts_the_part_back_and_stops_the_bench() -> void:
 	var main: Main = _open()
 	_build_all(main)

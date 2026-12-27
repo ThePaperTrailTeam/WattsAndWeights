@@ -32,6 +32,8 @@ var apart_button: Button
 ## Goes to the PC of the customer, or back to the PC of the player.
 var other_button: Button
 var give_button: Button
+## Saves the parts on the bench as a server plan, or shows the plan that has these parts.
+var plan_button: Button
 ## Shows the next free parts, if the bench has no space for all of them.
 var more_button: Button
 var ask: AskBox
@@ -108,6 +110,7 @@ func _init() -> void:
 	apart_button = _button(_strip.get_child(0), _take_apart)
 	apart_button.text = "Take it apart"
 	apart_button.tooltip_text = "Move all parts of this PC to your free parts."
+	plan_button = _button(_strip.get_child(0), _on_plan)
 	give_button = _button(_strip.get_child(0), _give_back)
 	give_button.text = "Give it back..."
 	give_button.tooltip_text = "The customer gets the PC as it was. You get no money."
@@ -745,6 +748,7 @@ func _show_line() -> void:
 			else "Move all parts back to your free parts."
 	apart_button.visible = is_from_rack
 	give_button.visible = desk.is_repair
+	_show_plan()
 	other_button.visible = _state.repair != null
 	other_button.text = "Your own PC" if desk.is_repair else "The customer's PC"
 	other_button.tooltip_text = "Your PC is as you left it." if desk.is_repair \
@@ -760,6 +764,27 @@ func _show_line() -> void:
 	# The rack is not the next step while a part is absent.
 	finish_button.visible = not buy_button.visible or problem.is_empty()
 	switch.tooltip_text = ""
+
+
+## A complete PC that can stand in the hall can be a plan, also before it goes to the rack.
+func _show_plan() -> void:
+	plan_button.visible = _state.has_hall() and not desk.is_repair and desk.build.can_start() and GameState.needs_rack(desk.build)
+	if not plan_button.visible:
+		return
+	var plan: ServerPlan = _state.plan_book.find_parts(ServerPlan.ids_of(desk.build))
+	plan_button.text = "Save as a plan" if plan == null else "Show the plan"
+	var problem: String = "" if plan != null else _state.save_plan_problem(desk.build, _state.plan_book.free_name(sheet.name_field.text))
+	plan_button.disabled = not problem.is_empty()
+	plan_button.tooltip_text = problem if not problem.is_empty() else (
+			"Order copies of this server in the program Server plans." if plan == null else "The plan has the name %s." % plan.name)
+
+
+func _on_plan() -> void:
+	var plan: ServerPlan = _state.plan_book.find_parts(ServerPlan.ids_of(desk.build))
+	if plan == null:
+		_state.save_plan(desk.build, _state.plan_book.free_name(sheet.name_field.text))
+	else:
+		go_wanted.emit("computer/plans/%d" % plan.id)
 
 
 func _hint(problem: String, is_from_rack: bool) -> String:
