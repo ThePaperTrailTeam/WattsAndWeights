@@ -150,6 +150,27 @@ func test_the_labels_tell_the_state() -> void:
 	scene.free()
 
 
+func test_a_place_that_waits_for_a_copy_tells_its_day() -> void:
+	var scene: HallScene = _scene(1)
+	var s: GameState = scene._state
+	# The test case is on sale from day 31.
+	s.hour = 40 * 24
+	s.cash = 1000000.0
+	equal(s.save_plan(s.machines[0].build, "Bertha"), "", "a plan")
+	equal(s.order_copies(s.plan_book.plans[0].id, 2), "", "an order")
+	var order: CopyOrder = s.plan_book.orders[0]
+	scene.open("rack")
+	scene.places[2].mouse_entered.emit()
+	equal(Array(scene.label_text()), [order.name_of(1), "Ordered. It comes on day %d." % (order.hour / 24 + 1)], "the second copy")
+	var paths: Array[String] = _paths(scene)
+	scene.places[2].pressed.emit()
+	equal(paths, ["computer/plans"] as Array[String], "the way of an ordered place")
+	scene.open("rack")
+	scene.places[3].pressed.emit()
+	equal(paths[-1], "workshop", "the way of a free place")
+	scene.free()
+
+
 func test_a_click_on_the_box_turns_each_breaker_of_the_hall_on() -> void:
 	var scene: HallScene = _scene(1, 2)
 	var hall: Site = scene._state.find_site(Site.HALL)

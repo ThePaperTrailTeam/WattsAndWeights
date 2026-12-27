@@ -251,16 +251,22 @@ func _on_spot(name: String) -> void:
 		go_wanted.emit(name)
 
 
-## A free place leads to the workshop, where the player builds a PC for it.
+## A free place leads to the workshop, where the player builds a PC for it. A place that waits for a copy
+## leads to the program with the plans.
 func _on_place(index: int) -> void:
 	if is_busy():
 		return
 	selected = index
 	if selected_machine() == null:
 		_show(Open.NONE)
-		go_wanted.emit("workshop")
+		go_wanted.emit("workshop" if _order_at(index) == null else "computer/plans")
 	else:
 		_show(Open.KEYS)
+
+
+## The order whose copy comes to this place of the rack that shows, or null.
+func _order_at(index: int) -> CopyOrder:
+	return _state.plan_book.order_at(rack, index + 1) if site_id == Site.HALL else null
 
 
 ## The breaker box has the main breaker and one breaker for each rack. One click turns all of them on.
@@ -335,6 +341,9 @@ func label_text() -> PackedStringArray:
 	if spots.find_key(spot) != null:
 		return _room_text(spots.find_key(spot) as String)
 	var machine: Machine = _state.machine_at(rack, spot.index + 1, site_id)
+	var order: CopyOrder = _order_at(spot.index)
+	if machine == null and order != null:
+		return PackedStringArray([order.name_of(order.places.find(Vector2i(rack, spot.index + 1))), "Ordered. It comes on day %d." % (order.hour / 24 + 1)])
 	if machine == null:
 		return PackedStringArray(["Free place", "Build a %s in the workshop" % _thing()])
 	return PackedStringArray([machine.name, RackLabel.of(_state, machine).line()])

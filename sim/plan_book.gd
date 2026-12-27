@@ -75,10 +75,15 @@ func save_problem(build: PcBuild, name: String) -> String:
 
 ## True if a copy that is on its way has this place of the hall.
 func holds(rack: int, slot: int) -> bool:
+	return order_at(rack, slot) != null
+
+
+## The order whose copy comes to this place of the hall, or null.
+func order_at(rack: int, slot: int) -> CopyOrder:
 	for order: CopyOrder in orders:
 		if order.places.has(Vector2i(rack, slot)):
-			return true
-	return false
+			return order
+	return null
 
 
 ## The number of copies that are on their way.
