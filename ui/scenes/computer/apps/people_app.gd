@@ -320,6 +320,9 @@ func _job_text(job: String) -> String:
 		Staff.LAWYER:
 			return "A lawyer reads the sources of your text. For each point of the skill, a case about them is %d percent less likely, and contracts pay %d percent more." % [
 				roundi(Crew.LAWYER_RISK * 100.0), roundi(Crew.LAWYER_PAY * 100.0)]
+		Staff.SECURITY:
+			return "A security person reads the mails that nobody else should open. For each point of the skill, an attack is %d percent less likely, and contracts pay %d percent more, because the customers ask who guards their data." % [
+				roundi(Crew.SECURITY_RISK * 100.0), roundi(Crew.SECURITY_PAY * 100.0)]
 	return "A salesperson brings an offer of a contract each %d days. Without one, an offer comes each %d days." % [
 		Staff.OFFER_DAYS, ContractBook.EVERY_DAYS]
 

@@ -11,15 +11,17 @@ const RESEARCHER: String = "researcher"
 const DATA: String = "data"
 const SUPPORT: String = "support"
 const LAWYER: String = "lawyer"
+const SECURITY: String = "security"
 ## The jobs of the office with a desk in the room, in the order of their desks.
 const JOBS: Array[String] = [TECHNICIAN, SALES]
 ## The jobs of the long table. Their people have a skill from 1 to 5.
-const SKILLED: Array[String] = [RESEARCHER, DATA, SUPPORT, LAWYER]
+const SKILLED: Array[String] = [RESEARCHER, DATA, SUPPORT, LAWYER, SECURITY]
 ## The jobs that come with the hall.
 const HALL_JOBS: Array[String] = [NIGHT]
 const TITLES: Dictionary[String, String] = {
 	TECHNICIAN: "technician", SALES: "salesperson", NIGHT: "night technician", RESEARCHER: "researcher",
 	DATA: "data engineer", SUPPORT: "support person", LAWYER: "lawyer",
+	SECURITY: "security person",
 }
 ## Dollars for each day. The company pays them for all hours, as its rent.
 ## The night technician saves about $27 a day in a full hall of RTX 3090 servers with no spare parts, and $12 in
@@ -28,6 +30,7 @@ const WAGES: Dictionary[String, float] = {TECHNICIAN: 90.0, SALES: 120.0, NIGHT:
 ## The fair wage of a job with a skill: the first number, and the second one for each point of the skill.
 const SKILL_WAGES: Dictionary[String, Array] = {
 	RESEARCHER: [60.0, 40.0], DATA: [50.0, 30.0], SUPPORT: [30.0, 20.0], LAWYER: [60.0, 35.0],
+	SECURITY: [35.0, 20.0],
 }
 ## A technician needs this many hours to change a dead part.
 const REPAIR_HOURS: int = 4
@@ -49,6 +52,7 @@ const PEOPLE: Dictionary[String, Array] = {
 	DATA: ["horace", "yuki", "bettina"],
 	SUPPORT: ["mabel", "anselm", "zofia"],
 	LAWYER: ["cornelius", "priya", "gwendolyn"],
+	SECURITY: ["ulrike", "santiago", "nneka"],
 }
 ## What is special about a person. Only a job with a skill has people who are modest or who learn fast.
 const CALM: String = "calm"
@@ -68,6 +72,7 @@ const TRAIT_OF: Dictionary[String, String] = {
 	"agatha": LOYAL, "lorcan": PROUD, "minh": CALM,
 	"ingeborg": PROUD, "tobias": LEARNER, "lakshmi": CALM, "horace": MODEST, "yuki": LEARNER, "bettina": LOYAL,
 	"mabel": CALM, "anselm": MODEST, "zofia": LEARNER, "cornelius": PROUD, "priya": LEARNER, "gwendolyn": LOYAL,
+	"ulrike": CALM, "santiago": MODEST, "nneka": LEARNER,
 }
 const MODEST_PART: float = 0.85
 

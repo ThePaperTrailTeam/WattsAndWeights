@@ -59,6 +59,9 @@ func test_each_job_with_a_skill_does_its_part() -> void:
 	_hire(s, Staff.LAWYER, "gwendolyn")
 	near(s.effect("case_risk"), 0.58, 1e-9, "the cases")
 	near(s.effect("contract_pay"), 1.03, 1e-9, "the contracts")
+	_hire(s, Staff.SECURITY, "ulrike")
+	near(s.effect("attack_risk"), 0.52, 1e-9, "the attacks")
+	near(s.effect("contract_pay"), 1.03 * 1.03, 1e-9, "both of them")
 	equal(s.let_go(Staff.DATA), "", "a person goes")
 	near(s.effect("data_quality"), 1.0, 1e-9, "the text is as before")
 

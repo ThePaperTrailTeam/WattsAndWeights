@@ -103,5 +103,20 @@
 		"name": "Gwendolyn Tack",
 		"letter": "I worked for one judge for 22 years. When he retired, I looked for somebody else who does not read the small print.\n\nI read it. I like it. The large print is mostly lies.",
 		"desk": "Gwendolyn underlined one word in the contract. It cost the other side a lot."
+	},
+	"ulrike": {
+		"name": "Ulrike Brandt",
+		"letter": "I tried the front door of your company last night. It was open. I also tried the website, and it was open too.\n\nI closed both. This letter is on your own printer, because that was open as well.",
+		"desk": "Ulrike covered the camera of the laptop. Then the laptop. Then the window."
+	},
+	"santiago": {
+		"name": "Santiago Molina",
+		"letter": "My last company had no attack in four years. It also had no internet in three of them, and I say this honestly.\n\nI believe that a good password is a long one. Mine is this letter.",
+		"desk": "Santiago asks each visitor for a badge. The plant has one now."
+	},
+	"nneka": {
+		"name": "Nneka Obi",
+		"letter": "I found 14 problems in your web page while I looked for the address for this letter. I put them in order, with the funny ones at the end.\n\nNumber 14 is the password. Please do not call it a password.",
+		"desk": "Nneka sends false mails to teach the office. The office now answers no mail at all."
 	}
 }

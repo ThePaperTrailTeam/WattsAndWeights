@@ -154,18 +154,18 @@ func test_a_person_takes_a_task_after_the_player_did_it() -> void:
 func test_the_night_shift_comes_with_the_hall() -> void:
 	var state: GameState = _state()
 	var app: PeopleApp = _app(state)
-	equal(app.list.rows.size(), 6, "the office")
+	equal(app.list.rows.size(), 7, "the office")
 	check(not app.job_label.text.contains("hall"), app.job_label.text)
 	state.open_hall()
 	app.refresh()
-	equal([app.list.rows.size(), app.list.rows[6].cells[0]], [7, "Night technician"], "the hall")
+	equal([app.list.rows.size(), app.list.rows[7].cells[0]], [8, "Night technician"], "the hall")
 	check(app.job_label.text.contains("In the hall"), app.job_label.text)
 	app.list.select(Staff.NIGHT)
 	app._show_desk()
 	state.hour = 24 * 3 + 12
 	app.hire_button.pressed.emit()
 	check(state.person(Staff.NIGHT) != null, "the player hires")
-	equal(app.list.rows[6].cells[5], "At home", "at noon")
+	equal(app.list.rows[7].cells[5], "At home", "at noon")
 	state.catalog.add(TestParts.make("gpu"))
 	var machine: Machine = Machine.new()
 	machine.id = state._take_id()
@@ -178,7 +178,7 @@ func test_the_night_shift_comes_with_the_hall() -> void:
 	state.hour += 9
 	app.refresh()
 	check(app.state_label.text.contains("Server 3 waits for a spare part"), app.state_label.text)
-	equal(app.list.rows[6].cells[5], "Ready", "at night")
+	equal(app.list.rows[7].cells[5], "Ready", "at night")
 	app.free()
 
 

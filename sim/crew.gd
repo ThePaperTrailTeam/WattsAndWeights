@@ -33,6 +33,8 @@ const SUPPORT_SHARE: float = 0.05
 const SUPPORT_TRUST: float = 0.03
 const LAWYER_RISK: float = 0.14
 const LAWYER_PAY: float = 0.01
+const SECURITY_RISK: float = 0.16
+const SECURITY_PAY: float = 0.01
 
 ## The offers of rivals.
 const OFFER_EVERY: int = 30
@@ -175,7 +177,10 @@ func count(state: GameState) -> void:
 				_factors["user_growth"] = 1.0 + SUPPORT_SHARE * one.work()
 			Staff.LAWYER:
 				_factors["case_risk"] = maxf(1.0 - LAWYER_RISK * one.work(), 0.2)
-				_factors["contract_pay"] = 1.0 + LAWYER_PAY * one.work()
+				_factors["contract_pay"] = _factors.get("contract_pay", 1.0) * (1.0 + LAWYER_PAY * one.work())
+			Staff.SECURITY:
+				_factors["attack_risk"] = maxf(1.0 - SECURITY_RISK * one.work(), 0.15)
+				_factors["contract_pay"] = _factors.get("contract_pay", 1.0) * (1.0 + SECURITY_PAY * one.work())
 
 
 # ---------------------------------------------------------------- the offers of rivals
