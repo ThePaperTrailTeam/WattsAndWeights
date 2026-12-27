@@ -350,5 +350,57 @@
 		"specs": {
 			"size_gb": 2048
 		}
+	},
+	{
+		"id": "kingston_kc3000_512gb",
+		"type": "storage",
+		"name": "KC3000 512 GB",
+		"maker": "Kingston",
+		"launch": "2021-11-01",
+		"price": 100,
+		"watts": 2.7,
+		"source": "https://www.kingston.com/en/ssd/kc3000-nvme-m2-solid-state-drive",
+		"specs": {
+			"size_gb": 512
+		}
+	},
+	{
+		"id": "kingston_kc3000_1tb",
+		"type": "storage",
+		"name": "KC3000 1 TB",
+		"maker": "Kingston",
+		"launch": "2021-11-01",
+		"price": 180,
+		"watts": 2.8,
+		"source": "https://www.kingston.com/en/ssd/kc3000-nvme-m2-solid-state-drive",
+		"specs": {
+			"size_gb": 1024
+		}
+	},
+	{
+		"id": "kingston_kc3000_2tb",
+		"type": "storage",
+		"name": "KC3000 2 TB",
+		"maker": "Kingston",
+		"launch": "2021-11-01",
+		"price": 370,
+		"watts": 2.8,
+		"source": "https://www.kingston.com/en/ssd/kc3000-nvme-m2-solid-state-drive",
+		"specs": {
+			"size_gb": 2048
+		}
+	},
+	{
+		"id": "kingston_kc3000_4tb",
+		"type": "storage",
+		"name": "KC3000 4 TB",
+		"maker": "Kingston",
+		"launch": "2021-11-01",
+		"price": 800,
+		"watts": 2.7,
+		"source": "https://www.kingston.com/en/ssd/kc3000-nvme-m2-solid-state-drive",
+		"specs": {
+			"size_gb": 4096
+		}
 	}
 ]
