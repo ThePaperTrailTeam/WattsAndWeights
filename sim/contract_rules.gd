@@ -48,13 +48,13 @@ static func contract_money_per_hour(state: GameState) -> float:
 	var total: float = 0.0
 	for one: Contract in state.contracts:
 		if one.is_running(state.hour):
-			total += one.money_now(state._live_quality())
+			total += contract_pay(state, one) if not one.is_down else one.money_now()
 	return total
 
 
 ## The money that this contract, or this offer, pays for one hour with the live model.
 static func contract_pay(state: GameState, one: Contract) -> float:
-	return one.pay_per_hour(state._live_quality())
+	return one.pay_per_hour(state._live_quality()) * state.effect("contract_pay")
 
 
 ## Why the player cannot sign this offer, or an empty text.

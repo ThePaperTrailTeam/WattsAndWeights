@@ -4,9 +4,14 @@ extends RefCounted
 ## Its event is `training_done`: `name`, `quality`, `model_id`.
 
 
+## What the items and the areas multiply the speed of each run by.
+static func speed_bonus(state: GameState) -> float:
+	return (1.0 + state.buff("training_speed")) * state.effect("train_speed")
+
+
 ## The hours of training work that a machine of this temperature does in one hour.
 static func training_speed(state: GameState, machine_c: float) -> float:
-	return RoomPower.speed_factor(machine_c) * (1.0 + state.buff("training_speed"))
+	return RoomPower.speed_factor(machine_c) * speed_bonus(state)
 
 
 ## Why this run cannot start, or an empty text. `others` are more PCs in the same place
@@ -125,7 +130,7 @@ static func team_outlook(state: GameState, ids: Array[int]) -> Dictionary:
 		if over == 0 and of_racks[index] > site.kind.rack_limit_w:
 			over = index + 1
 	return {
-		"speed": ModelMath.joint_tflops(speeds, _network_gbit(state, ids)) / team_tflops(state, ids) * (1.0 + state.buff("training_speed")),
+		"speed": ModelMath.joint_tflops(speeds, _network_gbit(state, ids)) / team_tflops(state, ids) * speed_bonus(state),
 		"watts": watts, "hottest_c": hottest, "rack": over,
 		"room_watts": pc_watts + site.cooling_watts(pc_watts),
 	}
@@ -242,7 +247,7 @@ static func _speed_now(state: GameState, run: TrainingRun) -> float:
 			speeds.append(full[-1] * RoomPower.speed_factor(machine.temperature(room_c)))
 	var gbit: float = _network_gbit(state, run.machine_ids)
 	return ModelMath.joint_tflops(speeds, gbit) / ModelMath.joint_tflops(full, gbit) \
-			* (1.0 + state.buff("training_speed"))
+			* speed_bonus(state)
 
 
 static func _finish_run(state: GameState, run: TrainingRun) -> void:

@@ -315,7 +315,7 @@ func _show_market(model: AiModel) -> void:
 	users_label.text = UiKit.count(floori(paying))
 	UiKit.tip(users_label, "The users move toward the smallest of the three numbers below.\n"
 			+ "Up: %s percent of the gap each day. Down: 20 percent of the gap each day." % \
-			UiKit.number(5.0 * (1.0 + _state.buff("user_growth")), 2))
+			UiKit.number(5.0 * (1.0 + _state.user_growth()), 2))
 	target_label.text = UiKit.count(floori(_state.target_users()))
 	UiKit.tip(target_label, "Better models attract more users. A higher price attracts fewer users.")
 	capacity_label.text = UiKit.count(floori(_state.capacity()))

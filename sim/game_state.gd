@@ -30,6 +30,12 @@ const STORY_DAYS: Array[int] = [1, 10, 25, 45, 70, 100, 130, 165, 200, 240, 290,
 ## one of them, because most of it is the price of the parts.
 const PROFIT_DAYS: int = 7
 const PROFIT_KINDS: Array[String] = ["income", "rent", "electricity", "internet", "office", "contracts", "penalties", "wages", "api", "power"]
+## The values that the areas change together, each one at one place in the rules:
+## `train_speed`, `serve_users` as the room of all PCs, `user_growth`, `users_wanted` and `fair_price` of the
+## subscribers, `contract_pay`, and `power_price`. A new key needs its place first.
+const EFFECTS: Array[String] = [
+	"train_speed", "serve_users", "user_growth", "users_wanted", "fair_price", "contract_pay", "power_price",
+]
 const PRICE_MIN: float = 1.0
 const PRICE_MAX: float = 1000.0
 ## 1 January 2020, 00:00 UTC.
@@ -244,7 +250,7 @@ func step_hour() -> void:
 	for area: GameArea in areas:
 		area.step(self)
 	var limit: float = minf(minf(target_users(), _capacity_now()), line_users())
-	users = Market.next_users(users, limit, buff("user_growth"))
+	users = Market.next_users(users, limit, user_growth())
 	_step_money(watts, limit, JobRules._rent_now(self))
 	hour += 1
 	if hour % 24 == 0:
@@ -276,16 +282,37 @@ func live_model() -> AiModel:
 	return find_model(live_model_id)
 
 
+## The product of the effects of all areas on one value of `EFFECTS`. It is 1.0 with no effect.
+func effect(key: String) -> float:
+	assert(EFFECTS.has(key), "no effect has the key %s" % key)
+	var product: float = 1.0
+	for area: GameArea in areas:
+		product *= area.effect(key)
+	return product
+
+
+## The cost of one hour of electricity for this many watts.
+func electricity(watts: float) -> float:
+	return Market.electricity(watts) * effect("power_price")
+
+
 ## The best price for the live model if the machines can serve all users. 0 with no live model.
 func fair_price() -> float:
 	var model: AiModel = live_model()
-	return 0.0 if model == null else Market.fair_price(model.quality)
+	return 0.0 if model == null else Market.fair_price(model.quality) * effect("fair_price")
+
+
+## The share that the users come faster than in an empty company, from the items and the areas. 0 is no change.
+func user_growth() -> float:
+	var from_items: float = buff("user_growth")
+	return from_items + (1.0 + from_items) * (effect("user_growth") - 1.0)
 
 
 ## The users that want the model at this price.
 func target_users() -> float:
 	var model: AiModel = live_model()
-	return 0.0 if model == null else Market.target_users(model.quality, price)
+	return 0.0 if model == null else Market.target_users(model.quality, price / effect("fair_price")) \
+			* effect("users_wanted")
 
 
 ## The users that the machines can serve now, after the users of the contracts and of the API. A hot
@@ -321,7 +348,7 @@ func _capacity_in(site_id: String) -> float:
 	for machine: Machine in machines:
 		if machine.job == Machine.Job.SERVE and machine.is_on and machine.site_id == site_id:
 			bandwidth += machine.bandwidth_gbs * RoomPower.speed_factor(machine.temperature(room_c))
-	return Market.capacity(bandwidth, live_model().params_b)
+	return Market.capacity(bandwidth, live_model().params_b) * effect("serve_users")
 
 
 ## The users that pay now. A user pays only if a machine has room, the line has room, and the price
@@ -492,7 +519,7 @@ func _step_money(watts: float, limit: float, rent: float) -> void:
 
 func _set_rates(watts: float, limit: float) -> void:
 	income_per_hour = Market.income(minf(users, limit), price)
-	cost_per_hour = Market.electricity(watts)
+	cost_per_hour = electricity(watts)
 
 
 ## A change of the cash by a command. `kind` is one of `Ledger.KINDS`.

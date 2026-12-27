@@ -306,10 +306,10 @@ func _show_time(machine: Machine, size: float, tokens: float) -> void:
 	real_label.text = UiKit.real_time(hours)
 	UiKit.tip(real_label, "One game day is 10 seconds at 1x.\nAt 10x: %s. At 100x: %s." % [
 		UiKit.real_time(hours, 10.0), UiKit.real_time(hours, 100.0)])
-	var cost: float = Market.electricity(machine.load_watts) * hours
+	var cost: float = _state.electricity(machine.load_watts) * hours
 	cost_label.text = UiKit.money(cost)
 	UiKit.tip(cost_label, "%d W x %d hours x $%.2f for each kWh = %s" % [
-		roundi(machine.load_watts), roundi(hours), Market.DOLLARS_PER_KWH, UiKit.money(cost)])
+		roundi(machine.load_watts), roundi(hours), _state.electricity(1000.0), UiKit.money(cost)])
 	var warning: String = ""
 	if machine.load_watts > machine.supply_watts:
 		warning = "The power supply gives %d W, but this PC needs %d W at work. It turns off." % [
@@ -344,10 +344,10 @@ func _show_rack_time(machine: Machine, size: float, tokens: float) -> void:
 	real_label.text = UiKit.real_time(clock)
 	UiKit.tip(real_label, "One game day is 10 seconds at 1x.\nAt 10x: %s. At 100x: %s." % [
 		UiKit.real_time(clock, 10.0), UiKit.real_time(clock, 100.0)])
-	var cost: float = Market.electricity(look["watts"]) * hours
+	var cost: float = _state.electricity(look["watts"]) * hours
 	cost_label.text = UiKit.money(cost)
 	UiKit.tip(cost_label, "%d W x %d hours x $%.2f for each kWh = %s\nThe cooling is not in it." % [
-		roundi(look["watts"]), roundi(hours), Market.DOLLARS_PER_KWH, UiKit.money(cost)])
+		roundi(look["watts"]), roundi(hours), _state.electricity(1000.0), UiKit.money(cost)])
 	var warning: String = ""
 	for id: int in ids:
 		var one: Machine = _state.find_machine(id)

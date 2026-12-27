@@ -27,7 +27,7 @@ static func _send_bill(state: GameState) -> void:
 	state._bills += 1
 	state.mailbox.add("power_bill", {
 		"month": GameState.MONTHS[yesterday[1].to_int() - 1],
-		"kwh": roundi(amount / Market.DOLLARS_PER_KWH), "amount": roundi(amount),
+		"kwh": roundi(amount / state.electricity(1000.0)), "amount": roundi(amount),
 	}, state.hour, part)
 
 

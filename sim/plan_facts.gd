@@ -44,7 +44,7 @@ static func of(state: GameState, plan: ServerPlan) -> PlanFacts:
 		facts.serve_note = "It turns off at work, so it earns nothing."
 		facts.api_note = facts.serve_note
 		return facts
-	var power: float = 24.0 * Market.electricity(
+	var power: float = 24.0 * state.electricity(
 			copy.load_watts + hall.cooling_watts(now + copy.load_watts) - hall.cooling_watts(now))
 	facts.rent_day = 24.0 * Market.rent(facts.work_tflops * facts.speed) - power
 	facts._read_serving(state, copy, power)

@@ -21,6 +21,11 @@ func profit_per_hour(_state: GameState) -> float:
 	return 0.0
 
 
+## What this area multiplies a value of the company by. 1.0 changes nothing. `GameState.EFFECTS` has the keys.
+func effect(_key: String) -> float:
+	return 1.0
+
+
 ## Adds the mail of an event to `state.mailbox`, if the event has one. It gets the events of all areas. The values
 ## of a mail are texts and whole numbers only, because a save with another value does not load.
 func mail(_state: GameState, _event: Dictionary) -> void:

@@ -87,7 +87,7 @@ static func machine_lines(state: GameState) -> Array[Line]:
 				* RoomPower.speed_factor(machine.temperature(state.room_of(machine)))
 		var line: Line = Line.new()
 		line.machine = machine
-		line.cost = Market.electricity(machine.watts()) * float(DAY)
+		line.cost = state.electricity(machine.watts()) * float(DAY)
 		lines.append(line)
 		speeds.append(speed)
 		all += speed
@@ -111,7 +111,7 @@ static func machine_lines(state: GameState) -> Array[Line]:
 		line.machine = machine
 		line.income = Market.rent(machine.work_tflops()) \
 				* RoomPower.speed_factor(machine.temperature(state.room_of(machine))) * float(DAY)
-		line.cost = Market.electricity(machine.watts()) * float(DAY)
+		line.cost = state.electricity(machine.watts()) * float(DAY)
 		lines.append(line)
 	return lines
 
