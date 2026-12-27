@@ -979,6 +979,10 @@ flat, simple rows, so that they are fast to read.
 
 - **Simulation:** plain typed scripts with no scene and no node. A step of one game hour
   changes the state. At 100x this is 240 steps each second. The screens only read it and send commands.
+- **State and areas:** `sim/game_state.gd` keeps the shared values, the signals, and the order of the hour
+  step. The rules of each area are static functions in a file of its own, such as `sim/contract_rules.gd`, and
+  they get the state as their first argument. The screens send each command to `GameState`, which gives it to
+  the file of the area. `sim/game_save.gd` writes and reads the save.
 - **Same seed, same result:** all random events come from one saved seed. This makes
   tests and bug reports exact.
 - **Data files:** parts, events, rivals, research, and text are data, not code.
@@ -991,6 +995,25 @@ flat, simple rows, so that they are fast to read.
   tests plays the interface with real keys and clicks.
 - **Target:** 60 frames each second on a laptop with integrated graphics.
 - **Releases:** GitHub Actions builds all three systems for each tag.
+
+### Steps to add an area
+
+An area that comes later keeps its own data in a class that extends `GameArea`. The area gets the state in each
+call and does not keep it, because two objects that hold each other are never freed.
+
+1. Write the class in `sim/`, and add one new object of it to the list in `GameArea.all`. `GameState.areas` then
+   has it in each new game and in each save that the game loads.
+2. Write `step`. It runs one time in each hour, after the contracts and the API, and before the users. Pay with
+   `state._pay`, so that the ledger and the cash agree.
+3. Write `profit_per_hour` with the same money. For a new kind of money, add its name to `Ledger.KINDS`, to
+   `GameState.PROFIT_KINDS` if it is part of the daily profit, and to the names in the finances app.
+4. Append the events to `state._events`, and name them in the header of the file. Write `mail` if an event also
+   gives a mail. The texts are in `data/text/events.json` and `data/text/mail.json`.
+5. Write `key`, `to_dict`, and `read`. An old save has no data for the area, so `read` accepts a value that is
+   absent or wrong and keeps the value of a new game. The version of the file does not change.
+6. Write the commands as functions of the area. A screen calls them with the state, and each one ends with
+   `state._done`.
+7. Test the step, the save, and an old save with no data.
 
 ## 17. Order of work
 
