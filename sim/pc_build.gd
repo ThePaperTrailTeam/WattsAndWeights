@@ -9,7 +9,8 @@ const SLOTS: Array[String] = [
 const REQUIRED: Array[String] = [
 	"case", "motherboard", "cpu", "cooler", "memory", "storage", "psu",
 ]
-## A slot that holds more than one part. Each other slot holds one part.
+## A slot that holds more than one part in each PC. Each other slot holds one part, but see
+## `is_many`.
 const MANY: Array[String] = ["memory", "storage", "gpu"]
 ## The load of the parts that have no watts of their own, such as fans and drives.
 const BASE_WATTS: float = 50.0
@@ -23,6 +24,35 @@ func _init() -> void:
 		_slots[slot] = empty
 
 
+## True if a new part of this type goes beside the old ones. The case of a server can have
+## places for two power supplies.
+func is_many(type: String) -> bool:
+	return MANY.has(type) or (type == "psu" and supply_places() > 1)
+
+
+## The number of power supplies that the case holds. With no case, the supplies that are
+## there stay.
+func supply_places() -> int:
+	var box: Part = _one("case")
+	return maxi(_list("psu").size(), 1) if box == null else _supply_places(box)
+
+
+## The watts of all power supplies together.
+func supply_watts() -> float:
+	var total: float = 0.0
+	for supply: Part in _list("psu"):
+		total += supply.num("capacity_w")
+	return total
+
+
+## What the power supplies give, as the first half of a sentence.
+func supply_text() -> String:
+	var supplies: Array[Part] = _list("psu")
+	if supplies.size() == 1:
+		return "%s gives %d W" % [supplies[0].name, supplies[0].num("capacity_w")]
+	return "The %d power supplies give %d W together" % [supplies.size(), supply_watts()]
+
+
 ## Null on success. A part in a slot that holds one part replaces the old part.
 ## A refused part changes nothing.
 func place(part: Part) -> BuildIssue:
@@ -33,7 +63,7 @@ func place(part: Part) -> BuildIssue:
 	if issue != null:
 		return issue
 	var list: Array[Part] = _list(part.type)
-	if not MANY.has(part.type):
+	if not is_many(part.type):
 		list.clear()
 	list.append(part)
 	return null
@@ -71,11 +101,9 @@ func issues() -> Array[BuildIssue]:
 		if _list(slot).is_empty():
 			found.append(BuildIssue.make("missing_" + slot, slot, true,
 					"The build has no %s. The PC does not start." % slot))
-	var supply: Part = _one("psu")
-	if supply != null and load_watts() > supply.num("capacity_w"):
+	if not _list("psu").is_empty() and load_watts() > supply_watts():
 		found.append(BuildIssue.make("supply_too_small", "psu", false,
-				"%s gives %d W, but the parts need %d W under load." % [
-					supply.name, supply.num("capacity_w"), load_watts()]))
+				"%s, but the parts need %d W under load." % [supply_text(), load_watts()]))
 	return found
 
 
@@ -134,6 +162,7 @@ func _conflict(part: Part) -> BuildIssue:
 				found.append(_card_air_issue(part, card))
 			found.append(_card_room_issue(part, cards))
 			found.append(_drive_room_issue(part, _list("storage")))
+			found.append(_supply_room_issue(part, _list("psu").size()))
 		"motherboard":
 			found.append(_form_issue(box, part))
 			found.append(_socket_issue(cpu, part))
@@ -162,6 +191,9 @@ func _conflict(part: Part) -> BuildIssue:
 			var more_drives: Array[Part] = _list("storage").duplicate()
 			more_drives.append(part)
 			found.append(_drive_room_issue(box, more_drives))
+		"psu":
+			if is_many("psu"):
+				found.append(_supply_room_issue(box, _list("psu").size() + 1))
 	for issue: BuildIssue in found:
 		if issue != null:
 			issue.slot = part.type
@@ -233,6 +265,22 @@ func _drive_room_issue(box: Part, drives: Array[Part]) -> BuildIssue:
 		return null
 	return _issue("no_drive_room", "%s has room for %d drives, but the build has %d." % [
 		box.name, box.num("drive_places"), drives.size()])
+
+
+static func _supply_places(box: Part) -> int:
+	return maxi(int(box.num("supply_places")), 1)
+
+
+## A case with one place takes a new supply for the old one, so it has this issue only if
+## two supplies are already there.
+func _supply_room_issue(box: Part, count: int) -> BuildIssue:
+	if box == null:
+		return _issue("no_supply_room", "Put a case first. It tells the number of power supplies.")
+	var places: int = _supply_places(box)
+	if count <= places:
+		return null
+	return _issue("no_supply_room", "%s has room for %s, but the build has %d." % [
+		box.name, "1 power supply" if places == 1 else "%d power supplies" % places, count])
 
 
 func _cooler_height_issue(box: Part, cooler: Part) -> BuildIssue:

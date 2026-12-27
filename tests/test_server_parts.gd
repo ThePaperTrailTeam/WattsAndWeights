@@ -89,3 +89,55 @@ func test_a_card_with_no_fan_needs_the_air_of_a_server_case() -> void:
 	equal(server.place(TestParts.server_case()), null, "the server case")
 	equal(server.place(bare), null, "takes the card")
 	equal(server.place(TestParts.make("gpu")), null, "and a card with a fan")
+
+
+## The parts of a PC in this case, with no supply.
+func _build(box: Part) -> PcBuild:
+	var build: PcBuild = PcBuild.new()
+	build.place(box)
+	for type: String in ["motherboard", "cpu", "cooler", "memory", "storage"]:
+		build.place(TestParts.make(type))
+	return build
+
+
+func _supply(id: String, watts: int) -> Part:
+	return TestParts.make("psu", {"id": id, "name": id, "capacity_w": watts})
+
+
+func _code(issue: BuildIssue) -> String:
+	return "" if issue == null else issue.code
+
+
+func test_two_supplies_of_a_server_feed_it_together() -> void:
+	var build: PcBuild = _build(TestParts.server_case())
+	build.place(TestParts.make("gpu", {"watts": 800}))
+	equal(_code(build.place(_supply("first", 600))), "", "the first supply")
+	equal(build.issues().size(), 1, "it is too small alone")
+	equal(build.issues()[0].message, "first gives 600 W, but the parts need %d W under load." % build.load_watts(), "the text of one supply")
+	equal(_code(build.place(_supply("second", 500))), "", "the second supply")
+	equal(_ids(build.parts_in("psu")), ["first", "second"] as Array[String], "the two are in")
+	near(build.supply_watts(), 1100.0, 0.001, "their watts add up")
+	equal(build.issues().size(), 0, "together they are strong enough")
+	var machine: Machine = Machine.new()
+	machine.build = build
+	near(machine.supply_watts, 1100.0, 0.001, "the machine has the same watts")
+	build.place(TestParts.make("gpu", {"id": "more", "watts": 400}))
+	equal(build.issues()[0].message, "The 2 power supplies give 1100 W together, but the parts need %d W under load." % build.load_watts(), "the text of two supplies")
+
+
+func test_a_case_holds_no_more_supplies_than_its_places() -> void:
+	var build: PcBuild = _build(TestParts.server_case())
+	build.place(_supply("first", 600))
+	build.place(_supply("second", 600))
+	equal(_code(build.place(_supply("third", 600))), "no_supply_room", "a third supply")
+	for box: Part in [TestParts.make("case"), TestParts.rack_case(), TestParts.server_case({"supply_places": 1})]:
+		equal(_code(build.place(box)), "no_supply_room", "a case with one place")
+	build.remove("case", 0)
+	equal(_code(build.place(_supply("third", 600))), "no_supply_room", "no supply goes away with no case")
+	build.remove("psu", 0)
+	equal(_code(build.place(TestParts.make("case"))), "", "one supply goes in a tower")
+	for box: Part in [TestParts.make("case"), TestParts.rack_case(), TestParts.server_case({"supply_places": 1})]:
+		var small: PcBuild = _build(box)
+		small.place(_supply("first", 600))
+		equal(_code(small.place(_supply("second", 600))), "", "a new supply")
+		equal(_ids(small.parts_in("psu")), ["second"] as Array[String], "takes the place of the old one")
