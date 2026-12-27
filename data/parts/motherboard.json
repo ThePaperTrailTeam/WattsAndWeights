@@ -772,5 +772,56 @@
 			"pcie_slots": 1,
 			"memory_slots": 4
 		}
+	},
+	{
+		"id": "asrock_x870_pro_rs",
+		"type": "motherboard",
+		"name": "X870 Pro RS",
+		"maker": "ASRock",
+		"launch": "2024-09-30",
+		"price": 240,
+		"watts": 0,
+		"source": "https://www.asrock.com/mb/AMD/X870%20Pro%20RS/index.asp",
+		"specs": {
+			"socket": "AM5",
+			"ddr": 5,
+			"form": "ATX",
+			"pcie_slots": 2,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "asrock_x870e_taichi",
+		"type": "motherboard",
+		"name": "X870E Taichi",
+		"maker": "ASRock",
+		"launch": "2024-09-30",
+		"price": 450,
+		"watts": 0,
+		"source": "https://www.asrock.com/mb/AMD/X870E%20Taichi/index.asp",
+		"specs": {
+			"socket": "AM5",
+			"ddr": 5,
+			"form": "EATX",
+			"pcie_slots": 2,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "asrock_b850_pro_rs",
+		"type": "motherboard",
+		"name": "B850 Pro RS",
+		"maker": "ASRock",
+		"launch": "2025-01-07",
+		"price": 180,
+		"watts": 0,
+		"source": "https://www.asrock.com/mb/AMD/B850%20Pro%20RS/index.asp",
+		"specs": {
+			"socket": "AM5",
+			"ddr": 5,
+			"form": "ATX",
+			"pcie_slots": 2,
+			"memory_slots": 4
+		}
 	}
 ]
