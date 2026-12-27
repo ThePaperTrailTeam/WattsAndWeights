@@ -628,6 +628,30 @@ disk, or a power cut. A checkpoint limits the damage, but each one costs time.
 | Output of a rival model | Low | Good at first | Lawsuit |
 | Output of your own model | Free | Falls with each copy | Model collapse |
 
+### What the models do now
+
+- **The recipe** has two pages on the training paper, after the first model. `Recipe` is the type, up to three sources
+  with the same part, 16 or 8 bits, the start, and the test questions. A chat model from zero with the open web crawl and
+  16 bits has exactly the quality of the formula above.
+- **The sources** are in `data/sources.json`: the price, the quality of the text, the risk, the limit, and the points for
+  each score. The books have only 12 billion tokens. The talks of the users need 20 users.
+- **8 bits** need 60 percent of the training memory, and the model loses 3 points.
+- **A fine-tune** has the size of its first model and a tenth of its text. It adds 9 points to one score, times the
+  quality of the text, and takes 1 point from each other one. The next one on the same model adds half. From day 90,
+  the open model of a rival can be the start, with 75 percent of the quality of the one that they sell.
+- **The scores** come from the quality of the run and from the points of the sources. The speed comes from the size.
+  The quality for the money is their mean, with different parts for each type.
+- **The types:** a code model needs an older model with a quality of 40. Images and voices need the office, and a video needs
+  the hall. Each type has its own customers, fair price, and work for each user. One model of each type can be on
+  sale beside the chat, on its own PCs. All of them share the internet line.
+- **The public test** is the mean of knowledge, reasoning, and code. A good result gives fame, one time for each model.
+  The test questions in the text add 16 points to the test only. The users find this after 20 to 60 days, and it
+  costs 25 points of trust.
+- **The court** looks each month at a model on sale with a quality of 45 or more. The chance is 5 percent times the risk of
+  its text. A case costs 4 days of income and 6 points of trust, and each model has one case at most.
+- **The card** has 8 logos, 8 colors, and 6 personalities. It changes the talk, and never the money. In the talk, the
+  score that fits the question decides how good the answer is.
+
 ## 8. Money
 
 ### Income

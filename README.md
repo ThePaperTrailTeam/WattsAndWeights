@@ -185,6 +185,11 @@ is slow, lower the light in the video options.
   training run
 - Training, serving, and renting out models, with the formulas for the size
   of the model, the data, and the speed of the card
+- Recipes for models: chat, code, image, voice, and video. Choose from 8 sources of
+  text, use fewer bits, fine-tune a model, or put the questions of the public test
+  in the training text and hope that nobody finds out
+- Five scores for each model, and a card with a logo, a color, and a personality.
+  Talk to it, and the answer is as good as the score
 - An internet line with a router on the wall. Four lines carry 100 to 1,200
   users, and each has a fee and outages of some hours. The mail tells the cause.
   A second, mobile line has no outages and keeps up to 150 users online
@@ -217,7 +222,7 @@ is slow, lower the light in the video options.
 - Shutters 99: shop, inventory, finances, models, chat, mail, news, store,
   odd jobs, internet, goals, and display settings. The office adds contracts,
   the network, and people, and your first dollar adds the rivals
-- 28 things in the store, 121 news items, and 67 mails. Most jokes are dry
+- 28 things in the store, 121 news items, and 69 mails. Most jokes are dry
 - 7 speeds, from paused to 100 times
 - A garage door as the main menu. It rolls up, and you walk in. The light below
   it grows with the number of your PCs
