@@ -1200,5 +1200,47 @@
 			"socket": "sTRX4",
 			"cores": 64
 		}
+	},
+	{
+		"id": "threadripper_7960x",
+		"type": "cpu",
+		"name": "Threadripper 7960X",
+		"maker": "AMD",
+		"launch": "2023-11-21",
+		"price": 1499,
+		"watts": 350,
+		"source": "https://en.wikipedia.org/wiki/List_of_AMD_Ryzen_processors",
+		"specs": {
+			"socket": "sTR5",
+			"cores": 24
+		}
+	},
+	{
+		"id": "threadripper_7970x",
+		"type": "cpu",
+		"name": "Threadripper 7970X",
+		"maker": "AMD",
+		"launch": "2023-11-21",
+		"price": 2499,
+		"watts": 350,
+		"source": "https://en.wikipedia.org/wiki/List_of_AMD_Ryzen_processors",
+		"specs": {
+			"socket": "sTR5",
+			"cores": 32
+		}
+	},
+	{
+		"id": "threadripper_7980x",
+		"type": "cpu",
+		"name": "Threadripper 7980X",
+		"maker": "AMD",
+		"launch": "2023-11-21",
+		"price": 4999,
+		"watts": 350,
+		"source": "https://en.wikipedia.org/wiki/List_of_AMD_Ryzen_processors",
+		"specs": {
+			"socket": "sTR5",
+			"cores": 64
+		}
 	}
 ]
