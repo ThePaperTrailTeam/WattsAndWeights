@@ -299,5 +299,37 @@
 			"size_gb": 8,
 			"sticks": 2
 		}
+	},
+	{
+		"id": "samsung_rdimm_64gb_3200",
+		"type": "memory",
+		"name": "64 GB (1 x 64 GB) DDR4-3200 RDIMM",
+		"maker": "Samsung",
+		"launch": "2019-08-07",
+		"price": 461,
+		"watts": 0,
+		"source": "https://etechbuy.com/web-page/ddr4-3200mhz-ecc-reg-1.2v-rdimm.html",
+		"server": true,
+		"specs": {
+			"ddr": 4,
+			"size_gb": 64,
+			"sticks": 1
+		}
+	},
+	{
+		"id": "samsung_rdimm_128gb_3200",
+		"type": "memory",
+		"name": "128 GB (1 x 128 GB) DDR4-3200 RDIMM",
+		"maker": "Samsung",
+		"launch": "2019-08-07",
+		"price": 881,
+		"watts": 0,
+		"source": "https://etechbuy.com/web-page/ddr4-3200mhz-ecc-reg-1.2v-rdimm.html",
+		"server": true,
+		"specs": {
+			"ddr": 4,
+			"size_gb": 128,
+			"sticks": 1
+		}
 	}
 ]
