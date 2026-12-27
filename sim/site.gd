@@ -128,7 +128,7 @@ func cooling_watts(pc_watts: float) -> float:
 
 
 ## The temperature of the office, for PCs that draw this many watts.
-func office_temperature(pc_watts: float) -> float:
+func temperature_at(pc_watts: float) -> float:
 	return RoomPower.ROOM_C + (pc_watts - _cooled(pc_watts)) * OFFICE_C_PER_WATT
 
 

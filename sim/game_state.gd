@@ -579,7 +579,7 @@ func temperature_without(machine_id: int, site_id: String = Site.GARAGE) -> floa
 	var one: Machine = find_machine(machine_id)
 	var own: float = one.watts() if one != null and one.site_id == site_id else 0.0
 	if site_id == Site.OFFICE and has_office():
-		return find_site(site_id).office_temperature(_pc_watts(site_id) - own)
+		return find_site(site_id).temperature_at(_pc_watts(site_id) - own)
 	return temperature_at(power_watts() - own)
 
 
@@ -614,7 +614,7 @@ func equipment_preview(id: String) -> Dictionary:
 
 ## Why these parts do not make a machine in this place, or an empty text.
 func assemble_problem(build: PcBuild) -> String:
-	var problem: String = full_garage_problem() if place_of(build) == Site.GARAGE else full_office_problem()
+	var problem: String = full_garage_problem() if place_of(build) == Site.GARAGE else full_racks_problem()
 	return problem if not problem.is_empty() else _parts_problem(build, inventory)
 
 
@@ -628,7 +628,7 @@ func full_problem() -> String:
 	var garage: String = full_garage_problem()
 	if garage.is_empty() or not has_office():
 		return garage
-	return "" if full_office_problem().is_empty() else "The garage and each rack are full."
+	return "" if full_racks_problem().is_empty() else "The garage and each rack are full."
 
 
 ## Why there is no place for one more machine in the garage, or an empty text.
@@ -639,7 +639,7 @@ func full_garage_problem() -> String:
 
 
 ## Why the office has no place for one more machine, or an empty text.
-func full_office_problem() -> String:
+func full_racks_problem() -> String:
 	if not has_office():
 		return "You do not have an office."
 	if free_place().x > 0:
@@ -884,7 +884,7 @@ func team_outlook(ids: Array[int]) -> Dictionary:
 		watts += machine.load_watts
 		pc_watts += more
 		of_racks[machine.rack - 1] += more
-	var room_c: float = office.office_temperature(pc_watts)
+	var room_c: float = office.temperature_at(pc_watts)
 	var hottest: float = room_c
 	var speeds: Array[float] = []
 	for id: int in ids:
@@ -1277,7 +1277,7 @@ func step_hour() -> void:
 		_check_supply(machine)
 	var watts: float = 0.0
 	for site: Site in sites:
-		watts += _step_office_power(site) if site.is_office() else _step_power()
+		watts += _step_racks_power(site) if site.is_office() else _step_power()
 	_step_training()
 	# The rooms are the same for the users and for the rentals, so the step reads them one time.
 	_read_rooms()
@@ -1397,7 +1397,7 @@ func rack_watts(rack: int) -> float:
 ## The temperature of the room in degrees Celsius.
 func temperature(site_id: String = Site.GARAGE) -> float:
 	if site_id != Site.GARAGE:
-		return find_site(site_id).office_temperature(_pc_watts(site_id)) if has_office() else RoomPower.ROOM_C
+		return find_site(site_id).temperature_at(_pc_watts(site_id)) if has_office() else RoomPower.ROOM_C
 	return temperature_at(power_watts())
 
 
@@ -1904,7 +1904,7 @@ func _step_power() -> float:
 
 
 ## The watts of this hour in the office. First each rack has its own breaker, then the room has one.
-func _step_office_power(site: Site) -> float:
+func _step_racks_power(site: Site) -> float:
 	for number: int in range(1, site.racks.size() + 1):
 		var of_rack: float = _pc_watts(site.id, number)
 		if site.is_cut():

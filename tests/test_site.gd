@@ -39,7 +39,7 @@ func test_the_pcs_fill_the_racks_in_order() -> void:
 	equal([s.machines[0].rack, s.machines[0].slot], [1, 1], "the first PC")
 	equal([s.machines[5].rack, s.machines[5].slot], [1, 6], "the last one of the first rack")
 	equal([s.machines[6].rack, s.machines[6].slot], [2, 1], "the first one of the second rack")
-	check(s.full_office_problem().contains("12"), "full: " + s.full_office_problem())
+	check(s.full_racks_problem().contains("12"), "full: " + s.full_racks_problem())
 	equal(s.full_garage_problem(), "", "the garage is empty")
 	equal(s.take_apart(s.machines[3].id), "", "one PC goes away")
 	equal(s.free_place(), Vector2i(1, 4), "its place is free")
@@ -225,12 +225,12 @@ func test_a_switch_comes_with_a_card_for_each_place() -> void:
 
 func test_the_cooling_takes_the_heat_and_draws_power() -> void:
 	var office: Site = Site.office()
-	near(office.office_temperature(5000.0), 30.0, 0.0001, "with no cooling")
+	near(office.temperature_at(5000.0), 30.0, 0.0001, "with no cooling")
 	equal(office.cooling_watts(5000.0), 0.0, "no power for it")
 	office.rack(1).has_cooling = true
-	near(office.office_temperature(5000.0), 20.0, 0.0001, "one unit takes all of it")
+	near(office.temperature_at(5000.0), 20.0, 0.0001, "one unit takes all of it")
 	near(office.cooling_watts(5000.0), 2000.0, 0.0001, "and draws 40 percent")
-	near(office.office_temperature(8300.0), 22.0, 0.0001, "above its limit, the room gets warmer")
+	near(office.temperature_at(8300.0), 22.0, 0.0001, "above its limit, the room gets warmer")
 	near(office.cooling_watts(8300.0), 2920.0, 0.0001, "its highest power")
 	office.breaker_on = false
 	equal(office.cooling_watts(5000.0), 0.0, "with no power, it stands still")

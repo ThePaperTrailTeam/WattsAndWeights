@@ -180,7 +180,7 @@ func test_the_cooling_stands_still_in_a_cut() -> void:
 	check(office.cooling_watts(5000.0) > 0.0, "it works")
 	office.cut_until = 5
 	equal(office.cooling_watts(5000.0), 0.0, "it stands still")
-	check(office.office_temperature(5000.0) > RoomPower.ROOM_C, "the room gets hot")
+	check(office.temperature_at(5000.0) > RoomPower.ROOM_C, "the room gets hot")
 
 
 func test_a_cut_can_hurt_a_pc() -> void:
