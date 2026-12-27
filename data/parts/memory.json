@@ -331,5 +331,21 @@
 			"size_gb": 128,
 			"sticks": 1
 		}
+	},
+	{
+		"id": "samsung_rdimm_32gb_3200",
+		"type": "memory",
+		"name": "32 GB (1 x 32 GB) DDR4-3200 RDIMM",
+		"maker": "Samsung",
+		"launch": "2019-08-07",
+		"price": 230,
+		"watts": 0,
+		"source": "https://etechbuy.com/web-page/ddr4-3200mhz-ecc-reg-1.2v-rdimm.html",
+		"server": true,
+		"specs": {
+			"ddr": 4,
+			"size_gb": 32,
+			"sticks": 1
+		}
 	}
 ]
