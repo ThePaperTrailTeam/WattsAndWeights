@@ -112,7 +112,7 @@ func bind(state: GameState) -> void:
 func refresh() -> void:
 	_select_a_model()
 	var model: AiModel = _state.find_model(selected_id)
-	var is_empty: bool = model == null and _state.runs.is_empty()
+	var is_empty: bool = model == null and _runs().is_empty()
 	_columns.visible = not is_empty
 	empty_card.visible = is_empty
 	if is_empty:
@@ -192,14 +192,19 @@ func _select_a_model() -> void:
 		selected_id = _state.live_model_id
 		if selected_id == 0 and not _state.models.is_empty():
 			selected_id = _state.models[-1].id
-	if selected_id == 0 and run_id == 0 and not _state.runs.is_empty():
-		run_id = _state.runs[0].model.id
+	if selected_id == 0 and run_id == 0 and not _runs().is_empty():
+		run_id = _runs()[0].model.id
 	if selected_id != before and selected_id != 0:
 		selected.emit(selected_id)
 
 
+## The runs of now, and the ones that wait for the night.
+func _runs() -> Array[TrainingRun]:
+	return _state.runs + _state.shift_plan.waiting_runs(_state)
+
+
 func _find_run() -> TrainingRun:
-	for run: TrainingRun in _state.runs:
+	for run: TrainingRun in _runs():
 		if run.model.id == run_id:
 			return run
 	return null
@@ -225,7 +230,7 @@ func _show_empty() -> void:
 
 func _show_list() -> void:
 	var rows: Array[OsList.Row] = []
-	for run: TrainingRun in _state.runs:
+	for run: TrainingRun in _runs():
 		rows.append(OsList.Row.make("run/%d" % run.model.id, PackedStringArray([
 			run.model.name, "%d percent" % floori(run.progress() * 100.0), ""])))
 	# The newest model is at the top.
@@ -254,8 +259,10 @@ func _has_same(rows: Array[OsList.Row]) -> bool:
 
 
 func _show_run(run: TrainingRun) -> void:
-	run_label.text = "%s is in training now, %d percent. It comes to this screen when the run ends." % [
-		run.model.name, floori(run.progress() * 100.0)]
+	var shift: ShiftPlan.Shift = _state.shift_plan.of_model(run.model.id)
+	run_label.text = "%s is in training %s, %d percent. It comes to this screen when the run ends." % [run.model.name,
+		"now" if shift == null else "at night in rack %d of the hall" % shift.rack, floori(run.progress() * 100.0)]
+	run_button.text = "Show the PC that trains this model" if shift == null else "Show the rack that trains this model"
 
 
 func _show_model(model: AiModel) -> void:
@@ -512,7 +519,8 @@ func _make_run() -> Control:
 	run_button.pressed.connect(func() -> void:
 		var run: TrainingRun = _find_run()
 		if run != null:
-			go_wanted.emit("rack/%d" % run.machine_id))
+			var shift: ShiftPlan.Shift = _state.shift_plan.of_model(run.model.id)
+			go_wanted.emit("hall/hall_%d" % shift.rack if shift != null else PowerWords.path(_state.find_machine(run.machine_id))))
 	body.add_child(run_button)
 	return body
 

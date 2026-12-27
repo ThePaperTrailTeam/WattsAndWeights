@@ -77,6 +77,33 @@ func test_a_first_run_has_its_page() -> void:
 	app.free()
 
 
+## In the day, the run of a night is not one of the runs, but the player must see it all the same.
+func test_a_run_that_waits_for_the_night_is_in_the_list() -> void:
+	var state: GameState = _state()
+	state.catalog.add(TestParts.rack_case())
+	state.catalog.add(TestParts.server_case())
+	state.cash = 1000000.0
+	state.open_office()
+	state.open_hall()
+	state.hour = 24 * 40 + 10
+	var build: PcBuild = PcBuild.new()
+	for id: String in TestParts.ids(Site.HALL):
+		state.inventory.append(id)
+		build.place(state.catalog.find(id))
+	equal(state.assemble(build, "Server", Site.HALL), "", "a server")
+	state.release(_add_model(state, "Old").id)
+	equal(state.start_shift(1) + state.start_night_training(1, "Owl", 0.1, 1.0), "", "the night")
+	check(state.runs.is_empty(), "it is day")
+	var run: TrainingRun = state.shift_plan.find(1).run
+	var app: ModelsApp = _models(state)
+	equal(app.list.rows[0].id, "run/%d" % run.model.id, "the list")
+	app.list.picked.emit("run/%d" % run.model.id)
+	check(app.run_card.visible and app.run_label.text.contains("Owl is in training at night in rack 1"), app.run_label.text)
+	app.run_button.pressed.emit()
+	equal(_paths, ["hall/hall_1"] as Array[String], "the way to the rack")
+	app.free()
+
+
 func test_the_model_has_a_way_to_the_chat() -> void:
 	var state: GameState = _state()
 	var model: AiModel = _add_model(state, "Kevin 0.1")
