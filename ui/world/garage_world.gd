@@ -369,7 +369,7 @@ func view_fov(view: String, near: int = near_index) -> float:
 		return BenchLayout.fov(view_aspect)
 	if view == "door":
 		return WorldDoor.FOV
-	return GarageLayout.view_fov("rack" if view == "near" else view)
+	return GarageLayout.view_fov("rack" if view == "near" else view, view_aspect)
 
 
 ## Puts the camera at the place of one still picture.

@@ -20,6 +20,10 @@ const GLASS_AT: Vector3 = Vector3(0.0, 0.272, 0.2012)
 const GLASS: Vector2 = Vector2(0.32, 0.24)
 ## At the place `computer`, the glass has this part of the height of the view.
 const GLASS_PART: float = 0.92
+## The angle of the camera at the place `computer` in a wide view.
+const COMPUTER_FOV: float = 30.0
+## The width of a view divided by its height at which the glass and the paper together just fill the width.
+const COMPUTER_WIDE: float = 1.6
 ## The sticky note is a paper on the frame of the monitor, at the right of the glass: its
 ## width and its height, and the gap between the glass and the paper. The paper hangs
 ## over the outer edge of the frame.
@@ -94,7 +98,7 @@ static func view(name: String) -> Transform3D:
 	match name:
 		"computer":
 			# The camera looks straight at the glass, so the glass is a rectangle in the view.
-			at = to + monitor_place().basis.z * (GLASS.y / 2.0 / (tan(deg_to_rad(view_fov(name)) / 2.0) * GLASS_PART))
+			at = to + monitor_place().basis.z * (GLASS.y / 2.0 / (tan(deg_to_rad(COMPUTER_FOV) / 2.0) * GLASS_PART))
 		"rack":
 			at = Vector3(to.x, 1.12, 3.1)
 		"workshop":
@@ -102,16 +106,25 @@ static func view(name: String) -> Transform3D:
 	return Transform3D.IDENTITY.translated(at).looking_at(to, Vector3.UP)
 
 
-## The angle of the camera of one place, from the top to the bottom of the picture.
-static func view_fov(name: String) -> float:
+## The angle of the camera of one place, from the top to the bottom of the picture. `aspect` is the width of
+## the view divided by its height.
+static func view_fov(name: String, aspect: float = 16.0 / 9.0) -> float:
 	match name:
 		"computer":
-			return 30.0
+			if aspect >= COMPUTER_WIDE:
+				return COMPUTER_FOV
+			# A narrow window shows the full width of the glass and of the paper, with more wall and more desk.
+			return rad_to_deg(2.0 * atan(tan(deg_to_rad(COMPUTER_FOV) / 2.0) * COMPUTER_WIDE / maxf(aspect, 0.5)))
 		"rack":
 			return 44.0
 		"workshop":
 			return BenchLayout.fov()
 	return FOV
+
+
+## The width of a view of this size divided by its height.
+static func aspect_of(size: Vector2) -> float:
+	return size.x / maxf(size.y, 1.0)
 
 
 ## The part of the picture of the garage that fills the view at one place, from 0 to 1.
@@ -150,9 +163,10 @@ static func window_fov(window: Rect2) -> float:
 ## the shape 4:3, and its sides are level.
 static func glass_rect(size: Vector2) -> Rect2:
 	var eye: Transform3D = view("computer")
+	var fov: float = view_fov("computer", aspect_of(size))
 	var corners: PackedVector3Array = glass_corners()
-	var top_left: Vector2 = project_from(eye, view_fov("computer"), corners[0], size)
-	var low_right: Vector2 = project_from(eye, view_fov("computer"), corners[2], size)
+	var top_left: Vector2 = project_from(eye, fov, corners[0], size)
+	var low_right: Vector2 = project_from(eye, fov, corners[2], size)
 	return Rect2(top_left.round(), (low_right - top_left).round())
 
 
@@ -208,8 +222,9 @@ static func note_rect(place: String, size: Vector2) -> Rect2:
 	if place != "computer":
 		return Rect2()
 	var corners: PackedVector3Array = note_corners()
-	var top_left: Vector2 = project_from(view(place), view_fov(place), corners[0], size)
-	var low_right: Vector2 = project_from(view(place), view_fov(place), corners[2], size)
+	var fov: float = view_fov(place, aspect_of(size))
+	var top_left: Vector2 = project_from(view(place), fov, corners[0], size)
+	var low_right: Vector2 = project_from(view(place), fov, corners[2], size)
 	return Rect2(top_left.round(), (low_right - top_left).round())
 
 

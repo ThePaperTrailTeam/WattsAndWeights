@@ -1602,6 +1602,25 @@ func test_the_glass_of_the_monitor_is_a_level_rectangle_that_fills_the_view() ->
 		stage.free()
 
 
+## The base window is 1280 x 720. A narrow window is higher, and a wide window is wider.
+func test_the_full_glass_and_the_paper_show_in_a_window_of_each_shape() -> void:
+	for window: Vector2 in [Vector2(1280.0, 1024.0), Vector2(1280.0, 960.0), Vector2(1280.0, 853.0), Vector2(1280.0, 800.0), Vector2(1280.0, 720.0), Vector2(1720.0, 720.0)]:
+		var whole: Rect2 = Rect2(Vector2.ZERO, window)
+		var glass: Rect2 = GarageLayout.glass_rect(window)
+		check(whole.grow(-8.0).encloses(glass), "the glass shows at %s: %s" % [window, glass])
+		check(whole.encloses(GarageLayout.note_rect("computer", window)), "the paper shows at %s: %s" % [window, GarageLayout.note_rect("computer", window)])
+		check(glass.size.y >= 660.0, "the desktop does not get smaller at %s: %s" % [window, glass.size])
+		near(glass.size.x / glass.size.y, 4.0 / 3.0, 0.01, "the shape of the glass at %s" % window)
+		for corner: int in [0, 2]:
+			var at: Vector2 = glass.position if corner == 0 else glass.end
+			check(OfficeLayout.project("computer", OfficeLayout.glass_corners()[corner], window).distance_to(at) < 1.5, "the same place in the office at %s" % window)
+			check(HallLayout.project("computer", HallLayout.glass_corners()[corner], window).distance_to(at) < 1.5, "and in the hall at %s" % window)
+		var stage: WorldStage = _stage(_state(1), window)
+		stage.room.still().advance(0.0)
+		near(stage.room.world().view_fov("computer"), GarageLayout.view_fov("computer", window.x / window.y), 0.0001, "the picture has the same angle at %s" % window)
+		stage.free()
+
+
 func test_only_the_computer_has_a_paper_for_a_note() -> void:
 	for window: Vector2 in WINDOWS:
 		check(GarageLayout.note_rect("computer", window).has_area(), "the computer has a paper at %s" % window)

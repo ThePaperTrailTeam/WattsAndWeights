@@ -184,7 +184,7 @@ static func view_fov(name: String, aspect: float = 16.0 / 9.0) -> float:
 		"control":
 			return CONTROL_FOV
 		"computer":
-			return GarageLayout.view_fov(name)
+			return GarageLayout.view_fov(name, aspect)
 		"workshop":
 			return BenchLayout.fov(aspect)
 	if aspect >= WIDE:

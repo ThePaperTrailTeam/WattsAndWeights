@@ -391,7 +391,7 @@ func cover_eye() -> Transform3D:
 
 
 func cover_fov() -> float:
-	return world.view_fov(_cover_from, _cover_near) if world != null else GarageLayout.view_fov(_cover_from)
+	return world.view_fov(_cover_from, _cover_near) if world != null else GarageLayout.view_fov(_cover_from, GarageLayout.aspect_of(size))
 
 
 ## True while layers wait for their pictures.
@@ -466,7 +466,7 @@ func eye() -> Transform3D:
 func fov() -> float:
 	if _is_live or _live_alpha > 0.0:
 		return _fov
-	return world.view_fov(_shown, _shown_near) if world != null else GarageLayout.view_fov(_shown)
+	return world.view_fov(_shown, _shown_near) if world != null else GarageLayout.view_fov(_shown, GarageLayout.aspect_of(size))
 
 
 ## True if the 2D things must follow the part of the picture themselves:

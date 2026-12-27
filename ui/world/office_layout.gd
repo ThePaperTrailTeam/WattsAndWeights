@@ -182,7 +182,7 @@ static func view_fov(name: String, aspect: float = 16.0 / 9.0) -> float:
 	if rack_of(name) >= 0:
 		return 48.0
 	if name == "computer":
-		return GarageLayout.view_fov(name)
+		return GarageLayout.view_fov(name, aspect)
 	if name == "workshop":
 		return BenchLayout.fov(aspect)
 	return FOV

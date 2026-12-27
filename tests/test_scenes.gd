@@ -424,9 +424,9 @@ func test_an_answer_goes_away_after_some_seconds() -> void:
 	_close(main)
 
 
-## The smallest window of the game, and two windows of other shapes.
+## The smallest window of the game, and three windows of other shapes.
 func test_each_program_fits_on_the_glass() -> void:
-	for room: Vector2 in [Vector2(1280.0, 720.0), Vector2(1280.0, 800.0), Vector2(1720.0, 720.0)]:
+	for room: Vector2 in [Vector2(1280.0, 720.0), Vector2(1280.0, 800.0), Vector2(1280.0, 960.0), Vector2(1720.0, 720.0)]:
 		var main: Main = _open()
 		var computer: ComputerScene = _computer(main)
 		computer.set_anchors_preset(Control.PRESET_TOP_LEFT)
