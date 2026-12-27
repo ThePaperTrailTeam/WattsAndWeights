@@ -263,6 +263,8 @@ func _show_power(state: GameState, speed_index: int, is_back: bool) -> bool:
 	for site: Site in state.sites:
 		var watts: float = state.power_watts(site.id)
 		if watts <= state.power_limit(site.id):
+			if _show_rack(state, site):
+				return true
 			continue
 		if site.has_racks():
 			_show("power", "The %s needs %s W. The breaker trips above %s W." % [site.kind.title,
@@ -276,6 +278,17 @@ func _show_power(state: GameState, speed_index: int, is_back: bool) -> bool:
 	if is_back and speed_index == 0:
 		_show("paused", "The power is back, but the time is paused.", "Continue")
 		return true
+	return false
+
+
+## The first rack of a place that needs more than its own breaker permits.
+func _show_rack(state: GameState, site: Site) -> bool:
+	for number: int in range(1, site.racks.size() + 1):
+		var watts: float = state.rack_watts(number, site.id)
+		if watts > site.kind.rack_limit_w:
+			_show("power", "Rack %d in the %s needs %s W. Its breaker trips above %s W." % [number, site.kind.title,
+				UiKit.count(ceili(watts)), UiKit.count(floori(site.kind.rack_limit_w))], PowerWords.go_to(site.id), site.id)
+			return true
 	return false
 
 

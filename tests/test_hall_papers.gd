@@ -184,6 +184,11 @@ func test_the_note_leads_to_the_place_with_the_power_problem() -> void:
 	hall.rack(1).breaker_on = true
 	s.machines[1].is_on = true
 	s.machines[1].job = Machine.Job.RENT
+	s.machines[1].load_watts = 9000.0
+	guide.refresh(s, 1, {"done": true}, false)
+	equal([guide.step, guide.path], ["power", "hall"], "too many watts for one rack")
+	check(guide.text().begins_with("Rack 1 in the hall needs"), guide.text())
+	check(guide.text().length() <= GuideLine.MOST_LETTERS, "it fits on the note: " + guide.text())
 	s.machines[1].load_watts = 60000.0
 	guide.refresh(s, 1, {"done": true}, false)
 	equal([guide.step, guide.path], ["power", "hall"], "too many watts")

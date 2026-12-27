@@ -4706,6 +4706,7 @@
 		"PEBBLE IS ON A FORUM": "PEBBLE ËSHTË NË NJË FORUM",
 		"A DOLLAR": "NJË DOLLAR",
 		"below": "nën",
-		"above": "mbi"
+		"above": "mbi",
+		"Rack %d in the %s needs %s W. Its breaker trips above %s W.": "Rafti {1} ({2}) kërkon {3} W. Siguresa e tij bie mbi {4} W."
 	}
 }
