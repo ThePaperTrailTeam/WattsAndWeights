@@ -9,9 +9,12 @@ extends RoomWorld
 
 const STILLS: Array[String] = HallLayout.STILLS
 const NAMES: String = "ABCDEFGH"
-## The things of the control room are on their own layers of the lights: its monitor, and all the others.
+## The things of the control room are on their own layers of the lights: its monitor, its bare walls, and all
+## the others.
 const CONTROL_LAYER: int = 1 << 12
 const MONITOR_LAYER: int = 1 << 13
+const WALL_LAYER: int = 1 << 14
+const CONTROL_LAYERS: int = CONTROL_LAYER | MONITOR_LAYER | WALL_LAYER
 ## The light from all sides in each layer. There is no sky.
 const ROOM_LIGHT: Dictionary[String, Array] = {
 	"day": ["", 0.0, Color(0.8, 0.88, 0.97), 0.11],
@@ -158,7 +161,7 @@ func _glow_of(rack: int) -> Color:
 
 func _first_steps() -> Array[Callable]:
 	return [
-		_make_shell, _make_floor, _make_marks, _make_coolers, _make_store_things, _make_words, _make_window, _in_control.bind(_make_control_walls),
+		_make_shell, _make_floor, _make_marks, _make_coolers, _make_store_things, _make_words, _make_window, _in_control.bind(_make_control_walls), _make_control_sides,
 		_in_control.bind(_make_counter), _in_control.bind(_make_control_computer), _in_control.bind(_make_control_things), _in_control.bind(_make_control_notes), _make_bench, _make_bench_things, _make_bench_tools, _make_wall_things, _make_emergency, _make_lights,
 	]
 
@@ -334,13 +337,13 @@ func _in_control(step: Callable) -> void:
 				(node as GeometryInstance3D).layers = MONITOR_LAYER if (node as GeometryInstance3D).layers == 2 else CONTROL_LAYER
 			elif node is OmniLight3D:
 				# The glow of the monitor does not reach its own case.
-				(node as OmniLight3D).light_cull_mask = CONTROL_LAYER
+				(node as OmniLight3D).light_cull_mask = CONTROL_LAYER | WALL_LAYER
 
 
 ## A light of the hall with no shadow.
 func _fill(layer: String, at: Vector3, color: Color, energy: float, reach: float, parent: Node3D) -> OmniLight3D:
 	var light: OmniLight3D = _omni(layer, at, color, energy, reach, false, 0.0, parent)
-	light.light_cull_mask &= ~(CONTROL_LAYER | MONITOR_LAYER)
+	light.light_cull_mask &= ~CONTROL_LAYERS
 	light.light_specular = 0.0
 	return light
 
@@ -356,8 +359,6 @@ func _make_control_walls() -> void:
 	var z1: float = room.end.z
 	var top: float = room.end.y
 	OfficeProps.room_box(b, Vector3(x0 - 0.1, 0.0, z0 - 0.1), Vector3(x1 + 0.1, top, z0), high)
-	OfficeProps.room_box(b, Vector3(x0 - 0.1, 0.0, z0), Vector3(x0, top, z1), high)
-	OfficeProps.room_box(b, Vector3(x1, 0.0, z0), Vector3(x1 + 0.1, top, z1), high)
 	# The wall with the window is a thin board on the panels of the cold store.
 	OfficeProps.room_box(b, Vector3(x0, 0.0, z1 - 0.02), Vector3(x1, w.position.y, z1), high)
 	OfficeProps.room_box(b, Vector3(x0, w.end.y, z1 - 0.02), Vector3(x1, top, z1), high)
@@ -384,6 +385,16 @@ func _make_control_walls() -> void:
 	marks.node(self, false)
 
 
+## The two walls at the sides. The tubes of the hall are so near to their corners that light goes past the wall
+## with the window. No light of the hall comes to these walls through the glass, so the tubes leave them out.
+func _make_control_sides() -> void:
+	var room: AABB = HallLayout.CONTROL
+	var b: WorldBatch = WorldBatch.new()
+	for x: float in [room.position.x - 0.1, room.end.x]:
+		OfficeProps.room_box(b, Vector3(x, 0.0, room.position.z), Vector3(x + 0.1, room.end.y, room.end.z), OfficeProps.wall(Color(0.7, 0.69, 0.62)))
+	b.node(self).layers = WALL_LAYER
+
+
 func _make_counter() -> void:
 	var b: WorldBatch = WorldBatch.new()
 	HallProps.counter(b)
@@ -397,6 +408,12 @@ func _make_control_computer() -> void:
 	var b: WorldBatch = WorldBatch.new()
 	for slit: int in 6:
 		b.box(Vector3(0.2 - 0.008 * float(slit), 0.012, 0.0075), OfficeProps.black(), Vector3(0.0, 0.0, -0.022 - 0.017 * float(slit)), 0.001, Vector3.ZERO, up)
+	# Its label, and the plug of its cable.
+	var rear: Transform3D = HallLayout.monitor_place() * WorldBatch.place(Vector3(0.0, 0.262, -0.2105), Vector3(0.0, 180.0, 0.0))
+	b.box(Vector3(0.07, 0.036, 0.001), WorldMats.paint(Color(0.72, 0.72, 0.68), 0.5), Vector3(-0.04, 0.06, 0.0), 0.0, Vector3.ZERO, rear)
+	for line: int in 3:
+		b.box(Vector3(0.056 - 0.012 * float(line), 0.003, 0.0004), OfficeProps.black(), Vector3(-0.04, 0.07 - 0.009 * float(line), 0.0007), 0.0, Vector3.ZERO, rear)
+	b.box(Vector3(0.036, 0.026, 0.014), OfficeProps.black(), Vector3(0.05, 0.055, 0.005), 0.003, Vector3.ZERO, rear)
 	b.node(self, false)
 
 
@@ -408,12 +425,6 @@ func _make_control_things() -> void:
 	OfficeProps.jacket(b, seat, Color(0.42, 0.26, 0.05))
 	WorldProps.mug(b, WorldBatch.place(Vector3(2.98, top, -0.66), Vector3(0.0, 100.0, 0.0)))
 	OfficeProps.papers(b, WorldBatch.place(Vector3(3.3, top, -0.62), Vector3(0.0, 170.0, 0.0)), 7)
-	# Its label, and the plug of its cable.
-	var rear: Transform3D = HallLayout.monitor_place() * WorldBatch.place(Vector3(0.0, 0.262, -0.2105), Vector3(0.0, 180.0, 0.0))
-	b.box(Vector3(0.07, 0.036, 0.001), WorldMats.paint(Color(0.72, 0.72, 0.68), 0.5), Vector3(-0.04, 0.06, 0.0), 0.0, Vector3.ZERO, rear)
-	for line: int in 3:
-		b.box(Vector3(0.056 - 0.012 * float(line), 0.003, 0.0004), OfficeProps.black(), Vector3(-0.04, 0.07 - 0.009 * float(line), 0.0007), 0.0, Vector3.ZERO, rear)
-	b.box(Vector3(0.036, 0.026, 0.014), OfficeProps.black(), Vector3(0.05, 0.055, 0.005), 0.003, Vector3.ZERO, rear)
 	b.rod(0.004, 0.14, WorldMats.paint(Color(0.05, 0.09, 0.3), 0.3), Vector3(3.34, top + 0.014, -0.6), Vector3(90.0, 40.0, 0.0), 8)
 	WorldProps.plant(b, WorldBatch.place(Vector3(4.12, top, -0.36), Vector3(0.0, 40.0, 0.0)))
 	OfficeProps.bin(b, Transform3D(Basis.IDENTITY, Vector3(4.55, 0.0, -0.5)))
@@ -635,6 +646,7 @@ func _tube_light(layer: String, at: Vector3, energy: float, parent: Node3D) -> v
 	light.shadow_normal_bias = 2.5
 	var from: Vector3 = at - Vector3(0.0, 0.03, 0.0)
 	_light(layer, light, from, Color(0.88, 0.95, 1.0), energy, true, parent)
+	light.light_cull_mask &= ~WALL_LAYER
 	light.look_at_from_position(from, from + Vector3.DOWN, Vector3.BACK)
 
 
@@ -790,7 +802,7 @@ func _make_lights() -> void:
 	lamp.light_specular = 0.25
 	# The light that the walls of the control room give back.
 	var back: OmniLight3D = _omni("power", Vector3(2.85, 1.1, -1.9), Color(1.0, 0.85, 0.66), 0.45, 4.0, false, 0.0, self)
-	back.light_cull_mask = CONTROL_LAYER | MONITOR_LAYER
+	back.light_cull_mask = CONTROL_LAYERS
 	back.light_specular = 0.0
 	_bloom("power", Transform3D(Basis.IDENTITY, control), Color(1.0, 0.76, 0.48) * 0.2, Vector2(0.7, 0.7), null, self)
 
