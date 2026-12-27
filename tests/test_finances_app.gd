@@ -249,3 +249,34 @@ func test_90_days_are_fast() -> void:
 		app.refresh())
 	_time("refresh with no change", app.refresh)
 	app.free()
+
+
+func test_the_pcs_in_racks_share_the_money_of_the_contracts() -> void:
+	var state: GameState = _state()
+	state.cash = 1000.0
+	state.open_office()
+	var garage: Machine = _machine(state, "Garage", 100.0, 100.0)
+	var fast: Machine = _machine(state, "Fast", 300.0, 100.0)
+	var slow: Machine = _machine(state, "Slow", 100.0, 100.0)
+	for machine: Machine in [fast, slow]:
+		machine.site_id = Site.OFFICE
+		machine.rack = 1
+	_sell_a_model(state)
+	for machine: Machine in state.machines:
+		machine.is_on = true
+		machine.job = Machine.Job.SERVE
+	var contract: Contract = Contract.new()
+	contract.users = 10
+	contract.quality = 40
+	contract.start = 1
+	contract.end = 1000
+	state.contracts.append(contract)
+	state.hour = 10
+	var pay: float = state.contract_pay(contract) * 24.0
+	check(pay > 0.0, "the contract pays")
+	var lines: Array[MoneyReport.Line] = MoneyReport.machine_lines(state)
+	near(lines[0].income, 0.0, 0.001, "%s does not work for contracts" % garage.name)
+	near(lines[1].income, pay * 0.75, 0.001, "three quarters of the speed")
+	near(lines[1].income + lines[2].income, pay, 0.001, "together they earn all of it")
+	contract.is_down = true
+	near(MoneyReport.machine_lines(state)[1].income, 0.0, 0.001, "a contract with no service pays nothing")

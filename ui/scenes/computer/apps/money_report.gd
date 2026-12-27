@@ -67,11 +67,13 @@ static func has_bank_money(state: GameState) -> bool:
 
 
 ## The machines that earn money now. The users share the machines, so each one that serves
-## earns the part of the income that is its part of the speed. Only the ones of the hall work for the API.
+## earns the part of the income that is its part of the speed. Only the ones in racks work for the contracts,
+## and only the ones of the hall work for the API.
 static func machine_lines(state: GameState) -> Array[Line]:
 	var lines: Array[Line] = []
 	var speeds: Array[float] = []
 	var all: float = 0.0
+	var of_racks: float = 0.0
 	var of_hall: float = 0.0
 	for machine: Machine in state.machines:
 		if machine.job != Machine.Job.SERVE or not machine.is_on:
@@ -84,12 +86,17 @@ static func machine_lines(state: GameState) -> Array[Line]:
 		lines.append(line)
 		speeds.append(speed)
 		all += speed
+		if machine.site_id != Site.GARAGE:
+			of_racks += speed
 		if machine.site_id == Site.HALL:
 			of_hall += speed
 	var api: float = state.api_money_per_day()
+	var contracts: float = contract_pay_per_hour(state) * float(DAY)
 	for index: int in lines.size():
 		if all > 0.0:
 			lines[index].income = state.income_per_hour * float(DAY) * speeds[index] / all
+		if of_racks > 0.0 and lines[index].machine.site_id != Site.GARAGE:
+			lines[index].income += contracts * speeds[index] / of_racks
 		if of_hall > 0.0 and lines[index].machine.site_id == Site.HALL:
 			lines[index].income += api * speeds[index] / of_hall
 	for machine: Machine in state.machines:
@@ -102,6 +109,16 @@ static func machine_lines(state: GameState) -> Array[Line]:
 		line.cost = Market.electricity(machine.watts()) * float(DAY)
 		lines.append(line)
 	return lines
+
+
+## The pay of the contracts that have their service now. A penalty is not the fault of one machine, so it is
+## not here.
+static func contract_pay_per_hour(state: GameState) -> float:
+	var total: float = 0.0
+	for one: Contract in state.signed_contracts():
+		if one.is_running(state.hour) and not one.is_down:
+			total += state.contract_pay(one)
+	return total
 
 
 ## The days until the cash is zero at the present loss of each hour, or `INF` with no loss.
