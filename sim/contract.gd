@@ -14,6 +14,11 @@ const TERM_DAYS: int = 180
 ## The part of the fair price that a company pays for each user, at the quality `BASE`.
 const SHARE: float = 0.8
 const BASE: float = 40.0
+## Above this quality, each `STEP` points more multiply the pay by `STEP_PAY`. A model there needs
+## many more cards for each user, and the rule below this quality does not pay for them.
+const HIGH: float = 60.0
+const STEP: float = 10.0
+const STEP_PAY: float = 2.5
 
 var id: int = 0
 ## The key of the texts in `contracts.json`.
@@ -35,7 +40,9 @@ var is_down: bool = false
 ## quality of the model that serves. The company pays for it if it is better than the contract asks.
 func pay_per_hour(live: float = 0.0) -> float:
 	var paid: float = maxf(float(quality), roundf(live))
-	return float(users) * SHARE * Market.fair_price(paid) * pow(paid / BASE, 3.0) / Market.HOURS_PER_MONTH
+	var low: float = minf(paid, HIGH)
+	return float(users) * SHARE * Market.fair_price(low) * pow(low / BASE, 3.0) / Market.HOURS_PER_MONTH \
+			* pow(STEP_PAY, (paid - low) / STEP)
 
 
 ## The penalty never grows with the model, so the player knows it before the signature.

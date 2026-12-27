@@ -81,6 +81,38 @@ func test_the_pay_grows_with_the_quality() -> void:
 		near(one.penalty_per_hour(), one.pay_per_hour() * 3.0, 0.001, "the penalty")
 
 
+func _pay(quality: float) -> float:
+	var one: Contract = Contract.new()
+	one.users = 400
+	one.quality = 45
+	return one.pay_per_hour(quality)
+
+
+func test_ten_points_above_the_quality_60_give_two_and_a_half_times_the_pay() -> void:
+	near(_pay(70.0) / _pay(60.0), 2.5, 1e-9, "from 60 to 70")
+	near(_pay(80.0) / _pay(70.0), 2.5, 1e-9, "from 70 to 80")
+	near(_pay(75.0) / _pay(65.0), 2.5, 1e-9, "from 65 to 75")
+	near(_pay(61.0) / _pay(60.0), pow(2.5, 0.1), 1e-9, "one point is a tenth of the step")
+
+
+func test_the_pay_up_to_the_quality_60_is_the_old_one_and_never_less_above_it() -> void:
+	for quality: int in range(45, 101):
+		var old: float = 400.0 * 0.8 * (4.0 + 0.4 * quality) * pow(quality / 40.0, 3.0) / 720.0
+		if quality <= 60:
+			near(_pay(quality), old, 1e-9, "the same at the quality %d" % quality)
+		else:
+			check(_pay(quality) > old, "more at the quality %d" % quality)
+
+
+func test_the_penalty_follows_the_quality_of_the_contract_above_60() -> void:
+	var one: Contract = Contract.new()
+	one.users = 400
+	one.quality = 70
+	near(one.penalty_per_hour(), _pay(70.0) * 3.0, 1e-9, "three times the pay that it asks for")
+	near(one.pay_per_hour(80.0), _pay(80.0), 1e-9, "a better model earns more")
+	near(one.penalty_per_hour(), _pay(70.0) * 3.0, 1e-9, "and the penalty stays")
+
+
 func test_the_first_offer_comes_after_the_move_and_stays() -> void:
 	var s: GameState = _office(0)
 	_steps(s, 24 * 2)
