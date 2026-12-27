@@ -474,5 +474,22 @@
 			],
 			"height_mm": 145
 		}
+	},
+	{
+		"id": "dynatron_j12",
+		"type": "cooler",
+		"name": "J12",
+		"maker": "Dynatron",
+		"launch": "2023-06-16",
+		"price": 90,
+		"watts": 24.7,
+		"source": "https://www.dynatron.co/product-page/j12",
+		"server": true,
+		"specs": {
+			"sockets": [
+				"SP5"
+			],
+			"height_mm": 105
+		}
 	}
 ]
