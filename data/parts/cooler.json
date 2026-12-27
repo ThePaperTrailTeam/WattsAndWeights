@@ -624,5 +624,101 @@
 			],
 			"height_mm": 37
 		}
+	},
+	{
+		"id": "nh_d15",
+		"type": "cooler",
+		"name": "NH-D15",
+		"maker": "Noctua",
+		"launch": "2014-04-01",
+		"price": 90,
+		"watts": 3.6,
+		"source": "https://noctua.at/en/products/nh-d15/specifications",
+		"specs": {
+			"sockets": [
+				"AM5",
+				"AM4",
+				"LGA1700",
+				"LGA1851",
+				"LGA1156",
+				"LGA1155",
+				"LGA1150",
+				"LGA1151",
+				"LGA1200"
+			],
+			"height_mm": 168
+		}
+	},
+	{
+		"id": "nh_u12a",
+		"type": "cooler",
+		"name": "NH-U12A",
+		"maker": "Noctua",
+		"launch": "2019-04-01",
+		"price": 100,
+		"watts": 3.4,
+		"source": "https://noctua.at/en/products/nh-u12a/specifications",
+		"specs": {
+			"sockets": [
+				"AM5",
+				"AM4",
+				"LGA1700",
+				"LGA1851",
+				"LGA1156",
+				"LGA1155",
+				"LGA1150",
+				"LGA1151",
+				"LGA1200"
+			],
+			"height_mm": 158
+		}
+	},
+	{
+		"id": "nh_d12l",
+		"type": "cooler",
+		"name": "NH-D12L",
+		"maker": "Noctua",
+		"launch": "2022-04-01",
+		"price": 90,
+		"watts": 1.7,
+		"source": "https://noctua.at/en/products/nh-d12l/specifications",
+		"specs": {
+			"sockets": [
+				"AM5",
+				"AM4",
+				"LGA1700",
+				"LGA1851",
+				"LGA1156",
+				"LGA1155",
+				"LGA1150",
+				"LGA1151",
+				"LGA1200"
+			],
+			"height_mm": 145
+		}
+	},
+	{
+		"id": "nh_d15_g2",
+		"type": "cooler",
+		"name": "NH-D15 G2",
+		"maker": "Noctua",
+		"launch": "2024-06-01",
+		"price": 150,
+		"watts": 3.1,
+		"source": "https://noctua.at/en/products/nh-d15-g2/specifications",
+		"specs": {
+			"sockets": [
+				"AM5",
+				"AM4",
+				"LGA1700",
+				"LGA1851",
+				"LGA1156",
+				"LGA1155",
+				"LGA1150",
+				"LGA1151",
+				"LGA1200"
+			],
+			"height_mm": 168
+		}
 	}
 ]
