@@ -2032,5 +2032,81 @@
 			"efficiency": 0.18,
 			"fans": 1
 		}
+	},
+	{
+		"id": "gigabyte_rtx_3060_8gb",
+		"type": "gpu",
+		"name": "GeForce RTX 3060 GAMING OC 8G",
+		"maker": "Gigabyte",
+		"launch": "2022-10-27",
+		"price": 330,
+		"watts": 170,
+		"source": "https://www.gigabyte.com/Graphics-Card/GV-N3060GAMING-OC-8GD-rev-10/sp",
+		"specs": {
+			"vram_gb": 8,
+			"tflops": 12.95,
+			"bandwidth_gbs": 240,
+			"length_mm": 198,
+			"slots": 2,
+			"efficiency": 0.24,
+			"fans": 2
+		}
+	},
+	{
+		"id": "gigabyte_rtx_3080_12gb",
+		"type": "gpu",
+		"name": "GeForce RTX 3080 GAMING OC 12G",
+		"maker": "Gigabyte",
+		"launch": "2022-01-11",
+		"price": 849,
+		"watts": 350,
+		"source": "https://www.gigabyte.com/Graphics-Card/GV-N3080GAMING-OC-12GD/sp",
+		"specs": {
+			"vram_gb": 12,
+			"tflops": 31.45,
+			"bandwidth_gbs": 912,
+			"length_mm": 320,
+			"slots": 2.7,
+			"efficiency": 0.24,
+			"fans": 3
+		}
+	},
+	{
+		"id": "gigabyte_rtx_3090_gaming",
+		"type": "gpu",
+		"name": "GeForce RTX 3090 GAMING OC 24G",
+		"maker": "Gigabyte",
+		"launch": "2020-09-24",
+		"price": 1579,
+		"watts": 350,
+		"source": "https://www.gigabyte.com/Graphics-Card/GV-N3090GAMING-OC-24GD/sp",
+		"specs": {
+			"vram_gb": 24,
+			"tflops": 36.84,
+			"bandwidth_gbs": 936,
+			"length_mm": 320,
+			"slots": 2.7,
+			"efficiency": 0.24,
+			"fans": 3
+		}
+	},
+	{
+		"id": "gigabyte_rtx_3050_6gb_lp",
+		"type": "gpu",
+		"name": "GeForce RTX 3050 OC Low Profile 6G",
+		"maker": "Gigabyte",
+		"launch": "2024-02-02",
+		"price": 189,
+		"watts": 70,
+		"source": "https://www.gigabyte.com/Graphics-Card/GV-N3050OC-6GL/sp",
+		"specs": {
+			"vram_gb": 6,
+			"tflops": 6.81,
+			"bandwidth_gbs": 168,
+			"length_mm": 181,
+			"slots": 2,
+			"efficiency": 0.24,
+			"fans": 2
+		}
 	}
 ]
