@@ -2254,10 +2254,12 @@ func wages_per_hour() -> float:
 
 ## Why nobody can start in this job, or an empty text.
 func hire_problem(job: String) -> String:
-	if not Staff.JOBS.has(job):
+	if not Staff.all_jobs().has(job):
 		return "There is no job with the name %s." % job
 	if not has_office():
 		return "The garage has no desk for another person."
+	if Staff.HALL_JOBS.has(job) and not has_hall():
+		return "This job is in a hall, and you have no hall."
 	if person(job) != null:
 		return "This desk is not free."
 	return ""
@@ -3082,7 +3084,7 @@ func _is_consistent() -> bool:
 	if not has_office() and not (contracts.is_empty() and staff.is_empty()):
 		return false
 	for one: Staff.Person in staff:
-		if person(one.job) != one:
+		if person(one.job) != one or (Staff.HALL_JOBS.has(one.job) and not has_hall()):
 			return false
 	if ids.size() != machines.size() + models.size() + runs.size() + contracts.size():
 		return false

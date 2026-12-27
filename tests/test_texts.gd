@@ -145,7 +145,7 @@ func test_each_customer_has_a_name_and_a_letter() -> void:
 
 func test_each_person_has_a_name_a_letter_and_a_desk() -> void:
 	var keys: Array[String] = []
-	for job: String in Staff.JOBS:
+	for job: String in Staff.all_jobs():
 		keys.append_array(Array(Staff.PEOPLE[job], TYPE_STRING, "", null))
 	_check_entries(PEOPLE_FILE, keys, PEOPLE_TEXTS)
 

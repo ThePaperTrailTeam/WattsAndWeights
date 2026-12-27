@@ -28,5 +28,20 @@
 		"name": "Kit Barrow",
 		"letter": "I know everybody on Mill Road, and all of them owe me a small favor. This is not a threat. It is how a street works.\n\nI wrote to 14 companies about you before I wrote this letter. If you say no, one of us has to call them.",
 		"desk": "Kit is at lunch with somebody. It is always lunch, and there is always somebody."
+	},
+	"agatha": {
+		"name": "Agatha Mull",
+		"letter": "I was the night guard of a wax museum for 19 years. Nothing moved. I checked each hour, and I wrote it down: nothing moved.\n\nYour computers also stand in rows and look at me. But they have lights, and sometimes one of them stops. For me, this is an adventure.",
+		"desk": "Agatha writes a report each hour. Most of them say that nothing moved."
+	},
+	"lorcan": {
+		"name": "Lorcan Tidy",
+		"letter": "I have a new baby at home, so I am awake at 02:00 anyway. I would like to be awake in a place with more noise and fewer questions.\n\nI can change a power supply with one hand. The other hand still makes the rocking movement. It does not stop. Do not worry about it.",
+		"desk": "Lorcan rocks the tool cart. The tool cart sleeps well."
+	},
+	"minh": {
+		"name": "Minh Castellane",
+		"letter": "I am a baker without a bakery. For 14 years I got up at 02:00, and now I cannot stop.\n\nA server is like bread. It is warm, it rises at night, and if you open the door too early, everybody is sad. I bring bread. The bread is not a part of the wage.",
+		"desk": "Minh puts dough on top of rack 1. It rises very well there."
 	}
 }
