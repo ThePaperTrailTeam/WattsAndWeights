@@ -38,6 +38,8 @@ run_tests() {
 	fi
 }
 
+# The import of a new copy can crash inside the engine. The next run goes on from there, so only the last one counts.
+"$GODOT" --headless --path . --import >/dev/null 2>&1
 run --import
 run_tests res://tests/run_tests.gd
 run_tests res://tests/run_live.gd
