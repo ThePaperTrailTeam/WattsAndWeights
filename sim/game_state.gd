@@ -2128,7 +2128,9 @@ func _step_api() -> void:
 
 func _end_api_day() -> void:
 	if api.is_open or api.reach > 0.0:
-		api.end_day(_live_quality())
+		var part: float = api.answered()
+		if api.end_day(_live_quality()):
+			_events.append({"type": "api_slow", "part": roundi(part * 100.0)})
 
 
 # ---------------------------------------------------------------- the people

@@ -464,6 +464,19 @@
 			"Their users ask where the model went. The answer is: up the stairs, second door."
 		]
 	},
+	"api_slow": {
+		"fact": "Customers of the API leave. Only {part} percent of the requests of the last day got an answer.",
+		"dry": [
+			"The others got a friendly number that starts with five.",
+			"They sent the same request again. This did not help the servers.",
+			"A customer asked if the model is thinking. It was not its turn yet.",
+			"More servers help. A higher price also helps, and it is quicker."
+		],
+		"absurd": [
+			"The requests now stand in a line down to the harbor.",
+			"One request gave up and answered itself."
+		]
+	},
 	"contract_done": {
 		"fact": "The contract with {company} is complete. It ran to its last day.",
 		"dry": [

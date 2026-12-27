@@ -36,6 +36,7 @@ const EVENT_FIELDS: Dictionary = {
 	"contract_penalty": ["company", "cost"],
 	"contract_left": ["company"],
 	"contract_done": ["company"],
+	"api_slow": ["part"],
 }
 const CHAT_RANGES: Array[String] = ["0", "20", "40", "60", "80"]
 const REPAIRS_FILE: String = "res://data/text/repairs.json"

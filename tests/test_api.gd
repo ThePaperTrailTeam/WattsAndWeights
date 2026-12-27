@@ -96,6 +96,10 @@ func test_a_hall_that_is_too_small_does_not_grow() -> void:
 	_steps(s, 24)
 	check(s.api.answered() < ApiDesk.BAD, "few answers")
 	near(s.api.reach, 970.0, 0.01, "customers leave")
+	var told: Array[Dictionary] = _events.filter(func(e: Dictionary) -> bool: return e["type"] == "api_slow")
+	equal([told.size(), told[0]["part"]], [1, roundi(s.api.answered() * 100.0)], "the player knows it")
+	_steps(s, 24)
+	equal(_events.filter(func(e: Dictionary) -> bool: return e["type"] == "api_slow").size(), 1, "one time")
 
 
 func test_the_reports_use_the_mean_of_the_day() -> void:
