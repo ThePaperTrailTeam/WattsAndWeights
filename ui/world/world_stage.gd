@@ -66,6 +66,8 @@ const WAIT_SECONDS: float = 2.0
 ## The new servers of the hall get their light in at most so many steps, and one step takes at least so long.
 const LIGHT_STEPS: int = 8
 const LIGHT_SECONDS: float = 0.25
+## The time from the light of the last one to the normal light of all of them.
+const START_SECONDS: float = 0.9
 
 ## The seconds in which the picture goes to black before the way to the other room, and comes back after it.
 const VEIL_OUT: float = 0.22
@@ -154,6 +156,8 @@ var _sheet_fade: int = 0
 ## The black above the stage, and how much of it shows.
 ## The numbers of the new servers of the hall that the player did not see yet. They are dark.
 var _new_servers: Array[int] = []
+## The ones that have light, but still the bright one of their start.
+var _starting: Array[int] = []
 var _light_count: int = 1
 var _light_wait: float = 0.0
 var _veil: ColorRect
@@ -238,6 +242,7 @@ func bind(state: GameState) -> void:
 		_end_first_walk()
 		_swap()
 	_new_servers.clear()
+	_starting.clear()
 	_show_veil(0.0)
 	fit()
 	room.bind(state)
@@ -267,18 +272,24 @@ func dark_servers() -> int:
 ## Gives the next new servers their light, while the player looks at the racks. Each step waits for the
 ## pictures of the last one.
 func _light_servers(delta: float) -> void:
-	if _new_servers.is_empty() or here != hall or _move != Move.NONE or _veil_alpha > 0.0 or not HALL_PLACES.has(place) or place == "control":
+	if (_new_servers.is_empty() and _starting.is_empty()) or here != hall or _move != Move.NONE or _veil_alpha > 0.0 or not HALL_PLACES.has(place) or place == "control":
 		return
 	var still: StillView = here.still()
 	if still.can_draw() and (not still.has_view(still.shown_place()) or still.cover_alpha() > 0.0):
 		return
 	_light_wait += delta
-	if _light_wait < LIGHT_SECONDS and here.motion:
+	if _light_wait < (START_SECONDS if _new_servers.is_empty() else LIGHT_SECONDS) and here.motion:
 		return
 	_light_wait = 0.0
+	if _new_servers.is_empty():
+		_starting.clear()
+		here.refresh()
+		return
 	for index: int in _light_count if here.motion else _new_servers.size():
 		if not _new_servers.is_empty():
-			_new_servers.remove_at(_next_server())
+			var id: int = _new_servers.pop_at(_next_server())
+			if here.motion:
+				_starting.append(id)
 	here.refresh()
 	servers_lit.emit()
 
@@ -473,6 +484,7 @@ func _swap() -> void:
 	elif site_id == Site.HALL and hall == null:
 		hall = HallRoom.new()
 		hall.dark = _new_servers
+		hall.starting = _starting
 		_join(hall)
 	here.has_system = false
 	here.still().rest()

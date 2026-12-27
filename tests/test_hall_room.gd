@@ -68,6 +68,10 @@ func test_a_new_server_is_dark_until_the_stage_lights_it() -> void:
 	var s: GameState = _state(2)
 	var shown: HallWorld.RackState = HallRoom.state_of(s, [s.machines[1].id]).racks[0]
 	equal([shown.servers[0].show, shown.servers[1].show], [HallWorld.Show.IDLE, HallWorld.Show.OFF], "only the new one is dark")
+	shown = HallRoom.state_of(s, [], [s.machines[1].id]).racks[0]
+	equal([shown.servers[0].show, shown.servers[1].show], [HallWorld.Show.IDLE, HallWorld.Show.START], "it starts")
+	s.machines[1].job = Machine.Job.RENT
+	equal(HallRoom.state_of(s, [], [s.machines[1].id]).racks[0].servers[1].show, HallWorld.Show.RENT, "a job is more important")
 
 
 func test_the_new_servers_get_their_light_in_steps_while_the_player_looks() -> void:
@@ -88,10 +92,12 @@ func test_the_new_servers_get_their_light_in_steps_while_the_player_looks() -> v
 	equal(stage.hall.dark.size(), 12, "the room knows them")
 	stage.advance(1.0)
 	equal([stage.dark_servers(), steps[0]], [10, 1], "one step")
+	equal(stage.hall.starting.size(), 2, "they start")
 	check(not stage.hall.dark.has(s.machines[8].id) and not stage.hall.dark.has(s.machines[9].id), "the rack that shows is first")
 	for step: int in 20:
 		stage.advance(0.3)
 	equal([stage.dark_servers(), steps[0]], [0, 6], "all have light")
+	equal(stage.hall.starting.size(), 0, "and then their normal light")
 	stage.add_servers(ids)
 	stage.use_settings(false, true)
 	stage.advance(0.01)

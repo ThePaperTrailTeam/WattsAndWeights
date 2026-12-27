@@ -8,12 +8,15 @@ const DARK: Color = Color(0.4, 0.34, 0.18)
 
 ## The numbers of the new servers that still have no light. The stage takes them out one after another.
 var dark: Array[int] = []
+## The numbers of the new servers that start: a bright light, until all of them have it.
+var starting: Array[int] = []
 ## True while the lamps go on for the first time. Then the hour does not change the light.
 var _has_rows: bool = false
 
 
-## What the room shows for a game with a hall. The servers of `no_light` show as off.
-static func state_of(game: GameState, no_light: Array[int] = []) -> HallWorld.State:
+## What the room shows for a game with a hall. The servers of `no_light` show as off, and the ones of
+## `first_light` show their start until they have a job.
+static func state_of(game: GameState, no_light: Array[int] = [], first_light: Array[int] = []) -> HallWorld.State:
 	var out: HallWorld.State = HallWorld.State.new()
 	var site: Site = game.find_site(Site.HALL)
 	if site == null:
@@ -34,8 +37,10 @@ static func state_of(game: GameState, no_light: Array[int] = []) -> HallWorld.St
 		var box: Array[Part] = machine.build.parts_in("case")
 		if machine.rack < 1 or machine.rack > out.racks.size() or box.is_empty():
 			continue
-		out.racks[machine.rack - 1].servers[machine.slot - 1] = HallWorld.Server.new(machine.id, machine.name, box[0],
-				HallWorld.Show.OFF if no_light.has(machine.id) else show_of(machine))
+		var show: HallWorld.Show = HallWorld.Show.OFF if no_light.has(machine.id) else show_of(machine)
+		if show == HallWorld.Show.IDLE and first_light.has(machine.id):
+			show = HallWorld.Show.START
+		out.racks[machine.rack - 1].servers[machine.slot - 1] = HallWorld.Server.new(machine.id, machine.name, box[0], show)
 	return out
 
 
@@ -60,7 +65,7 @@ func _make_world() -> RoomWorld:
 
 
 func _show_state() -> void:
-	(_world as HallWorld).set_state(state_of(_state, dark))
+	(_world as HallWorld).set_state(state_of(_state, dark, starting))
 
 
 ## Shows the hall with a part of each row of tubes, from 0 to 1. The row 0 is at the back wall.

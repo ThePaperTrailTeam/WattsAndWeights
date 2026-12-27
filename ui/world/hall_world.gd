@@ -21,15 +21,16 @@ const ROOM_LIGHT: Dictionary[String, Array] = {
 	"dusk": ["", 0.0, Color(0.72, 0.8, 0.96), 0.03],
 	"night": ["", 0.0, Color(0.3, 0.42, 0.85), 0.1],
 }
-## What a server shows: no power, a server that waits, the three jobs, and a dead part.
-enum Show {OFF, IDLE, SERVE, TRAIN, RENT, BAD}
+## What a server shows: no power, a server that waits, the three jobs, a dead part, and the first start.
+enum Show {OFF, IDLE, SERVE, TRAIN, RENT, BAD, START}
 const COLORS: Dictionary[Show, Color] = {
 	Show.SERVE: Color(0.45, 0.72, 1.0), Show.TRAIN: Color(1.0, 0.5, 0.1), Show.RENT: Color(0.68, 0.22, 1.0), Show.BAD: Color(1.0, 0.07, 0.03),
+	Show.START: Color(0.6, 1.0, 0.75),
 }
 ## The small lights of the servers: the color, and the energy.
 const LEDS: Dictionary[String, Array] = {
 	"bar 1": [Color(0.4, 0.6, 0.85), 0.22], "bar 2": [Color(0.5, 0.78, 1.0), 1.9], "bar 3": [Color(1.0, 0.5, 0.08), 1.9], "bar 4": [Color(0.62, 0.17, 1.0), 2.1],
-	"bar 5": [Color(1.0, 0.05, 0.02), 2.6],
+	"bar 5": [Color(1.0, 0.05, 0.02), 2.6], "bar 6": [Color(0.55, 1.0, 0.72), 2.4], "rim 6": [Color(0.5, 1.0, 0.7), 0.5],
 	"rim 1": [Color(0.4, 0.6, 0.85), 0.05], "rim 2": [Color(0.4, 0.7, 1.0), 0.4], "rim 3": [Color(1.0, 0.45, 0.07), 0.4], "rim 4": [Color(0.62, 0.17, 1.0), 0.5], "rim 5": [Color(1.0, 0.05, 0.02), 0.6], "status": [Color(0.2, 1.0, 0.4), 3.5], "fault": [Color(1.0, 0.07, 0.03), 5.0],
 }
 
