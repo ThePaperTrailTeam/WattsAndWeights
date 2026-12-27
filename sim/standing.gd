@@ -2,7 +2,7 @@ class_name Standing
 extends GameArea
 ## What people think of the company: `fame` is how many know it, and `trust` is how many believe it. Both go
 ## from 0 to 100. The other areas change them with `add_fame` and `add_trust`, and read them for their own rules.
-## Without news, both go back slowly to the values of a new company.
+## Without news, the trust goes back slowly to the value of a new company, and the fame to the value for its users.
 
 const LEAST: float = 0.0
 const MOST: float = 100.0
@@ -10,6 +10,11 @@ const START_FAME: float = 10.0
 const START_TRUST: float = 60.0
 ## The part of the way back that they go in one day.
 const FADE: float = 0.01
+## Users talk. Up to this many change nothing, and ten times as many give this much fame.
+const TALK_USERS: float = 500.0
+const TALK_FAME: float = 30.0
+## The fame that the users alone can give.
+const MOST_TALK: float = 60.0
 ## The newest reasons, for the player to read.
 const MAX_REASONS: int = 20
 
@@ -50,13 +55,18 @@ func add_quietly(of: String, amount: float) -> void:
 		trust = clampf(trust + amount, LEAST, MOST)
 
 
+## The fame that a company with this many users has without news.
+static func resting_fame(users: float) -> float:
+	return minf(START_FAME + TALK_FAME * maxf(log(maxf(users, 1.0) / TALK_USERS) / log(10.0), 0.0), MOST_TALK)
+
+
 func key() -> String:
 	return "standing"
 
 
 func step(state: GameState) -> void:
 	if state.hour % 24 == 0:
-		fame += (START_FAME - fame) * FADE
+		fame += (resting_fame(state.served_users()) - fame) * FADE
 		trust += (START_TRUST - trust) * FADE
 
 

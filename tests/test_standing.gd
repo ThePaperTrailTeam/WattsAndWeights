@@ -23,6 +23,12 @@ func test_people_forget() -> void:
 	near(s.standing().trust, 20.0 + 40.0 * Standing.FADE, 0.0001, "a little more trust")
 
 
+func test_users_talk() -> void:
+	equal([Standing.resting_fame(0.0), Standing.resting_fame(Standing.TALK_USERS)], [Standing.START_FAME, Standing.START_FAME], "a small company")
+	near(Standing.resting_fame(10.0 * Standing.TALK_USERS), Standing.START_FAME + Standing.TALK_FAME, 0.0001, "ten times as many")
+	equal(Standing.resting_fame(1e12), Standing.MOST_TALK, "users alone are not enough for all")
+
+
 func test_it_keeps_only_the_newest_reasons() -> void:
 	var s: GameState = _state()
 	for i: int in 30:
