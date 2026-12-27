@@ -658,14 +658,15 @@ func _show_bench() -> void:
 				# A case fills the bench, so it lies there alone.
 				break
 	if stage != null:
+		# The case comes first, because a long one leaves less room for the free parts.
+		if not stage.bench.is_snapping() or desk.hand != null:
+			stage.bench.show_build(null if desk.build.parts_in("case").is_empty() else desk.build)
 		stage.bench.show_free(parts, absent)
 		# A large part takes two places, so the last parts can have none.
 		while not parts.is_empty() and stage.size.x > 0.0 \
 				and not stage.bench.free_rect(parts.size() - 1).has_area():
 			parts.pop_back()
 			stage.bench.show_free(parts, absent)
-		if not stage.bench.is_snapping() or desk.hand != null:
-			stage.bench.show_build(null if desk.build.parts_in("case").is_empty() else desk.build)
 		if desk.hand != null and stage.bench.held() != desk.hand and stage.size.x > 0.0:
 			stage.bench.hold(desk.hand)
 	_shown_free.clear()

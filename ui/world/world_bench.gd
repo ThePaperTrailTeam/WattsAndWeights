@@ -31,6 +31,8 @@ const CABLE_SECONDS: float = 0.32
 
 ## The still view of the room. It gives the light of the hour. The stage sets it.
 var light_source: StillView
+## True if the free places are the ones beside a long case.
+var _is_long: bool = false
 ## False with the setting for less motion: no mark pulses.
 var motion: bool = true
 ## The way from the bench of the garage to the bench of the room that shows. All shapes of this class are at
@@ -236,7 +238,15 @@ func lay(point: Vector3) -> Transform2D:
 func show_build(build: PcBuild) -> void:
 	_build = build
 	_model.set_build(build if build != null else PcBuild.new())
+	if _is_long != _has_long_case():
+		_lay_out()
 	_is_dirty = true
+
+
+## True if the case is so long, as the case of a server, that it covers the free places that are
+## next to it.
+func _has_long_case() -> bool:
+	return _build != null and not _build.parts_in("case").is_empty() and _model.depth > BenchLayout.LONG_CASE
 
 
 func shown_build() -> PcBuild:
@@ -261,6 +271,10 @@ func _lay_out() -> void:
 	var used: Array[bool] = []
 	used.resize(FREE_PLACES)
 	used.fill(false)
+	_is_long = _has_long_case()
+	if _is_long:
+		for place: int in range(1, FREE_PLACES, 2):
+			used[place] = true
 	for part: Part in _free:
 		var body: Vector3 = PartModel.free_size(part)
 		var rows: int = clampi(ceili((body.x - 0.03) / BenchLayout.FREE_CELL.y), 1, FREE_PLACES / 2)

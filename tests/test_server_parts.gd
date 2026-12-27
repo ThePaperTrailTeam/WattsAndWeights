@@ -262,3 +262,29 @@ func test_the_facts_of_a_server_case_have_words() -> void:
 	for fact: PartFacts.Fact in PartFacts.all(TestParts.make("gpu", {"fans": 0})):
 		if fact.key == "fans":
 			equal(fact.help, "This card has no fan. It needs the air of a server case.", "the fans of a card with none")
+
+
+func test_the_case_of_a_server_covers_no_free_part_on_the_bench() -> void:
+	for depth: int in [690, 705]:
+		var bench: WorldBench = WorldBench.new()
+		bench.size = Vector2(1280.0, 720.0)
+		var build: PcBuild = PcBuild.new()
+		var parts: Array[Part] = []
+		for number: int in WorldBench.FREE_PLACES:
+			parts.append(TestParts.make("cpu", {"id": "chip_%d" % number}))
+		bench.show_free(parts)
+		check(bench.free_rect(WorldBench.FREE_PLACES - 1).has_area(), "each free part has a place before the case")
+		build.place(TestParts.server_case({"depth_mm": depth}))
+		bench.show_build(build)
+		var body: Vector3 = bench._model.size_m()
+		var rear: float = (BenchLayout.case_place(body) * Vector3(-body.x / 2.0, 0.0, 0.0)).z
+		var shown: int = 0
+		for number: int in parts.size():
+			var span: Vector3i = bench._span(number)
+			if span.y > 0:
+				shown += 1
+				check(BenchLayout.span_place(span.x, span.y, span.z).z + BenchLayout.FREE_CELL.x / 2.0 <= rear, "the free part %d is not below a case of %d mm" % [number, depth])
+		equal(shown, 4, "four free parts have a place beside the case")
+		bench.show_build(null)
+		check(bench.free_rect(WorldBench.FREE_PLACES - 1).has_area(), "all places are back with no case")
+		bench.free()

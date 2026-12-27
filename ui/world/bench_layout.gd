@@ -23,6 +23,8 @@ const FREE_PLACES: int = 8
 const FREE_CELL: Vector2 = Vector2(0.262, 0.17)
 ## The size of a usual case: from the back to the front, the height, and the width.
 const USUAL_CASE: Vector3 = Vector3(0.411, 0.465, 0.212)
+## A case that is longer than this covers the free places next to it.
+const LONG_CASE: float = 0.6
 ## The case lies this far to the right of the middle of the bench, and this far from the
 ## edge of the bench that is near the person.
 const CASE_SHIFT: float = 0.12
@@ -92,12 +94,14 @@ static func eye(aspect: float = 16.0 / 9.0) -> Transform3D:
 ## The place of a case of this size on the bench. The case lies on its closed side, so
 ## the person looks into it. The front of the case is to the right of the person, and
 ## the top of the case is at the wall. The front of each case is at the same place, so
-## a long case comes nearer to the free parts, and not to the paper.
+## a long case comes nearer to the free parts, and not to the paper. Only a case that is too
+## long for this goes a little to the paper.
 static func case_place(body: Vector3 = USUAL_CASE) -> Transform3D:
 	var bench: AABB = GarageLayout.BENCH
 	var basis: Basis = Basis(Vector3(0.0, 0.0, 1.0), Vector3(1.0, 0.0, 0.0), Vector3(0.0, 1.0, 0.0))
 	var near: float = bench.position.x + minf(CASE_EDGE, maxf(bench.size.x - body.y, 0.0) / 2.0)
-	return Transform3D(basis, Vector3(near, bench.end.y + body.z / 2.0, case_z() + (USUAL_CASE.x - body.x) / 2.0))
+	var more: float = maxf(body.x - USUAL_CASE.x - GAP - FREE_CELL.x + 0.002, 0.0)
+	return Transform3D(basis, Vector3(near, bench.end.y + body.z / 2.0, case_z() + (USUAL_CASE.x - body.x) / 2.0 + more))
 
 
 ## The middle of the case on the top of the bench.
