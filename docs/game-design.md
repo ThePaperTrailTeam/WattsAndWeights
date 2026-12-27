@@ -137,9 +137,11 @@ last PCs, and no goal after the guide. These four things close them.
 
 - **The offer** comes by mail on the morning after the goal of $2,000 a day. An old save with this
   goal gets it too. Nothing else changes before the player pays.
-- **The price** is $60,000 for the deposit, the first rack, and the first power line. The rent is
-  $2,000 a day. The garage and the office stay, and they still earn. The reason for the rent: a small hall must feel
-  its cost, and a full one must not. With $400 a day, a hall of cheap servers got $10,000 a day before day 150.
+- **The price** is $60,000 for the deposit, the first rack, and the first power line. The garage
+  and the office stay, and they still earn.
+- **The rent** is $200 a day, and each rack adds $225. That is $425 with the first rack and $2,000 with all eight. The
+  offer, the purchase of a rack, and the finances show it. The reason: a fixed rent of $2,000 took the full profit of a
+  company that just reached the goal of $2,000 a day.
 - **The first walk** starts with the payment. The hall is dark, and its three rows of lamps go on
   one after the other while the player walks in. A key or a click ends it at once. With less
   motion, the hall shows with no walk.
@@ -148,7 +150,7 @@ last PCs, and no goal after the guide. These four things close them.
 - **The shop** sells server parts only to a company with a hall.
 - **The goals** after the offer: the hall, the first server, the first order of copies, one full rack, the first money
   from the API, $3,000 a day, two full racks, a larger power contract, $5,000 a day, a second source of power, eight
-  full racks, and $10,000 a day. The full hall comes before the last goal, because no hall gets $10,000 without it.
+  full racks, and $10,000 a day. Some halls with server cards get $10,000 a day a short time before they are full.
 - **The lawyer:** the driver of a GeForce card does not permit a data center. A hall with such cards gets a very
   polite letter on day 21 and then each 90 days, with a fee of $25 for each card. The cards still work.
 - **The status bar** shows the power of the place that draws the most of its limit.
@@ -177,7 +179,7 @@ last PCs, and no goal after the guide. These four things close them.
 - **The day:** the customers want the most at 14:00. At 02:00 they want 24 percent of it. The mean is 62 percent.
 - **The market price** of a user is the pay of a contract, with 10 million tokens for a user and month:
   $7.56 for a million tokens at quality 60, and $18.90 at quality 70.
-- **The customers** start with 300 users at the peak and grow by 0.6 percent each day. A price below the
+- **The customers** start with 450 users at the peak and grow by 0.45 percent each day. A price below the
   market brings them faster, up to three times. At most, 100 x (quality - 40) users come at the
   market price. A price above it keeps many of them away. The reason for these numbers: with 250 users and 1.2
   percent, the API took a full hall of server cards to $40,000 a day, and no other plan was near it.
@@ -204,8 +206,8 @@ last PCs, and no goal after the guide. These four things close them.
   less polite. The bank takes no PC and does not end the game.
 - **The ledger** counts the interest and the fees as a cost. The borrowed money has its own kind, `capital`. It is
   not income, and no goal, profit, or record counts it. The money of an investor can use the same kind later.
-- **The use:** a company with GeForce servers has 8 of them on day 5, and not on day 34. With server cards it is
-  day 44, and not day 94.
+- **The use:** a company with GeForce servers has 8 of them on day 5, and not on day 16. With server cards it is
+  day 40, and not day 75.
 
 ### The night technician
 
@@ -215,9 +217,9 @@ last PCs, and no goal after the guide. These four things close them.
   letter, wage, and last week of wages as the other jobs. The wage is $10 a day.
 - **The spare parts:** each person orders a missing part for a PC that they see. A part that one person has in the hand
   is not free for the other one, and two people never repair the same PC.
-- **The use** depends on the customers, and not on the size of the hall. In a year, this person brings $1,700 more than
-  the wage in a hall of 16 servers, and $300 in one of 32 that has room to spare. In a small hall with work for each
-  server, one bad night can pay for a year. Spare parts on the shelf do a part of the same work.
+- **The use** depends on the customers, and not on the size of the hall. In a year, this person brings $700 more than
+  the wage in a hall of 16 servers, and $1,400 in one of 32. In a hall of 8 servers the wage is higher than the use,
+  but one bad night can pay for a year. Spare parts on the shelf do a part of the same work.
 
 ### The shifts
 
@@ -273,35 +275,37 @@ last PCs, and no goal after the guide. These four things close them.
 ### The balance of the hall
 
 `tools/balance/run_hall.sh` plays the hall with the real rules for 400 days, with 16 styles. These are the medians of
-two games. The days count from the move, and the profit is for one day.
+three games. The days count from the move, and the profit is for one day.
 
 | Style | 8 servers | 32 servers | $5,000 a day | $10,000 a day | Profit, day 180 | Profit, day 400 |
 |---|---|---|---|---|---|---|
-| GeForce, all serve | 25 | 98 | 71 | - | $8,015 | $7,243 |
-| GeForce, a part trains | 34 | 114 | 75 | 220 | $8,615 | $11,256 |
-| GeForce, a part trains, loan | 5 | 71 | 72 | 217 | $8,339 | $11,317 |
-| Workstation cards, a part trains | 86 | 146 | 130 | 266 | $6,437 | $10,352 |
-| Workstation cards, a part trains, loan | 28 | 130 | 104 | 224 | $7,607 | $11,779 |
-| Server cards, a part trains | 94 | 286 | 145 | 249 | $6,280 | $14,162 |
-| Server cards, a part trains, loan | 44 | 221 | 101 | 221 | $9,034 | $16,724 |
-| Server cards, shifts | 98 | 267 | 124 | 226 | $6,607 | $13,771 |
-| Careless, loan | 15 | 63 | - | - | $3,026 | $3,623 |
+| GeForce, all serve | 15 | 82 | 83 | - | $6,218 | $6,616 |
+| GeForce, a part trains | 16 | 99 | 86 | 176 | $11,017 | $10,980 |
+| GeForce, a part trains, loan | 5 | 59 | 56 | 238 | $8,316 | $10,980 |
+| Workstation cards, a part trains | 61 | 151 | 103 | 192 | $8,851 | $11,466 |
+| Workstation cards, a part trains, loan | 17 | 140 | 86 | 189 | $7,570 | $13,130 |
+| Server cards, all serve | 58 | 210 | 85 | 204 | $8,461 | $10,860 |
+| Server cards, a part trains | 75 | 226 | 85 | 181 | $9,896 | $18,393 |
+| Server cards, a part trains, loan | 40 | 186 | 83 | 150 | $11,289 | $21,356 |
+| Server cards, shifts | 61 | 241 | 100 | 211 | $6,920 | $13,555 |
+| Server cards, no contracts | 101 | - | - | - | $1,242 | $1,974 |
+| Careless, loan | 15 | 51 | - | - | $3,292 | $2,950 |
 
 - **The cards:** a GeForce server pays its price back first, in about 60 days. A server card takes 100 to 130 days, but
   it earns more than two times as much in the same place, and the hall has only 32 places. A server
   with workstation cards draws about half the power of a GeForce server, and no lawyer writes about it.
 - **The training:** a company that never trains in the hall stays below $10,000 a day with cheap cards.
-- **The contracts:** a company that signs none loses money in the hall. The rent is higher than its other income.
+- **The contracts:** a company that signs none stays above zero, but it never fills the hall.
 - **The purchases:** the table shows what each one brings in a year, less its price. The hall is the same in both games.
 
 | Purchase | 8 servers | 16 servers | 32 servers |
 |---|---|---|---|
-| UPS for each rack | $12,788 | $22,583 | $11,996 |
-| Second line | -$1,083 | $2,351 | $9,583 |
-| Generator | $2,275 | $14,681 | $11,307 |
-| Generator after the second line | -$260 | $8,962 | $158 |
-| Water cooling | -$22,119 | -$14,641 | $43,543 |
-| Night technician | $9,631 | $1,726 | $278 |
+| UPS for each rack | $8,006 | $21,798 | $10,828 |
+| Second line | -$1,806 | $450 | $30,496 |
+| Generator | -$58 | $6,143 | $50,258 |
+| Generator after the second line | -$1,896 | $2,267 | $21,037 |
+| Water cooling | -$22,110 | -$14,645 | $39,788 |
+| Night technician | -$1,997 | $722 | $1,361 |
 
 ### The internet of the garage
 
