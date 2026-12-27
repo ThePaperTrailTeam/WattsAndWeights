@@ -2127,5 +2127,81 @@
 			"efficiency": 0.35,
 			"fans": 2
 		}
+	},
+	{
+		"id": "gigabyte_rtx_4060_lp",
+		"type": "gpu",
+		"name": "GeForce RTX 4060 OC Low Profile 8G",
+		"maker": "Gigabyte",
+		"launch": "2023-06-29",
+		"price": 320,
+		"watts": 115,
+		"source": "https://www.gigabyte.com/Graphics-Card/GV-N4060OC-8GL/sp",
+		"specs": {
+			"vram_gb": 8,
+			"tflops": 15.21,
+			"bandwidth_gbs": 272,
+			"length_mm": 182,
+			"slots": 2,
+			"efficiency": 0.24,
+			"fans": 3
+		}
+	},
+	{
+		"id": "gigabyte_rtx_4070_eagle",
+		"type": "gpu",
+		"name": "GeForce RTX 4070 EAGLE OC 12G",
+		"maker": "Gigabyte",
+		"launch": "2023-04-13",
+		"price": 619,
+		"watts": 200,
+		"source": "https://www.gigabyte.com/Graphics-Card/GV-N4070EAGLE-OC-12GD/sp",
+		"specs": {
+			"vram_gb": 12,
+			"tflops": 29.5,
+			"bandwidth_gbs": 504,
+			"length_mm": 261,
+			"slots": 2.5,
+			"efficiency": 0.24,
+			"fans": 3
+		}
+	},
+	{
+		"id": "gigabyte_rtx_4080_super_wf",
+		"type": "gpu",
+		"name": "GeForce RTX 4080 SUPER WINDFORCE V2 16G",
+		"maker": "Gigabyte",
+		"launch": "2024-01-31",
+		"price": 1019,
+		"watts": 320,
+		"source": "https://www.gigabyte.com/Graphics-Card/GV-N408SWF3V2-16GD/sp",
+		"specs": {
+			"vram_gb": 16,
+			"tflops": 52.22,
+			"bandwidth_gbs": 736,
+			"length_mm": 330,
+			"slots": 2.9,
+			"efficiency": 0.24,
+			"fans": 3
+		}
+	},
+	{
+		"id": "gigabyte_rtx_4090_aero",
+		"type": "gpu",
+		"name": "GeForce RTX 4090 AERO OC 24G",
+		"maker": "Gigabyte",
+		"launch": "2022-10-12",
+		"price": 1699,
+		"watts": 450,
+		"source": "https://www.gigabyte.com/Graphics-Card/GV-N4090AERO-OC-24GD/sp",
+		"specs": {
+			"vram_gb": 24,
+			"tflops": 83.07,
+			"bandwidth_gbs": 1008,
+			"length_mm": 342,
+			"slots": 3.7,
+			"efficiency": 0.24,
+			"fans": 3
+		}
 	}
 ]
