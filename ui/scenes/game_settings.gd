@@ -33,6 +33,8 @@ const CHOICES: Dictionary[String, Array] = {
 	"less_motion": [false, true],
 	"mute_in_background": [false, true],
 	"temperature": ["celsius", "fahrenheit"],
+	# The profit on the task bar is for one real second at 1x, or for one day of the company.
+	"profit_time": ["second", "day"],
 }
 ## The part of the file for a setting. All others are in `game`.
 const PARTS: Dictionary[String, String] = {"mute_in_background": "sound"}
@@ -90,6 +92,7 @@ var volumes: Dictionary[String, float] = {"music": 1.0, "effects": 1.0, "machine
 ## True if the game makes no sound while a different window is in front.
 var mute_in_background: bool = false
 var temperature: String = "celsius"
+var profit_time: String = "second"
 ## The events of `PAUSES` that pause the game.
 var pauses: Array[String] = ["breaker_tripped"]
 ## The keys that the player changed, by the action. See `KeyMap`.

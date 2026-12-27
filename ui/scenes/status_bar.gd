@@ -109,7 +109,12 @@ func set_alerts(count: int, is_red: bool) -> void:
 ## Shows the state and the speed. The cash moves to its new value in `advance`.
 func refresh() -> void:
 	_show_cash()
-	_show("rate", short_money(_state.net_per_second(), 8, true))
+	var is_daily: bool = GameSettings.active != null and GameSettings.active.profit_time == "day"
+	_show("rate", short_money(_state.net_per_hour() * 24.0 if is_daily else _state.net_per_second(), 8, true))
+	var rate_head: String = "$ / DAY" if is_daily else "$ / S"
+	if _heads["rate"] != rate_head:
+		_heads["rate"] = rate_head
+		_values["rate"].queue_redraw()
 	var place: String = power_place(_state)
 	_show("power", power_text(_state.power_watts(place), _state.power_limit(place)))
 	var head: String = "POWER" if _state.sites.size() < 2 else SiteKind.of(place).title.to_upper()
