@@ -36,6 +36,7 @@ const CHOICES: Dictionary[String, Array] = {
 	# The profit on the task bar is for one real second at 1x, or for one day of the company.
 	"profit_time": ["second", "day"],
 	"invented_names": [false, true],
+	"mods": [true, false],
 	"safe_colors": [false, true],
 	"no_flashes": [false, true],
 	"captions": [false, true],
@@ -99,6 +100,8 @@ var temperature: String = "celsius"
 var profit_time: String = "second"
 ## True if the parts and their makers have the names of `PartNames`.
 var invented_names: bool = false
+## True if the game reads the folder of the mods at its start. See `DataFiles`.
+var mods: bool = true
 ## The colors of `LampLook` for a color-blind player, and lights that never flash.
 var safe_colors: bool = false
 var no_flashes: bool = false

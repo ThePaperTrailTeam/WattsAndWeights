@@ -198,6 +198,10 @@ func _ready() -> void:
 
 ## Loads the data, makes the scenes, and starts a game.
 func start() -> void:
+	var slots: SaveSlots = SaveSlots.new(save_folder)
+	slots.open()
+	settings = GameSettings.open(save_folder)
+	DataFiles.open(DataFiles.FOLDER, settings.mods)
 	if catalog == null:
 		catalog = Catalog.load_dir(PARTS_FOLDER)
 	if deck == null:
@@ -205,12 +209,9 @@ func start() -> void:
 	for problem: String in catalog.errors + deck.errors:
 		push_warning(problem)
 	_goals = _read_texts(GOAL_FILE)
-	var slots: SaveSlots = SaveSlots.new(save_folder)
-	slots.open()
 	front = GameFront.new(self, slots)
 	front.door_changed.connect(_on_door_changed)
 	front.slots_changed.connect(_show_door)
-	settings = GameSettings.open(save_folder)
 	settings.changed.connect(_use_setting)
 	display = DisplayTrial.new(settings, _use_display, _window_size)
 	KeyMap.use(settings.keys)

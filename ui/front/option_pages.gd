@@ -139,6 +139,23 @@ func _game() -> void:
 	_page.head("The game pauses when")
 	for type: String in GameSettings.PAUSES:
 		_page.tick(PAUSE + type, GameSettings.PAUSES[type], _settings.pauses.has(type))
+	_mods()
+
+
+## The mods are only read at the start of the game, so a change here is for the next start.
+func _mods() -> void:
+	_page.space(8.0)
+	_page.head("Mods")
+	_tick("mods", "Use the mods in the folder")
+	var count: int = DataFiles.mods.size()
+	if count == 0:
+		_page.text("No mod is in use now.", true)
+	else:
+		_page.text("In use: %s." % ", ".join(DataFiles.mods), true)
+	for problem: String in DataFiles.problems.slice(0, 3):
+		_page.text("Not used: " + problem, true)
+	_page.text("A change needs a new start of the game.", true)
+	_page.line("mods_folder", "Open the folder")
 
 
 func _controls() -> void:

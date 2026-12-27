@@ -598,6 +598,9 @@ func _on_chosen(id: String) -> void:
 			_ask("trial", options.question(), "Keep it", "Go back")
 		"reset_keys":
 			_ask("reset_keys", "Take back each key that you changed?", "Use the standard keys", "Keep my keys")
+		"mods_folder":
+			DirAccess.make_dir_recursive_absolute(DataFiles.FOLDER)
+			OS.shell_open(ProjectSettings.globalize_path(DataFiles.FOLDER))
 
 
 ## The slot of the page.
