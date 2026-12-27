@@ -145,6 +145,22 @@ func test_it_sells_the_things_of_the_hall_on_its_own_tab() -> void:
 	app.free()
 
 
+func test_the_water_cooling_of_the_hall_has_its_own_words() -> void:
+	var state: GameState = _state()
+	state.open_hall()
+	var app: NetworkApp = _app(state)
+	app.show_place(Site.HALL)
+	var power: HallPower = state.hall_power()
+	power.has_water = true
+	app.refresh()
+	equal(app.racks.rows[0].cells[3], "Water", "the cooling of the rack")
+	check(app.detail_label.text.contains("only while a pipe leaks"), app.detail_label.text)
+	power.leak_until = state.hour + 4
+	app.refresh()
+	equal(app.racks.rows[0].cells[3], "None", "the water stands still")
+	app.free()
+
+
 func test_the_program_comes_with_the_office() -> void:
 	var main: Main = (load("res://ui/main.tscn") as PackedScene).instantiate() as Main
 	main.catalog = Catalog.new()

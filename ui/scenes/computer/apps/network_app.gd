@@ -178,11 +178,17 @@ func _rack_rows(site: Site) -> Array[OsList.Row]:
 		rows.append(OsList.Row.make("rack_%d" % number, PackedStringArray([
 			"Rack %d" % number, "%d of %d" % [count, site.kind.rack_places],
 			"%s of %s" % [UiKit.count(roundi(_state.rack_watts(number, site_id))), UiKit.count(roundi(site.kind.rack_limit_w))],
-			"Yes" if rack.has_cooling else "None", _ups_text(rack), _state_text(site, number)])))
+			_cooling_text(site, rack), _ups_text(rack), _state_text(site, number)])))
 	if site.racks.size() < site.kind.max_racks:
 		rows.append(OsList.Row.make("rack_%d" % (site.racks.size() + 1), PackedStringArray([
 			"Space for a rack", "", "", "", "", UiKit.money(site.rack_price())]), true))
 	return rows
+
+
+static func _cooling_text(site: Site, rack: Site.Rack) -> String:
+	if site.power != null and site.power.is_water_on():
+		return "Water"
+	return "Yes" if rack.has_cooling else "None"
 
 
 static func _ups_text(rack: Site.Rack) -> String:
@@ -252,6 +258,10 @@ func _show_rack(number: int, rack: Site.Rack) -> void:
 	detail_label.text = ("Rack %d has a cooling unit. It takes" if rack.has_cooling else "Rack %d has no cooling unit. One takes") % number \
 			+ " up to %s W of heat out of the room, and it draws %d percent of it as power." % [
 				UiKit.count(roundi(Site.COOLING_W)), roundi(Site.COOLING_DRAW * 100.0)]
+	var power: HallPower = _state.find_site(site_id).power
+	if power != null and power.has_water:
+		detail_label.text = "The water cooling takes the heat of rack %d out of the room. " % number \
+				+ ("Its cooling unit helps while a pipe leaks." if rack.has_cooling else "A cooling unit would help only while a pipe leaks.")
 	if not rack.has_cooling:
 		_offer("Buy a cooling unit for %s" % UiKit.money(Site.COOLING_PRICE), _state.cooling_problem(number, site_id))
 	var watts: float = _state.rack_watts(number, site_id)
