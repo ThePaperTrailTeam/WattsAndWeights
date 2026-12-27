@@ -24,7 +24,7 @@ const POT: Color = Tone.COPPER
 const COFFEE: Color = Color("5a3b22")
 
 const IDS: Array[String] = [
-	"shop", "inventory", "finances", "models", "chat", "mail", "news", "store", "jobs", "internet", "network", "contracts", "people", "research", "plans", "api", "bank", "rivals", "logbook", "shares", "future", "power", "goals", "display",
+	"shop", "inventory", "finances", "models", "chat", "mail", "news", "store", "jobs", "internet", "network", "contracts", "people", "research", "plans", "api", "bank", "rivals", "logbook", "shares", "future", "blueprint", "power", "goals", "display",
 	"bin", "shut_down",
 	"scheme_slat", "scheme_condiment", "scheme_teal", "scheme_contrast",
 	"wall_shutter", "wall_open", "wall_brick", "wall_hill", "wall_gpu",
@@ -264,6 +264,13 @@ static func _paint(p: Pen, id: String) -> void:
 			p.shape([7.0, 30.0, 10.0, 23.0, 22.0, 23.0, 25.0, 30.0], POT)
 			p.shape([28.0, 13.5, 27.1, 18.1, 24.5, 22.0, 20.6, 24.6, 16.0, 25.5, 11.4, 24.6, 7.5, 22.0, 4.9, 18.1, 4.0, 13.5, 4.9, 8.9, 7.5, 5.0, 11.4, 2.4, 16.0, 1.5, 20.6, 2.4, 24.5, 5.0, 27.1, 8.9], SKY)
 			p.blob([16.0, 5.5, 18.0, 11.5, 24.0, 13.5, 18.0, 15.5, 16.0, 21.5, 14.0, 15.5, 8.0, 13.5, 14.0, 11.5], PAPER)
+		"blueprint":
+			p.box(2.0, 4.0, 28.0, 24.0, BLUE)
+			p.mark([10.0, 11.0, 10.0, 17.0, 22.0, 17.0, 22.0, 21.0], PAPER, 1.5)
+			p.mark([16.0, 17.0, 16.0, 21.0], PAPER, 1.5)
+			p.flat(7.0, 8.0, 6.0, 4.0, SPOT)
+			p.flat(14.0, 21.0, 4.0, 4.0, PAPER)
+			p.flat(20.0, 21.0, 4.0, 4.0, PAPER)
 		"power":
 			p.box(4.0, 2.0, 24.0, 28.0, STEEL)
 			p.flat(8.0, 6.0, 16.0, 8.0, PAPER)
