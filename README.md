@@ -207,7 +207,7 @@ is slow, lower the light in the video options.
 - Shutters 99: shop, inventory, finances, models, chat, mail, news, store,
   odd jobs, internet, goals, and display settings. The office adds contracts,
   the network, and people
-- 28 things in the store, 92 news items, and 56 mails. Most jokes are dry
+- 28 things in the store, 92 news items, and 58 mails. Most jokes are dry
 - 7 speeds, from paused to 100 times
 - A garage door as the main menu. It rolls up, and you walk in. The light below
   it grows with the number of your PCs
