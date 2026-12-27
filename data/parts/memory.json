@@ -411,5 +411,20 @@
 			"size_gb": 128,
 			"sticks": 1
 		}
+	},
+	{
+		"id": "kingston_fury_ddr4_8gb_1x8",
+		"type": "memory",
+		"name": "8 GB (1 x 8 GB) DDR4-3200 FURY Beast",
+		"maker": "Kingston",
+		"launch": "2021-06-01",
+		"price": 45,
+		"watts": 0,
+		"source": "https://www.kingston.com/en/company/press/article/63152",
+		"specs": {
+			"ddr": 4,
+			"size_gb": 8,
+			"sticks": 1
+		}
 	}
 ]
