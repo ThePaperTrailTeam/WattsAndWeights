@@ -194,8 +194,8 @@ static func room_words(state: GameState, model: AiModel) -> String:
 	for machine: Machine in state.machines:
 		if machine.job == Machine.Job.SERVE:
 			bandwidth += machine.bandwidth_gbs
-	var now: int = floori(Market.capacity(bandwidth, state.live_model().params_b))
-	var then: int = floori(Market.capacity(bandwidth, model.params_b))
+	var now: int = floori(Market.capacity(bandwidth, state.live_model().work_b()))
+	var then: int = floori(Market.capacity(bandwidth, model.work_b()))
 	if then >= now:
 		return ""
 	return " It is larger, so your PCs can serve %s users with it, and not %s." % [UiKit.count(then), UiKit.count(now)]
@@ -366,7 +366,8 @@ static func recipe_words(state: GameState, model: AiModel) -> String:
 	var sources: PackedStringArray = PackedStringArray()
 	for id: String in recipe.data:
 		sources.append(DataSource.find(id).name)
-	return "Type: %s, %s, with %d bits.\nText: %s." % [ModelType.of(recipe.type).name, start, recipe.bits, ", ".join(sources)]
+	var build: String = "" if recipe.design == ModelDesign.PLAIN else ", build: %s" % ModelDesign.NAMES[recipe.design]
+	return "Type: %s%s, %s, with %d bits.\nText: %s." % [ModelType.of(recipe.type).name, build, start, recipe.bits, ", ".join(sources)]
 
 
 func _show_test(model: AiModel) -> void:
@@ -401,11 +402,13 @@ func _show_market(model: AiModel) -> void:
 	target_label.text = UiKit.count(floori(target))
 	UiKit.tip(target_label, "Better models attract more users. A higher price attracts fewer users.")
 	capacity_label.text = UiKit.count(floori(capacity))
-	var work: float = ModelType.of(model.recipe.type).work
+	var work: float = model.work()
+	var more: float = _state.effect("serve_users")
 	UiKit.tip(capacity_label, "The sum for all machines that serve this model:\n"
 			+ "memory speed in GB/s / (2 x %s billion parameters) x %s" % [
 				UiKit.number(model.params_b), Market.SERVE_SHARE]
-			+ ("" if work == 1.0 else "\n/ %s, the work for one user of this type" % UiKit.number(work)))
+			+ ("" if work == 1.0 else "\n/ %s, the work for one user of this model" % UiKit.number(work))
+			+ ("" if more == 1.0 else "\nx %s for the research, the free plan, and your partner" % UiKit.number(more)))
 	line_label.text = UiKit.count(floori(line))
 	UiKit.tip(line_label, InternetApp.state_text(_state) + " Each user needs a part of its speed.")
 	var limit: String = _state.user_limit() if product == null else \

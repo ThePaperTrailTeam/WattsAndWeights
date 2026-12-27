@@ -150,7 +150,7 @@ func refresh() -> void:
 		models_key.detail = "%s users" % paying
 		models_key.tooltip_text = "%s users pay now, on all of your PCs. This PC can serve %s users." % [
 			paying, UiKit.count(floori(Market.capacity(
-				machine.bandwidth_gbs, _state.live_model().params_b)))]
+				machine.bandwidth_gbs, _state.live_model().work_b()) * _state.effect("serve_users")))]
 	run_key.detail = "" if run == null else "%d %%" % floori(run.progress() * 100.0)
 	var busy: String = "" if is_idle else "stop the job first"
 	var reason: String = "Stop the job of %s first." % machine.name
@@ -237,9 +237,11 @@ func _show_serve(machine: Machine) -> void:
 	serve_key.tooltip_text = problem
 	if model == null or not problem.is_empty():
 		return
-	var room: float = Market.capacity(machine.bandwidth_gbs, model.params_b)
-	var help: String = "%s GB/s of card memory / (2 x %s billion parameters) x %s = %s users" % [
-		UiKit.number(machine.bandwidth_gbs), UiKit.number(model.params_b), Market.SERVE_SHARE, UiKit.count(floori(room))]
+	var room: float = Market.capacity(machine.bandwidth_gbs, model.work_b()) * _state.effect("serve_users")
+	var factor: float = _state.effect("serve_users") / model.work()
+	var help: String = "%s GB/s of card memory / (2 x %s billion parameters) x %s%s = %s users" % [
+		UiKit.number(machine.bandwidth_gbs), UiKit.number(model.params_b), Market.SERVE_SHARE,
+		"" if factor == 1.0 else " x %s" % UiKit.number(factor), UiKit.count(floori(room))]
 	serve_key.detail = "%s users" % UiKit.count(floori(room))
 	# An outage ends after some hours, so the limit here is the line with no outage.
 	var carried: float = _state.internet.plan().users()

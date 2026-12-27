@@ -13,6 +13,9 @@ var kind_page: VBoxContainer = UiKit.column(Palette.S8)
 var text_page: VBoxContainer = UiKit.column(2)
 var type_marks: PaperMarks
 var type_label: Label
+## The builds that the research opened. The page has no line for them before.
+var design_marks: PaperMarks
+var design_label: Label
 ## Goes to the next model that the run can start from. The first choice is a run from zero.
 var start_key: PaperButton
 var focus_marks: PaperMarks
@@ -25,6 +28,7 @@ var ticks: Dictionary[String, PaperChoice] = {}
 
 var _state: GameState
 var _focus_head: Label
+var _design_head: Label
 var _sources: Array[String] = []
 
 
@@ -36,6 +40,10 @@ func _init() -> void:
 		if not _starts().any(func(one: Array) -> bool: return one[0] == recipe.base_id and one[1] == recipe.base_rival):
 			_start_from([0, ""]))
 	type_label = _text(kind_page)
+	_design_head = UiKit.label("Build", "CapsLabel")
+	kind_page.add_child(_design_head)
+	design_marks = _marks(kind_page, func(id: String) -> void: recipe.design = id)
+	design_label = _text(kind_page)
 	kind_page.add_child(UiKit.label("Start", "CapsLabel"))
 	start_key = PaperButton.new()
 	start_key.tooltip_text = "A run from zero learns all of its text. A fine-tune takes a model that is ready, and it makes one score better in a tenth of the time.\nClick for the next one."
@@ -82,6 +90,7 @@ func refresh(tokens_b: float) -> void:
 		names.append(one.name)
 	type_marks.set_marks(ids, names, recipe.type)
 	type_label.text = "%s It needs %s of the training memory of a chat." % [type.about, _times(type.memory)] if type.memory != 1.0 else type.about
+	_show_design()
 	_show_start()
 	_focus_head.visible = recipe.is_tune()
 	focus_marks.visible = recipe.is_tune()
@@ -97,6 +106,22 @@ func refresh(tokens_b: float) -> void:
 	for id: String in ticks:
 		_show_source(ticks[id], DataSource.find(id), tokens_b)
 	text_label.text = _text_words(tokens_b)
+
+
+## A fine-tune keeps the build of its first model, so the marks are only for a run from zero.
+func _show_design() -> void:
+	var ids: PackedStringArray = PackedStringArray()
+	var names: PackedStringArray = PackedStringArray()
+	for id: String in ModelDesign.ALL:
+		if ModelDesign.problem(_state, id).is_empty():
+			ids.append(id)
+			names.append(ModelDesign.NAMES[id])
+	var is_open: bool = ids.size() > 1 and not recipe.is_tune()
+	for each: Control in [_design_head, design_marks, design_label] as Array[Control]:
+		each.visible = is_open
+	if is_open:
+		design_marks.set_marks(ids, names, recipe.design)
+		design_label.text = ModelDesign.ABOUT[recipe.design]
 
 
 ## The price and the danger of the text in one or two sentences.

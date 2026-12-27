@@ -95,3 +95,16 @@ func _garage() -> GameState:
 		s.inventory.append(type)
 	equal(s.assemble(build, "PC"), "", "a PC")
 	return s
+
+func test_the_paper_shows_the_builds_after_the_research() -> void:
+	var s: GameState = GameState.create(Catalog.new(), 7)
+	var form: RecipeForm = RecipeForm.new()
+	form.reset(s)
+	check(not form.design_marks.visible, "no line before the research")
+	s.lab().done.append("experts")
+	form.reset(s)
+	check(form.design_marks.visible, "two builds now")
+	form.design_marks.mark_chosen.emit(ModelDesign.EXPERTS)
+	equal(form.recipe.design, ModelDesign.EXPERTS, "the player selects one")
+	form.kind_page.free()
+	form.text_page.free()
