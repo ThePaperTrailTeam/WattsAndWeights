@@ -296,6 +296,22 @@ func test_the_sheet_on_the_wall_above_the_bench_has_an_area_for_text() -> void:
 		bench.free()
 
 
+func test_a_narrow_window_has_the_text_on_the_sheet_and_not_above_it() -> void:
+	var box: AABB = BenchLayout.wall_sheet_box()
+	for window: Vector2 in [Vector2(1280.0, 960.0), Vector2(1280.0, 1024.0)]:
+		var area: Rect2 = BenchLayout.wall_sheet_rect(window)
+		var edge: float = BenchLayout.project(Vector3(box.position.x, box.end.y, box.get_center().z), window).y
+		check(edge > 0.0 and area.position.y > edge, "the text starts below the top edge of the sheet at %s: %s" % [window, area])
+		check(area.size.x >= 640.0 and area.size.y >= 76.0, "it has room for a title and a row of values at %s: %s" % [window, area.size])
+		# The sides of the sheet lean, so the lowest line of the area is the narrow one.
+		var low_left: Vector2 = BenchLayout.project(box.position, window)
+		var high_left: Vector2 = BenchLayout.project(Vector3(box.position.x, box.end.y, box.position.z), window)
+		var low_right: Vector2 = BenchLayout.project(Vector3(box.position.x, box.position.y, box.end.z), window)
+		var high_right: Vector2 = BenchLayout.project(Vector3(box.position.x, box.end.y, box.end.z), window)
+		check(area.end.y <= low_left.y and area.position.x >= _line_x(high_left, low_left, area.end.y) - 1.0
+				and area.end.x <= _line_x(high_right, low_right, area.end.y) + 1.0, "the area is on the paper at %s" % window)
+
+
 func test_the_bench_draws_for_a_new_light_only_some_times_in_a_second() -> void:
 	var noon: PackedFloat32Array = PackedFloat32Array([1.0, 1.0, 0.0, 0.0])
 	check(WorldBench.light_changes(PackedFloat32Array(), noon, 0.0), "the first light gives a picture")

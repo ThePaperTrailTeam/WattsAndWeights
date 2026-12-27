@@ -9,6 +9,8 @@ extends RefCounted
 ## 16:9 or wider. A narrower window gets a larger angle, so that it shows the same width
 ## of the bench.
 const FOV_WIDE: float = 47.0
+## The height of the text on the wide sheet in a view of 1280 x 720, in pixels.
+const SHEET_TEXT: float = 110.0
 ## The camera looks down at this angle. The eyes are this far above the top of the bench.
 const TILT: float = 66.0
 const EYE_HEIGHT: float = 0.84
@@ -216,18 +218,32 @@ static func wall_sheet_box() -> AABB:
 
 
 ## The part of the sheet on the wall that the view shows, in pixels: from the low edge of
-## the sheet to the top of the view.
+## the sheet to the top of the view. A narrow window shows the full sheet: then the area ends below the tape
+## at the top of the sheet.
 static func wall_sheet_rect(size: Vector2) -> Rect2:
 	var box: AABB = wall_sheet_box()
+	var top: float = 0.0
+	for place: Transform3D in wall_tapes():
+		if place.origin.y > box.get_center().y:
+			for corner: Vector3 in _strip_corners(place):
+				top = maxf(top, ceilf(project(corner, size).y))
 	var low_left: Vector2 = project(Vector3(box.position.x, box.position.y, box.position.z), size)
 	var low_right: Vector2 = project(Vector3(box.position.x, box.position.y, box.end.z), size)
+	# The text needs only the upper part of a full sheet, and this part is wider than the low edge.
 	var low: float = minf(low_left.y, low_right.y)
+	if top > 0.0:
+		low = minf(low, top + SHEET_TEXT * minf(size.x / 1280.0, size.y / 720.0))
 	# The sides of the sheet lean out at the top of the view. The area is the part between them.
-	var top_left: Vector2 = project(Vector3(box.position.x, box.position.y + 0.08, box.position.z), size)
-	var top_right: Vector2 = project(Vector3(box.position.x, box.position.y + 0.08, box.end.z), size)
-	var left: float = maxf(low_left.x, lerpf(low_left.x, top_left.x, clampf(low_left.y / maxf(low_left.y - top_left.y, 0.001), 0.0, 1.0)))
-	var right: float = minf(low_right.x, lerpf(low_right.x, top_right.x, clampf(low_right.y / maxf(low_right.y - top_right.y, 0.001), 0.0, 1.0)))
-	return Rect2(Vector2(ceilf(left), 0.0), Vector2(floorf(right) - ceilf(left), floorf(low)))
+	var high_left: Vector2 = project(Vector3(box.position.x, box.position.y + 0.08, box.position.z), size)
+	var high_right: Vector2 = project(Vector3(box.position.x, box.position.y + 0.08, box.end.z), size)
+	var left: float = maxf(_side_x(low_left, high_left, top), _side_x(low_left, high_left, low))
+	var right: float = minf(_side_x(low_right, high_right, top), _side_x(low_right, high_right, low))
+	return Rect2(Vector2(ceilf(left), top), Vector2(floorf(right) - ceilf(left), floorf(low) - top))
+
+
+## The place from left to right of a side of the sheet at one height of the view. The side goes through two points.
+static func _side_x(low: Vector2, high: Vector2, y: float) -> float:
+	return lerpf(low.x, high.x, (low.y - y) / maxf(low.y - high.y, 0.001))
 
 
 ## The space that the tape at the two low corners takes from the left side and from the right side of

@@ -234,7 +234,7 @@ func test_nothing_on_the_wall_sheet_touches_the_tape() -> void:
 	await arrive(main)
 	for is_large: bool in [false, true]:
 		main.settings.choose("large_text", is_large)
-		for window: Vector2i in [Vector2i(1280, 720), Vector2i(1280, 800), Vector2i(1920, 1080)]:
+		for window: Vector2i in [Vector2i(1280, 720), Vector2i(1280, 800), Vector2i(1024, 768), Vector2i(1920, 1080)]:
 			tree.root.size = window
 			await frames(4)
 			for name: String in many:
