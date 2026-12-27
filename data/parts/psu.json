@@ -247,5 +247,19 @@
 		"specs": {
 			"capacity_w": 1600
 		}
+	},
+	{
+		"id": "fsp_cannon_pro_2500",
+		"type": "psu",
+		"name": "Cannon Pro 2500W",
+		"maker": "FSP",
+		"launch": "2023-12-18",
+		"price": 550,
+		"watts": 0,
+		"source": "https://www.thefpsreview.com/2023/12/18/fsp-shows-off-new-lineup-including-its-cannon-pro-2500w-80-plus-platinum-atx-3-1-psu-featuring-four-12v-2x6-pcie-gen-5-connectors/",
+		"server": true,
+		"specs": {
+			"capacity_w": 2500
+		}
 	}
 ]
