@@ -159,7 +159,7 @@ func _glow_of(rack: int) -> Color:
 func _first_steps() -> Array[Callable]:
 	return [
 		_make_shell, _make_floor, _make_marks, _make_coolers, _make_store_things, _make_words, _make_window, _in_control.bind(_make_control_walls),
-		_in_control.bind(_make_counter), _in_control.bind(_make_control_computer), _in_control.bind(_make_control_things), _make_bench, _make_bench_things, _make_bench_tools, _make_wall_things, _make_emergency, _make_lights,
+		_in_control.bind(_make_counter), _in_control.bind(_make_control_computer), _in_control.bind(_make_control_things), _in_control.bind(_make_control_notes), _make_bench, _make_bench_things, _make_bench_tools, _make_wall_things, _make_emergency, _make_lights,
 	]
 
 
@@ -436,6 +436,41 @@ func _make_control_things() -> void:
 	lamp.rod(0.17, 0.03, OfficeProps.white_plastic(), at - Vector3(0.0, 0.015, 0.0), Vector3.ZERO, 32)
 	lamp.rod(0.15, 0.03, _lamp("control", Color(1.0, 0.8, 0.55), 2.2), at - Vector3(0.0, 0.04, 0.0), Vector3.ZERO, 32)
 	lamp.node(self, false)
+
+
+## The papers on the walls of the control room. Each one has its tape above its text.
+func _make_control_notes() -> void:
+	var b: WorldBatch = WorldBatch.new()
+	var wall: float = HallLayout.CONTROL.end.z - 0.0225
+	var side: float = HallLayout.CONTROL.end.x - 0.003
+	var fish: Transform3D = WorldBatch.place(Vector3(4.42, 1.72, wall), Vector3(0.0, 180.0, -1.0))
+	var smell: Transform3D = WorldBatch.place(Vector3(1.5, 1.6, wall), Vector3(0.0, 180.0, 1.5))
+	var wave: Transform3D = WorldBatch.place(Vector3(1.24, 1.32, wall), Vector3(0.0, 180.0, -2.0))
+	var rules: Transform3D = WorldBatch.place(Vector3(side, 1.55, -1.2), Vector3(0.0, -90.0, 1.0))
+	HallProps.note(b, fish, Vector2(0.42, 0.56))
+	HallProps.note(b, smell, Vector2(0.21, 0.297))
+	HallProps.note(b, wave, Vector2(0.15, 0.15))
+	HallProps.note(b, rules, Vector2(0.3, 0.42))
+	b.node(self)
+	var fish_ink: WorldBatch = WorldBatch.new()
+	for row: int in 3:
+		_fish(fish_ink, fish * Transform3D(Basis.IDENTITY, Vector3(-0.06, 0.1 - 0.13 * float(row), 0.0012)), 0.2 - 0.03 * float(row), [Color(0.2, 0.3, 0.36), Color(0.3, 0.28, 0.2), Color(0.16, 0.24, 0.22)][row])
+	fish_ink.node(self, false)
+	_print(self, "KNOW YOUR FISH", fish * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.205, 0.0014)), 0.0005, Color(0.05, 0.14, 0.26))
+	for row: int in 3:
+		_print(self, ["cod", "not cod", "also cod"][row], fish * Transform3D(Basis.IDENTITY, Vector3(0.13, 0.1 - 0.13 * float(row), 0.0014)), 0.00032, Color(0.1, 0.1, 0.12))
+	_text(self, "smell of fish:\nstill here.\n\nasked again:\nstill here.", smell * Transform3D(Basis.IDENTITY, Vector3(0.0, -0.01, 0.0014)), 0.00029)
+	_text(self, "please\nwave back", wave * Transform3D(Basis.IDENTITY, Vector3(0.0, -0.012, 0.0014)), 0.00028, Color(0.4, 0.05, 0.04))
+	_text(self, "night shift\n\n1. do not nap\n2. do not nap\n   in rack C\n3. it is warm,\n   we know", rules * Transform3D(Basis.IDENTITY, Vector3(0.0, -0.01, 0.0014)), 0.0004)
+
+
+## A small print of a fish: a body, a tail, and an eye.
+func _fish(b: WorldBatch, at: Transform3D, long: float, color: Color) -> void:
+	var ink: StandardMaterial3D = WorldMats.ink(color)
+	b.add(WorldKit.rod(0.5, 0.001, 24), ink, at * Transform3D(Basis.IDENTITY.scaled(Vector3(long, long * 0.34, 1.0)), Vector3.ZERO) * WorldBatch.place(Vector3.ZERO, Vector3(90.0, 0.0, 0.0)))
+	for end: float in [-1.0, 1.0]:
+		b.box(Vector3(long * 0.22, long * 0.07, 0.001), ink, Vector3(-long * 0.52, end * long * 0.07, 0.0), 0.0, Vector3(0.0, 0.0, -38.0 * end), at)
+	b.rod(long * 0.02, 0.001, WorldMats.ink(Color(0.8, 0.79, 0.74)), Vector3(long * 0.36, long * 0.04, 0.0006), Vector3(90.0, 0.0, 0.0), 10, at)
 
 
 # ------------------------------------------------------------------- the work place
