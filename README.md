@@ -195,16 +195,18 @@ is slow, lower the light in the video options.
   in the shop, and a control room behind a window
 - Server plans: build one good server, save it as a plan, and order copies. They
   stand in the racks on the second morning, and one click gives all of them work
+- An API: other companies pay for each million tokens. They want much at noon and
+  little at night, and they leave if too many requests get no answer
 - Contracts with 12 companies. They pay more for a better model, and they want
   money back if the service is down for too long
 - Dead parts and power cuts in the office. A spare part on the shelf ends a
   fault sooner
 - A technician who changes dead parts, and a salesperson who brings contracts
-- 28 goals on the sticky note, the last one at 10,000 dollars a day
+- 29 goals on the sticky note, the last one at 10,000 dollars a day
 - Shutters 99: shop, inventory, finances, models, chat, mail, news, store,
   odd jobs, internet, goals, and display settings. The office adds contracts,
   the network, and people
-- 28 things in the store, 92 news items, and 55 mails. Most jokes are dry
+- 28 things in the store, 92 news items, and 56 mails. Most jokes are dry
 - 7 speeds, from paused to 100 times
 - A garage door as the main menu. It rolls up, and you walk in. The light below
   it grows with the number of your PCs

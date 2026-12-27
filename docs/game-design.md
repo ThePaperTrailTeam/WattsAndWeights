@@ -145,8 +145,8 @@ last PCs, and no goal after the guide. These four things close them.
 - **The ways:** G goes between the garage and the office, and H goes to the hall. In the hall, G goes
   to the office and H goes to the garage. A, W, D, and S work as in each other room.
 - **The shop** sells server parts only to a company with a hall.
-- **The goals** after the offer: the hall, the first server, the first order of copies, one full rack, $3,000 a day, two full
-  racks, $5,000 a day, and $10,000 a day.
+- **The goals** after the offer: the hall, the first server, the first order of copies, one full rack, the first money
+  from the API, $3,000 a day, two full racks, $5,000 a day, and $10,000 a day.
 
 ### The server plans
 
@@ -163,6 +163,25 @@ last PCs, and no goal after the guide. These four things close them.
 - **One command** starts or stops the service on all copies of a plan. A copy with a dead part stays out.
 - **An old save** has no plans, and it works as before. If a part of an order is gone from the catalog,
   the order goes away and the player gets the money back.
+
+### The API
+
+- **Other companies send requests** to the live model and pay for each million tokens. The model needs
+  a quality of 50. Only the PCs of the hall answer. A contract uses the office first and then the hall,
+  and it always comes before the API. The subscribers get the room that is left.
+- **The day:** the customers want the most at 14:00. At 02:00 they want 24 percent of it. The mean is 62 percent.
+- **The market price** of a user is the pay of a contract, with 10 million tokens for a user and month:
+  $9.83 for a million tokens at quality 60, and $24.57 at quality 70.
+- **The customers** start with 300 users at the peak and grow by 1.2 percent each day. A price below the
+  market brings them faster, up to three times. At most, 250 x (quality - 40) users come at the
+  market price. A price above it keeps many of them away.
+- **An answer for each request:** if less than 90 percent of a day's requests get an answer, nobody new comes. Below
+  60 percent, 3 percent of the customers leave each day.
+- **The choice:** a low price fills a new hall, and a price of about 1.2 to 1.4 times the market earns the most in
+  a full one. A hall that is busy with the API earns about as much as the same users in contracts.
+- **The program API** opens and closes it, sets the price, and shows the 24 hours in a chart: the
+  requests with and without an answer, and the room of the hall.
+- **An old save** has a closed API.
 
 ### The internet of the garage
 
