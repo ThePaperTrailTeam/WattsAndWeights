@@ -455,7 +455,7 @@ func step_hour() -> void:
 		_check_goals()
 	LineRules._step_internet(self)
 	_step_repairs()
-	_step_faults()
+	FaultRules._step_faults(self)
 	_send()
 
 
@@ -1307,82 +1307,6 @@ func _read_rooms() -> void:
 ## No more users than this can pay.
 func _user_limit() -> float:
 	return minf(minf(target_users(), capacity()), line_users())
-
-
-## The faults and the power cuts of the places with racks, at the end of the hour.
-func _step_faults() -> void:
-	var count: int = _events.size()
-	for site: Site in sites:
-		if not site.has_racks():
-			continue
-		if site.power != null:
-			_step_hall_power(site)
-		_step_cut(site)
-		for machine: Machine in machines:
-			if machine.site_id == site.id and machine.is_on and FaultBook.is_fault(rng.seed, machine.id, hour):
-				_break_part(machine)
-	if _events.size() > count:
-		_set_rates(_all_watts(), _user_limit())
-
-
-## The works, the leaks, and the test run of the hall.
-func _step_hall_power(site: Site) -> void:
-	for event: Dictionary in site.power.step(hour, rng.seed):
-		_events.append(event)
-		if event.has("cost"):
-			_pay("power", -event["cost"])
-
-
-## All batteries are full again, and each PC with a good breaker and good parts is on.
-func _power_on(site: Site) -> void:
-	for one: Site.Rack in site.racks:
-		one.ups_wh = Site.UPS_WH if one.has_ups else 0.0
-	for machine: Machine in machines_in(site.id):
-		machine.is_on = has_power(machine)
-
-
-func _step_cut(site: Site) -> void:
-	if site.cut_until > 0 and hour >= site.cut_until:
-		site.cut_until = 0
-		if site.power != null:
-			site.power.is_running = false
-		_power_on(site)
-		_events.append({"type": "power_back", "site": site.id})
-	elif site.is_cut() and site.power != null and site.power.has_generator:
-		# The generator needs the first hour of the cut to start.
-		site.power.is_running = true
-		_power_on(site)
-		_events.append({"type": "generator_on"})
-	if site.cut_until > 0 or hour < site.since + FaultBook.QUIET_DAYS * 24:
-		return
-	var time: Vector2i = FaultBook.cut(rng.seed, hour, site.id) if site.power == null else HallPower.cut(rng.seed, hour)
-	if time.x != hour:
-		return
-	if site.power != null and site.power.has_line and not HallPower.is_harbor_cut(rng.seed, hour):
-		site.power.line_out_until = time.y
-		_events.append({"type": "power_line_cut", "hours": time.y - time.x, "until": "%02d:00" % (time.y % 24)})
-		return
-	site.cut_until = time.y
-	_events.append({
-		"type": "power_cut", "site": site.id, "hours": time.y - time.x, "until": "%02d:00" % (time.y % 24)})
-	for machine: Machine in machines_in(site.id):
-		if machine.is_on and not has_power(machine):
-			machine.is_on = false
-			if FaultBook.is_hurt(rng.seed, machine.id, hour):
-				_break_part(machine)
-
-
-## One part of this machine dies. The machine keeps its job for the time after the repair.
-func _break_part(machine: Machine) -> void:
-	var part: Part = FaultBook.dead_part(machine.build, rng.seed, machine.id, hour)
-	if part == null:
-		return
-	machine.dead_part = part.id
-	machine.is_on = false
-	_events.append({
-		"type": "pc_fault", "machine": machine.name, "machine_id": machine.id, "part": part.name,
-		"has_spare": inventory.has(part.id),
-	})
 
 
 func _step_money(watts: float, limit: float, rent: float) -> void:

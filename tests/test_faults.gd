@@ -51,7 +51,7 @@ func test_a_dead_part_stops_the_pc_until_a_spare_one_is_in() -> void:
 	var s: GameState = _office(1)
 	var machine: Machine = s.machines[0]
 	equal(s.rent_out(machine.id), "", "rent")
-	s._break_part(machine)
+	FaultRules._break_part(s, machine)
 	var dead: String = machine.dead_part
 	check(not dead.is_empty() and not machine.is_on, "it is off")
 	equal(machine.job, Machine.Job.RENT, "it keeps its job")
@@ -72,7 +72,7 @@ func test_a_dead_part_stops_the_pc_until_a_spare_one_is_in() -> void:
 
 func test_a_breaker_does_not_start_a_pc_with_a_dead_part() -> void:
 	var s: GameState = _office(2)
-	s._break_part(s.machines[0])
+	FaultRules._break_part(s, s.machines[0])
 	s.find_site(Site.OFFICE).breaker_on = false
 	PowerRules._turn_off(s, Site.OFFICE)
 	equal(s.reset_breaker(Site.OFFICE), "", "reset")
@@ -111,10 +111,10 @@ func test_a_run_goes_on_without_the_dead_pc() -> void:
 	var s: GameState = _office(2)
 	equal(s.start_training(s.machines[0].id, "Team", 0.3, 10.0, [s.machines[1].id]), "", "a run")
 	var run: TrainingRun = s.runs[0]
-	s._break_part(s.machines[0])
+	FaultRules._break_part(s, s.machines[0])
 	check(s.run_speed(run) > 0.0, "the other PC works")
 	equal(run.machine_ids.size(), 2, "both stay in the run")
-	s._break_part(s.machines[1])
+	FaultRules._break_part(s, s.machines[1])
 	equal(s.run_speed(run), 0.0, "it waits")
 
 
@@ -196,7 +196,7 @@ func test_the_faults_are_in_the_save() -> void:
 	var s: GameState = _office(2)
 	s.cash = 9000.0
 	s.buy_ups(1)
-	s._break_part(s.machines[0])
+	FaultRules._break_part(s, s.machines[0])
 	var time: Vector2i = FaultBook.cut(s.rng.seed, FaultBook.CUT_DAYS * 24)
 	while s.hour < time.x:
 		s.step_hour()
@@ -214,7 +214,7 @@ func test_the_faults_are_in_the_save() -> void:
 func test_a_wrong_dead_part_makes_a_bad_save() -> void:
 	var s: GameState = _office(1)
 	_add(s, Site.GARAGE)
-	s._break_part(s.machines[0])
+	FaultRules._break_part(s, s.machines[0])
 	var d: Dictionary = s.to_dict()
 	d["machines"][0]["dead"] = "psu_big"
 	equal(GameState.from_dict(d, s.catalog, s.item_catalog), null, "a part that is not in the PC")

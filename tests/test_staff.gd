@@ -31,7 +31,7 @@ func _count(type: String) -> int:
 
 ## Kills one part of a PC, with a spare part or without one.
 func _kill(s: GameState, machine: Machine, has_spare: bool = true) -> void:
-	s._break_part(machine)
+	FaultRules._break_part(s, machine)
 	check(not machine.dead_part.is_empty(), "a part is dead")
 	if has_spare:
 		s.inventory.append(machine.dead_part)
