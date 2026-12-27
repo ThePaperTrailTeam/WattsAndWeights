@@ -15,7 +15,7 @@ const TOKENS_PER_USER: float = 10.0
 ## The companies want no model below this quality. Above `ZERO`, each point brings `USERS_PER_POINT`.
 const MIN_QUALITY: float = 50.0
 const ZERO: float = 40.0
-const USERS_PER_POINT: float = 250.0
+const USERS_PER_POINT: float = 100.0
 ## The customers of the first day, as the users of their peak hour.
 const START: float = 300.0
 ## The customers grow by this part each day at the market price. Half of the price brings them four times as
