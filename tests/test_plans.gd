@@ -259,6 +259,19 @@ func test_the_outlook_counts_all_that_stands_and_comes() -> void:
 	equal(s.order_copies(plan.id, 3), "", "the order goes all the same")
 
 
+func test_the_first_order_is_a_goal() -> void:
+	var s: GameState = _hall(1)
+	var id: int = _plan(s)
+	s.is_hall_offered = true
+	s.is_office_offered = true
+	s.goals_done = Goals.LIST + Goals.OFFICE + (["hall", "first_server"] as Array[String])
+	equal(s.goal(), "first_copies", "after the first server")
+	equal(Goals.progress("first_copies", s), Vector2(0, 1), "a plan is not enough")
+	s.order_copies(id, 1)
+	check(s.goals_done.has("first_copies"), "the order is enough")
+	equal(s.goal(), "server_rack", "the next one")
+
+
 func test_a_save_keeps_plans_and_orders() -> void:
 	var s: GameState = _hall(2)
 	var id: int = _plan(s)

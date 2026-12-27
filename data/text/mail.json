@@ -562,6 +562,13 @@
 			"body": "I saw the photo. That is not a PC. That is a PC that went to a gym and does not talk about anything else.\n\nI read that such a machine wants cold air at the front and nothing at the back. I want the same, but nobody builds me a hall.\n\nIt looks a bit lonely in there. Maybe buy it a friend.\n\nRobin"
 		}
 	],
+	"goal_first_copies": [
+		{
+			"from": "Parts Barn",
+			"subject": "Your builder",
+			"body": "We have your plan. The builder read it two times and asked who made it. We said you did. She said the cables are honest work.\n\nShe builds each copy by hand, tests it, and puts it into your rack on the second morning. She also puts a number on the tape, because she cannot see a difference between them. Nobody can.\n\nPlease do not send a plan with one screw too many. She counts them.\n\nParts Barn"
+		}
+	],
 	"goal_server_rack": [
 		{
 			"from": "Voltwell Power",

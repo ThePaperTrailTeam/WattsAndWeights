@@ -109,6 +109,11 @@
 		"text": "Put one server into the rack of the hall. It needs a server case, and Parts Barn has them now.",
 		"done": "One server in a hall for 32. It looks like the first guest at a party."
 	},
+	"first_copies": {
+		"name": "One more of those",
+		"text": "Save the first server as a plan, and order a copy. The program Server plans does both, and a builder does the rest.",
+		"done": "You ordered a server without a screwdriver. The screwdriver did not take it well."
+	},
 	"server_rack": {
 		"name": "Four of a kind",
 		"text": "Have four servers in the hall. That is one full rack.",
