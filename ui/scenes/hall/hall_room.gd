@@ -31,6 +31,8 @@ static func state_of(game: GameState, no_light: Array[int] = [], first_light: Ar
 	hour = game.hour if hour < 0 else hour
 	out.load_step = load_step(game, hour)
 	var other: Dictionary[int, HallWorld.Show] = _other_shift(game, hour)
+	out.has_generator = site.power.has_generator
+	out.generator_runs = site.power.is_running
 	for rack: Site.Rack in site.racks:
 		var shown: HallWorld.RackState = HallWorld.RackState.new()
 		shown.breaker_on = rack.breaker_on

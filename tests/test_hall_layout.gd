@@ -5,7 +5,8 @@ const WINDOWS: Array[Vector2] = [Vector2(1280.0, 720.0), Vector2(1280.0, 800.0),
 
 
 func test_no_large_thing_overlaps_another_one() -> void:
-	var boxes: Dictionary[String, AABB] = {"bench": HallLayout.bench_box(), "breaker": HallLayout.BREAKER, "cart": HallLayout.CART}
+	var boxes: Dictionary[String, AABB] = {"bench": HallLayout.bench_box(), "breaker": HallLayout.BREAKER, "cart": HallLayout.CART,
+			"generator": HallLayout.GENERATOR}
 	for rack: int in HallLayout.RACKS:
 		boxes["rack %d" % rack] = HallLayout.rack_box(rack)
 	for index: int in HallLayout.COOLERS:

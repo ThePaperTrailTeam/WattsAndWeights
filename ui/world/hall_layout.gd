@@ -64,6 +64,8 @@ const DRAIN_TO: float = 3.0
 
 ## The main breaker box, and the emergency lamp above it: the middle of its back.
 const BREAKER: AABB = AABB(Vector3(3.97, 1.43, 0.0), Vector3(0.48, 0.5, 0.1))
+## The generator stands between the cart and the bench.
+const GENERATOR: AABB = AABB(Vector3(3.02, 0.0, 0.1), Vector3(0.62, 0.94, 1.25))
 const EMERGENCY_AT: Vector3 = Vector3(4.2, 2.3, 0.0)
 
 ## The door of the cold store is in the wall behind the camera, and the window of the control room shows it:

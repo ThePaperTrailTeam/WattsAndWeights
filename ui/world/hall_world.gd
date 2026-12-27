@@ -77,6 +77,8 @@ class State:
 	var breaker_on: bool = true
 	## True while the street gives no power.
 	var is_power_cut: bool = false
+	var has_generator: bool = false
+	var generator_runs: bool = false
 	var racks: Array[RackState] = []
 	## How much work the customers give to the servers now: a step of `LOADS`.
 	var load_step: int = LOADS.size() - 1
@@ -149,7 +151,9 @@ func _show_lamps(part: Dictionary[String, float]) -> void:
 ## The parts of the room that the state asks for, and a text for the state of each part.
 func _wanted() -> Dictionary[String, String]:
 	var out: Dictionary[String, String] = {}
-	out["boxes" if _state.is_first_day else "work"] = ""
+	out["boxes" if _state.is_first_day else "work"] = "/generator" if _state.has_generator else ""
+	if _state.has_generator:
+		out["generator"] = "runs" if _state.generator_runs else ("waits" if has_power() else "starts")
 	out["tubes"] = ""
 	for rack: int in mini(_state.racks.size(), HallLayout.RACKS):
 		var it: RackState = _state.racks[rack]
@@ -203,6 +207,8 @@ func _make_piece(piece: Node3D, words: PackedStringArray) -> void:
 			_make_rack(piece, words[1].to_int())
 		"pc":
 			_make_server(piece, words[1].to_int(), words[2].to_int())
+		"generator":
+			_make_generator(piece)
 		"cooling":
 			_make_cooling(piece, words[1].to_int())
 		"dark":
@@ -620,7 +626,9 @@ func _make_work(piece: Node3D) -> void:
 	var bench: AABB = HallLayout.bench_box()
 	OfficeProps.carton(b, WorldBatch.place(Vector3(bench.get_center().x + 0.04, 0.262, bench.position.z + 0.45), Vector3(0.0, -86.0, 0.0)), Vector3(0.46, 0.3, 0.42))
 	OfficeProps.carton(b, WorldBatch.place(Vector3(bench.get_center().x + 0.02, 0.262, bench.end.z - 0.55), Vector3(0.0, -93.0, 0.0)), Vector3(0.4, 0.24, 0.36), 0.9)
-	HallProps.fish_box(b, WorldBatch.place(Vector3(3.24, 0.0, 0.32), Vector3(0.0, 4.0, 0.0)), false)
+	# The generator takes the place of the last fish box.
+	if not _state.has_generator:
+		HallProps.fish_box(b, WorldBatch.place(Vector3(3.24, 0.0, 0.32), Vector3(0.0, 4.0, 0.0)), false)
 	WorldProps.mug(b, WorldBatch.place(Vector3(bench.end.x - 0.12, bench.end.y, bench.position.z + 0.1), Vector3(0.0, 130.0, 0.0)))
 	# A paper on the glass of the window.
 	var note: Transform3D = WorldBatch.place(Vector3(3.6, 2.02, -0.0552), Vector3(0.0, 0.0, 1.5))
@@ -629,7 +637,8 @@ func _make_work(piece: Node3D) -> void:
 	_text(piece, "fish cart no. 3. no fish.", tape * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, 0.0009)), 0.0002)
 	_text(piece, "this is\na window.\n\nthe door is\nbehind you.", note * Transform3D(Basis.IDENTITY, Vector3(0.0, -0.01, 0.0014)), 0.00036)
 	_text(piece, "still\na window.", note * WorldBatch.place(Vector3(0.0, 0.0, -0.0014), Vector3(0.0, 180.0, 0.0)), 0.00036)
-	_print(piece, "MACKEREL", WorldBatch.place(Vector3(3.24, 0.0, 0.32), Vector3(0.0, 4.0, 0.0)) * Transform3D(Basis.IDENTITY, Vector3(-0.08, 0.13, 0.1812)), 0.0008, Color(0.05, 0.16, 0.36))
+	if not _state.has_generator:
+		_print(piece, "MACKEREL", WorldBatch.place(Vector3(3.24, 0.0, 0.32), Vector3(0.0, 4.0, 0.0)) * Transform3D(Basis.IDENTITY, Vector3(-0.08, 0.13, 0.1812)), 0.0008, Color(0.05, 0.16, 0.36))
 	var tools: Vector3 = Vector3(HallLayout.ROOM.end.x - 0.05, 1.54, bench.get_center().z)
 	_model("cross_pein_hammer", tools + Vector3(0.0, 0.03, -0.78), Vector3(0.0, -90.0, 3.0), piece)
 	_model("pipe_wrench", tools + Vector3(0.0, 0.03, -0.56), Vector3(0.0, -90.0, -2.0), piece)
@@ -785,6 +794,20 @@ func _make_cooling(piece: Node3D, rack: int) -> void:
 	var b: WorldBatch = WorldBatch.new()
 	HallProps.rack_cooling(b, Transform3D(Basis.IDENTITY, Vector3(HallLayout.rack_x(rack), OfficeLayout.RACK.y, HallLayout.RACK_FRONT)), _led("display" if rack_runs(rack) else "none"))
 	b.node(piece)
+
+
+## The generator with its plate and a paper about the test run.
+func _make_generator(piece: Node3D) -> void:
+	var b: WorldBatch = WorldBatch.new()
+	var lamp: String = "green" if _state.generator_runs else ("display" if has_power() else "bar 3")
+	PowerProps.generator(b, _led(lamp), _led("display"))
+	var box: AABB = HallLayout.GENERATOR
+	var front: Transform3D = Transform3D(Basis.IDENTITY, Vector3(box.get_center().x, 0.0, box.end.z - 0.0148))
+	var side: Transform3D = WorldBatch.place(Vector3(box.position.x + 0.0075, 0.62, box.get_center().z + 0.27), Vector3(0.0, -90.0, 1.5))
+	HallProps.note(b, side, Vector2(0.24, 0.17))
+	b.node(piece)
+	_print(piece, "DRUMLIN 100", front * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.835, 0.0012)), 0.00052, Color(0.05, 0.045, 0.04))
+	_text(piece, "test run: day 1.\near plugs: in\nthe fuel tank.", side * Transform3D(Basis.IDENTITY, Vector3(0.0, -0.008, 0.0014)), 0.00031)
 
 
 ## The light of one rack on the floor at night. It starts at the front of the rack and goes away from it, so it

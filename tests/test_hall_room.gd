@@ -43,6 +43,17 @@ func test_the_room_shows_the_racks_of_the_hall() -> void:
 	equal(shown.racks[0].switch_level, 1, "the switch")
 
 
+func test_the_room_shows_the_generator() -> void:
+	var s: GameState = _state(1)
+	var shown: HallWorld.State = HallRoom.state_of(s)
+	equal([shown.has_generator, shown.generator_runs], [false, false], "nothing at the start")
+	var power: HallPower = s.hall_power()
+	power.has_generator = true
+	power.is_running = true
+	shown = HallRoom.state_of(s)
+	equal([shown.has_generator, shown.generator_runs], [true, true], "it runs")
+
+
 func test_the_first_day_ends_with_the_first_server() -> void:
 	check(HallRoom.state_of(_state(0)).is_first_day, "the first day")
 	check(not HallRoom.state_of(_state(1)).is_first_day, "a server is there")

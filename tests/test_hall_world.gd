@@ -216,6 +216,7 @@ func test_the_hall_adds_no_kind_of_material() -> void:
 		rack.has_ups = true
 	state.racks[2].servers[1] = HallWorld.Server.new(500, "PC", TestParts.rack_case(), HallWorld.Show.BAD)
 	state.racks[7].servers[3] = null
+	state.has_generator = true
 	var hall: HallWorld = _world(state)
 	var garage: GarageWorld = GarageWorld.new()
 	garage.build()
@@ -226,6 +227,17 @@ func test_the_hall_adds_no_kind_of_material() -> void:
 		check(known.has(kind), "a new kind for %s: %s" % [used[kind], kind])
 	hall.free()
 	garage.free()
+
+
+func test_the_generator_is_in_the_room_when_the_hall_has_it() -> void:
+	var world: HallWorld = _world(_state([4, 1]))
+	equal(_count(world, "generator"), 0, "not at the start")
+	var state: HallWorld.State = _state([4, 1])
+	state.has_generator = true
+	world.set_state(state)
+	_finish(world)
+	equal(_count(world, "generator"), 1, "the generator")
+	world.free()
 
 
 ## The paper of the workshop is on the board behind the bench, so nothing can be in front of its low edge.
