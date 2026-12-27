@@ -1481,5 +1481,62 @@
 			"efficiency": 0.25,
 			"fans": 2
 		}
+	},
+	{
+		"id": "asrock_rx_6600_xt",
+		"type": "gpu",
+		"name": "Radeon RX 6600 XT Challenger D",
+		"maker": "ASRock",
+		"launch": "2021-08-11",
+		"price": 379,
+		"watts": 160,
+		"source": "https://www.asrock.com/Graphics-Card/AMD/Radeon%20RX%206600%20XT%20Challenger%20D%208GB%20OC/",
+		"specs": {
+			"vram_gb": 8,
+			"tflops": 10.62,
+			"bandwidth_gbs": 256,
+			"length_mm": 269,
+			"slots": 2,
+			"efficiency": 0.3,
+			"fans": 2
+		}
+	},
+	{
+		"id": "asrock_rx_6600",
+		"type": "gpu",
+		"name": "Radeon RX 6600 Challenger D",
+		"maker": "ASRock",
+		"launch": "2021-10-13",
+		"price": 329,
+		"watts": 132,
+		"source": "https://www.asrock.com/Graphics-Card/AMD/Radeon%20RX%206600%20Challenger%20D%208GB/",
+		"specs": {
+			"vram_gb": 8,
+			"tflops": 8.93,
+			"bandwidth_gbs": 224,
+			"length_mm": 269,
+			"slots": 2,
+			"efficiency": 0.3,
+			"fans": 2
+		}
+	},
+	{
+		"id": "asrock_rx_6950_xt",
+		"type": "gpu",
+		"name": "Radeon RX 6950 XT OC Formula",
+		"maker": "ASRock",
+		"launch": "2022-05-10",
+		"price": 1099,
+		"watts": 335,
+		"source": "https://www.asrock.com/Graphics-Card/AMD/Radeon%20RX%206950%20XT%20OC%20Formula%2016GB/",
+		"specs": {
+			"vram_gb": 16,
+			"tflops": 25.55,
+			"bandwidth_gbs": 576,
+			"length_mm": 332,
+			"slots": 3,
+			"efficiency": 0.3,
+			"fans": 3
+		}
 	}
 ]
