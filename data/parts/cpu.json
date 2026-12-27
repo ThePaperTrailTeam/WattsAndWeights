@@ -717,5 +717,80 @@
 			"socket": "SP3",
 			"cores": 64
 		}
+	},
+	{
+		"id": "epyc_7302p",
+		"type": "cpu",
+		"name": "EPYC 7302P",
+		"maker": "AMD",
+		"launch": "2019-08-07",
+		"price": 825,
+		"watts": 155,
+		"source": "https://en.wikipedia.org/wiki/Template:AMD_Epyc_7002_series",
+		"server": true,
+		"specs": {
+			"socket": "SP3",
+			"cores": 16
+		}
+	},
+	{
+		"id": "epyc_7402p",
+		"type": "cpu",
+		"name": "EPYC 7402P",
+		"maker": "AMD",
+		"launch": "2019-08-07",
+		"price": 1250,
+		"watts": 180,
+		"source": "https://en.wikipedia.org/wiki/Template:AMD_Epyc_7002_series",
+		"server": true,
+		"specs": {
+			"socket": "SP3",
+			"cores": 24
+		}
+	},
+	{
+		"id": "epyc_7313p",
+		"type": "cpu",
+		"name": "EPYC 7313P",
+		"maker": "AMD",
+		"launch": "2021-03-15",
+		"price": 913,
+		"watts": 155,
+		"source": "https://en.wikipedia.org/wiki/Template:AMD_Epyc_7003_series",
+		"server": true,
+		"specs": {
+			"socket": "SP3",
+			"cores": 16
+		}
+	},
+	{
+		"id": "epyc_7443p",
+		"type": "cpu",
+		"name": "EPYC 7443P",
+		"maker": "AMD",
+		"launch": "2021-03-15",
+		"price": 1337,
+		"watts": 200,
+		"source": "https://en.wikipedia.org/wiki/Template:AMD_Epyc_7003_series",
+		"server": true,
+		"specs": {
+			"socket": "SP3",
+			"cores": 24
+		}
+	},
+	{
+		"id": "epyc_7763",
+		"type": "cpu",
+		"name": "EPYC 7763",
+		"maker": "AMD",
+		"launch": "2021-03-15",
+		"price": 7890,
+		"watts": 280,
+		"source": "https://en.wikipedia.org/wiki/Template:AMD_Epyc_7003_series",
+		"server": true,
+		"specs": {
+			"socket": "SP3",
+			"cores": 64
+		}
 	}
 ]
