@@ -11,6 +11,7 @@ const FOOT: float = 20.0
 const LABEL_HOURS: int = 3
 ## The part of the color that a bar of yesterday keeps.
 const OLD: float = 0.45
+const EMPTY: String = "The first requests show here."
 
 var wanted: PackedFloat64Array = PackedFloat64Array()
 var served: PackedFloat64Array = PackedFloat64Array()
@@ -67,9 +68,11 @@ func _step() -> float:
 
 func _draw() -> void:
 	get_theme_stylebox("panel", "Well").draw(get_canvas_item(), Rect2(Vector2.ZERO, size))
-	if wanted.is_empty():
-		return
 	var text: Color = get_theme_color("font_color", "Label")
+	if ApiDesk.sum(wanted) <= 0.0:
+		draw_string(get_theme_font("font", "Label"), Vector2(0.0, size.y / 2.0), EMPTY,
+				HORIZONTAL_ALIGNMENT_CENTER, size.x, TextSize.px(14), text)
+		return
 	var bad: Color = get_theme_color("font_color", "BadLabel")
 	var blue: Color = (get_theme_stylebox("selected", "Tree") as OsBevel).face
 	var font: Font = get_theme_font("font", "NumberLabel")
