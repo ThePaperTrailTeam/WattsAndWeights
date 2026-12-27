@@ -281,7 +281,7 @@ func _show_slow(machine: Machine) -> void:
 	if slow_label.visible:
 		slow_label.text = "The processor slows this run. Its %s cores feed %s TFLOPS, but the cards have %s. %d cores feed them all." % [
 			UiKit.number(machine.build.parts_in("cpu")[0].num("cores")), UiKit.number(machine.fed_tflops),
-			UiKit.number(machine.speed_tflops), ModelMath.cores_for(machine.speed_tflops)]
+			UiKit.number(machine.speed_tflops), ModelMath.cores_for(machine.asked_tflops)]
 
 
 ## A hot PC trains slower, so the time uses the heat of the garage with this PC at work.

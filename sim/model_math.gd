@@ -8,6 +8,9 @@ extends RefCounted
 const START_LOSS: float = 10.0
 ## The speed in training that one core of the processor feeds with data.
 const TFLOPS_FOR_CORE: float = 1.25
+## A card for a server reads the text directly from the drives. Its processor prepares only this many TFLOPS, or
+## all of a slower card.
+const SERVER_CARD_TFLOPS: float = 25.0
 ## The PCs of one run send their results to each other. This is the part of the work that waits, for
 ## each TFLOPS of a PC and each Gbit/s of the network.
 const NETWORK_WAIT: float = 0.146
@@ -48,6 +51,11 @@ static func joint_tflops(each: Array[float], gbit: float) -> float:
 ## The speed in training that a processor feeds. More speed of the cards gives nothing.
 static func fed_tflops(cores: float) -> float:
 	return cores * TFLOPS_FOR_CORE
+
+
+## The part of the speed of one card that needs cores.
+static func asked_tflops(tflops: float, is_server: bool) -> float:
+	return minf(tflops, SERVER_CARD_TFLOPS) if is_server else tflops
 
 
 ## The cores that feed cards with this speed.

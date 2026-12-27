@@ -37,6 +37,8 @@ var heat_cut: float = 0.0
 
 ## The sum of the speed of all cards, each multiplied by its efficiency.
 var speed_tflops: float
+## The part of `speed_tflops` that needs cores. It is less than all of it only with cards for a server.
+var asked_tflops: float
 ## The speed that the processor feeds with data.
 var fed_tflops: float
 ## The sum of the memory of all cards.
@@ -103,15 +105,20 @@ func busy_temperature(room_c: float) -> float:
 ## The step runs 240 times each second at 100x, so it must not read the parts again.
 func _read_build() -> void:
 	speed_tflops = 0.0
+	asked_tflops = 0.0
 	memory_gb = 0.0
 	bandwidth_gbs = 0.0
 	for card: Part in build.parts_in("gpu"):
-		speed_tflops += card.num("tflops") * card.num("efficiency")
+		var speed: float = card.num("tflops") * card.num("efficiency")
+		speed_tflops += speed
+		asked_tflops += ModelMath.asked_tflops(speed, card.is_server())
 		memory_gb += card.num("vram_gb")
 		bandwidth_gbs += card.num("bandwidth_gbs")
 	fed_tflops = 0.0
 	for processor: Part in build.parts_in("cpu"):
 		fed_tflops += ModelMath.fed_tflops(processor.num("cores"))
+	if asked_tflops < speed_tflops:
+		fed_tflops *= speed_tflops / asked_tflops
 	pc_memory_gb = 0.0
 	for kit: Part in build.parts_in("memory"):
 		pc_memory_gb += kit.num("size_gb")

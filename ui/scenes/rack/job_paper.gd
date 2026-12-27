@@ -266,7 +266,7 @@ static func rent_help(machine: Machine) -> String:
 	if machine.fed_tflops < machine.speed_tflops:
 		help += "\nThe processor feeds %s of the %s TFLOPS of the cards. %d cores feed them all." % [
 			UiKit.number(machine.fed_tflops), UiKit.number(machine.speed_tflops),
-			ModelMath.cores_for(machine.speed_tflops)]
+			ModelMath.cores_for(machine.asked_tflops)]
 	return help
 
 

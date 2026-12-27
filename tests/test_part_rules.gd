@@ -41,6 +41,23 @@ func test_the_cores_limit_the_speed_for_work() -> void:
 		near(m.work_tflops(), row[1], 1e-9, "the work of cards with %s" % row[0])
 
 
+func test_a_fast_card_for_a_server_needs_only_some_cores() -> void:
+	var limit: float = ModelMath.SERVER_CARD_TFLOPS
+	var cores: int = ModelMath.cores_for(limit)
+	var make: Callable = func(count: int, tflops: float, fans: int) -> Machine:
+		var m: Machine = Machine.new()
+		var build: PcBuild = PcBuild.new()
+		build.place(TestParts.make("cpu", {"cores": count}))
+		build.place(TestParts.make("gpu", {"tflops": tflops, "efficiency": 1.0, "fans": fans}))
+		m.build = build
+		return m
+	near((make.call(cores, limit * 3.0, 0) as Machine).work_tflops(), limit * 3.0, 1e-9, "all of a fast card")
+	near((make.call(cores / 2, limit * 3.0, 0) as Machine).work_tflops(), limit * 1.5, 1e-9, "half of the cores, half of the speed")
+	near((make.call(4, limit * 0.5, 0) as Machine).fed_tflops, ModelMath.fed_tflops(4), 1e-9, "a slow card has the old rule")
+	near((make.call(cores, limit * 3.0, 2) as Machine).work_tflops(), limit, 1e-9, "a card with fans has the old rule")
+	equal(ModelMath.cores_for((make.call(4, limit * 3.0, 0) as Machine).asked_tflops), cores, "the cores that it needs")
+
+
 func test_more_cores_than_the_cards_need_give_nothing() -> void:
 	near(_state(_speeds(64, 3.0)).machines[0].work_tflops(), 3.0, 1e-9, "the speed of the cards")
 

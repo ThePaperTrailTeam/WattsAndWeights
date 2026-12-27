@@ -187,7 +187,7 @@ func _show_skills(build: PcBuild) -> void:
 
 ## The speed of the cards, and the part of it that the processor feeds.
 func _show_speed(machine: Machine, cards: String) -> void:
-	var needed: int = ModelMath.cores_for(machine.speed_tflops)
+	var needed: int = ModelMath.cores_for(machine.asked_tflops)
 	var processors: Array[Part] = machine.build.parts_in("cpu")
 	if processors.is_empty():
 		_show("speed", UiKit.number(machine.speed_tflops),
@@ -196,10 +196,13 @@ func _show_speed(machine: Machine, cards: String) -> void:
 		return
 	var is_limit: bool = machine.fed_tflops < machine.speed_tflops
 	var text: String = UiKit.number(machine.speed_tflops)
+	var fed: String = "The processor feeds %s cores x %s = %s TFLOPS." % [UiKit.number(processors[0].num("cores")),
+			UiKit.number(ModelMath.TFLOPS_FOR_CORE), UiKit.number(machine.fed_tflops)]
+	if machine.asked_tflops < machine.speed_tflops:
+		fed = "A server card reads most of its text directly from the drives, so it needs only %d cores.\nThe %s cores feed %s TFLOPS." % [
+				ModelMath.cores_for(ModelMath.SERVER_CARD_TFLOPS), UiKit.number(processors[0].num("cores")), UiKit.number(machine.fed_tflops)]
 	_show("speed", "%s of %s" % [UiKit.number(machine.fed_tflops), text] if is_limit else text,
-			"%s\nThe processor feeds %s cores x %s = %s TFLOPS.\n%s" % [
-				cards, UiKit.number(processors[0].num("cores")), UiKit.number(ModelMath.TFLOPS_FOR_CORE),
-				UiKit.number(machine.fed_tflops),
+			"%s\n%s\n%s" % [cards, fed,
 				"The processor is the limit. These cards need %d cores." % needed if is_limit
 				else "The cards are the limit. More cores give nothing."])
 	_mark("speed", is_limit)
