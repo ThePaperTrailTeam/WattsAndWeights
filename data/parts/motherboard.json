@@ -1078,5 +1078,56 @@
 			"pcie_slots": 3,
 			"memory_slots": 4
 		}
+	},
+	{
+		"id": "asrock_z890_pro_rs",
+		"type": "motherboard",
+		"name": "Z890 Pro RS",
+		"maker": "ASRock",
+		"launch": "2024-10-24",
+		"price": 220,
+		"watts": 0,
+		"source": "https://www.asrock.com/mb/Intel/Z890%20Pro%20RS/index.asp",
+		"specs": {
+			"socket": "LGA1851",
+			"ddr": 5,
+			"form": "ATX",
+			"pcie_slots": 1,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "asrock_z890_taichi",
+		"type": "motherboard",
+		"name": "Z890 Taichi",
+		"maker": "ASRock",
+		"launch": "2024-10-24",
+		"price": 500,
+		"watts": 0,
+		"source": "https://www.asrock.com/mb/Intel/Z890%20Taichi/index.asp",
+		"specs": {
+			"socket": "LGA1851",
+			"ddr": 5,
+			"form": "ATX",
+			"pcie_slots": 2,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "asrock_b860m_pro_rs",
+		"type": "motherboard",
+		"name": "B860M Pro RS",
+		"maker": "ASRock",
+		"launch": "2025-01-07",
+		"price": 140,
+		"watts": 0,
+		"source": "https://www.asrock.com/mb/Intel/B860M%20Pro%20RS/index.asp",
+		"specs": {
+			"socket": "LGA1851",
+			"ddr": 5,
+			"form": "mATX",
+			"pcie_slots": 1,
+			"memory_slots": 4
+		}
 	}
 ]
