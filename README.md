@@ -11,9 +11,9 @@ real parts, build a PC that works, and train a small AI model on it. Sell
 access to the model, and pay the power bill. The simulation is serious. The
 world around it is not.
 
-| 228 | 8 | 18 | 12 | 20 |
-|:---:|:---:|:---:|:---:|:---:|
-| real parts | PCs in the garage | PCs in the office | repair jobs | goals |
+| 292 | 8 | 18 | 32 | 12 | 32 |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| real parts | PCs in the garage | PCs in the office | servers in the hall | repair jobs | goals |
 
 ![Godot](https://img.shields.io/badge/godot-4.7.2-5f8a83?style=for-the-badge&logo=godotengine&logoColor=ffffff)
 ![GDScript](https://img.shields.io/badge/gdscript-typed-f4b223?style=for-the-badge&logoColor=ffffff)
@@ -172,9 +172,9 @@ is slow, lower the light in the video options.
 
 - A 3D garage with a PC, a rack, a workshop, and a breaker box, seen as
   a person who stands there sees it
-- 228 real parts, with real names and specifications: 60 graphics cards, 47
-  processors, 29 motherboards, 20 memory kits, 20 drives, 18 power supplies, 19
-  cases, and 15 coolers. The newest part is from September 2025
+- 292 real parts, with real names and specifications: 74 graphics cards, 72
+  processors, 37 motherboards, 27 memory kits, 20 drives, 20 power supplies, 21
+  cases, and 21 coolers. The newest part is from September 2025
 - The real rules: socket, memory type, card length, thick cards, cooler height,
   case form, and power
 - The other parts limit the cards. In training and rental, each processor core
@@ -204,13 +204,16 @@ is slow, lower the light in the video options.
   money back if the service is down for too long
 - Dead parts and power cuts in the office. A spare part on the shelf ends a
   fault sooner
-- A technician who changes dead parts, a salesperson who brings contracts, and a night technician for the hall
+- A technician who changes dead parts, a salesperson who brings contracts, and a
+  night technician for the hall
+- Power for the hall: a contract in steps up to 100 kW, water cooling, a second
+  line, and a generator
 - A bank with one loan for the hall, and with letters that get less polite
-- 29 goals on the sticky note, the last one at 10,000 dollars a day
+- 32 goals on the sticky note
 - Shutters 99: shop, inventory, finances, models, chat, mail, news, store,
   odd jobs, internet, goals, and display settings. The office adds contracts,
   the network, and people
-- 28 things in the store, 92 news items, and 58 mails. Most jokes are dry
+- 28 things in the store, 92 news items, and 64 mails. Most jokes are dry
 - 7 speeds, from paused to 100 times
 - A garage door as the main menu. It rolls up, and you walk in. The light below
   it grows with the number of your PCs
@@ -222,8 +225,7 @@ is slow, lower the light in the video options.
 
 ## What is not there yet
 
-- The full catalog of parts. The design plans 720, and this version has 228
-- The rest of the data center: more power and water cooling
+- The full catalog of parts. The design plans 720, and this version has 292
 - Rivals and research
 - A run on Windows and Linux. We only checked the files
 
