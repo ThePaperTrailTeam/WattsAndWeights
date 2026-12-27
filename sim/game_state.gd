@@ -342,6 +342,14 @@ func dust() -> Dust:
 	return null
 
 
+## The market for used parts.
+func used() -> UsedShop:
+	for area: GameArea in areas:
+		if area is UsedShop:
+			return area
+	return null
+
+
 ## The research of the company.
 func lab() -> Lab:
 	for area: GameArea in areas:

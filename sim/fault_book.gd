@@ -33,6 +33,15 @@ static func more_faults(seed_value: int, site_id: String, hour: int) -> RandomNu
 	return _rng("more %d %s %d" % [seed_value, site_id, hour])
 
 
+## The random numbers of a used part in one hour, and of the new advert of one day.
+static func used_faults(part_id: String, hour: int) -> RandomNumberGenerator:
+	return _rng("worn %s %d" % [part_id, hour])
+
+
+static func used_adverts(seed_value: int, day: int) -> RandomNumberGenerator:
+	return _rng("used %d %d" % [seed_value, day])
+
+
 ## True if this PC gets a dead part because its power went away in this hour.
 static func is_hurt(seed_value: int, machine_id: int, hour: int) -> bool:
 	return _rng("hurt %d %d %d" % [seed_value, machine_id, hour]).randf() < CUT_CHANCE

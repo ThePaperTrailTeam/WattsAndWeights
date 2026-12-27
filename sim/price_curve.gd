@@ -26,7 +26,7 @@ static func factor(part: Part, date: String) -> float:
 
 
 static func of_age(launch: String, date: String) -> float:
-	var age: float = _days(_later(launch, FIRST_DAY), date)
+	var age: float = days(_later(launch, FIRST_DAY), date)
 	return maxf(1.0 - maxf(age - FULL_DAYS, 0.0) / 365.25 * YEARLY_LOSS, LEAST)
 
 
@@ -37,8 +37,8 @@ static func of_rare_time(part: Part, date: String) -> float:
 	for time: Dictionary in RARE:
 		if not time["types"].has(part.type) or date <= time["days"][0] or date >= time["days"][3]:
 			continue
-		var up: float = _days(time["days"][0], date) / _days(time["days"][0], time["days"][1])
-		var down: float = _days(date, time["days"][3]) / _days(time["days"][2], time["days"][3])
+		var up: float = days(time["days"][0], date) / days(time["days"][0], time["days"][1])
+		var down: float = days(date, time["days"][3]) / days(time["days"][2], time["days"][3])
 		sum += time["adds"] * minf(minf(up, down), 1.0)
 	return sum
 
@@ -57,6 +57,8 @@ static func update(state: GameState) -> void:
 		var full: float = minf(factor(part, date) * effects["part_price"] * effects.get(EFFECT_OF_TYPE.get(part.type, ""), 1.0), MOST)
 		# A whole number of dollars reads better in the shop. A part at its usual price keeps the price of its file.
 		part.price = part.base_price if is_equal_approx(full, 1.0) else maxf(roundf(part.base_price * full), 1.0)
+	for part: Part in state.catalog.used():
+		UsedPart.set_price(part, state.catalog.find(part.origin_id))
 
 
 ## How the price of today differs from the price in the data file, or an empty text for a small difference.
@@ -71,5 +73,6 @@ static func _later(a: String, b: String) -> String:
 	return a if a > b else b
 
 
-static func _days(from: String, to: String) -> float:
+## The days from one date to a later one.
+static func days(from: String, to: String) -> float:
 	return float(Time.get_unix_time_from_datetime_string(to) - Time.get_unix_time_from_datetime_string(from)) / 86400.0

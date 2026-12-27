@@ -61,7 +61,7 @@ func test_each_game_has_its_own_prices() -> void:
 
 
 func _hour(date: String) -> int:
-	return int(PriceCurve._days("2020-01-01", date)) * 24
+	return int(PriceCurve.days("2020-01-01", date)) * 24
 
 
 func _state() -> GameState:

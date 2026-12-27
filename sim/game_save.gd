@@ -420,13 +420,13 @@ static func _is_placed(state: GameState) -> bool:
 	if MachineRules._count_in(state, Site.GARAGE) > GameState.MAX_MACHINES:
 		return false
 	for machine: Machine in state.machines:
-		if machine.site_id == Site.GARAGE:
-			if GameState.needs_rack(machine.build) or machine.rack != 0 or machine.slot != 0 or not machine.dead_part.is_empty():
-				return false
-			continue
 		if not machine.dead_part.is_empty() and not machine.build.all_parts().any(
 				func(part: Part) -> bool: return part.id == machine.dead_part):
 			return false
+		if machine.site_id == Site.GARAGE:
+			if GameState.needs_rack(machine.build) or machine.rack != 0 or machine.slot != 0:
+				return false
+			continue
 		var site: Site = state.find_site(machine.site_id)
 		if site == null or not GameState.needs_rack(machine.build) or (GameState.needs_hall(machine.build) and site.id != Site.HALL):
 			return false

@@ -14,6 +14,12 @@ var price: float
 var base_price: float
 var watts: float
 var specs: Dictionary
+## The id of the same part when it is new. It is `id` for a part that is new.
+var origin_id: String = ""
+## The values of a used part: its hours before the sale, its share of the new price, and if it dies soon. See `UsedPart`.
+var used_hours: float = 0.0
+var used_share: float = 1.0
+var is_bad: bool = false
 ## True for a part of the first PC. The shop shows it first to a new player.
 var is_starter: bool = false
 ## True for a part with the mark `server` in its data. `is_server` tells the full answer.
@@ -24,6 +30,7 @@ var is_marked_server: bool = false
 static func from_dict(d: Dictionary) -> Part:
 	var part: Part = Part.new()
 	part.id = _to_text(d.get("id"))
+	part.origin_id = part.id
 	part.type = _to_text(d.get("type"))
 	part.name = _to_text(d.get("name"))
 	part.maker = _to_text(d.get("maker"))
@@ -48,8 +55,13 @@ func copy(new_id: String) -> Part:
 			"is_marked_server"]:
 		part.set(field, get(field))
 	part.id = new_id
+	part.origin_id = new_id
 	part.specs = specs.duplicate(true)
 	return part
+
+
+func is_used() -> bool:
+	return origin_id != id
 
 
 ## True for a case that goes in a rack. A case with no kind is a tower.

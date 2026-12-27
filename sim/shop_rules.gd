@@ -12,6 +12,8 @@ static func buy_problem(state: GameState, part_id: String) -> String:
 	var part: Part = state.catalog.find(part_id)
 	if part == null:
 		return "The shop has no part with the id %s." % part_id
+	if part.is_used():
+		return "The shop sells only new parts."
 	if not part.is_on_sale(state.iso_date()):
 		return "%s goes on sale on %s." % [part.name, GameState._long_date(part.launch)]
 	if part.is_server() and not state.has_hall():
@@ -88,7 +90,8 @@ static func sell_part(state: GameState, part_id: String) -> String:
 			return _way_text(state, part)
 		return "You do not own a free %s." % part.name
 	state.inventory.erase(part_id)
-	state._pay("sales", part.price * state.sell_share())
+	state._pay("sales", state.used().value(state, part))
+	state.used().forget(part_id)
 	return state._done()
 
 

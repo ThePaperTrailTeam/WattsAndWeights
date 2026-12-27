@@ -33,6 +33,8 @@ var rack: int = 0
 var slot: int = 0
 ## The id of the part that died, or an empty text. The PC has no power until this part is a new one.
 var dead_part: String = ""
+## The used parts of the build. They die sooner.
+var used_parts: Array[Part] = []
 ## The buff of the idle watts. `GameState` sets it.
 var idle_buff: float = 0.0
 ## The share that the garage equipment or the rack takes from the heat of the watts. `GameState` sets it.
@@ -129,6 +131,7 @@ func _read_build() -> void:
 	for drive: Part in build.parts_in("storage"):
 		drive_gb += drive.num("size_gb")
 	load_watts = build.load_watts()
+	used_parts = build.all_parts().filter(func(part: Part) -> bool: return part.is_used())
 	supply_watts = 0.0
 	for supply: Part in build.parts_in("psu"):
 		supply_watts += supply.num("capacity_w")

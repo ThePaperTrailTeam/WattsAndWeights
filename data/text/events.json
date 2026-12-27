@@ -418,7 +418,7 @@
 		"dry": [
 			"It worked yesterday. This is what all dead parts say.",
 			"The warranty ended some days ago. The part knew it.",
-			"One PC in the garage never does this. Many PCs always do, one at a time.",
+			"One PC almost never does this. Many PCs always do, one at a time.",
 			"The other parts of {machine} are fine. They look at you.",
 			"Turn it off and on again. You did. It is still off.",
 			"It died at work, and nobody noticed for a full second.",
@@ -430,6 +430,19 @@
 			"{machine} blinks one light. In the language of the racks, this is a long letter.",
 			"The part leaves no family, but it leaves a slot.",
 			"It is on a farm now, with a lot of space and many other parts."
+		]
+	},
+	"used_fault": {
+		"fact": "A used part of {machine} died: {part}. It worked {hours} hours for somebody else before you bought it. The PC is off until it has a new one.",
+		"dry": [
+			"The seller does not answer. The seller moved, or the seller is on a boat.",
+			"It was cheap for a reason. The reason is now visible.",
+			"The advert said 'works'. It did not say for how long.",
+			"You saved money on this part. Now you spend it on this part."
+		],
+		"absurd": [
+			"Its last words were in the language of its old owner.",
+			"It goes back to the place where old parts go: a box in your garage."
 		]
 	},
 	"pc_fixed": {

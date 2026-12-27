@@ -14,11 +14,11 @@ var part_ids: Array[String] = []
 var ordered: int = 0
 
 
-## The ids of the parts of a PC.
+## The ids of the parts of a PC. A plan orders new parts, so a used part counts as a new one.
 static func ids_of(build: PcBuild) -> Array[String]:
 	var ids: Array[String] = []
 	for part: Part in build.all_parts():
-		ids.append(part.id)
+		ids.append(part.origin_id)
 	return ids
 
 

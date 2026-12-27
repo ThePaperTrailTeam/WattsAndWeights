@@ -33,6 +33,7 @@ const EVENT_FIELDS: Dictionary = {
 	"hall_back": [],
 	"ups_empty": ["rack"],
 	"pc_fault": ["machine", "part"],
+	"used_fault": ["machine", "part", "hours"],
 	"pc_fixed": ["machine", "part", "person"],
 	"contract_offer": ["company", "users", "quality"],
 	"contract_down": ["company", "free"],

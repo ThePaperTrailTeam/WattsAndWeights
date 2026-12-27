@@ -45,6 +45,8 @@ var priced_for: String = ""
 
 ## A dictionary keeps the order in which the parts came.
 var _parts: Dictionary[String, Part] = {}
+## The used parts that somebody asked for, by the id. No list of the shop has them.
+var _used: Dictionary[String, Part] = {}
 
 
 static func from_text(json: String) -> Catalog:
@@ -74,9 +76,22 @@ func add(part: Part) -> void:
 	_add(part, "")
 
 
-## Null if no part has this id.
+## Null if no part has this id. The id of a used part makes that part.
 func find(id: String) -> Part:
-	return _parts.get(id)
+	var part: Part = _parts.get(id)
+	if part != null or not id.begins_with(UsedPart.START):
+		return part
+	if not _used.has(id):
+		part = UsedPart.from_id(id, self)
+		if part == null:
+			return null
+		_used[id] = part
+	return _used[id]
+
+
+## The used parts that are known now.
+func used() -> Array[Part]:
+	return _used.values()
 
 
 ## The parts of a type, with no server part. The garage has no rack, so rack cases are in

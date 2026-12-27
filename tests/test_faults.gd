@@ -222,8 +222,8 @@ func test_a_wrong_dead_part_makes_a_bad_save() -> void:
 	d["machines"][0]["is_on"] = true
 	equal(GameState.from_dict(d, s.catalog, s.item_catalog), null, "a dead PC that is on")
 	d = s.to_dict()
-	d["machines"][1]["dead"] = "psu"
-	equal(GameState.from_dict(d, s.catalog, s.item_catalog), null, "a fault in the garage")
+	d["machines"][1]["rack"] = 1
+	equal(GameState.from_dict(d, s.catalog, s.item_catalog), null, "a rack in the garage")
 	d = s.to_dict()
 	d["sites"][0]["racks"][0]["ups_wh"] = 10.0
 	equal(GameState.from_dict(d, s.catalog, s.item_catalog), null, "energy with no UPS")

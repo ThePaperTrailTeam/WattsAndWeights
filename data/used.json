@@ -1,0 +1,70 @@
+[
+	{
+		"id": "socket",
+		"name": "Second Socket",
+		"about": "A shop with a counter and a test bench.",
+		"types": [],
+		"share": [0.65, 0.78],
+		"wear": [0.1, 0.4],
+		"bad": 0.05,
+		"return_days": 14,
+		"adverts": [
+			"Tested for a full hour. We drank coffee, it did not crash.",
+			"Cleaned, tested, and photographed from its better side.",
+			"Comes with a paper that says 'works'. A person signed it.",
+			"One owner before you. The owner was nice, and so was the part.",
+			"We take it back for 14 days. After that, it is family."
+		]
+	},
+	{
+		"id": "private",
+		"name": "A private seller",
+		"about": "A person with a phone and a blurred photo.",
+		"types": [],
+		"share": [0.45, 0.62],
+		"wear": [0.15, 0.55],
+		"bad": 0.18,
+		"return_days": 0,
+		"adverts": [
+			"Worked when I took it out. I did not look at it since.",
+			"No box, no cable, no questions please.",
+			"I sell it because of a new hobby. The hobby is being outside.",
+			"The photo shows a cat. The part is behind the cat.",
+			"Last price is the first price. Do not write 'last price?'."
+		]
+	},
+	{
+		"id": "miner",
+		"name": "A former miner",
+		"about": "A garage full of cards, all of them warm.",
+		"types": ["gpu", "psu"],
+		"share": [0.36, 0.52],
+		"wear": [0.7, 0.98],
+		"bad": 0.3,
+		"return_days": 0,
+		"adverts": [
+			"Never used for mining. Not this one. Nobody asked, but no.",
+			"It ran at a constant temperature for two years. This is healthy.",
+			"I have 40 of these. All of them were used only on Sundays.",
+			"The fan makes a sound. The sound means that it is happy.",
+			"Used a little, for a long time, without a break."
+		]
+	},
+	{
+		"id": "clearance",
+		"name": "House clearance",
+		"about": "Boxes from a cellar. The price is by weight.",
+		"types": ["cpu", "motherboard", "memory", "storage", "psu", "cooler"],
+		"share": [0.25, 0.42],
+		"wear": [0.3, 0.8],
+		"bad": 0.28,
+		"return_days": 0,
+		"adverts": [
+			"Found under a carpet. We do not know what it does.",
+			"It was in a box with the text 'IMPORTANT'. Now it is yours.",
+			"Smells of cellar. The smell is free.",
+			"The uncle built computers. The uncle also built the shelf that fell.",
+			"Sold as it is, where it is, and what it is."
+		]
+	}
+]

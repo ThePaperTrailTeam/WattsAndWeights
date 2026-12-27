@@ -93,11 +93,22 @@ static func _step_cut(state: GameState, site: Site) -> void:
 ## One part of this machine dies. The machine keeps its job for the time after the repair.
 static func _break_part(state: GameState, machine: Machine) -> void:
 	var part: Part = FaultBook.dead_part(machine.build, state.rng.seed, machine.id, state.hour)
-	if part == null:
-		return
-	machine.dead_part = part.id
+	if part != null:
+		_kill(state, machine, part)
+
+
+## This part dies. A dead used part counts as the usual part of its kind, so a new one can take its place.
+static func _kill(state: GameState, machine: Machine, part: Part, event_type: String = "pc_fault") -> void:
+	if part.is_used():
+		var ids: Array[String] = []
+		for each: Part in machine.build.all_parts():
+			ids.append(each.id)
+		ids[ids.find(part.id)] = part.origin_id
+		machine.build = MachineRules._build_from(ids, state.catalog)
+		state.used().forget(part.id)
+	machine.dead_part = part.origin_id
 	machine.is_on = false
 	state._events.append({
-		"type": "pc_fault", "machine": machine.name, "machine_id": machine.id, "part": part.name,
-		"has_spare": state.inventory.has(part.id),
+		"type": event_type, "machine": machine.name, "machine_id": machine.id, "part": state.catalog.find(part.origin_id).name,
+		"has_spare": state.inventory.has(part.origin_id), "hours": roundi(part.used_hours),
 	})
