@@ -98,7 +98,7 @@ func refresh() -> void:
 
 ## The jobs of the company. The night shift comes with the hall.
 func _jobs() -> Array[String]:
-	return Staff.all_jobs() if _state.has_hall() else Staff.JOBS
+	return Staff.JOBS + Staff.HALL_JOBS if _state.has_hall() else Staff.JOBS
 
 
 ## The name for the key of a person.

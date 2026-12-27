@@ -586,6 +586,7 @@ func test_a_save_of_version_6_loses_nothing() -> void:
 	want.merge({"hall_offered": false, "plans": [], "copy_orders": [], "api": ApiDesk.new().to_dict(), "bank": Bank.new().to_dict(), "shifts": []})
 	want.merge(_new_areas(s))
 	_add_recipes(want)
+	_add_moods(want)
 	equal(s.to_dict(), want, "all values")
 	check(s.has_office() and not s.has_hall(), "an office and no hall")
 	equal(s.machines_in(Site.OFFICE).size(), 8, "the PCs in the racks")
@@ -646,6 +647,13 @@ func _add_recipes(want: Dictionary) -> void:
 	var models: Array = want["models"] + want["runs"].map(func(run: Dictionary) -> Dictionary: return run["model"])
 	for model: Dictionary in models:
 		model.merge({"recipe": Recipe.new().to_dict(), "scores": {}, "text_quality": 1.0, "tuned": 0, "copies": 0, "card": ModelCard.new().to_dict()})
+
+
+## A person from before the moods has the usual skill and mood, and the wage of the old rules.
+func _add_moods(want: Dictionary) -> void:
+	for one: Dictionary in want["staff"]:
+		one.merge({
+			"skill": Staff.USUAL_SKILL, "grown": one["since"], "mood": Staff.START_MOOD, "wage": Staff.WAGES[one["job"]], "warned": 0})
 
 
 func _old(version: int) -> String:

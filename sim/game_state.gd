@@ -318,6 +318,14 @@ func rivals() -> Rivals:
 	return null
 
 
+## The days of the people.
+func crew() -> Crew:
+	for area: GameArea in areas:
+		if area is Crew:
+			return area
+	return null
+
+
 ## The research of the company.
 func lab() -> Lab:
 	for area: GameArea in areas:
@@ -1271,8 +1279,18 @@ func hire_problem(job: String) -> String:
 	return StaffRules.hire_problem(self, job)
 
 
-func hire(job: String) -> String:
-	return StaffRules.hire(self, job)
+func applicants(job: String) -> Array[String]:
+	return StaffRules.applicants(self, job)
+
+
+## `key` is one of the applicants. An empty text is the first one.
+func hire(job: String, key: String = "") -> String:
+	return StaffRules.hire(self, job, key)
+
+
+## Dollars for each day.
+func set_wage(job: String, wage: float) -> String:
+	return StaffRules.set_wage(self, job, wage)
 
 
 func let_go(job: String) -> String:

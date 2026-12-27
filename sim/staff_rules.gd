@@ -4,6 +4,10 @@ extends RefCounted
 ## can start which PC.
 ## Its event is `pc_fixed`: the technician changed the dead part. `machine`, `machine_id`, `part`, and `person` as a key.
 
+## A person never works for less than the first part of the usual wage, and more than the second one is only a gift.
+const LEAST_WAGE: float = 0.5
+const MOST_WAGE: float = 3.0
+
 
 ## The person with this job. Null if the desk is free.
 static func person(state: GameState, job: String) -> Staff.Person:
@@ -16,6 +20,11 @@ static func person(state: GameState, job: String) -> Staff.Person:
 ## The key of the person who wants this job now.
 static func applicant(state: GameState, job: String) -> String:
 	return Staff.applicant(state.rng.seed, job, state._left_count)
+
+
+## The keys of all people who want this job, in the order of their letters.
+static func applicants(state: GameState, job: String) -> Array[String]:
+	return Staff.applicants(state.rng.seed, job, state._left_count)
 
 
 static func wages_per_hour(state: GameState) -> float:
@@ -44,15 +53,21 @@ static func _offer_days(state: GameState) -> int:
 
 
 ## The person starts at once. The wages are a part of the costs of each hour.
-static func hire(state: GameState, job: String) -> String:
+static func hire(state: GameState, job: String, key: String = "") -> String:
 	var problem: String = hire_problem(state, job)
 	if not problem.is_empty():
 		return problem
+	if not key.is_empty() and not applicants(state, job).has(key):
+		return "This person did not write to you."
 	var made: Staff.Person = Staff.Person.new()
 	made.job = job
-	made.key = applicant(state, job)
+	made.key = applicant(state, job) if key.is_empty() else key
 	made.since = state.hour
+	made.grown = state.hour
+	made.skill = Staff.first_skill(state.rng.seed, job, made.key)
+	made.wage = made.fair_wage()
 	state.staff.append(made)
+	state.crew().count(state)
 	if job == Staff.SALES and state._offer_count > 0:
 		state._next_offer = mini(state._next_offer, state.hour + ContractBook.days_to_next(state.rng.seed, state._offer_count - 1, _offer_days(state)) * 24)
 	return state._done()
@@ -65,7 +80,19 @@ static func let_go(state: GameState, job: String) -> String:
 		return "This desk is free."
 	state.staff.erase(one)
 	state._left_count += 1
-	state._pay("wages", -Staff.WAGES[job] * Staff.NOTICE_DAYS)
+	state.crew().count(state)
+	state._pay("wages", -one.wage * Staff.NOTICE_DAYS)
+	return state._done()
+
+
+## Pays a person more or less from now on. A person never works for less than half of the usual wage.
+static func set_wage(state: GameState, job: String, wage: float) -> String:
+	var one: Staff.Person = person(state, job)
+	if one == null:
+		return "This desk is free."
+	if not is_finite(wage) or wage < one.fair_wage() * LEAST_WAGE or wage > one.fair_wage() * MOST_WAGE:
+		return "The wage must be from %s to %s a day." % [Money.text(one.fair_wage() * LEAST_WAGE), Money.text(one.fair_wage() * MOST_WAGE)]
+	one.wage = wage
 	return state._done()
 
 

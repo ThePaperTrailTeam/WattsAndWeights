@@ -43,5 +43,65 @@
 		"name": "Minh Castellane",
 		"letter": "I am a baker without a bakery. For 14 years I got up at 02:00, and now I cannot stop.\n\nA server is like bread. It is warm, it rises at night, and if you open the door too early, everybody is sad. I bring bread. The bread is not a part of the wage.",
 		"desk": "Minh puts dough on top of rack 1. It rises very well there."
+	},
+	"ingeborg": {
+		"name": "Ingeborg Vail",
+		"letter": "I have two degrees and 41 citations. 38 of them are from me.\n\nI want to do research in a place with no meetings. I was told that you have a whiteboard and one chair. I bring the second chair. It is the better one.",
+		"desk": "Ingeborg wrote 'do not erase' on the whiteboard. It is the only thing on it."
+	},
+	"tobias": {
+		"name": "Tobias Okonkwo-Reed",
+		"letter": "I finished school last week, so I still know everything. I read 300 papers about models. I understood four, and one of these was a menu.\n\nI learn fast. In the time that you need for this letter, I learned to juggle. Badly, but the slope is good.",
+		"desk": "Tobias reads a paper and says 'oh no'. Then he smiles and reads the next one."
+	},
+	"lakshmi": {
+		"name": "Lakshmi Farrow",
+		"letter": "I worked for a large laboratory. There, we had 4,000 cards, and nobody knew what they did. One of them only did weather.\n\nI would like to know all my cards by name. A failed run does not make me sad. It is a result, and I have a folder for it.",
+		"desk": "Lakshmi puts a failed run into the folder. The folder needs a shelf now."
+	},
+	"horace": {
+		"name": "Horace Lint",
+		"letter": "I was a librarian. People brought back books with soup in them, and I made them clean again. Your data has the same problem, but it is not always soup.\n\nMy wage can be small. I am paid in order.",
+		"desk": "Horace sorts the commas. He says that there were too many."
+	},
+	"yuki": {
+		"name": "Yuki Adebayo",
+		"letter": "I moved the data of a zoo to a new system. All animals arrived. One of them is now in two places, and it looks happy.\n\nI do not know your tools, but I did not know theirs. On day three, they asked me for the password.",
+		"desk": "Yuki made a pipe for the data. It leaks only on purpose."
+	},
+	"bettina": {
+		"name": "Bettina Crumb",
+		"letter": "I cleaned the data of a phone book by hand. It took six years. In year five, they stopped printing phone books. I finished it.\n\nI do not leave in the middle of a thing. Give me a very long file and a lamp.",
+		"desk": "Bettina found a spelling error from 1998. She let it live."
+	},
+	"mabel": {
+		"name": "Mabel Strand",
+		"letter": "I taught in a kindergarten for 30 years. Your users are angry, they are tired, and somebody took their toy. I know what to do.\n\nI answer each letter. Some of them get a star.",
+		"desk": "Mabel told a user to breathe. The user wrote back: it works again."
+	},
+	"anselm": {
+		"name": "Anselm Potts",
+		"letter": "I was the voice that says 'your call is important to us'. A machine has my job now. It also has my voice.\n\nI would like to answer a question for once. The wage is not important. The call was, all the time.",
+		"desk": "Anselm lets no phone ring two times. He has his reasons."
+	},
+	"zofia": {
+		"name": "Zofia Marlowe",
+		"letter": "I answered letters for a company that made one kind of spoon. You think that nobody has a question about a spoon. I have 9,000 letters.\n\nI know nothing about models. After the spoon, I am not afraid.",
+		"desk": "Zofia writes a list of all questions. Number one is 'hello?'."
+	},
+	"cornelius": {
+		"name": "Cornelius Ashgrove",
+		"letter": "I never lost a case. I also never had one, because the other side always reads my first letter and goes home.\n\nThe letter is good. I could show it to you, but then you would have to agree with it.",
+		"desk": "Cornelius read the licence of the coffee machine. You may not use it on a boat."
+	},
+	"priya": {
+		"name": "Priya Longbottom",
+		"letter": "My last case was about a tree that stood on two properties. Now it stands on neither. Both sides thanked me.\n\nI know little about text on the internet. But I know who owns a leaf, and it must be similar.",
+		"desk": "Priya knows a new law today. She did not know it yesterday, and nor did you."
+	},
+	"gwendolyn": {
+		"name": "Gwendolyn Tack",
+		"letter": "I worked for one judge for 22 years. When he retired, I looked for somebody else who does not read the small print.\n\nI read it. I like it. The large print is mostly lies.",
+		"desk": "Gwendolyn underlined one word in the contract. It cost the other side a lot."
 	}
 }
