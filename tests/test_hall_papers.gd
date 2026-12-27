@@ -151,3 +151,22 @@ func test_a_pc_goes_to_the_place_of_the_workbench() -> void:
 	for id: String in TestParts.ids(Site.OFFICE):
 		desk.build.place(s.catalog.find(id))
 	equal(desk.goal_id(), Site.OFFICE, "the hall is full, and the office has space")
+
+
+func test_the_paper_of_a_server_saves_a_plan() -> void:
+	var s: GameState = _state(2)
+	var paper: JobPaper = JobPaper.new()
+	var wanted: Array[int] = []
+	paper.plan_wanted.connect(func(id: int) -> void: wanted.append(id))
+	paper.bind(s)
+	paper.show_machine(s.machines[0].id)
+	check(not paper.plan_key.visible, "not for a PC of the garage")
+	paper.show_machine(s.machines[1].id)
+	equal([paper.plan_key.visible, paper.plan_key.caption], [true, "Save as a plan"], "for a server")
+	paper.plan_key.pressed.emit()
+	equal(s.plan_book.plans[0].name, "Server 1", "the plan has the name of the server")
+	paper.show_machine(s.machines[2].id)
+	equal([paper.plan_key.caption, paper.plan_key.detail], ["Show the plan", "Server 1"], "a server with the same parts")
+	paper.plan_key.pressed.emit()
+	equal([wanted, s.plan_book.plans.size()], [[s.plan_book.plans[0].id], 1], "the way to the plan")
+	paper.free()

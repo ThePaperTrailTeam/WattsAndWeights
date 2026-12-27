@@ -47,6 +47,17 @@ func name_problem(name: String, own: ServerPlan = null) -> String:
 	return ""
 
 
+## This name if no plan has it, or the same name with the next free number.
+func free_name(name: String) -> String:
+	var first: String = ServerPlan.clean(name)
+	var made: String = first if not first.is_empty() else "Plan"
+	var number: int = 1
+	while not name_problem(made).is_empty():
+		number += 1
+		made = "%s %d" % [ServerPlan.clean(first.left(ServerPlan.NAME_LENGTH - 3)), number]
+	return made
+
+
 ## Why these parts do not make one more plan, or an empty text.
 func save_problem(build: PcBuild, name: String) -> String:
 	for issue: BuildIssue in build.issues():

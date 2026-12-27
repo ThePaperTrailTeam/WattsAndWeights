@@ -65,6 +65,15 @@ func test_a_plan_gets_a_new_name() -> void:
 	check(not s.rename_plan(999, "X").is_empty() and not s.delete_plan(999).is_empty(), "no such plan")
 
 
+func test_a_free_name_gets_a_number() -> void:
+	var s: GameState = _hall(1)
+	equal([s.plan_book.free_name("Bertha"), s.plan_book.free_name(" ")], ["Bertha", "Plan"], "free")
+	_plan(s)
+	equal(s.plan_book.free_name("Bertha"), "Bertha 2", "the next one")
+	s.save_plan(_build(s, "case_rack", "gpu_big"), "A server so long")
+	equal(s.plan_book.free_name("A server so long as this"), "A server so l 2", "it fits the tape")
+
+
 func test_copies_come_on_the_second_morning() -> void:
 	var s: GameState = _hall(2)
 	var id: int = _plan(s)

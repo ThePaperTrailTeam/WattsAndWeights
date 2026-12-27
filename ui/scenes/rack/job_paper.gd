@@ -8,6 +8,8 @@ signal run_wanted
 signal models_wanted
 ## The player wants to change the parts of the machine in the workshop.
 signal workshop_wanted
+## The player wants to see this server plan in the program.
+signal plan_wanted(plan_id: int)
 ## The player answered "yes". The rack goes back first, and then it sells the machine.
 signal sale_wanted
 
@@ -23,6 +25,8 @@ var rent_key: PaperButton
 var stop_key: PaperButton
 var models_key: PaperButton
 var workshop_key: PaperButton
+## Saves the parts of a server as a plan, or shows the plan that has these parts.
+var plan_key: PaperButton
 var sell_key: PaperButton
 var ask: AskBox
 ## The watts of the garage and the limit of the breaker. The player needs them before a new job.
@@ -60,6 +64,7 @@ func _init() -> void:
 	stop_key = _key("Stop", _on_stop)
 	models_key = _key("Go to the models", func() -> void: models_wanted.emit())
 	workshop_key = _key("To the workshop", func() -> void: workshop_wanted.emit())
+	plan_key = _key("Save as a plan", _on_plan)
 	sell_key = _key("Sell", _on_sell)
 	repair_key.is_main = true
 	train_key.is_main = true
@@ -136,6 +141,7 @@ func refresh() -> void:
 	workshop_key.reason = busy
 	workshop_key.tooltip_text = reason if not is_idle else \
 			"Change the parts of this PC on the workbench, or take it apart."
+	_show_plan(machine)
 	var value: float = _state.machine_value(machine)
 	sell_key.caption = "Sell %s" % UiKit.money(value)
 	sell_key.reason = busy
@@ -286,6 +292,30 @@ func _show_repair(machine: Machine) -> void:
 	if not refusal.is_empty():
 		repair_key.reason = "%s, no cash" % UiKit.money(part.price) if part.price > _state.cash else "not in the shop"
 		repair_key.tooltip_text = refusal
+
+
+## Only a server of the hall can be a plan. The name of the plan is the name of the server.
+func _show_plan(machine: Machine) -> void:
+	plan_key.visible = machine.site_id == Site.HALL
+	if not plan_key.visible:
+		return
+	var plan: ServerPlan = _state.plan_book.find_parts(ServerPlan.ids_of(machine.build))
+	plan_key.caption = "Save as a plan" if plan == null else "Show the plan"
+	plan_key.detail = "" if plan == null else plan.name
+	var problem: String = "" if plan != null else _state.save_plan_problem(machine.build, _state.plan_book.free_name(machine.name))
+	plan_key.reason = "" if problem.is_empty() else "not possible"
+	plan_key.tooltip_text = problem if not problem.is_empty() else (
+			"Order copies of a server with these parts in the program Server plans." if plan == null
+			else "The program Server plans has this server.")
+
+
+func _on_plan() -> void:
+	var machine: Machine = _state.find_machine(machine_id)
+	var plan: ServerPlan = _state.plan_book.find_parts(ServerPlan.ids_of(machine.build))
+	if plan == null:
+		_state.save_plan(machine.build, _state.plan_book.free_name(machine.name))
+	else:
+		plan_wanted.emit(plan.id)
 
 
 func _on_repair() -> void:

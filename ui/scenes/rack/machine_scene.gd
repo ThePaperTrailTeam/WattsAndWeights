@@ -93,6 +93,7 @@ func _make_papers() -> void:
 	keys.run_wanted.connect(func() -> void: _show(Open.RUN))
 	keys.models_wanted.connect(func() -> void: go_wanted.emit("computer/models"))
 	keys.workshop_wanted.connect(func() -> void: go_wanted.emit("workshop/%d" % keys.machine_id))
+	keys.plan_wanted.connect(func(id: int) -> void: go_wanted.emit("computer/plans/%d" % id))
 	keys.sale_wanted.connect(_on_sale)
 	keys.close_pressed.connect(func() -> void: _show(Open.NONE))
 	form_paper = PaperSheet.new()
