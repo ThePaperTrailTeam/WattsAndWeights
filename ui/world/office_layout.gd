@@ -185,7 +185,7 @@ static func view_fov(name: String, aspect: float = 16.0 / 9.0) -> float:
 		return GarageLayout.view_fov(name, aspect)
 	if name == "workshop":
 		return BenchLayout.fov(aspect)
-	return FOV
+	return GarageLayout.narrow_fov(FOV, GarageLayout.WIDE, aspect)
 
 
 ## The place of a point of the room in a view of this size, in pixels.

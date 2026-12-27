@@ -822,7 +822,7 @@ func _show_bench() -> void:
 	if _warm_left > 0 and not bench.visible:
 		bench.visible = true
 		if _warm_left == WARM_PICTURES:
-			bench.follow(GarageLayout.camera(), GarageLayout.FOV)
+			bench.follow(GarageLayout.camera(), GarageLayout.view_fov("garage", GarageLayout.aspect_of(size)))
 		else:
 			bench.stand()
 	elif is_moving:

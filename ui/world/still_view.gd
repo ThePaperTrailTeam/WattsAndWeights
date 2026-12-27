@@ -131,6 +131,7 @@ func _init() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
+		_use_aspect()
 		_place()
 
 
@@ -489,10 +490,15 @@ func is_covered() -> bool:
 	return _stage != 0
 
 
-## Moves the weights and the fades by some seconds.
-func advance(delta: float) -> void:
+## The 2D things of a room ask for the angle of the camera in the same frame as the new size.
+func _use_aspect() -> void:
 	if world != null and size.y > 0.0:
 		world.view_aspect = size.x / size.y
+
+
+## Moves the weights and the fades by some seconds.
+func advance(delta: float) -> void:
+	_use_aspect()
 	if _is_live and _live_view != null and _live_view.render_target_update_mode == SubViewport.UPDATE_ALWAYS:
 		live_frames += 1
 	var step: float = clampf(delta * FADE, 0.0, 1.0)

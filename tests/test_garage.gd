@@ -357,11 +357,11 @@ func test_each_place_has_a_camera_that_looks_at_its_thing() -> void:
 	equal(GarageLayout.VIEWS, ["garage", "computer", "rack", "workshop"] as Array[String], "the garage and the three places")
 	near(GarageLayout.view("garage").origin.distance_to(GarageLayout.camera().origin), 0.0, 0.001, "the first place is the full garage")
 	var things: Dictionary[String, AABB] = {"computer": GarageLayout.DESK, "rack": GarageLayout.RACK, "workshop": GarageLayout.BENCH}
-	for size: Vector2 in [Vector2(1280.0, 720.0), Vector2(1280.0, 800.0), Vector2(1706.67, 720.0)]:
+	for size: Vector2 in [Vector2(1280.0, 720.0), Vector2(1280.0, 800.0), Vector2(1280.0, 960.0), Vector2(1706.67, 720.0)]:
 		var whole: Rect2 = Rect2(Vector2.ZERO, size)
 		for name: String in GarageLayout.VIEWS:
 			var eye: Transform3D = GarageLayout.view(name)
-			var middle: Vector2 = GarageLayout.project_from(eye, GarageLayout.view_fov(name), GarageLayout.view_target(name), size)
+			var middle: Vector2 = GarageLayout.project_from(eye, GarageLayout.view_fov(name, GarageLayout.aspect_of(size)), GarageLayout.view_target(name), size)
 			check(middle.distance_to(size / 2.0) < 1.0, "the camera of the %s looks at its thing" % name)
 			check(GarageLayout.ROOM.grow(-0.1).has_point(eye.origin), "the camera of the %s is in the room" % name)
 			for box: AABB in [GarageLayout.DESK, GarageLayout.RACK, GarageLayout.BENCH, GarageLayout.AC, GarageLayout.BOX_FAN]:
@@ -376,7 +376,7 @@ func test_each_place_has_a_camera_that_looks_at_its_thing() -> void:
 		var glass: Rect2 = Rect2()
 		var corners: PackedVector3Array = GarageLayout.glass_corners()
 		for index: int in corners.size():
-			var at: Vector2 = GarageLayout.project_from(GarageLayout.view("computer"), GarageLayout.view_fov("computer"), corners[index], size)
+			var at: Vector2 = GarageLayout.project_from(GarageLayout.view("computer"), GarageLayout.view_fov("computer", GarageLayout.aspect_of(size)), corners[index], size)
 			glass = Rect2(at, Vector2.ZERO) if index == 0 else glass.expand(at)
 		check(whole.grow(-8.0).encloses(glass), "near the computer the full glass shows at %s: %s" % [size, glass])
 		check(glass.size.y > size.y * 0.45, "and it fills a large part of the view: %s" % glass)
@@ -386,6 +386,16 @@ func test_each_place_has_a_camera_that_looks_at_its_thing() -> void:
 		for corner: Vector3 in corners:
 			check(whole.grow(-24.0).has_point(GarageLayout.project(corner, size)), "the glass of the monitor shows from the garage at %s" % size)
 		check(whole.grow(-24.0).has_point(GarageLayout.project(GarageLayout.view_target("workshop"), size)), "the top of the bench shows from the garage at %s" % size)
+		# The camera of the picture and the 2D things have the same angle.
+		var world: GarageWorld = GarageWorld.new()
+		var still: StillView = StillView.new()
+		still.set_world(world)
+		still.size = size
+		still.notification(Control.NOTIFICATION_RESIZED)
+		var clock: Vector2 = GarageLayout.project_from(still.eye(), still.fov(), GarageLayout.CLOCK_AT, size)
+		near(clock.distance_to(GarageLayout.project(GarageLayout.CLOCK_AT, size)), 0.0, 0.01, "the hands are on the clock at %s" % size)
+		still.free()
+		world.free()
 	# The glass is a flat rectangle with its four corners in one plane.
 	var plane: Plane = Plane(GarageLayout.glass_corners()[0], GarageLayout.glass_corners()[1], GarageLayout.glass_corners()[2])
 	near(plane.distance_to(GarageLayout.glass_corners()[3]), 0.0, 0.0001, "the glass of the monitor is flat")

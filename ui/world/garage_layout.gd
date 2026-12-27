@@ -9,6 +9,8 @@ const CAMERA_AT: Vector3 = Vector3(0.55, 1.5, 4.6)
 const CAMERA_TO: Vector3 = Vector3(0.0, 1.17, 0.3)
 ## The angle of the camera from the top to the bottom of the picture.
 const FOV: float = 38.0
+## The width of a room picture divided by its height.
+const WIDE: float = 16.0 / 9.0
 
 ## The desk stands along the left wall, and the monitor looks into the room.
 const DESK: AABB = AABB(Vector3(-2.13, 0.0, 0.16), Vector3(0.58, 0.832, 1.33))
@@ -111,15 +113,21 @@ static func view(name: String) -> Transform3D:
 static func view_fov(name: String, aspect: float = 16.0 / 9.0) -> float:
 	match name:
 		"computer":
-			if aspect >= COMPUTER_WIDE:
-				return COMPUTER_FOV
 			# A narrow window shows the full width of the glass and of the paper, with more wall and more desk.
-			return rad_to_deg(2.0 * atan(tan(deg_to_rad(COMPUTER_FOV) / 2.0) * COMPUTER_WIDE / maxf(aspect, 0.5)))
+			return narrow_fov(COMPUTER_FOV, COMPUTER_WIDE, aspect)
 		"rack":
 			return 44.0
 		"workshop":
 			return BenchLayout.fov()
-	return FOV
+	return narrow_fov(FOV, WIDE, aspect)
+
+
+## The angle of a camera that keeps the full width of its picture in a window that is narrower than `wide`. The
+## picture then has more of the floor and of the ceiling.
+static func narrow_fov(fov: float, wide: float, aspect: float) -> float:
+	if aspect >= wide:
+		return fov
+	return rad_to_deg(2.0 * atan(tan(deg_to_rad(fov) / 2.0) * wide / maxf(aspect, 0.5)))
 
 
 ## The width of a view of this size divided by its height.
@@ -237,7 +245,7 @@ static func project_from(eye: Transform3D, fov: float, point: Vector3, size: Vec
 
 ## The place of a point of the room in a picture of the garage of this size, in pixels.
 static func project(point: Vector3, size: Vector2) -> Vector2:
-	return project_from(camera(), FOV, point, size)
+	return project_from(camera(), view_fov("garage", aspect_of(size)), point, size)
 
 
 ## The rectangle around a box of the room in the picture.
