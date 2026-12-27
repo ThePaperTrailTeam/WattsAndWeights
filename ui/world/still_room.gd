@@ -2,7 +2,7 @@
 class_name StillRoom
 extends Control
 ## A room of the stage: the still view of its 3D world, and the things that draw in 2D above it. The
-## stage has one room in the tree at a time: `GarageRoom` or `OfficeRoom`.
+## stage has one room in the tree at a time: `GarageRoom`, or a `WorkRoom`.
 
 ## False with the setting for less motion: the view does not walk, and nothing turns.
 var motion: bool = true:
