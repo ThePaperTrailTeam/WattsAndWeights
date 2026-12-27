@@ -564,5 +564,41 @@
 			"pcie_slots": 4,
 			"memory_slots": 8
 		}
+	},
+	{
+		"id": "supermicro_x12spl_f",
+		"type": "motherboard",
+		"name": "X12SPL-F",
+		"maker": "Supermicro",
+		"launch": "2021-04-06",
+		"price": 500,
+		"watts": 0,
+		"source": "https://www.supermicro.com/en/products/motherboard/x12spl-f",
+		"server": true,
+		"specs": {
+			"socket": "LGA4189",
+			"ddr": 4,
+			"form": "ATX",
+			"pcie_slots": 2,
+			"memory_slots": 8
+		}
+	},
+	{
+		"id": "asrock_rack_spc621d8_2l2t",
+		"type": "motherboard",
+		"name": "SPC621D8-2L2T",
+		"maker": "ASRock Rack",
+		"launch": "2021-04-06",
+		"price": 700,
+		"watts": 0,
+		"source": "https://www.asrockrack.com/general/productdetail.asp?Model=SPC621D8-2L2T",
+		"server": true,
+		"specs": {
+			"socket": "LGA4189",
+			"ddr": 4,
+			"form": "ATX",
+			"pcie_slots": 4,
+			"memory_slots": 8
+		}
 	}
 ]
