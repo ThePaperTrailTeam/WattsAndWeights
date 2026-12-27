@@ -327,6 +327,33 @@ func test_a_contract_is_down_while_the_servers_train() -> void:
 	equal([s.contracts[0].is_down, s.contracts[0].down_hours], [false, ShiftPlan.night_hours()], "the morning")
 
 
+func test_a_contract_that_is_down_each_night_tells_it_one_time() -> void:
+	var s: GameState = _hall(1, 2)
+	for machine: Machine in s.machines:
+		s.serve(machine.id)
+	_contract(s, 10)
+	_shift(s)
+	var told: Callable = func() -> int:
+		return _events.filter(func(event: Dictionary) -> bool: return event["type"] == "contract_down").size()
+	_go_to(s, EVENING + 1)
+	equal(told.call(), 1, "the first night")
+	_go_to(s, EVENING + 49)
+	equal([told.call(), s.contracts[0].is_down], [1, true], "two nights later, with no change")
+	_go_to(s, EVENING + 60)
+	equal(s.contracts[0].is_down, false, "the day")
+	for machine: Machine in s.machines:
+		machine.is_on = false
+	s.find_site(Site.HALL).breaker_on = false
+	s.step_hour()
+	equal(told.call(), 2, "no power in the day is a different fault")
+	s.find_site(Site.HALL).breaker_on = true
+	for machine: Machine in s.machines:
+		machine.is_on = true
+	_contract(s, 1)
+	_go_to(s, EVENING + 73)
+	equal(told.call(), 4, "the player signed one more contract, so both tell it")
+
+
 # ---------------------------------------------------------------- the save
 
 func test_a_save_keeps_the_training_in_the_day_and_at_night() -> void:

@@ -14,6 +14,8 @@ class Shift:
 
 ## The racks with a shift, in the order of their numbers.
 var shifts: Array[Shift] = []
+## The servers of the night in which each contract, by its id, lost its service, as `_setup`.
+var _told: Dictionary[int, int] = {}
 
 
 ## True in the hours in which the customers of the API want less than the mean of the day.
@@ -114,6 +116,29 @@ func hours_left(state: GameState, shift: Shift) -> float:
 		return INF
 	var work_hours: float = ModelMath.train_hours(model.params_b, model.tokens_b, state.team_tflops(ids))
 	return clock_hours(state.hour, work_hours * (1.0 - shift.run.progress()) / speed)
+
+
+## False for a contract that has no service at night because of a shift, if the player knows it from an earlier
+## night with the same servers. The player reads it one time, and again after a change.
+func is_news(state: GameState, contract: Contract) -> bool:
+	if not is_night(state.hour) or not shifts.any(func(one: Shift) -> bool: return state.runs.has(one.run)):
+		return true
+	var setup: int = _setup(state)
+	if _told.get(contract.id, 0) == setup:
+		return false
+	_told[contract.id] = setup
+	return true
+
+
+## One number for everything that decides which contracts have a service at night.
+func _setup(state: GameState) -> int:
+	var facts: Array[int] = [state.live_model_id, state.promised_users()]
+	for one: Shift in shifts:
+		facts.append(-one.rack)
+	for machine: Machine in state.machines:
+		if machine.site_id != Site.GARAGE and (machine.job == Machine.Job.SERVE or machine.site_id == Site.HALL and find(machine.rack) != null):
+			facts.append(machine.id if machine.is_on else -machine.id)
+	return hash(facts)
 
 
 # ---------------------------------------------------------------- the servers

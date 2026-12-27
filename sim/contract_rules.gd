@@ -140,7 +140,7 @@ static func _step_contracts(state: GameState) -> void:
 			state._pay("contracts", contract_pay(state, one))
 			continue
 		one.down_hours += 1
-		if not was_down:
+		if not was_down and state.shift_plan.is_news(state, one):
 			state._events.append({"type": "contract_down", "customer": one.customer, "free": one.free_hours()})
 		if one.down_hours <= Contract.FREE_HOURS:
 			continue
