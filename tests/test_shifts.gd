@@ -471,4 +471,6 @@ func _text(s: GameState) -> String:
 
 ## The state as a file gives it: JSON has only floats.
 func _read(s: GameState, saved: Dictionary) -> GameState:
-	return GameState.from_dict(JSON.parse_string(JSON.stringify(saved)), s.catalog, s.item_catalog, s.internet.plans)
+	# The store makes whole numbers integers again. A mail with the numbers of the bank needs this.
+	var values: Dictionary = SaveStore.new("")._decode(JSON.parse_string(JSON.stringify(saved)))
+	return GameState.from_dict(values, s.catalog, s.item_catalog, s.internet.plans)
