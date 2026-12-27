@@ -403,5 +403,39 @@
 			],
 			"height_mm": 125
 		}
+	},
+	{
+		"id": "nh_u9_dx_4189",
+		"type": "cooler",
+		"name": "NH-U9 DX-4189",
+		"maker": "Noctua",
+		"launch": "2021-08-03",
+		"price": 90,
+		"watts": 2.2,
+		"source": "https://noctua.at/en/products/nh-u9-dx-4189/specifications",
+		"server": true,
+		"specs": {
+			"sockets": [
+				"LGA4189"
+			],
+			"height_mm": 125
+		}
+	},
+	{
+		"id": "nh_u9_dx_4677",
+		"type": "cooler",
+		"name": "NH-U9 DX-4677",
+		"maker": "Noctua",
+		"launch": "2023-02-16",
+		"price": 120,
+		"watts": 2.2,
+		"source": "https://noctua.at/en/products/nh-u9-dx-4677/specifications",
+		"server": true,
+		"specs": {
+			"sockets": [
+				"LGA4677"
+			],
+			"height_mm": 125
+		}
 	}
 ]
