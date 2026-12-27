@@ -197,7 +197,7 @@ static func _work_text(copies: Array[Machine], coming: int) -> String:
 	if copies.is_empty():
 		return "On the way" if coming > 0 else ""
 	var names: Dictionary[Machine.Job, String] = {
-		Machine.Job.SERVE: "serve", Machine.Job.TRAIN: "train", Machine.Job.RENT: "rented", Machine.Job.IDLE: "free"}
+		Machine.Job.SERVE: "serve", Machine.Job.HOST: "special", Machine.Job.TRAIN: "train", Machine.Job.RENT: "rented", Machine.Job.IDLE: "free"}
 	var words: PackedStringArray = PackedStringArray()
 	for job: Machine.Job in names:
 		var found: int = copies.filter(func(machine: Machine) -> bool: return machine.job == job).size()

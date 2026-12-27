@@ -59,7 +59,7 @@ static func kinds(state: GameState) -> Array[String]:
 		return not kind in ["office", "contracts", "penalties", "wages"] or state.has_office()) \
 			.filter(func(kind: String) -> bool: return not kind in ["api", "power"] or state.has_hall()) \
 			.filter(func(kind: String) -> bool: return not kind in ["interest", "capital"] or has_bank_money(state)) \
-			.filter(func(kind: String) -> bool: return not kind in ["rivals", "data"] or _has_money(state, kind)) \
+			.filter(func(kind: String) -> bool: return not kind in ["rivals", "data", "products"] or _has_money(state, kind)) \
 			.filter(func(kind: String) -> bool: return not state.has_hall() or kind in ["interest", "capital"] or _has_money(state, kind))
 
 
@@ -70,6 +70,26 @@ static func has_bank_money(state: GameState) -> bool:
 
 static func _has_money(state: GameState, kind: String) -> bool:
 	return Array(state.ledger.days()).any(func(day: int) -> bool: return state.ledger.day_total(day, kind) != 0.0)
+
+
+## The PCs of the models that are not a chat. The ones of one type share its income by their speed.
+static func _product_lines(state: GameState) -> Array[Line]:
+	var lines: Array[Line] = []
+	for product: Products.Product in state.products().list:
+		var income: float = Market.income(state.products().paying_users(state, product), product.price) * float(DAY)
+		var speeds: Dictionary[Machine, float] = {}
+		var all: float = 0.0
+		for machine: Machine in state.machines:
+			if machine.job == Machine.Job.HOST and machine.product == product.type and machine.is_on:
+				speeds[machine] = machine.bandwidth_gbs * RoomPower.speed_factor(machine.temperature(state.room_of(machine)))
+				all += speeds[machine]
+		for machine: Machine in speeds:
+			var line: Line = Line.new()
+			line.machine = machine
+			line.income = income * speeds[machine] / all if all > 0.0 else 0.0
+			line.cost = state.electricity(machine.watts()) * float(DAY)
+			lines.append(line)
+	return lines
 
 
 ## The machines that earn money now. The users share the machines, so each one that serves
@@ -105,6 +125,7 @@ static func machine_lines(state: GameState) -> Array[Line]:
 			lines[index].income += contracts * speeds[index] / of_racks
 		if of_hall > 0.0 and lines[index].machine.site_id == Site.HALL:
 			lines[index].income += api * speeds[index] / of_hall
+	lines.append_array(_product_lines(state))
 	for machine: Machine in state.machines:
 		if machine.job != Machine.Job.RENT or not machine.is_on:
 			continue

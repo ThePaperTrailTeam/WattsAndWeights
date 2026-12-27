@@ -88,7 +88,7 @@ static func show_of(machine: Machine) -> HallWorld.Show:
 	match machine.job:
 		Machine.Job.TRAIN:
 			return HallWorld.Show.TRAIN
-		Machine.Job.SERVE:
+		Machine.Job.SERVE, Machine.Job.HOST:
 			return HallWorld.Show.SERVE
 		Machine.Job.RENT:
 			return HallWorld.Show.RENT

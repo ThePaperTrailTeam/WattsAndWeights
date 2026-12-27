@@ -155,7 +155,7 @@ func is_on_shift(state: GameState, machine: Machine) -> bool:
 	var shift: Shift = find(machine.rack)
 	if machine.job == Machine.Job.TRAIN:
 		return shift != null and shift.run != null and shift.run == state.find_run(machine.id)
-	return machine.job != Machine.Job.RENT
+	return not machine.job in [Machine.Job.RENT, Machine.Job.HOST]
 
 
 ## The servers of a rack that can train this model at night.

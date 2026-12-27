@@ -97,7 +97,7 @@ static func ports(state: GameState) -> int:
 static func ports_used(state: GameState) -> int:
 	var used: int = 0
 	for machine: Machine in state.machines:
-		if machine.job == Machine.Job.SERVE and machine.site_id == Site.GARAGE:
+		if machine.job in [Machine.Job.SERVE, Machine.Job.HOST] and machine.site_id == Site.GARAGE:
 			used += 1
 	return used
 

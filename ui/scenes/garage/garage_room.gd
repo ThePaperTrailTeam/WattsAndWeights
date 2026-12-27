@@ -483,7 +483,7 @@ func state_text(machine_id: int) -> PackedStringArray:
 		job = "Hot  %d °C" % roundi(machine.temperature(_state.temperature()))
 	elif run != null:
 		job = "Training %d %%" % floori(run.progress() * 100.0)
-	elif machine.job == Machine.Job.SERVE:
+	elif machine.job in [Machine.Job.SERVE, Machine.Job.HOST]:
 		job = "Serving"
 	elif machine.job == Machine.Job.TRAIN:
 		job = "Training"
@@ -847,7 +847,7 @@ func _show_things() -> void:
 		gear.append(NetLayout.SECOND_ID)
 	_cables.clear()
 	for machine: Machine in _pcs():
-		if machine.job == Machine.Job.SERVE:
+		if machine.job in [Machine.Job.SERVE, Machine.Job.HOST]:
 			_cables[machine.id] = _cables.size()
 	if desk != _desk_items:
 		_desk_items = desk

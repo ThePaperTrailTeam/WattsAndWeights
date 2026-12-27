@@ -12,9 +12,14 @@ static func serve_problem(state: GameState, machine_id: int) -> String:
 	var model: AiModel = state.live_model()
 	if model == null:
 		return "You must release a model first."
-	if state.find_machine(machine_id).site_id == Site.GARAGE and state.ports_used() >= state.ports():
+	problem = _port_problem(state, state.find_machine(machine_id))
+	return problem if not problem.is_empty() else fit_problem(state, model, state.find_machine(machine_id))
+
+
+static func _port_problem(state: GameState, machine: Machine) -> String:
+	if machine.site_id == Site.GARAGE and state.ports_used() >= state.ports():
 		return "The router has no free port. Buy a network switch in the store, or stop a PC that serves."
-	return fit_problem(state, model, state.find_machine(machine_id))
+	return ""
 
 
 ## If the power supply is too small, the command succeeds, but the machine turns off at once
@@ -65,6 +70,8 @@ static func release_problem(state: GameState, model_id: int) -> String:
 	var model: AiModel = state.find_model(model_id)
 	if model == null:
 		return "There is no model with the number %d." % model_id
+	if model.recipe.type != ModelType.CHAT:
+		return state.products().release_problem(state, model)
 	if model_id == state.live_model_id:
 		return "%s is already released." % model.name
 	for machine: Machine in state.machines:
@@ -84,6 +91,8 @@ static func release(state: GameState, model_id: int) -> String:
 	var problem: String = release_problem(state, model_id)
 	if not problem.is_empty():
 		return problem
+	if state.find_model(model_id).recipe.type != ModelType.CHAT:
+		return state.products().release(state, state.find_model(model_id))
 	state.live_model_id = model_id
 	return state._done()
 
@@ -139,6 +148,7 @@ static func _start_job(state: GameState, machine: Machine, job: Machine.Job) -> 
 ## A run goes on with its other machines. With no machine, it ends.
 static func _end_job(state: GameState, machine: Machine) -> void:
 	machine.job = Machine.Job.IDLE
+	machine.product = ""
 	var run: TrainingRun = state.find_run(machine.id)
 	if run == null:
 		return

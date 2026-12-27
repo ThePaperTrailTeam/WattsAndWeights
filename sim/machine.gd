@@ -3,7 +3,8 @@ extends RefCounted
 ## One assembled PC and the job that it does.
 
 ## A save has the number of the job, so a new job goes to the end.
-enum Job { IDLE, TRAIN, SERVE, RENT }
+## `SERVE` is the live chat model, and `HOST` is a model of another type.
+enum Job { IDLE, TRAIN, SERVE, RENT, HOST }
 
 ## The part of the full load that an idle machine draws.
 const IDLE_SHARE: float = 0.15
@@ -23,6 +24,8 @@ var build: PcBuild:
 		build = value
 		_read_build()
 var job: Job = Job.IDLE
+## The type of the model that this machine serves with the job `HOST`, or an empty text.
+var product: String = ""
 var is_on: bool = true
 ## The place where it stands. In the office, `rack` and `slot` are numbers from 1. In the garage, both are 0.
 var site_id: String = Site.GARAGE

@@ -131,12 +131,15 @@ static func _item_to_dict(state: GameState, id: String) -> Dictionary:
 
 
 static func _machine_to_dict(machine: Machine) -> Dictionary:
-	return {
+	var entry: Dictionary = {
 		"id": machine.id, "name": machine.name, "job": int(machine.job), "is_on": machine.is_on,
 		"site": machine.site_id, "rack": machine.rack, "slot": machine.slot,
 		"dead": machine.dead_part,
 		"parts": machine.build.all_parts().map(func(part: Part) -> String: return part.id),
 	}
+	if not machine.product.is_empty():
+		entry["product"] = machine.product
+	return entry
 
 
 static func _model_to_dict(model: AiModel) -> Dictionary:
@@ -168,6 +171,7 @@ static func _machine_from_dict(d: Dictionary, parts: Catalog, read: SaveReader) 
 	machine.id = read.integer(d, "id", 1, GameState.MAX_COUNT)
 	machine.name = read.text(d, "name")
 	machine.job = read.integer(d, "job", 0, Machine.Job.size() - 1) as Machine.Job
+	machine.product = read.text(d, "product") if d.has("product") else ""
 	machine.is_on = read.flag(d, "is_on")
 	machine.site_id = read.text(d, "site")
 	machine.rack = read.integer(d, "rack", 0, GameState.MAX_COUNT)

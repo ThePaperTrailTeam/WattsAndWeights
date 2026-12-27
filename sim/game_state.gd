@@ -29,7 +29,7 @@ const STORY_DAYS: Array[int] = [1, 10, 25, 45, 70, 100, 130, 165, 200, 240, 290,
 ## `daily_profit` uses this many days and these kinds of `Ledger.KINDS`. The pay of a repair is not
 ## one of them, because most of it is the price of the parts.
 const PROFIT_DAYS: int = 7
-const PROFIT_KINDS: Array[String] = ["income", "rent", "electricity", "internet", "office", "contracts", "penalties", "wages", "api", "power"]
+const PROFIT_KINDS: Array[String] = ["income", "rent", "electricity", "internet", "office", "contracts", "penalties", "wages", "api", "power", "products"]
 ## The values that the areas change together, each one at one place in the rules:
 ## `train_speed`, `serve_users` as the room of all PCs, `user_growth`, `users_wanted` and `fair_price` of the
 ## subscribers, `contract_pay`, `power_price`, and `api_demand` as the size of its customers. A new key needs its place first.
@@ -297,6 +297,14 @@ func standing() -> Standing:
 func rivals() -> Rivals:
 	for area: GameArea in areas:
 		if area is Rivals:
+			return area
+	return null
+
+
+## The models that are not a chat.
+func products() -> Products:
+	for area: GameArea in areas:
+		if area is Products:
 			return area
 	return null
 

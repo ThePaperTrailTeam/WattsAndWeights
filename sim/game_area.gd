@@ -8,7 +8,7 @@ extends RefCounted
 
 ## One new object of each area of the game, in the order of the hour step.
 static func all() -> Array[GameArea]:
-	return [Standing.new(), Rivals.new()]
+	return [Standing.new(), Rivals.new(), Products.new()]
 
 
 ## The first hour of a new game. A save calls `read` in its place.
