@@ -119,6 +119,11 @@
 		"text": "Have four servers in the hall. That is one full rack.",
 		"done": "A full rack. The hall now has a warm corner, and the cat knows it."
 	},
+	"first_api": {
+		"name": "Pay by the word",
+		"text": "Open the API and earn the first money with it. The hall needs a server that serves, and the model needs a quality of 50.",
+		"done": "Another company pays for each word. Your model already uses longer sentences."
+	},
 	"day_3000": {
 		"name": "$3,000 each day",
 		"text": "Get a profit of 3,000 dollars each day, as the mean of the last 7 days. The rent of the hall is in it.",

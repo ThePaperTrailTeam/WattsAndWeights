@@ -576,6 +576,13 @@
 			"body": "The line on Harbor Road had no work for some years. Our technician looked at the meter there today. She called a second technician, and they looked at it together.\n\nIt turns. We are happy for the meter.\n\nIf you want to use more, please do it slowly. The line is thick, but it is out of practice.\n\nVoltwell Power"
 		}
 	],
+	"goal_first_api": [
+		{
+			"from": "Half Past Four Bakery",
+			"subject": "Your API",
+			"body": "Hello! We connected our till to your API. It now tells each customer something nice about the bread.\n\nWe start at four in the morning, and at that hour your servers answer at once. Our nephew says that nobody else is awake. At two in the afternoon there is a small line. We know this from the bakery.\n\nYesterday it wrote eleven sentences about a roll. The roll was sold out before it ended. Please keep it like this.\n\nHalf Past Four Bakery"
+		}
+	],
 	"goal_day_3000": [
 		{
 			"from": "Gerald, Brickwall Savings Bank",

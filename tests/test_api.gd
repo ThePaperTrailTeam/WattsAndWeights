@@ -125,6 +125,16 @@ func test_the_bar_tells_each_part_of_the_money() -> void:
 	bar.free()
 
 
+func test_the_first_money_is_a_goal() -> void:
+	var s: GameState = _open(1)
+	s.is_hall_offered = true
+	s.is_office_offered = true
+	s.goals_done = Goals.LIST + Goals.OFFICE + (["hall", "first_server", "first_copies", "server_rack"] as Array[String])
+	equal([s.goal(), Goals.progress("first_api", s)], ["first_api", Vector2(0, 1)], "an open API is not enough")
+	_steps(s, 24)
+	check(s.goals_done.has("first_api"), "the first money is enough")
+
+
 func test_a_closed_api_costs_nothing_and_pays_nothing() -> void:
 	var s: GameState = _open(1)
 	_steps(s, 5)
