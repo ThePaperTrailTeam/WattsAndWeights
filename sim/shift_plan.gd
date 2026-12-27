@@ -6,6 +6,15 @@ extends RefCounted
 ## its place. A server that somebody rents, or that trains a different model, comes back when it is free.
 ## `GameState` has the commands, and this class has their rules.
 
+## One rack with a shift.
+class Shift:
+	var rack: int = 0
+	## The model of the night, or null. In the day it has no machines, and it is not one of `GameState.runs`.
+	var run: TrainingRun = null
+
+## The racks with a shift, in the order of their numbers.
+var shifts: Array[Shift] = []
+
 
 ## True in the hours in which the customers of the API want less than the mean of the day.
 static func is_night(hour: int) -> bool:
@@ -32,3 +41,170 @@ static func night_hours() -> int:
 ## True if a shift starts in this hour.
 static func is_change(hour: int) -> bool:
 	return is_night(hour) != is_night(hour + ApiDesk.DAY - 1)
+
+
+## The shift of a rack, or null.
+func find(rack: int) -> Shift:
+	for one: Shift in shifts:
+		if one.rack == rack:
+			return one
+	return null
+
+
+## The shift that trains this model at night, or null.
+func of_model(model_id: int) -> Shift:
+	for one: Shift in shifts:
+		if one.run != null and one.run.model.id == model_id:
+			return one
+	return null
+
+
+func add(rack: int) -> Shift:
+	var made: Shift = Shift.new()
+	made.rack = rack
+	shifts.append(made)
+	shifts.sort_custom(func(a: Shift, b: Shift) -> bool: return a.rack < b.rack)
+	return made
+
+
+## The models of the night that wait for the evening, or for a server.
+func waiting_runs(state: GameState) -> Array[TrainingRun]:
+	var found: Array[TrainingRun] = []
+	for one: Shift in shifts:
+		if one.run != null and not state.runs.has(one.run):
+			found.append(one.run)
+	return found
+
+
+# ---------------------------------------------------------------- the servers
+
+static func servers(state: GameState, rack: int) -> Array[Machine]:
+	return state.machines_in(Site.HALL).filter(func(machine: Machine) -> bool: return machine.rack == rack)
+
+
+## True if the shift gives this server its work. A server that turns off at work gets none, because its
+## supply would trip again at each change.
+func is_on_shift(state: GameState, machine: Machine) -> bool:
+	if machine.site_id != Site.HALL or not machine.has_card() or machine.load_watts > machine.supply_watts:
+		return false
+	var shift: Shift = find(machine.rack)
+	if machine.job == Machine.Job.TRAIN:
+		return shift != null and shift.run != null and shift.run == state.find_run(machine.id)
+	return machine.job != Machine.Job.RENT
+
+
+## The servers of a rack that can train this model at night.
+func crew(state: GameState, rack: int, params_b: float, tokens_b: float) -> Array[int]:
+	var ids: Array[int] = []
+	for machine: Machine in servers(state, rack):
+		if is_on_shift(state, machine) and state._runfit_problem("", params_b, tokens_b, machine).is_empty():
+			ids.append(machine.id)
+	return ids
+
+
+## Gives each server of one rack the work of this hour.
+func work(state: GameState, shift: Shift) -> void:
+	var on_shift: Array[Machine] = servers(state, shift.rack).filter(
+			func(machine: Machine) -> bool: return is_on_shift(state, machine))
+	var team: Array[int] = []
+	if shift.run != null and is_night(state.hour):
+		team = crew(state, shift.rack, shift.run.model.params_b, shift.run.model.tokens_b)
+	if shift.run != null:
+		state.runs.erase(shift.run)
+		shift.run.machine_ids = team
+		if not team.is_empty():
+			state.runs.append(shift.run)
+			state._read_run(shift.run)
+	var live: AiModel = state.live_model()
+	for machine: Machine in on_shift:
+		machine.job = Machine.Job.IDLE
+		if team.has(machine.id):
+			machine.job = Machine.Job.TRAIN
+		elif live != null and state.fit_problem(live, machine).is_empty():
+			machine.job = Machine.Job.SERVE
+		# A server with no power, or with a dead part, keeps its new job for later.
+		machine.is_on = state.has_power(machine)
+
+
+## The end of an hour. A shift can start now, or the model of a night is ready: then the servers serve.
+## True if a server can have a different job now.
+func step(state: GameState) -> bool:
+	var is_new: bool = false
+	for shift: Shift in shifts:
+		var is_ready: bool = shift.run != null and state.find_model(shift.run.model.id) != null
+		if is_ready:
+			shift.run = null
+		if is_ready or is_change(state.hour):
+			work(state, shift)
+			is_new = true
+	return is_new
+
+
+# ---------------------------------------------------------------- the commands
+
+## Why this rack cannot have a shift, or an empty text.
+func start_problem(state: GameState, rack: int) -> String:
+	var problem: String = _rack_problem(state, rack)
+	if not problem.is_empty():
+		return problem
+	if find(rack) != null:
+		return "Rack %d has a day and a night shift already." % rack
+	if state.live_model() == null:
+		return "You must release a model first. The servers serve it in the day."
+	return ""
+
+
+## Why this rack has no shift that can end, or an empty text.
+func end_problem(state: GameState, rack: int) -> String:
+	var problem: String = _rack_problem(state, rack)
+	if problem.is_empty() and find(rack) == null:
+		return "Rack %d has no shift." % rack
+	return problem
+
+
+## Why the servers of this rack cannot train this model at night, or an empty text. A server that is too
+## small for the model does not stop the others. It serves at night too.
+func night_problem(state: GameState, rack: int, name: String, params_b: float, tokens_b: float) -> String:
+	var problem: String = end_problem(state, rack)
+	if not problem.is_empty():
+		return problem
+	if find(rack).run != null:
+		return "Rack %d trains %s at night. End this training first." % [rack, find(rack).run.model.name]
+	problem = state._model_problem(name, params_b, tokens_b)
+	if not problem.is_empty():
+		return problem
+	var ids: Array[int] = crew(state, rack, params_b, tokens_b)
+	if not ids.is_empty():
+		return state._hours_problem(params_b, tokens_b, ids)
+	for machine: Machine in servers(state, rack):
+		if is_on_shift(state, machine):
+			return state._runfit_problem(name.strip_edges(), params_b, tokens_b, machine)
+	return "Rack %d has no server that is free for the night." % rack
+
+
+func _rack_problem(state: GameState, rack: int) -> String:
+	var hall: Site = state.find_site(Site.HALL)
+	if hall == null:
+		return state._no_site(Site.HALL)
+	return "" if hall.rack(rack) != null else "The hall has no rack with the number %d." % rack
+
+
+## Gives the rack its model for the night. At night, the training starts at once.
+func set_run(state: GameState, rack: int, model: AiModel) -> void:
+	var shift: Shift = find(rack)
+	shift.run = TrainingRun.new()
+	shift.run.model = model
+	shift.run.total_hours = ModelMath.train_hours(model.params_b, model.tokens_b,
+			state.team_tflops(crew(state, rack, model.params_b, model.tokens_b)))
+	work(state, shift)
+
+
+## Ends the training of the night, and its progress is lost. The servers serve.
+func drop_run(state: GameState, shift: Shift) -> void:
+	if shift.run == null:
+		return
+	for id: int in shift.run.machine_ids:
+		state.find_machine(id).job = Machine.Job.IDLE
+	state.runs.erase(shift.run)
+	shift.run = null
+	work(state, shift)

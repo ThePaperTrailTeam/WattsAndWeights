@@ -136,6 +136,8 @@ var plan_book: PlanBook = PlanBook.new()
 var api: ApiDesk = ApiDesk.new()
 ## The bank and its loan. Use the commands to change it.
 var bank: Bank = Bank.new()
+## The racks of the hall that serve in the day and train at night. Use the commands to change it.
+var shift_plan: ShiftPlan = ShiftPlan.new()
 ## What the player must know after a load, or an empty text.
 var load_notice: String = ""
 
@@ -997,6 +999,9 @@ func join_problem(machine_id: int, model_id: int) -> String:
 	var run: TrainingRun = _run_of(model_id)
 	if run == null:
 		return "There is no training of a model with the number %d." % model_id
+	var shift: ShiftPlan.Shift = shift_plan.of_model(model_id)
+	if shift != null and find_machine(machine_id).rack != shift.rack:
+		return "%s is the night job of rack %d. Only its servers train it." % [run.model.name, shift.rack]
 	problem = _team_problem(_with(machine_id, run.machine_ids))
 	if not problem.is_empty():
 		return problem
@@ -1118,7 +1123,8 @@ func release_problem(model_id: int) -> String:
 	if model_id == live_model_id:
 		return "%s is already released." % model.name
 	for machine: Machine in machines:
-		if machine.job == Machine.Job.SERVE:
+		# A server that trains at night serves again in the morning.
+		if machine.job == Machine.Job.SERVE or find_run(machine.id) != null and shift_plan.is_on_shift(self, machine):
 			var problem: String = fit_problem(model, machine)
 			if not problem.is_empty():
 				return problem + " You must stop this machine first."
@@ -1425,6 +1431,10 @@ func step_hour() -> void:
 	_step_bank()
 	_take_delivery()
 	_take_copies()
+	# After the copies, so that the new ones of a rack with a shift start with the others.
+	if shift_plan.step(self):
+		_set_rates(_all_watts(), _user_limit())
+		_check_goals()
 	_step_internet()
 	_step_repairs()
 	_step_faults()
@@ -1933,6 +1943,58 @@ func stop_copies(plan_id: int) -> String:
 	for machine: Machine in copies_of(plan_book.find(plan_id)):
 		if machine.job == Machine.Job.SERVE:
 			_end_job(machine)
+	return _done()
+
+
+# ---------------------------------------------------------------- the shifts of the hall
+
+## Why this rack of the hall cannot have a day and a night shift, or an empty text.
+func shift_problem(rack: int) -> String:
+	return shift_plan.start_problem(self, rack)
+
+
+## The servers of the rack serve in the day. At night they train the model of `start_night_training`.
+func start_shift(rack: int) -> String:
+	var problem: String = shift_problem(rack)
+	if not problem.is_empty():
+		return problem
+	shift_plan.work(self, shift_plan.add(rack))
+	return _done()
+
+
+## Each server keeps the work that it does in the day. A training of the night that is not complete gives no model.
+func end_shift(rack: int) -> String:
+	var problem: String = shift_plan.end_problem(self, rack)
+	if not problem.is_empty():
+		return problem
+	var shift: ShiftPlan.Shift = shift_plan.find(rack)
+	shift_plan.drop_run(self, shift)
+	shift_plan.shifts.erase(shift)
+	return _done()
+
+
+## Why the servers of this rack cannot train this model at night, or an empty text.
+func night_problem(rack: int, name: String, params_b: float, tokens_b: float) -> String:
+	return shift_plan.night_problem(self, rack, name, params_b, tokens_b)
+
+
+## The run goes on each night until it is complete, and it waits in the day.
+func start_night_training(rack: int, name: String, params_b: float, tokens_b: float) -> String:
+	var problem: String = night_problem(rack, name, params_b, tokens_b)
+	if not problem.is_empty():
+		return problem
+	shift_plan.set_run(self, rack, _new_model(name, params_b, tokens_b))
+	return _done()
+
+
+## Ends the training of the night with no model. The shift stays, and the servers serve at night too.
+func end_night_training(rack: int) -> String:
+	var problem: String = shift_plan.end_problem(self, rack)
+	if not problem.is_empty():
+		return problem
+	if shift_plan.find(rack).run == null:
+		return "Rack %d has no training at night." % rack
+	shift_plan.drop_run(self, shift_plan.find(rack))
 	return _done()
 
 
