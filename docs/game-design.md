@@ -484,7 +484,12 @@ for each real part.
 - **Estimated prices:** the makers of server parts give few prices. These prices come from
   shops and from the news: each server card, each server board, the two server cases, each
   server memory, the server coolers, and the Cannon Pro 2500W. Also the workstation cards
-  of NVIDIA and PNY, and the ASRock and Gigabyte boards.
+  of NVIDIA and PNY, and the ASRock and Gigabyte boards, the
+  cards of Gigabyte and of ASRock, the drives, the Fractal Design cases, the Noctua coolers,
+  the be quiet! supplies, and the single memory sticks.
+- **Parts with no new choice:** the game reads only the type, the size, and the number of
+  sticks of a memory kit, and only the watts of a power supply. A second part with the same
+  values is only a different price, so the catalog holds few of them.
 - **Dates of server parts:** a server board has the launch day of its processor platform.
   The J12 cooler has the date of its specification sheet.
 
