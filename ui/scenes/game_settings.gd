@@ -38,6 +38,7 @@ const CHOICES: Dictionary[String, Array] = {
 	"invented_names": [false, true],
 	"safe_colors": [false, true],
 	"no_flashes": [false, true],
+	"captions": [false, true],
 }
 ## The part of the file for a setting. All others are in `game`.
 const PARTS: Dictionary[String, String] = {"mute_in_background": "sound"}
@@ -101,6 +102,8 @@ var invented_names: bool = false
 ## The colors of `LampLook` for a color-blind player, and lights that never flash.
 var safe_colors: bool = false
 var no_flashes: bool = false
+## True if an important sound also shows its words. See `SoundCaption`.
+var captions: bool = false
 ## The events of `PAUSES` that pause the game.
 var pauses: Array[String] = ["breaker_tripped"]
 ## The keys that the player changed, by the action. See `KeyMap`.

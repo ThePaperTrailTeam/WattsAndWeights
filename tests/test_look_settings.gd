@@ -43,6 +43,26 @@ func test_the_safe_lights_differ_with_no_red_and_green() -> void:
 			check(one == other or absf(one.get_luminance() - other.get_luminance()) > 0.05, "%s and %s" % [one, other])
 
 
+func test_a_caption_shows_for_an_important_sound() -> void:
+	var settings: GameSettings = GameSettings.new()
+	var before: GameSettings = GameSettings.active
+	GameSettings.active = settings
+	var caption: SoundCaption = SoundCaption.new()
+	caption.hear("breaker_trip")
+	check(not caption.visible, "the setting is off")
+	settings.captions = true
+	caption.hear("button")
+	check(not caption.visible, "a click is not important")
+	caption.hear("breaker_trip")
+	check(caption.visible and caption.text.contains("breaker"), caption.text)
+	caption._process(SoundCaption.SECONDS + 0.1)
+	check(not caption.visible, "it goes away")
+	for effect: String in SoundCaption.WORDS:
+		check(GameSound.EFFECTS.has(effect), effect)
+	caption.free()
+	GameSettings.active = before
+
+
 func test_a_choice_reaches_the_classes_at_once() -> void:
 	var before: GameSettings = GameSettings.active
 	var settings: GameSettings = GameSettings.new()

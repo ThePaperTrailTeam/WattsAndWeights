@@ -160,6 +160,7 @@ func _access() -> void:
 	_tick("no_flashes", "No flashes")
 	_tick("safe_colors", "Colors for color-blind players")
 	_page.text("The lights use blue, yellow, white, and orange, and not red and green.", true)
+	_tick("captions", "Captions for important sounds")
 
 
 func _tick(id: String, words: String) -> PaperChoice:
