@@ -437,5 +437,42 @@
 			],
 			"height_mm": 125
 		}
+	},
+	{
+		"id": "freezer_4u_m",
+		"type": "cooler",
+		"name": "Freezer 4U-M",
+		"maker": "Arctic",
+		"launch": "2023-10-05",
+		"price": 65,
+		"watts": 2.9,
+		"source": "https://www.arctic.de/en/Freezer-4U-M/ACFRE00133A",
+		"server": true,
+		"specs": {
+			"sockets": [
+				"SP3",
+				"TR4",
+				"LGA4189",
+				"LGA4677"
+			],
+			"height_mm": 145
+		}
+	},
+	{
+		"id": "freezer_4u_sp5",
+		"type": "cooler",
+		"name": "Freezer 4U-SP5",
+		"maker": "Arctic",
+		"launch": "2024-11-19",
+		"price": 80,
+		"watts": 7.0,
+		"source": "https://www.arctic.de/en/Freezer-4U-SP5/ACFRE00158A",
+		"server": true,
+		"specs": {
+			"sockets": [
+				"SP5"
+			],
+			"height_mm": 145
+		}
 	}
 ]
