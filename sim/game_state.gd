@@ -181,7 +181,7 @@ static func create(parts: Catalog, seed_value: int, shop: ItemCatalog = null,
 	state.rng.seed = seed_value
 	state.mailbox = Mailbox.create(seed_value)
 	state.internet = Internet.create(LineCatalog.standard() if lines == null else lines)
-	state._update_buffs()
+	ItemRules._update_buffs(state)
 	state._send_story()
 	return state
 
@@ -343,55 +343,9 @@ func find_run(machine_id: int) -> TrainingRun:
 	return null
 
 
-## Why the player cannot buy this item now, or an empty text.
-func item_problem(id: String) -> String:
-	var item: StoreItem = item_catalog.find(id)
-	if item == null:
-		return "The store has no item with the id %s." % id
-	if items.has(id):
-		return "You already own %s." % item.name
-	# A free item is also there for a player with a debt.
-	if item.price > maxf(cash, 0.0):
-		return _price_text(item.name, item.price)
-	return ""
-
-
-## The item is here at once and stays for ever. A look does not change before `use_item`.
-func buy_item(id: String) -> String:
-	var problem: String = item_problem(id)
-	if not problem.is_empty():
-		return problem
-	var item: StoreItem = item_catalog.find(id)
-	_pay("items", -item.price)
-	items.append(id)
-	_receipts[id] = {"name": item.name, "price": item.price}
-	_update_buffs()
-	mailbox.add("item", {"item": item.name}, hour)
-	return _done()
-
-
-## Changes the look of the computer to this scheme, wallpaper, cursor, or screen saver.
-func use_item(id: String) -> String:
-	var kind: String = _look_kind(id)
-	if not kind.is_empty():
-		active[kind] = id
-		return _done()
-	var item: StoreItem = item_catalog.find(id)
-	if item == null:
-		return "The store has no item with the id %s." % id
-	if not items.has(id):
-		return "You do not own %s." % item.name
-	return "%s does not change the look of the computer." % item.name
-
-
 ## The share that all items add to a value of `Buffs.VALUES`, such as 0.02 for 2 percent more.
 func buff(value: String) -> float:
 	return _buffs.get(value, 0.0)
-
-
-## The part of the price that the player gets back.
-func sell_share() -> float:
-	return SELL_SHARE * (1.0 + buff("sell_share"))
 
 
 ## The hours of training work that a machine of this temperature does in one hour.
@@ -403,21 +357,6 @@ func training_speed(machine_c: float) -> float:
 ## the sum with the equipment, which does not heat the room.
 func temperature_at(watts: float) -> float:
 	return RoomPower.temperature(watts - equipment_watts(), heat_change())
-
-
-## The change of the heat that the watts of the PCs add to the room, from the items and the
-## equipment together. -0.325 is 32.5 percent less.
-func heat_change(site_id: String = Site.GARAGE) -> float:
-	var kind: SiteKind = SiteKind.of(site_id)
-	if kind.has_racks():
-		return kind.c_per_watt / RoomPower.C_PER_WATT - 1.0
-	return (1.0 + buff("room_heat")) * (1.0 - _equipment.room_cut) - 1.0
-
-
-## The share that the equipment, or a rack, takes from the heat of the watts of each PC.
-func machine_cut(site_id: String = Site.GARAGE) -> float:
-	var kind: SiteKind = SiteKind.of(site_id)
-	return kind.rack_cut if kind.has_racks() else _equipment.machine_cut
 
 
 ## The temperature of a place without one of its PCs.
@@ -439,25 +378,6 @@ func equipment_watts() -> float:
 func power_limit(site_id: String = Site.GARAGE) -> float:
 	var site: Site = find_site(site_id)
 	return (SiteKind.of(site_id).limit_w if site == null else site.limit_w()) + (_equipment.limit_w if site_id == Site.GARAGE else 0.0)
-
-
-## What the garage is like with one more piece of equipment, and with the breaker as it is now:
-## `hottest_c` of the PCs (the room, if there is no PC), `watts` of all, and `limit_w`. An empty
-## id gives the garage of now.
-func equipment_preview(id: String) -> Dictionary:
-	var present: Equipment = _equipment
-	var item: StoreItem = item_catalog.find(id)
-	if item != null and not items.has(id):
-		_set_equipment(Equipment.of(_owned() + ([item] as Array[StoreItem])))
-	var room_c: float = temperature()
-	var hottest: float = room_c
-	for machine: Machine in machines_in(Site.GARAGE):
-		hottest = maxf(hottest, machine.temperature(room_c))
-	var result: Dictionary = {
-		"hottest_c": hottest, "watts": power_watts(), "limit_w": power_limit(), "ports": ports(),
-	}
-	_set_equipment(present)
-	return result
 
 
 ## Why these parts do not make a machine in this place, or an empty text. With no `site_id`, it is the
@@ -572,7 +492,7 @@ func assemble(build: PcBuild, name: String, site_id: String = "") -> String:
 		machine.slot = place.y
 	machine.is_on = has_power(machine)
 	machine.idle_buff = buff("idle_watts")
-	_set_heat_cut(machine)
+	ItemRules._set_heat_cut(self, machine)
 	machines.append(machine)
 	return _done()
 
@@ -1691,7 +1611,7 @@ func sample_of(plan: ServerPlan) -> Machine:
 	machine.build = build
 	machine.site_id = Site.HALL
 	machine.idle_buff = buff("idle_watts")
-	_set_heat_cut(machine)
+	ItemRules._set_heat_cut(self, machine)
 	return machine
 
 
@@ -1763,7 +1683,7 @@ func _take_copies() -> void:
 			machine.slot = order.places[index].y
 			machine.is_on = has_power(machine)
 			machine.idle_buff = buff("idle_watts")
-			_set_heat_cut(machine)
+			ItemRules._set_heat_cut(self, machine)
 			machines.append(machine)
 			ids.append(machine.id)
 		_events.append({
@@ -2587,43 +2507,6 @@ func _set_rates(watts: float, limit: float) -> void:
 	cost_per_hour = Market.electricity(watts)
 
 
-func _update_buffs() -> void:
-	var owned: Array[StoreItem] = _owned()
-	for value: String in Buffs.VALUES:
-		_buffs[value] = Buffs.total(owned, value)
-	for machine: Machine in machines:
-		machine.idle_buff = buff("idle_watts")
-	_set_equipment(Equipment.of(owned))
-
-
-func _owned() -> Array[StoreItem]:
-	var owned: Array[StoreItem] = []
-	for id: String in items:
-		owned.append(item_catalog.find(id))
-	return owned
-
-
-func _set_equipment(all: Equipment) -> void:
-	_equipment = all
-	for machine: Machine in machines:
-		_set_heat_cut(machine)
-
-
-func _set_heat_cut(machine: Machine) -> void:
-	machine.heat_cut = machine_cut(machine.site_id)
-
-
-## The kind of a look that the player can use, or an empty text.
-func _look_kind(id: String) -> String:
-	for kind: String in ItemCatalog.STANDARD_LOOKS:
-		if ItemCatalog.STANDARD_LOOKS[kind] == id:
-			return kind
-	var item: StoreItem = item_catalog.find(id)
-	if item != null and items.has(id) and ItemCatalog.STANDARD_LOOKS.has(item.kind):
-		return item.kind
-	return ""
-
-
 ## A change of the cash by a command. `kind` is one of `Ledger.KINDS`.
 func _pay(kind: String, amount: float) -> void:
 	ledger.add(hour / 24, kind, amount)
@@ -2979,9 +2862,9 @@ func _remove_lost_items() -> void:
 		load_notice = "The game does not have this any more: %s. You get %s back." % [
 			", ".join(names), Money.text(sum)]
 	for kind: String in ItemCatalog.STANDARD_LOOKS:
-		if _look_kind(active[kind]) != kind:
+		if ItemRules._look_kind(self, active[kind]) != kind:
 			active[kind] = ItemCatalog.STANDARD_LOOKS[kind]
-	_update_buffs()
+	ItemRules._update_buffs(self)
 
 
 ## A save from before the internet gets the smallest line, and the switch, that keep its users.
@@ -3006,7 +2889,7 @@ func _give_switch() -> String:
 		if item.ports > 0 and not items.has(item.id):
 			items.append(item.id)
 			_receipts[item.id] = {"name": item.name, "price": 0.0}
-			_update_buffs()
+			ItemRules._update_buffs(self)
 			return item.name
 	return ""
 
@@ -3223,3 +3106,33 @@ func ports() -> int:
 
 func ports_used() -> int:
 	return LineRules.ports_used(self)
+
+
+# ---------------------------------------------------------------- the items: `ItemRules`
+
+func item_problem(id: String) -> String:
+	return ItemRules.item_problem(self, id)
+
+
+func buy_item(id: String) -> String:
+	return ItemRules.buy_item(self, id)
+
+
+func use_item(id: String) -> String:
+	return ItemRules.use_item(self, id)
+
+
+func sell_share() -> float:
+	return ItemRules.sell_share(self)
+
+
+func heat_change(site_id: String = Site.GARAGE) -> float:
+	return ItemRules.heat_change(self, site_id)
+
+
+func machine_cut(site_id: String = Site.GARAGE) -> float:
+	return ItemRules.machine_cut(self, site_id)
+
+
+func equipment_preview(id: String) -> Dictionary:
+	return ItemRules.equipment_preview(self, id)
