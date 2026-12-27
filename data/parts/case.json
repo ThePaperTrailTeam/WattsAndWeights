@@ -442,5 +442,44 @@
 			"front_bays": 0,
 			"supply_places": 2
 		}
+	},
+	{
+		"id": "fractal_north",
+		"type": "case",
+		"name": "North",
+		"maker": "Fractal Design",
+		"launch": "2022-11-01",
+		"price": 140,
+		"watts": 0,
+		"source": "https://www.fractal-design.com/products/cases/north-series/north/north-charcoal-black/",
+		"specs": {
+			"forms": [
+				"ATX",
+				"mATX",
+				"ITX"
+			],
+			"gpu_max_mm": 355,
+			"cooler_max_mm": 145
+		}
+	},
+	{
+		"id": "fractal_north_xl",
+		"type": "case",
+		"name": "North XL",
+		"maker": "Fractal Design",
+		"launch": "2023-11-01",
+		"price": 180,
+		"watts": 0,
+		"source": "https://www.fractal-design.com/products/cases/north-series/north-xl/north-xl-charcoal-black/",
+		"specs": {
+			"forms": [
+				"EATX",
+				"ATX",
+				"mATX",
+				"ITX"
+			],
+			"gpu_max_mm": 413,
+			"cooler_max_mm": 185
+		}
 	}
 ]
