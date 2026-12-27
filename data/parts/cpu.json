@@ -666,7 +666,7 @@
 		"launch": "2019-08-07",
 		"price": 2300,
 		"watts": 180,
-		"source": "https://en.wikipedia.org/wiki/Epyc",
+		"source": "https://en.wikipedia.org/wiki/Template:AMD_Epyc_7002_series",
 		"server": true,
 		"specs": {
 			"socket": "SP3",
@@ -681,7 +681,7 @@
 		"launch": "2019-08-07",
 		"price": 4425,
 		"watts": 200,
-		"source": "https://en.wikipedia.org/wiki/Epyc",
+		"source": "https://en.wikipedia.org/wiki/Template:AMD_Epyc_7002_series",
 		"server": true,
 		"specs": {
 			"socket": "SP3",
