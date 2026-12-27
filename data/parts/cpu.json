@@ -657,5 +657,65 @@
 			"socket": "LGA1700",
 			"cores": 24
 		}
+	},
+	{
+		"id": "epyc_7502p",
+		"type": "cpu",
+		"name": "EPYC 7502P",
+		"maker": "AMD",
+		"launch": "2019-08-07",
+		"price": 2300,
+		"watts": 180,
+		"source": "https://en.wikipedia.org/wiki/Epyc",
+		"server": true,
+		"specs": {
+			"socket": "SP3",
+			"cores": 32
+		}
+	},
+	{
+		"id": "epyc_7702p",
+		"type": "cpu",
+		"name": "EPYC 7702P",
+		"maker": "AMD",
+		"launch": "2019-08-07",
+		"price": 4425,
+		"watts": 200,
+		"source": "https://en.wikipedia.org/wiki/Epyc",
+		"server": true,
+		"specs": {
+			"socket": "SP3",
+			"cores": 64
+		}
+	},
+	{
+		"id": "epyc_7543p",
+		"type": "cpu",
+		"name": "EPYC 7543P",
+		"maker": "AMD",
+		"launch": "2021-03-15",
+		"price": 2730,
+		"watts": 225,
+		"source": "https://www.amd.com/en/newsroom/press-releases/2021-3-15-amd-epyc-7003-series-cpus-set-new-standard-as-hig.html",
+		"server": true,
+		"specs": {
+			"socket": "SP3",
+			"cores": 32
+		}
+	},
+	{
+		"id": "epyc_7713p",
+		"type": "cpu",
+		"name": "EPYC 7713P",
+		"maker": "AMD",
+		"launch": "2021-03-15",
+		"price": 5010,
+		"watts": 225,
+		"source": "https://www.amd.com/en/newsroom/press-releases/2021-3-15-amd-epyc-7003-series-cpus-set-new-standard-as-hig.html",
+		"server": true,
+		"specs": {
+			"socket": "SP3",
+			"cores": 64
+		}
 	}
 ]
