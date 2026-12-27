@@ -59,6 +59,7 @@ static func kinds(state: GameState) -> Array[String]:
 		return not kind in ["office", "contracts", "penalties", "wages"] or state.has_office()) \
 			.filter(func(kind: String) -> bool: return not kind in ["api", "power"] or state.has_hall()) \
 			.filter(func(kind: String) -> bool: return not kind in ["interest", "capital"] or has_bank_money(state)) \
+			.filter(func(kind: String) -> bool: return kind != "rivals" or _has_money(state, kind)) \
 			.filter(func(kind: String) -> bool: return not state.has_hall() or kind in ["interest", "capital"] or _has_money(state, kind))
 
 

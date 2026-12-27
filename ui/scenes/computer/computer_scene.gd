@@ -44,6 +44,7 @@ var people: PeopleApp
 var plans: PlansApp
 var api: ApiApp
 var bank: BankApp
+var rivals: RivalsApp
 var power: PowerApp
 var goals: GoalsApp
 var display: DisplayApp
@@ -124,6 +125,8 @@ func _init() -> void:
 	_add_app(api)
 	bank = BankApp.new()
 	_add_app(bank)
+	rivals = RivalsApp.new()
+	_add_app(rivals)
 	power = PowerApp.new()
 	power.ordered.connect(func() -> void: shopping.emit())
 	_add_app(power)
@@ -309,6 +312,7 @@ func _use_items() -> void:
 	for app: OsApp in [plans, api, power] as Array[OsApp]:
 		desktop.set_installed(app.app_id, _state.has_hall())
 	desktop.set_installed(bank.app_id, _state.bank.is_offered)
+	desktop.set_installed(rivals.app_id, _state.earned >= 1.0)
 	for id: String in programs:
 		desktop.set_installed(id, _state.items.has(id))
 	var count: int = MORE_WINDOWS if _state.items.has("desk_monitor") else WINDOWS
