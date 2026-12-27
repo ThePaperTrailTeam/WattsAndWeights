@@ -51,10 +51,12 @@ static func cash_by_day(state: GameState) -> PackedFloat64Array:
 	return bars
 
 
-## The kinds of money that this company has. The office has a rent only after the move.
+## The kinds of money that this company has. The office has a rent only after the move, and the API
+## comes with the hall.
 static func kinds(state: GameState) -> Array[String]:
 	return Ledger.KINDS.filter(func(kind: String) -> bool:
-		return not kind in ["office", "contracts", "penalties", "wages"] or state.has_office())
+		return not kind in ["office", "contracts", "penalties", "wages"] or state.has_office()) \
+			.filter(func(kind: String) -> bool: return kind != "api" or state.has_hall())
 
 
 ## The machines that earn money now. The users share the machines, so each one that serves

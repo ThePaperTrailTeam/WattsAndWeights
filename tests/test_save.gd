@@ -359,9 +359,9 @@ func test_bad_values() -> void:
 		place[path[-1]] = change[1]
 		equal(GameState.from_dict(d, s.catalog, s.item_catalog, s.internet.plans), null, "%s = %s" % change)
 	for key: String in s.to_dict():
-		if key in ["bills", "goals_done", "plans", "copy_orders"]:
+		if key in ["bills", "goals_done", "plans", "copy_orders", "api"]:
 			# The first saves of version 3 do not have the bills, no save before version 4 has the
-			# goals, and a damaged list of plans must not take the whole save with it.
+			# goals, and a damaged list of plans or API must not take the whole save with it.
 			continue
 		var d: Dictionary = s.to_dict()
 		d.erase(key)
@@ -583,7 +583,7 @@ func test_a_save_of_version_6_loses_nothing() -> void:
 	equal(_store.notice, "", "no notice")
 	var old: Dictionary = JSON.parse_string(_old(6))
 	var want: Dictionary = _store._decode(old["state"])
-	want.merge({"hall_offered": false, "plans": [], "copy_orders": []})
+	want.merge({"hall_offered": false, "plans": [], "copy_orders": [], "api": ApiDesk.new().to_dict()})
 	equal(s.to_dict(), want, "all values")
 	check(s.has_office() and not s.has_hall(), "an office and no hall")
 	equal(s.machines_in(Site.OFFICE).size(), 8, "the PCs in the racks")
@@ -629,7 +629,7 @@ func _add_places(want: Dictionary) -> void:
 	want["sites"] = []
 	want["office_offered"] = false
 	want["hall_offered"] = false
-	want.merge({"contracts": [], "next_offer": 0, "offer_count": 0, "staff": [], "left_count": 0, "plans": [], "copy_orders": []})
+	want.merge({"contracts": [], "next_offer": 0, "offer_count": 0, "staff": [], "left_count": 0, "plans": [], "copy_orders": [], "api": ApiDesk.new().to_dict()})
 	for machine: Dictionary in want["machines"]:
 		machine.merge({"site": "garage", "rack": 0, "slot": 0, "dead": ""})
 	for run: Dictionary in want["runs"]:
