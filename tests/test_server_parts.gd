@@ -70,3 +70,22 @@ func test_only_the_data_center_gets_the_server_parts() -> void:
 	equal(_ids(catalog.for_hall("gpu")), ["gpu", "bare"] as Array[String], "its cards")
 	equal(_ids(catalog.for_hall("cpu")), ["cpu", "epyc"] as Array[String], "its processors")
 	check(catalog.find("epyc") != null, "a saved server finds its parts")
+
+
+func test_a_card_with_no_fan_needs_the_air_of_a_server_case() -> void:
+	var bare: Part = TestParts.make("gpu", {"name": "Bare card", "fans": 0})
+	for box: Part in [TestParts.make("case"), TestParts.rack_case()]:
+		var card_last: PcBuild = PcBuild.new()
+		card_last.place(box)
+		var issue: BuildIssue = card_last.place(bare)
+		equal(issue.code if issue else "", "card_needs_air", "the card after %s" % box.id)
+		equal(issue.message if issue else "", "Bare card has no fan. It needs a server case, which blows air through the card. Test case is not a server case.", "the text")
+		equal(card_last.parts_in("gpu").size(), 0, "the card is not in")
+		var card_first: PcBuild = PcBuild.new()
+		card_first.place(bare)
+		issue = card_first.place(box)
+		equal(issue.code if issue else "", "card_needs_air", "%s after the card" % box.id)
+	var server: PcBuild = PcBuild.new()
+	equal(server.place(TestParts.server_case()), null, "the server case")
+	equal(server.place(bare), null, "takes the card")
+	equal(server.place(TestParts.make("gpu")), null, "and a card with a fan")

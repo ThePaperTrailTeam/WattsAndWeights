@@ -131,6 +131,7 @@ func _conflict(part: Part) -> BuildIssue:
 			found.append(_cooler_height_issue(part, cooler))
 			for card: Part in cards:
 				found.append(_card_length_issue(part, card))
+				found.append(_card_air_issue(part, card))
 			found.append(_card_room_issue(part, cards))
 			found.append(_drive_room_issue(part, _list("storage")))
 		"motherboard":
@@ -152,6 +153,7 @@ func _conflict(part: Part) -> BuildIssue:
 			found.append(_free_slot_issue(board, cards, more_kits))
 		"gpu":
 			found.append(_card_length_issue(box, part))
+			found.append(_card_air_issue(box, part))
 			var more_cards: Array[Part] = cards.duplicate()
 			more_cards.append(part)
 			found.append(_free_slot_issue(board, more_cards, kits))
@@ -200,6 +202,15 @@ func _card_length_issue(box: Part, card: Part) -> BuildIssue:
 		return null
 	return _issue("card_too_long", "%s is %d mm long, but %s takes %d mm." % [
 		card.name, card.num("length_mm"), box.name, box.num("gpu_max_mm")])
+
+
+## A card with no fan of its own stays cold only in the air of a server case.
+func _card_air_issue(box: Part, card: Part) -> BuildIssue:
+	if box == null or box.is_server() or card.num("fans") > 0.0:
+		return null
+	return _issue("card_needs_air",
+			"%s has no fan. It needs a server case, which blows air through the card. %s is not a server case." % [
+				card.name, box.name])
 
 
 ## A case that gives the number of its card slots, as a rack case does, holds no more
