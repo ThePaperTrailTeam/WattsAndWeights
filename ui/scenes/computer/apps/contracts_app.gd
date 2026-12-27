@@ -172,13 +172,13 @@ func _state_text(one: Contract) -> String:
 		GameState.date_of(one.end), one.down_hours, one.free_hours()]
 
 
-## What is missing if the office serves this contract and all others, or an empty text.
+## What is missing if the PCs in racks serve this contract and all others, or an empty text.
 func _room_text(one: Contract) -> String:
 	var need: int = _state.promised_users() + (one.users if one.start == 0 else 0)
 	var room: int = floori(_state.office_capacity())
 	if need <= room:
 		return ""
-	return "%s your contracts need room for %s users, and the office can serve %s. Let more PCs of the office serve." % [
+	return "%s your contracts need room for %s users, and your PCs in racks can serve %s. Let more of them serve." % [
 		"With this one," if one.start == 0 else "Now", UiKit.count(need), UiKit.count(room)]
 
 
