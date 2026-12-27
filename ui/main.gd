@@ -201,7 +201,7 @@ func start() -> void:
 	if catalog == null:
 		catalog = Catalog.load_dir(PARTS_FOLDER)
 	if deck == null:
-		deck = TextDeck.from_text(FileAccess.get_file_as_string(TEXT_FILE))
+		deck = TextDeck.from_text(DataFiles.text(TEXT_FILE))
 	for problem: String in catalog.errors + deck.errors:
 		push_warning(problem)
 	_goals = _read_texts(GOAL_FILE)
@@ -763,7 +763,7 @@ func _make_screens() -> void:
 	_place.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_place)
 	var computer: ComputerScene = ComputerScene.new()
-	computer.chat.book = ChatBook.from_text(FileAccess.get_file_as_string(CHAT_FILE))
+	computer.chat.book = ChatBook.from_text(DataFiles.text(CHAT_FILE))
 	for problem: String in computer.chat.book.errors:
 		push_warning(problem)
 	var system: Dictionary = _read_texts(SYSTEM_FILE)
@@ -925,7 +925,7 @@ func _use_text() -> void:
 
 ## The texts of a file. With a damaged file, the game works with no text.
 func _read_texts(file: String, empty: Variant = {}) -> Variant:
-	var texts: Variant = JSON.parse_string(FileAccess.get_file_as_string(file))
+	var texts: Variant = JSON.parse_string(DataFiles.text(file))
 	if typeof(texts) == typeof(empty):
 		return texts
 	push_warning("The game cannot read %s." % file)

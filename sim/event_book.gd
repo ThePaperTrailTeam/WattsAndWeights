@@ -70,7 +70,7 @@ static var _standard: EventBook = null
 
 static func standard() -> EventBook:
 	if _standard == null:
-		_standard = from_text(FileAccess.get_file_as_string(FILE))
+		_standard = from_text(DataFiles.text(FILE))
 	return _standard
 
 

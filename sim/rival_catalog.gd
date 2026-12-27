@@ -54,7 +54,7 @@ var _companies: Array[Company] = []
 ## The companies of the game. The file is read one time.
 static func standard() -> RivalCatalog:
 	if _standard == null:
-		_standard = from_text(FileAccess.get_file_as_string(FILE))
+		_standard = from_text(DataFiles.text(FILE))
 	return _standard
 
 

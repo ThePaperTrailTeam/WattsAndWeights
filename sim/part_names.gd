@@ -35,6 +35,6 @@ static func in_text(text: String) -> String:
 
 static func _read() -> Dictionary:
 	if _words.is_empty():
-		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+		var data: Variant = JSON.parse_string(DataFiles.text(FILE))
 		_words = data if data is Dictionary else {"makers": {}, "names": {}, "texts": []}
 	return _words

@@ -30,7 +30,7 @@ static var _all: Array[DataSource] = []
 ## In the order of the file, which is read one time.
 static func all() -> Array[DataSource]:
 	if _all.is_empty():
-		_all = from_text(FileAccess.get_file_as_string(FILE))
+		_all = from_text(DataFiles.text(FILE))
 	return _all
 
 

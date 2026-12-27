@@ -55,18 +55,13 @@ static func from_text(json: String) -> Catalog:
 	return catalog
 
 
-## Reads each JSON file in one folder, in the order of the file names.
+## Reads each JSON file in one folder, in the order of the file names, with the files of the mods.
 static func load_dir(path: String) -> Catalog:
 	var catalog: Catalog = Catalog.new()
 	var count: int = 0
-	var files: PackedStringArray = PackedStringArray()
-	if DirAccess.dir_exists_absolute(path):
-		files = DirAccess.get_files_at(path)
-	files.sort()
-	for file: String in files:
-		if file.ends_with(".json"):
-			count += 1
-			catalog._read(FileAccess.get_file_as_string(path.path_join(file)), file + ": ")
+	for file: String in DataFiles.names(path):
+		count += 1
+		catalog._read(DataFiles.text(path.path_join(file)), file + ": ")
 	if count == 0:
 		catalog.errors.append("%s: no part file" % path)
 	return catalog

@@ -31,7 +31,7 @@ func _init() -> void:
 	title = "Future"
 	first_size = Vector2(600.0, 540.0)
 	smallest = Vector2(540.0, 510.0)
-	var read: Variant = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+	var read: Variant = JSON.parse_string(DataFiles.text(FILE))
 	texts = read if read is Dictionary else {}
 	var margin: MarginContainer = MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

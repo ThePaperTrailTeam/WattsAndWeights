@@ -19,7 +19,7 @@ static var _challenges: Dictionary = {}
 
 static func challenge_text(id: String, part: String) -> String:
 	if _challenges.is_empty():
-		var read: Variant = JSON.parse_string(FileAccess.get_file_as_string(CHALLENGE_FILE))
+		var read: Variant = JSON.parse_string(DataFiles.text(CHALLENGE_FILE))
 		if read is Dictionary:
 			_challenges = read
 	return str((_challenges.get(id, {}) as Dictionary).get(part, id))

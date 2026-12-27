@@ -47,7 +47,7 @@ func _init() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
-	var read: Variant = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+	var read: Variant = JSON.parse_string(DataFiles.text(FILE))
 	texts = read if read is Dictionary else {}
 	scroll = ScrollContainer.new()
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

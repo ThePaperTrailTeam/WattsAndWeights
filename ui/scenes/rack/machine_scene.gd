@@ -85,7 +85,7 @@ func _make_papers() -> void:
 	_over.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_over.paint = _paint_over
 	_content.add_child(_over)
-	notes = RackNotes.from_text(FileAccess.get_file_as_string(NOTES))
+	notes = RackNotes.from_text(DataFiles.text(NOTES))
 	for problem: String in notes.errors:
 		push_warning(problem)
 	keys = JobPaper.new()

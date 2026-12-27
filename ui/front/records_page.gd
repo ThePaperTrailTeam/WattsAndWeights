@@ -9,7 +9,7 @@ static var _texts: Dictionary = {}
 
 static func text(id: String, part: String) -> String:
 	if _texts.is_empty():
-		var read: Variant = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+		var read: Variant = JSON.parse_string(DataFiles.text(FILE))
 		if read is Dictionary:
 			_texts = read
 	return str((_texts.get(id, {}) as Dictionary).get(part, id))
