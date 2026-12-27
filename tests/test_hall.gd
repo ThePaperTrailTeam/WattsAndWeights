@@ -205,6 +205,63 @@ func test_a_hall_that_does_not_agree_makes_a_bad_save() -> void:
 	equal(_read(s, d), null, "nine racks")
 
 
+func test_a_team_stays_inside_one_place() -> void:
+	var s: GameState = _hall(1)
+	for site_id: String in [Site.OFFICE, Site.HALL, Site.HALL, Site.HALL, Site.GARAGE]:
+		_add(s, site_id)
+	var ids: Array[int] = []
+	for machine: Machine in s.machines:
+		ids.append(machine.id)
+	var problem: String = s.start_training(ids[0], "Team", 0.1, 5.0, [ids[1]])
+	check(problem.contains("hall") and problem.contains("office"), "not in two places: " + problem)
+	check(s.start_training(ids[1], "Team", 0.1, 5.0, [ids[4]]).contains("garage"), "not with the garage")
+	equal(s.runs.size(), 0, "no run starts")
+	equal(s.team_mates(ids[1]), [ids[2], ids[3]] as Array[int], "the free PCs of the hall")
+	equal(s.team_mates(ids[0]), [] as Array[int], "the PC of the office is alone")
+	equal(s.start_training(ids[1], "Team", 0.1, 5.0, [ids[2]]), "", "a team of the hall")
+	check(s.join_training(ids[0], s.runs[0].model.id).contains("office"), "the PC of the office cannot join")
+	equal(s.join_training(ids[3], s.runs[0].model.id), "", "one more PC of the hall can")
+	var d: Dictionary = s.to_dict()
+	check(_read(s, d) != null, "the save is good")
+	(d["runs"][0]["machines"] as Array).append(ids[0])
+	d["machines"][0]["job"] = int(Machine.Job.TRAIN)
+	equal(_read(s, d), null, "a team in two places makes a bad save")
+
+
+func test_a_team_uses_the_network_of_its_own_place() -> void:
+	var s: GameState = _hall(1)
+	for site_id: String in [Site.OFFICE, Site.OFFICE, Site.HALL, Site.HALL]:
+		_add(s, site_id)
+	var ids: Array[int] = []
+	for machine: Machine in s.machines:
+		ids.append(machine.id)
+	near(s.team_tflops([ids[0], ids[1]]), s.team_tflops([ids[2], ids[3]]), 1e-9, "two equal switches")
+	var before: float = s.team_tflops([ids[0], ids[1]])
+	s.start_training(ids[2], "Team", 0.1, 5.0, [ids[3]])
+	var hours: float = s.runs[0].total_hours
+	equal(s.buy_switch(100, Site.HALL), "", "a fast switch in the hall")
+	near(s.team_tflops([ids[0], ids[1]]), before, 1e-9, "the office is as before")
+	check(s.team_tflops([ids[2], ids[3]]) > before, "the hall is faster")
+	check(s.runs[0].total_hours < hours, "its run too")
+
+
+func test_the_outlook_reads_the_racks_of_the_hall() -> void:
+	var s: GameState = _hall(2)
+	for i: int in 5:
+		_add(s, Site.HALL, SERVER_CARD_W)
+	var ids: Array[int] = []
+	for machine: Machine in s.machines:
+		ids.append(machine.id)
+	var look: Dictionary = s.team_outlook(ids)
+	equal(look["rack"], 0, "each rack holds it")
+	equal(s.start_training(ids[0], "Team", 0.1, 5.0, ids.slice(1)), "", "start")
+	near(look["speed"], s.run_speed(s.runs[0]), 1e-9, "the speed")
+	near(look["room_watts"], s.power_watts(Site.HALL), 1e-6, "the watts")
+	for machine: Machine in s.machines:
+		machine.load_watts = 1850.0
+	equal(s.team_outlook(ids)["rack"], 1, "7,400 W are too many")
+
+
 # --------------------------------------------------------------------------------- helpers
 
 func _read(s: GameState, d: Dictionary) -> GameState:

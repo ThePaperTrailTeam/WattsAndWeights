@@ -825,7 +825,8 @@ func sell_machine(machine_id: int) -> String:
 	return _done()
 
 
-## Why this run cannot start, or an empty text. `others` are more PCs of the office for the same run.
+## Why this run cannot start, or an empty text. `others` are more PCs in the same place
+## for the same run. The garage has no team.
 func training_problem(machine_id: int, name: String, params_b: float, tokens_b: float,
 		others: Array[int] = []) -> String:
 	var ids: Array[int] = _with(machine_id, others)
@@ -870,8 +871,12 @@ func _team_problem(ids: Array[int]) -> String:
 		var machine: Machine = find_machine(ids[index])
 		if machine == null:
 			return _no_machine(ids[index])
-		if ids.size() > 1 and machine.site_id != Site.OFFICE:
+		if ids.size() > 1 and not find_site(machine.site_id).has_racks():
 			return "%s is in the garage. Only PCs in the office can train one model together." % machine.name
+		var first: Machine = find_machine(ids[0])
+		if machine.site_id != first.site_id:
+			return "%s is in the %s, but %s is in the %s. All PCs of a run stand in one place." % [
+				machine.name, find_site(machine.site_id).kind.title, first.name, find_site(first.site_id).kind.title]
 		if ids.find(ids[index]) != index:
 			return "%s is in this run already." % machine.name
 	return ""
@@ -883,27 +888,29 @@ func _with(machine_id: int, others: Array[int]) -> Array[int]:
 	return ids
 
 
-## The speed of these machines on one run, with no heat. The network of the office takes a part.
+## The speed of these machines on one run, with no heat. The network of their place takes a part.
 func team_tflops(ids: Array[int]) -> float:
 	var speeds: Array[float] = []
 	for id: int in ids:
 		speeds.append(find_machine(id).work_tflops())
-	return ModelMath.joint_tflops(speeds, _network_gbit())
+	return ModelMath.joint_tflops(speeds, _network_gbit(ids))
 
 
-func _network_gbit() -> float:
-	return float(find_site(Site.OFFICE).switch_gb) if has_office() else 0.0
+## The speed of the network between these machines, which stand in one place. The garage has none.
+func _network_gbit(ids: Array[int]) -> float:
+	var site: Site = null if ids.is_empty() else find_site(find_machine(ids[0]).site_id)
+	return float(site.switch_gb) if site != null and site.has_racks() else 0.0
 
 
-## What a run of these PCs of the office is like, with all of them at work:
+## What a run of these PCs in one place with racks is like, with all of them at work:
 ## `speed`: the hours of work in one hour, with the heat and the items. `watts` of the PCs of the run.
-## `hottest_c`, `rack`: the first rack above its limit, or 0. `room_watts`: the office with its cooling.
+## `hottest_c`, `rack`: the first rack above its limit, or 0. `room_watts`: the place with its cooling.
 func team_outlook(ids: Array[int]) -> Dictionary:
-	var office: Site = find_site(Site.OFFICE)
-	var pc_watts: float = _pc_watts(Site.OFFICE)
+	var site: Site = find_site(find_machine(ids[0]).site_id)
+	var pc_watts: float = _pc_watts(site.id)
 	var of_racks: Array[float] = []
-	for number: int in range(1, office.racks.size() + 1):
-		of_racks.append(rack_watts(number))
+	for number: int in range(1, site.racks.size() + 1):
+		of_racks.append(rack_watts(number, site.id))
 	var watts: float = 0.0
 	for id: int in ids:
 		var machine: Machine = find_machine(id)
@@ -911,7 +918,7 @@ func team_outlook(ids: Array[int]) -> Dictionary:
 		watts += machine.load_watts
 		pc_watts += more
 		of_racks[machine.rack - 1] += more
-	var room_c: float = office.temperature_at(pc_watts)
+	var room_c: float = site.temperature_at(pc_watts)
 	var hottest: float = room_c
 	var speeds: Array[float] = []
 	for id: int in ids:
@@ -921,20 +928,21 @@ func team_outlook(ids: Array[int]) -> Dictionary:
 		speeds.append(machine.work_tflops() * RoomPower.speed_factor(celsius))
 	var over: int = 0
 	for index: int in of_racks.size():
-		if over == 0 and of_racks[index] > Site.RACK_LIMIT_W:
+		if over == 0 and of_racks[index] > site.kind.rack_limit_w:
 			over = index + 1
 	return {
-		"speed": ModelMath.joint_tflops(speeds, _network_gbit()) / team_tflops(ids) * (1.0 + buff("training_speed")),
+		"speed": ModelMath.joint_tflops(speeds, _network_gbit(ids)) / team_tflops(ids) * (1.0 + buff("training_speed")),
 		"watts": watts, "hottest_c": hottest, "rack": over,
-		"room_watts": pc_watts + office.cooling_watts(pc_watts),
+		"room_watts": pc_watts + site.cooling_watts(pc_watts),
 	}
 
 
-## The free PCs of the office that can work with this one, in the order of the player.
+## The free PCs in the same place that can work with this one, in the order of the player.
 func team_mates(machine_id: int) -> Array[int]:
 	var ids: Array[int] = []
-	if find_machine(machine_id).site_id == Site.OFFICE:
-		for machine: Machine in machines_in(Site.OFFICE):
+	var site: Site = find_site(find_machine(machine_id).site_id)
+	if site.has_racks():
+		for machine: Machine in machines_in(site.id):
 			if machine.id != machine_id and _job_problem(machine.id).is_empty():
 				ids.append(machine.id)
 	return ids
@@ -2071,7 +2079,7 @@ func _speed_now(run: TrainingRun) -> float:
 		if machine.is_on:
 			speeds.append(machine.work_tflops() * RoomPower.speed_factor(
 					machine.temperature(find_site(machine.site_id).room_c)))
-	return ModelMath.joint_tflops(speeds, _network_gbit()) / team_tflops(run.machine_ids) \
+	return ModelMath.joint_tflops(speeds, _network_gbit(run.machine_ids)) / team_tflops(run.machine_ids) \
 			* (1.0 + buff("training_speed"))
 
 
