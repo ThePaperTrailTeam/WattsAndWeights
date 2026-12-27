@@ -13,7 +13,7 @@ const WORKS: Array[String] = [CONTRACT, WATER, LINE, GENERATOR]
 const NAMES: Dictionary[String, String] = {
 	CONTRACT: "The larger contract", WATER: "The water cooling", LINE: "The second line", GENERATOR: "The generator",
 }
-const PRICES: Dictionary[String, float] = {CONTRACT: 15000.0, WATER: 26000.0, LINE: 2000.0, GENERATOR: 7500.0}
+const PRICES: Dictionary[String, float] = {CONTRACT: 15000.0, WATER: 26000.0, LINE: 2000.0, GENERATOR: 12000.0}
 const DAYS: Dictionary[String, int] = {CONTRACT: 10, WATER: 6, LINE: 8, GENERATOR: 4}
 
 ## The first contract is in the rent of the hall. Each step costs money in each month, used or not.

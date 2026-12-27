@@ -62,15 +62,15 @@ func test_the_day_shows_on_the_chart() -> void:
 
 func test_it_orders_and_gives_the_reason_when_it_cannot() -> void:
 	var s: GameState = _state(0)
-	s.cash = 10000.0
+	s.cash = HallPower.PRICES[HallPower.CONTRACT] - 1.0
 	var app: PowerApp = _app(s)
 	equal(app.works.selected, HallPower.CONTRACT, "the contract is first")
 	check(app.button.disabled and app.reason_label.text.contains("You need"), app.reason_label.text)
-	app.open(HallPower.GENERATOR)
+	app.open(HallPower.LINE)
 	check(not app.button.disabled and not app.reason_label.visible, "enough money")
 	app.button.pressed.emit()
-	near(s.cash, 10000.0 - HallPower.PRICES[HallPower.GENERATOR], 0.01, "paid")
-	check(app.works.rows[3].cells[3].begins_with("Ready in"), app.works.rows[3].cells[3])
+	near(s.cash, HallPower.PRICES[HallPower.CONTRACT] - 1.0 - HallPower.PRICES[HallPower.LINE], 0.01, "paid")
+	check(app.works.rows[2].cells[3].begins_with("Ready in"), app.works.rows[2].cells[3])
 	check(app.button.disabled and app.reason_label.text.contains("on its way"), app.reason_label.text)
 	app.free()
 
