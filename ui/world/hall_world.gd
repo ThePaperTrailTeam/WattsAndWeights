@@ -158,7 +158,7 @@ func _glow_of(rack: int) -> Color:
 
 func _first_steps() -> Array[Callable]:
 	return [
-		_make_shell, _make_floor, _make_coolers, _make_window, _in_control.bind(_make_control_walls),
+		_make_shell, _make_floor, _make_marks, _make_coolers, _make_window, _in_control.bind(_make_control_walls),
 		_in_control.bind(_make_counter), _in_control.bind(_make_control_computer), _make_emergency, _make_lights,
 	]
 
@@ -235,6 +235,34 @@ func _make_floor() -> void:
 			z += long + 0.02 + 0.07 * GaragePlan.chance(piece, 5)
 			piece += 1
 	lines.node(self, false)
+
+
+## The dirt and the marks of the wheels on the floor, and the water that ran down the walls.
+func _make_marks() -> void:
+	var room: AABB = HallLayout.ROOM
+	var marks: WorldBatch = WorldBatch.new()
+	OfficeProps.sheet(marks, Vector2(room.size.x, room.size.z), OfficeProps.mark("floor dirt"), OfficeProps.lies(Vector3(0.0, 0.0018, room.get_center().z)))
+	var index: int = 0
+	for z: float in [2.5, 4.2, 6.4, 8.8]:
+		for x: float in [-3.0, -0.9, 1.2, 3.1]:
+			OfficeProps.sheet(marks, Vector2(2.2, 2.2), OfficeProps.mark("scuffs"), OfficeProps.lies(Vector3(x + z * 0.05, 0.0022 + 0.0002 * float(index % 4), z), z * 47.0 + x * 20.0))
+			index += 1
+	# Water stood at the drain and below the pipes of the coolers.
+	for place: Array in [[Vector3(4.0, 0.0, 0.35), 0.7, 10.0], [Vector3(-4.0, 0.0, 0.4), 0.7, 200.0]]:
+		OfficeProps.sheet(marks, Vector2(place[1], place[1]), OfficeProps.mark("water"), OfficeProps.lies((place[0] as Vector3) + Vector3(0.0, 0.003, 0.0), place[2]))
+	for x: float in [-2.75, 2.75]:
+		OfficeProps.sheet(marks, Vector2(2.3, 0.75), OfficeProps.mark("drips"), Transform3D(Basis.IDENTITY, Vector3(x, 2.66, 0.0012)))
+	OfficeProps.sheet(marks, Vector2(0.9, 0.5), OfficeProps.mark("drips"), Transform3D(Basis.IDENTITY, Vector3(0.2, room.end.y - 0.3, 0.0012)))
+	for x: float in [-3.2, -0.7, 1.8, 3.3]:
+		OfficeProps.sheet(marks, Vector2(2.4, 0.6), OfficeProps.mark("wall low" if x < 0.0 else "wall low 2"), Transform3D(Basis.IDENTITY, Vector3(x, 0.38, 0.0048)))
+	for z: float in [1.3, 3.8, 6.3]:
+		for side: float in [-1.0, 1.0]:
+			OfficeProps.sheet(marks, Vector2(2.4, 0.6), OfficeProps.mark("wall low 03"), WorldBatch.place(Vector3(side * (room.end.x - 0.0048), 0.38, z), Vector3(0.0, -90.0 * side, 0.0)))
+			OfficeProps.sheet(marks, Vector2(1.6, 0.9), OfficeProps.mark("drips"), WorldBatch.place(Vector3(side * (room.end.x - 0.0014), 3.2, z + 0.4), Vector3(0.0, -90.0 * side, 0.0)))
+	# Trolleys hit the panels, and somebody closed the holes of old signs.
+	for at: Vector3 in [Vector3(-0.9, 2.35, 20.0), Vector3(1.36, 1.72, 110.0), Vector3(1.6, 2.5, 70.0), Vector3(0.95, 3.3, 10.0)]:
+		OfficeProps.sheet(marks, Vector2(0.12, 0.09), OfficeProps.mark("filler"), WorldBatch.place(Vector3(at.x, at.y, 0.0014), Vector3(0.0, 0.0, at.z)))
+	marks.node(self, false)
 
 
 func _make_coolers() -> void:
