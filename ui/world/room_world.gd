@@ -17,8 +17,9 @@ const STREET_LAYER: int = 64
 
 var camera: Camera3D
 
-## The light from all sides in each layer: the sky, its energy, and the color and the energy of the light. The
-## name of the sky is an empty text for a room with no window.
+## False for a room that does not show the sky.
+var _has_window: bool = true
+## The light from all sides in each layer: the sky, its energy, and the color and the energy of the light.
 var _sky_light: Dictionary[String, Array] = {}
 var _lamp_ambient_energy: float = 0.004
 var _mirror_level: Dictionary[String, float] = {"day": 0.6, "power": 6.0}
@@ -177,7 +178,7 @@ func build() -> void:
 
 func _make_environment() -> void:
 	_env = Environment.new()
-	for name: String in ["day", "night"]:
+	for name: String in (["day", "night"] if _has_window else []):
 		var sky: Sky = Sky.new()
 		var picture: PanoramaSkyMaterial = PanoramaSkyMaterial.new()
 		var id: String = "urban_courtyard_02" if name == "day" else "preller_drive"
@@ -409,7 +410,14 @@ static func mix(hour: float) -> Dictionary[String, Color]:
 
 ## True if a light of the layer has power now. The emergency lamp has a battery, and it starts when the power fails.
 func _burns(light: Light3D, layer: String) -> bool:
-	return layer != "power" or has_power() != light.has_meta("is_emergency")
+	if light.has_meta("is_emergency"):
+		return not has_power()
+	return light.has_meta("is_led") or _has_light(layer)
+
+
+## True if the light of a layer does not need the power of the room, or if the room has power.
+func _has_light(layer: String) -> bool:
+	return layer != "power" or has_power()
 
 
 func _show_blooms(layer: String, level: float) -> void:
@@ -442,17 +450,18 @@ func show_layer(layer: String) -> void:
 			light.light_energy = float(light.get_meta("energy"))
 			light.light_color = light.get_meta("color")
 	_show_lamps({layer: 1.0} as Dictionary[String, float])
-	_env.background_mode = Environment.BG_COLOR if layer == "power" else Environment.BG_SKY
+	_env.background_mode = Environment.BG_COLOR if layer == "power" or _skies.is_empty() else Environment.BG_SKY
 	_env.background_color = Color.BLACK
 	if _sky_light.has(layer):
-		_env.sky = _skies[_sky_light[layer][0]]
+		if not _skies.is_empty():
+			_env.sky = _skies[_sky_light[layer][0]]
 		_env.background_energy_multiplier = _sky_light[layer][1]
 		_env.ambient_light_color = _sky_light[layer][2]
-		_env.ambient_light_energy = _sky_light[layer][3]
+		_env.ambient_light_energy = float(_sky_light[layer][3]) if _has_light(layer) else 0.0
 	else:
 		_env.ambient_light_color = LAMP_AMBIENT
 		_env.ambient_light_energy = _lamp_ambient_energy if has_power() else 0.0
-	_show_mirror(layer, 1.0 if layer != "power" or has_power() else 0.0)
+	_show_mirror(layer, 1.0 if _has_light(layer) else 0.0)
 	for name: String in _blooms:
 		_show_blooms(name, 1.0 if name == layer else 0.0)
 
@@ -477,22 +486,24 @@ func show_live(weights: Dictionary[String, Color]) -> void:
 		part[name] = (weights.get(name, Color.BLACK) as Color).r
 	_show_lamps(part)
 	var is_day: bool = part["day"] + part["dusk"] > 0.05
-	_env.background_mode = Environment.BG_SKY
-	_env.sky = _skies["day" if is_day else "night"]
+	if not _skies.is_empty():
+		_env.background_mode = Environment.BG_SKY
+		_env.sky = _skies["day" if is_day else "night"]
 	_env.background_energy_multiplier = 3.0 * part["day"] + 0.6 * part["dusk"] if is_day else 0.25 * part["night"]
 	for name: String in _blooms:
 		_show_blooms(name, part[name])
 	var room_power: float = part["power"] if has_power() else 0.0
 	var sum: Color = LAMP_AMBIENT * (_lamp_ambient_energy * room_power)
 	for name: String in _sky_light:
-		var weight: Color = weights.get(name, Color.BLACK)
+		var weight: Color = weights.get(name, Color.BLACK) if _has_light(name) else Color.BLACK
 		var from: Color = _sky_light[name][2]
 		sum += Color(from.r * weight.r, from.g * weight.g, from.b * weight.b) * float(_sky_light[name][3])
 	# The engine makes a reflection as strong as the light from all sides, so each one gets its part of that light.
 	var all: float = maxf(sum.get_luminance(), 0.0001)
 	var lamps: float = _mirror_level["power"] * room_power * minf(LAMP_AMBIENT.get_luminance() * _lamp_ambient_energy * room_power / all, 1.0)
-	var window: float = _mirror_level["day"] * part["day"] * minf((_sky_light["day"][2] as Color).get_luminance() * float(_sky_light["day"][3]) * part["day"] / all, 1.0)
-	var shown: String = "power" if room_power > 0.0 else "day"
+	var day: float = part["day"] if _has_light("day") else 0.0
+	var window: float = _mirror_level["day"] * day * minf((_sky_light["day"][2] as Color).get_luminance() * float(_sky_light["day"][3]) * day / all, 1.0)
+	var shown: String = _live_mirror(day, room_power)
 	_show_mirror(shown, (lamps + window) / _mirror_level[shown])
 	var bright: float = maxf(sum.r, maxf(sum.g, maxf(sum.b, 0.0001)))
 	_env.ambient_light_color = Color(sum.r / bright, sum.g / bright, sum.b / bright)
@@ -500,6 +511,11 @@ func show_live(weights: Dictionary[String, Color]) -> void:
 
 
 # ------------------------------------------------------------------- the reflection
+
+## The reflection that shows while the camera moves. The engine shows one of them at a time.
+func _live_mirror(_day: float, power: float) -> String:
+	return "power" if power > 0.0 else "day"
+
 
 func _make_mirrors() -> void:
 	for name: String in MIRRORS:
@@ -525,7 +541,7 @@ func _show_mirror(name: String, level: float) -> void:
 
 ## True while the room has no complete reflection. The one of the lamps needs power in the room.
 func has_mirror_work() -> bool:
-	return _is_built and not is_low and _mirrors_done < MIRRORS.size() and (MIRRORS[_mirrors_done] != "power" or has_power())
+	return _is_built and not is_low and _mirrors_done < MIRRORS.size() and _has_light(MIRRORS[_mirrors_done])
 
 
 ## One drawn frame of the reflection. The owner draws the room from the inside after each step.
