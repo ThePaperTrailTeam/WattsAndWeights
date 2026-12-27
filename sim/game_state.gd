@@ -615,15 +615,28 @@ func equipment_preview(id: String) -> Dictionary:
 	return result
 
 
-## Why these parts do not make a machine in this place, or an empty text.
-func assemble_problem(build: PcBuild) -> String:
-	var problem: String = full_garage_problem() if place_of(build) == Site.GARAGE else full_racks_problem()
+## Why these parts do not make a machine in this place, or an empty text. With no `site_id`, it is the
+## place of `place_of`.
+func assemble_problem(build: PcBuild, site_id: String = "") -> String:
+	var goal: String = place_of(build) if site_id.is_empty() else site_id
+	if SiteKind.of(goal) == null:
+		return _no_site(goal)
+	if goal != Site.GARAGE and not needs_rack(build):
+		return "The PC needs a rack case for the %s." % SiteKind.of(goal).title
+	if goal == Site.GARAGE and needs_rack(build):
+		return "A rack case needs a rack."
+	var problem: String = full_garage_problem() if goal == Site.GARAGE else full_racks_problem(goal)
 	return problem if not problem.is_empty() else _parts_problem(build, inventory)
 
 
 ## The place where a PC with these parts goes. The case decides it: a rack case goes to the office.
 static func place_of(build: PcBuild) -> String:
-	return Site.OFFICE if build.parts_in("case").any(func(part: Part) -> bool: return part.is_rack()) else Site.GARAGE
+	return Site.OFFICE if needs_rack(build) else Site.GARAGE
+
+
+## True for a PC in a rack case. It can stand in each place that has racks.
+static func needs_rack(build: PcBuild) -> bool:
+	return build.parts_in("case").any(func(part: Part) -> bool: return part.is_rack())
 
 
 ## Why no place of the company has space for one more PC, or an empty text.
@@ -631,7 +644,10 @@ func full_problem() -> String:
 	var garage: String = full_garage_problem()
 	if garage.is_empty() or not has_office():
 		return garage
-	return "" if full_racks_problem().is_empty() else "The garage and each rack are full."
+	for site: Site in sites:
+		if site.has_racks() and full_racks_problem(site.id).is_empty():
+			return ""
+	return "The garage and each rack are full."
 
 
 ## Why there is no place for one more machine in the garage, or an empty text.
@@ -641,13 +657,19 @@ func full_garage_problem() -> String:
 	return "The garage is full. It has places for %d machines." % MAX_MACHINES
 
 
-## Why the office has no place for one more machine, or an empty text.
-func full_racks_problem() -> String:
-	if not has_office():
-		return "You do not have an office."
-	if free_place().x > 0:
+## Why the racks of this place have no space for one more machine, or an empty text.
+func full_racks_problem(site_id: String = Site.OFFICE) -> String:
+	var site: Site = find_site(site_id)
+	if site == null:
+		return _no_site(site_id)
+	if free_place(site_id).x > 0:
 		return ""
-	return "Each rack is full. The office has places for %d machines." % (find_site(Site.OFFICE).racks.size() * Site.RACK_PLACES)
+	return "Each rack is full. The %s has places for %d machines." % [site.kind.title, site.racks.size() * site.kind.rack_places]
+
+
+func _no_site(site_id: String) -> String:
+	var kind: SiteKind = SiteKind.of(site_id)
+	return "There is no place with the name %s." % site_id if kind == null else "You do not have %s." % kind.a_title
 
 
 ## Why a PC cannot be made from these ids, or an empty text.
@@ -665,13 +687,13 @@ func _parts_problem(build: PcBuild, ids: Array[String]) -> String:
 	return ""
 
 
-## The machine gets its own copy of `build`. A PC in a rack case goes to the first free place of the
-## office.
-func assemble(build: PcBuild, name: String) -> String:
+## The machine gets its own copy of `build`. A PC in a rack case goes to the first free place in the
+## racks. With no `site_id`, the PC goes to the place of `place_of`.
+func assemble(build: PcBuild, name: String, site_id: String = "") -> String:
 	var clean_name: String = name.strip_edges()
 	if clean_name.is_empty():
 		return "Give the PC a name."
-	var problem: String = assemble_problem(build)
+	var problem: String = assemble_problem(build, site_id)
 	if not problem.is_empty():
 		return problem
 	var ids: Array[String] = []
@@ -686,9 +708,9 @@ func assemble(build: PcBuild, name: String) -> String:
 	machine.id = _take_id()
 	machine.name = clean_name
 	machine.build = own_build
-	machine.site_id = place_of(own_build)
-	if machine.site_id == Site.OFFICE:
-		var place: Vector2i = free_place()
+	machine.site_id = place_of(own_build) if site_id.is_empty() else site_id
+	if machine.site_id != Site.GARAGE:
+		var place: Vector2i = free_place(machine.site_id)
 		machine.rack = place.x
 		machine.slot = place.y
 	machine.is_on = has_power(machine)
@@ -706,8 +728,9 @@ func rebuild_problem(machine_id: int, build: PcBuild) -> String:
 		return _no_machine(machine_id)
 	if machine.job != Machine.Job.IDLE:
 		return "%s is busy. You must stop it before you change it." % machine.name
-	if place_of(build) != machine.site_id and not build.parts_in("case").is_empty():
-		return "%s stands in a rack, so it needs a rack case." % machine.name if machine.site_id == Site.OFFICE \
+	var is_in_rack: bool = machine.site_id != Site.GARAGE
+	if needs_rack(build) != is_in_rack and not build.parts_in("case").is_empty():
+		return "%s stands in a rack, so it needs a rack case." % machine.name if is_in_rack \
 				else "%s stands on the shelf of the garage. A rack case needs a rack." % machine.name
 	return _parts_problem(build, _parts_for(machine))
 
@@ -1257,7 +1280,7 @@ static func _ids(build: PcBuild) -> Array[String]:
 func reset_breaker(site_id: String = Site.GARAGE, rack: int = 0) -> String:
 	var site: Site = find_site(site_id)
 	if site == null:
-		return "You do not have this place: %s." % site_id
+		return _no_site(site_id)
 	var one: Site.Rack = site.rack(rack)
 	if rack != 0 and one == null:
 		return "The %s has no rack with the number %d." % [site.kind.title, rack]
@@ -1394,8 +1417,8 @@ func power_watts(site_id: String = Site.GARAGE) -> float:
 
 
 ## The watts that the PCs of one rack draw now.
-func rack_watts(rack: int) -> float:
-	return _pc_watts(Site.OFFICE, rack)
+func rack_watts(rack: int, site_id: String = Site.OFFICE) -> float:
+	return _pc_watts(site_id, rack)
 
 
 ## The temperature of the room in degrees Celsius.
@@ -1433,91 +1456,91 @@ func open_office() -> String:
 
 
 ## Why the player cannot buy one more rack, or an empty text.
-func rack_problem() -> String:
-	var office: Site = find_site(Site.OFFICE)
-	if office == null:
-		return "You do not have an office."
-	if office.racks.size() >= Site.MAX_RACKS:
-		return "The office has space for %d racks." % Site.MAX_RACKS
-	return _price_problem("A rack", office.rack_price())
+func rack_problem(site_id: String = Site.OFFICE) -> String:
+	var site: Site = find_site(site_id)
+	if site == null:
+		return _no_site(site_id)
+	if site.racks.size() >= site.kind.max_racks:
+		return "The %s has space for %d racks." % [site.kind.title, site.kind.max_racks]
+	return _price_problem("A rack", site.rack_price())
 
 
-func buy_rack() -> String:
-	var problem: String = rack_problem()
+func buy_rack(site_id: String = Site.OFFICE) -> String:
+	var problem: String = rack_problem(site_id)
 	if not problem.is_empty():
 		return problem
-	var office: Site = find_site(Site.OFFICE)
-	_pay("items", -office.rack_price())
-	office.racks.append(Site.Rack.new())
+	var site: Site = find_site(site_id)
+	_pay("items", -site.rack_price())
+	site.racks.append(Site.Rack.new())
 	return _done()
 
 
 ## Why this rack cannot get a cooling unit, or an empty text.
-func cooling_problem(rack: int) -> String:
-	var office: Site = find_site(Site.OFFICE)
-	if office == null:
-		return "You do not have an office."
-	if office.rack(rack) == null:
-		return "The office has no rack with the number %d." % rack
-	if office.rack(rack).has_cooling:
+func cooling_problem(rack: int, site_id: String = Site.OFFICE) -> String:
+	var site: Site = find_site(site_id)
+	if site == null:
+		return _no_site(site_id)
+	if site.rack(rack) == null:
+		return "The %s has no rack with the number %d." % [site.kind.title, rack]
+	if site.rack(rack).has_cooling:
 		return "Rack %d has a cooling unit." % rack
 	return _price_problem("A cooling unit", Site.COOLING_PRICE)
 
 
-func buy_cooling(rack: int) -> String:
-	var problem: String = cooling_problem(rack)
+func buy_cooling(rack: int, site_id: String = Site.OFFICE) -> String:
+	var problem: String = cooling_problem(rack, site_id)
 	if not problem.is_empty():
 		return problem
 	_pay("items", -Site.COOLING_PRICE)
-	find_site(Site.OFFICE).rack(rack).has_cooling = true
+	find_site(site_id).rack(rack).has_cooling = true
 	return _done()
 
 
 ## Why the player cannot buy a UPS for this rack, or an empty text.
-func ups_problem(rack: int) -> String:
-	var office: Site = find_site(Site.OFFICE)
-	if office == null:
-		return "You do not have an office."
-	if office.rack(rack) == null:
-		return "The office has no rack with the number %d." % rack
-	if office.rack(rack).has_ups:
+func ups_problem(rack: int, site_id: String = Site.OFFICE) -> String:
+	var site: Site = find_site(site_id)
+	if site == null:
+		return _no_site(site_id)
+	if site.rack(rack) == null:
+		return "The %s has no rack with the number %d." % [site.kind.title, rack]
+	if site.rack(rack).has_ups:
 		return "Rack %d has a UPS already." % rack
 	return _price_problem("A UPS", Site.UPS_PRICE)
 
 
 ## Buys a UPS for one rack. In a power cut, it is empty.
-func buy_ups(rack: int) -> String:
-	var problem: String = ups_problem(rack)
+func buy_ups(rack: int, site_id: String = Site.OFFICE) -> String:
+	var problem: String = ups_problem(rack, site_id)
 	if not problem.is_empty():
 		return problem
-	var one: Site.Rack = find_site(Site.OFFICE).rack(rack)
+	var one: Site.Rack = find_site(site_id).rack(rack)
 	one.has_ups = true
-	one.ups_wh = 0.0 if find_site(Site.OFFICE).is_cut() else Site.UPS_WH
+	one.ups_wh = 0.0 if find_site(site_id).is_cut() else Site.UPS_WH
 	_pay("items", -Site.UPS_PRICE)
 	return _done()
 
 
-## Why the office cannot get a switch of this speed, or an empty text.
-func switch_problem(gb: int) -> String:
-	var office: Site = find_site(Site.OFFICE)
-	if office == null:
-		return "You do not have an office."
+## Why this place cannot get a switch of this speed, or an empty text.
+func switch_problem(gb: int, site_id: String = Site.OFFICE) -> String:
+	var site: Site = find_site(site_id)
+	if site == null:
+		return _no_site(site_id)
 	if not Site.SWITCH_SPEEDS.has(gb):
 		return "There is no switch with %d Gbit/s." % gb
-	if gb == office.switch_gb:
-		return "The office has this switch."
-	if gb < office.switch_gb:
-		return "The office has a faster switch."
-	return _price_problem("The switch", office.switch_price(gb))
+	if gb == site.switch_gb:
+		return "The %s has this switch." % site.kind.title
+	if gb < site.switch_gb:
+		return "The %s has a faster switch." % site.kind.title
+	return _price_problem("The switch", site.switch_price(gb))
 
 
-func buy_switch(gb: int) -> String:
-	var problem: String = switch_problem(gb)
+func buy_switch(gb: int, site_id: String = Site.OFFICE) -> String:
+	var problem: String = switch_problem(gb, site_id)
 	if not problem.is_empty():
 		return problem
-	var office: Site = find_site(Site.OFFICE)
-	_pay("items", -office.switch_price(gb))
-	office.switch_gb = gb
+	var site: Site = find_site(site_id)
+	_pay("items", -site.switch_price(gb))
+	site.switch_gb = gb
 	for run: TrainingRun in runs:
 		if run.machine_ids.size() > 1:
 			_read_run(run)
@@ -1827,20 +1850,20 @@ func machines_in(site_id: String) -> Array[Machine]:
 	return machines.filter(func(machine: Machine) -> bool: return machine.site_id == site_id)
 
 
-## The machine in a place of a rack in the office. Null if the place is empty.
-func machine_at(rack: int, slot: int) -> Machine:
+## The machine in a place of a rack. Null if the place is empty.
+func machine_at(rack: int, slot: int, site_id: String = Site.OFFICE) -> Machine:
 	for machine: Machine in machines:
-		if machine.site_id == Site.OFFICE and machine.rack == rack and machine.slot == slot:
+		if machine.site_id == site_id and machine.rack == rack and machine.slot == slot:
 			return machine
 	return null
 
 
-## The first free place of the office: the rack, then the slot, both from 1. (0, 0) if there is none.
-func free_place() -> Vector2i:
-	var office: Site = find_site(Site.OFFICE)
-	for rack: int in (0 if office == null else office.racks.size()):
-		for slot: int in Site.RACK_PLACES:
-			if machine_at(rack + 1, slot + 1) == null:
+## The first free place in the racks: the rack, then the slot, both from 1. (0, 0) if there is none.
+func free_place(site_id: String = Site.OFFICE) -> Vector2i:
+	var site: Site = find_site(site_id)
+	for rack: int in (0 if site == null else site.racks.size()):
+		for slot: int in site.kind.rack_places:
+			if machine_at(rack + 1, slot + 1, site_id) == null:
 				return Vector2i(rack + 1, slot + 1)
 	return Vector2i.ZERO
 
@@ -2393,8 +2416,8 @@ static func _machine_from_dict(d: Dictionary, parts: Catalog, read: Reader) -> M
 	machine.job = read.integer(d, "job", 0, Machine.Job.size() - 1) as Machine.Job
 	machine.is_on = read.flag(d, "is_on")
 	machine.site_id = read.text(d, "site")
-	machine.rack = read.integer(d, "rack", 0, Site.MAX_RACKS)
-	machine.slot = read.integer(d, "slot", 0, Site.RACK_PLACES)
+	machine.rack = read.integer(d, "rack", 0, MAX_COUNT)
+	machine.slot = read.integer(d, "slot", 0, MAX_COUNT)
 	machine.dead_part = read.text(d, "dead")
 	var build: PcBuild = _build_from(read.texts(d, "parts"), parts)
 	if build == null or not build.can_start():
@@ -2595,17 +2618,17 @@ func _is_placed() -> bool:
 		return false
 	for machine: Machine in machines:
 		if machine.site_id == Site.GARAGE:
-			if place_of(machine.build) != Site.GARAGE or machine.rack != 0 or machine.slot != 0 or not machine.dead_part.is_empty():
+			if needs_rack(machine.build) or machine.rack != 0 or machine.slot != 0 or not machine.dead_part.is_empty():
 				return false
 			continue
 		if not machine.dead_part.is_empty() and not machine.build.all_parts().any(
 				func(part: Part) -> bool: return part.id == machine.dead_part):
 			return false
 		var site: Site = find_site(machine.site_id)
-		if place_of(machine.build) != Site.OFFICE:
+		if site == null or not needs_rack(machine.build):
 			return false
-		if site == null or site.rack(machine.rack) == null or machine.slot < 1 \
-				or machine_at(machine.rack, machine.slot) != machine:
+		if site.rack(machine.rack) == null or machine.slot < 1 or machine.slot > site.kind.rack_places \
+				or machine_at(machine.rack, machine.slot, site.id) != machine:
 			return false
 	return true
 

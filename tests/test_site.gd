@@ -160,6 +160,18 @@ func test_the_case_decides_the_place_of_a_pc() -> void:
 		check(s.rebuild_problem(s.machines[index].id, _build(s, other)).contains("rack"), "a PC keeps its kind of case")
 
 
+func test_the_player_can_name_the_place_of_a_new_pc() -> void:
+	var s: GameState = _office(1)
+	_give_parts(s, Site.OFFICE)
+	_give_parts(s, Site.GARAGE)
+	for wrong: Array in [[Site.OFFICE, Site.GARAGE], [Site.GARAGE, Site.OFFICE], [Site.OFFICE, "moon"]]:
+		check(not s.assemble(_build(s, wrong[0]), "PC", wrong[1]).is_empty(), "the case of the %s in the %s" % wrong)
+	equal(s.machines.size(), 0, "a refused command changes nothing")
+	equal(s.assemble(_build(s, Site.OFFICE), "PC", Site.OFFICE), "", "a rack case in the office")
+	equal(s.assemble(_build(s, Site.GARAGE), "PC", Site.GARAGE), "", "a tower in the garage")
+	equal([s.machines[0].site_id, s.machines[1].site_id], [Site.OFFICE, Site.GARAGE], "their places")
+
+
 func test_the_shop_sells_a_rack_case_only_to_a_company_with_a_rack() -> void:
 	var s: GameState = _state()
 	s.hour = 24 * 400
