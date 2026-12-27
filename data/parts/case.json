@@ -597,5 +597,64 @@
 			"gpu_max_mm": 349,
 			"cooler_max_mm": 173
 		}
+	},
+	{
+		"id": "fractal_define_7",
+		"type": "case",
+		"name": "Define 7",
+		"maker": "Fractal Design",
+		"launch": "2020-02-01",
+		"price": 170,
+		"watts": 0,
+		"source": "https://www.fractal-design.com/products/cases/define-series/define-7/define-7-black/",
+		"specs": {
+			"forms": [
+				"EATX",
+				"ATX",
+				"mATX",
+				"ITX"
+			],
+			"gpu_max_mm": 470,
+			"cooler_max_mm": 185
+		}
+	},
+	{
+		"id": "fractal_define_7_xl",
+		"type": "case",
+		"name": "Define 7 XL",
+		"maker": "Fractal Design",
+		"launch": "2020-02-01",
+		"price": 220,
+		"watts": 0,
+		"source": "https://www.fractal-design.com/products/cases/define-series/define-7-xl/define-7-xl-black/",
+		"specs": {
+			"forms": [
+				"EATX",
+				"ATX",
+				"mATX",
+				"ITX"
+			],
+			"gpu_max_mm": 530,
+			"cooler_max_mm": 185
+		}
+	},
+	{
+		"id": "fractal_define_7_compact",
+		"type": "case",
+		"name": "Define 7 Compact",
+		"maker": "Fractal Design",
+		"launch": "2020-07-01",
+		"price": 110,
+		"watts": 0,
+		"source": "https://www.fractal-design.com/products/cases/define-series/define-7-compact/define-7-compact-black/",
+		"specs": {
+			"forms": [
+				"ATX",
+				"mATX",
+				"ITX"
+			],
+			"gpu_max_mm": 341,
+			"cooler_max_mm": 169
+		}
 	}
 ]
