@@ -1032,5 +1032,47 @@
 			"socket": "LGA4677",
 			"cores": 56
 		}
+	},
+	{
+		"id": "ryzen_7_5700g",
+		"type": "cpu",
+		"name": "Ryzen 7 5700G",
+		"maker": "AMD",
+		"launch": "2021-08-05",
+		"price": 359,
+		"watts": 65,
+		"source": "https://en.wikipedia.org/wiki/List_of_AMD_Ryzen_processors",
+		"specs": {
+			"socket": "AM4",
+			"cores": 8
+		}
+	},
+	{
+		"id": "ryzen_5_4500",
+		"type": "cpu",
+		"name": "Ryzen 5 4500",
+		"maker": "AMD",
+		"launch": "2022-04-04",
+		"price": 129,
+		"watts": 65,
+		"source": "https://en.wikipedia.org/wiki/List_of_AMD_Ryzen_processors",
+		"specs": {
+			"socket": "AM4",
+			"cores": 6
+		}
+	},
+	{
+		"id": "ryzen_9_5900xt",
+		"type": "cpu",
+		"name": "Ryzen 9 5900XT",
+		"maker": "AMD",
+		"launch": "2024-07-31",
+		"price": 349,
+		"watts": 105,
+		"source": "https://en.wikipedia.org/wiki/List_of_AMD_Ryzen_processors",
+		"specs": {
+			"socket": "AM4",
+			"cores": 16
+		}
 	}
 ]
