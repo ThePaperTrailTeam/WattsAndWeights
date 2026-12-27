@@ -87,10 +87,6 @@ static func _with_racks(site_id: String, hour: int) -> Site:
 	return made
 
 
-func is_office() -> bool:
-	return id == OFFICE
-
-
 ## True for a place where the PCs stand in racks. Each rack has its own breaker, and parts can die there.
 func has_racks() -> bool:
 	return kind.has_racks()

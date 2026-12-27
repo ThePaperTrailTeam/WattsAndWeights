@@ -1,0 +1,67 @@
+extends TestCase
+## Tests of the words and the papers for a server of the hall. Each number must come from the hall, and not
+## from the garage or the office.
+
+
+## An office and a hall with this many PCs in the hall. The first machine is a PC of the garage.
+func _state(count: int, gbit: int = 1) -> GameState:
+	var s: GameState = GameState.create(Catalog.new(), 1)
+	for type: String in PcBuild.SLOTS:
+		var more: Dictionary = {
+			"gpu": {"vram_gb": 24, "tflops": 10.0, "efficiency": 1.0, "watts": 300}, "cpu": {"cores": 16},
+			"memory": {"size_gb": 64}, "storage": {"size_gb": 4000}, "psu": {"capacity_w": 1500}}
+		s.catalog.add(TestParts.make(type, more.get(type, {})))
+	s.catalog.add(TestParts.rack_case())
+	s.catalog.add(TestParts.server_case())
+	s.cash = 1000.0
+	s.open_office()
+	s.open_hall()
+	s.find_site(Site.HALL).switch_gb = gbit
+	_add(s, "Garage PC", Site.GARAGE)
+	for index: int in count:
+		_add(s, "Server %d" % (index + 1), Site.HALL)
+	return s
+
+
+func _add(s: GameState, name: String, site_id: String) -> void:
+	var build: PcBuild = PcBuild.new()
+	for id: String in TestParts.ids(site_id):
+		if id == "case_rack" and site_id == Site.HALL:
+			id = "case_server"
+		build.place(s.catalog.find(id))
+		s.inventory.append(id)
+	equal(s.assemble(build, name, site_id), "", name)
+
+
+func test_the_path_and_the_words_of_a_server() -> void:
+	var s: GameState = _state(1)
+	var hall: Site = s.find_site(Site.HALL)
+	var server: Machine = s.machines[1]
+	equal(PowerWords.path(server), "hall/%d" % server.id, "the place of a server")
+	equal(PowerWords.path(s.machines[0]), "rack/%d" % s.machines[0].id, "the place of a PC of the garage")
+	equal([PowerWords.go_to(Site.HALL), PowerWords.go_to(Site.OFFICE)], ["Go to the hall", "Go to the office"], "the way")
+	hall.breaker_on = false
+	equal(PowerWords.long(s, server), "The main breaker of the hall is off.", "the main breaker")
+	equal(PowerWords.of_place(s, Site.HALL), "The main breaker of the hall is off.", "the lamps")
+
+
+func test_the_alerts_of_the_hall_lead_to_the_hall() -> void:
+	var s: GameState = _state(2)
+	var hall: Site = s.find_site(Site.HALL)
+	var first: Callable = func() -> Array:
+		var alert: Alerts.Alert = Alerts.list(s)[0]
+		return [alert.kind, alert.path, alert.is_red]
+	equal(Alerts.list(s).size(), 2, "one line for the servers and one for the PC of the garage")
+	var idle: Alerts.Alert = Alerts.list(s)[1]
+	equal([idle.text, idle.path], ["2 PCs in the hall have no job.", "hall/%d" % s.machines[1].id], "the servers")
+	hall.rack(1).breaker_on = false
+	equal(first.call(), ["breaker", "hall", true], "a rack")
+	check(Alerts.list(s)[0].text.contains("rack 1 in the hall"), Alerts.list(s)[0].text)
+	hall.breaker_on = false
+	equal(first.call(), ["breaker", "hall", true], "the main breaker")
+	check(Alerts.list(s)[0].text.contains("main breaker of the hall"), Alerts.list(s)[0].text)
+	hall.breaker_on = true
+	hall.rack(1).breaker_on = true
+	hall.cut_until = 24 * 9 + 5
+	equal(first.call(), ["cut", "hall", false], "a power cut")
+	check(Alerts.list(s)[0].text.contains("The hall has no power"), Alerts.list(s)[0].text)

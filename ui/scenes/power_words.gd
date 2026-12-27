@@ -2,11 +2,6 @@ class_name PowerWords
 extends RefCounted
 ## Why a PC has no power, in words. All screens use the same words.
 
-## The scene of the office, and the words of the button that leads there.
-const OFFICE: String = "office"
-const GO_OFFICE: String = "Go to the office"
-
-
 ## A few words for a key of a paper, or an empty text for a PC with power.
 static func short(state: GameState, machine: Machine) -> String:
 	if not machine.dead_part.is_empty():
@@ -35,9 +30,14 @@ static func of_place(state: GameState, site_id: String) -> String:
 	var site: Site = state.find_site(site_id)
 	if site == null or site.has_power(0):
 		return ""
-	if not site.is_office():
+	if not site.has_racks():
 		return "The breaker in the garage is off."
-	return cut(site) if site.breaker_on else "The main breaker of the office is off."
+	return cut(site) if site.breaker_on else "The main breaker of the %s is off." % site.kind.title
+
+
+## The words of the button that leads to a place. The scene of a full room has the name of its place.
+static func go_to(site_id: String) -> String:
+	return "Go to the %s" % SiteKind.of(site_id).title
 
 
 ## The power cut, with the time of its end.
@@ -53,7 +53,7 @@ static func dead_name(state: GameState, machine: Machine) -> String:
 
 ## The place that shows one PC.
 static func path(machine: Machine) -> String:
-	return ("%s/%d" % [OFFICE, machine.id]) if machine.site_id == Site.OFFICE else "rack/%d" % machine.id
+	return "%s/%d" % ["rack" if machine.site_id == Site.GARAGE else machine.site_id, machine.id]
 
 
 static func _are_breakers_on(site: Site, rack: int) -> bool:

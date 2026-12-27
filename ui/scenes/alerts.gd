@@ -23,9 +23,10 @@ static func list(state: GameState) -> Array[Alert]:
 	if not state.breaker_on:
 		found.append(_make("breaker", "The breaker is off, so no machine has power.",
 				"garage", "Go to the garage", true))
-	var office: Site = state.find_site(Site.OFFICE)
-	if office != null:
-		_add_office(found, office)
+	for site: Site in state.sites:
+		if site.has_racks():
+			_add_racks(found, site)
+	if state.has_office():
 		_add_contracts(found, state)
 	for machine: Machine in state.machines:
 		var celsius: float = machine.temperature(state.room_of(machine))
@@ -38,11 +39,14 @@ static func list(state: GameState) -> Array[Alert]:
 				"computer/models", "Go to the models", true))
 	if state.internet.is_out():
 		found.append(_make("line", InternetApp.state_text(state), "computer/internet", "Show the line", false))
-	# The office can have many PCs with no job, so they share one line.
-	var idle: Array[Machine] = state.machines_in(Site.OFFICE).filter(func(machine: Machine) -> bool:
-		return machine.is_on and machine.job == Machine.Job.IDLE and state.has_power(machine))
+	# The office and the hall can have many PCs with no job, so the ones of a place share one line.
+	var idle: Dictionary[String, Array] = {}
+	for machine: Machine in state.machines:
+		if machine.site_id != Site.GARAGE and machine.is_on and machine.job == Machine.Job.IDLE and state.has_power(machine):
+			idle.get_or_add(machine.site_id, []).append(machine)
 	for machine: Machine in state.machines:
 		var path: String = PowerWords.path(machine)
+		var others: Array = idle.get(machine.site_id, [])
 		if not machine.dead_part.is_empty():
 			found.append(_make("dead", "%s is off. This part is dead: %s." % [
 				machine.name, PowerWords.dead_name(state, machine)], path, "Go to the rack", false, machine.id))
@@ -51,10 +55,10 @@ static func list(state: GameState) -> Array[Alert]:
 		elif not machine.is_on:
 			found.append(_make("off", "%s is off. Its power supply is too small." % machine.name,
 					path, "Go to the rack", false, machine.id))
-		elif idle.size() > 1 and idle.has(machine):
-			if machine == idle[0]:
-				found.append(_make("idle", "%d PCs in the office have no job." % idle.size(), path,
-						"Go to the rack", false, machine.id))
+		elif others.size() > 1:
+			if machine == others[0]:
+				found.append(_make("idle", "%d PCs in the %s have no job." % [
+					others.size(), SiteKind.of(machine.site_id).title], path, "Go to the rack", false, machine.id))
 		else:
 			found.append(_make("idle", "%s has no job." % machine.name, path, "Go to the rack",
 					false, machine.id))
@@ -66,19 +70,21 @@ static func list(state: GameState) -> Array[Alert]:
 	return found
 
 
-## The breakers of the office and the power cut. The main breaker hides the ones of the racks.
-static func _add_office(found: Array[Alert], office: Site) -> void:
-	if office.is_cut():
-		found.append(_make("cut", "The office has no power from the street. %s" % PowerWords.cut(office),
-				PowerWords.OFFICE, PowerWords.GO_OFFICE, false))
-	if not office.breaker_on:
-		found.append(_make("breaker", "The main breaker of the office is off, so no rack has power.",
-				PowerWords.OFFICE, PowerWords.GO_OFFICE, true))
+## The breakers of a place with racks, and its power cut. The main breaker hides the ones of the racks.
+static func _add_racks(found: Array[Alert], site: Site) -> void:
+	var title: String = site.kind.title
+	var action: String = PowerWords.go_to(site.id)
+	if site.is_cut():
+		found.append(_make("cut", "The %s has no power from the street. %s" % [title, PowerWords.cut(site)],
+				site.id, action, false))
+	if not site.breaker_on:
+		found.append(_make("breaker", "The main breaker of the %s is off, so no rack has power." % title,
+				site.id, action, true))
 		return
-	for number: int in range(1, office.racks.size() + 1):
-		if not office.rack(number).breaker_on:
-			found.append(_make("breaker", "The breaker of rack %d is off." % number,
-					PowerWords.OFFICE, PowerWords.GO_OFFICE, true))
+	for number: int in range(1, site.racks.size() + 1):
+		if not site.rack(number).breaker_on:
+			found.append(_make("breaker", "The breaker of rack %d in the %s is off." % [number, title],
+					site.id, action, true))
 
 
 ## All contracts with no service share one line.
