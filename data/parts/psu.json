@@ -352,5 +352,96 @@
 		"specs": {
 			"capacity_w": 1200
 		}
+	},
+	{
+		"id": "asus_tuf_450b",
+		"type": "psu",
+		"name": "TUF Gaming 450W Bronze",
+		"maker": "ASUS",
+		"launch": "2020-08-10",
+		"price": 55,
+		"watts": 0,
+		"source": "https://www.asus.com/motherboards-components/power-supply-units/tuf-gaming/tuf-gaming-450b/techspec/",
+		"specs": {
+			"capacity_w": 450
+		}
+	},
+	{
+		"id": "asus_tuf_550b",
+		"type": "psu",
+		"name": "TUF Gaming 550W Bronze",
+		"maker": "ASUS",
+		"launch": "2020-08-10",
+		"price": 65,
+		"watts": 0,
+		"source": "https://www.asus.com/motherboards-components/power-supply-units/tuf-gaming/tuf-gaming-550b/techspec/",
+		"specs": {
+			"capacity_w": 550
+		}
+	},
+	{
+		"id": "asus_tuf_650b",
+		"type": "psu",
+		"name": "TUF Gaming 650W Bronze",
+		"maker": "ASUS",
+		"launch": "2020-08-10",
+		"price": 75,
+		"watts": 0,
+		"source": "https://www.asus.com/motherboards-components/power-supply-units/tuf-gaming/tuf-gaming-650b/techspec/",
+		"specs": {
+			"capacity_w": 650
+		}
+	},
+	{
+		"id": "asus_tuf_750b",
+		"type": "psu",
+		"name": "TUF Gaming 750W Bronze",
+		"maker": "ASUS",
+		"launch": "2020-08-10",
+		"price": 90,
+		"watts": 0,
+		"source": "https://www.asus.com/motherboards-components/power-supply-units/tuf-gaming/tuf-gaming-750b/techspec/",
+		"specs": {
+			"capacity_w": 750
+		}
+	},
+	{
+		"id": "asus_tuf_750g",
+		"type": "psu",
+		"name": "TUF Gaming 750W Gold",
+		"maker": "ASUS",
+		"launch": "2022-09-21",
+		"price": 135,
+		"watts": 0,
+		"source": "https://www.asus.com/motherboards-components/power-supply-units/tuf-gaming/tuf-gaming-750g/techspec/",
+		"specs": {
+			"capacity_w": 750
+		}
+	},
+	{
+		"id": "asus_tuf_850g",
+		"type": "psu",
+		"name": "TUF Gaming 850W Gold",
+		"maker": "ASUS",
+		"launch": "2022-09-21",
+		"price": 155,
+		"watts": 0,
+		"source": "https://www.asus.com/motherboards-components/power-supply-units/tuf-gaming/tuf-gaming-850g/techspec/",
+		"specs": {
+			"capacity_w": 850
+		}
+	},
+	{
+		"id": "asus_tuf_1000g",
+		"type": "psu",
+		"name": "TUF Gaming 1000W Gold",
+		"maker": "ASUS",
+		"launch": "2022-09-21",
+		"price": 195,
+		"watts": 0,
+		"source": "https://www.asus.com/motherboards-components/power-supply-units/tuf-gaming/tuf-gaming-1000g/techspec/",
+		"specs": {
+			"capacity_w": 1000
+		}
 	}
 ]
