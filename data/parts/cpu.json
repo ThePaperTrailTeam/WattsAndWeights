@@ -1158,5 +1158,47 @@
 			"socket": "AM5",
 			"cores": 16
 		}
+	},
+	{
+		"id": "threadripper_3960x",
+		"type": "cpu",
+		"name": "Threadripper 3960X",
+		"maker": "AMD",
+		"launch": "2019-11-25",
+		"price": 1399,
+		"watts": 280,
+		"source": "https://en.wikipedia.org/wiki/List_of_AMD_Ryzen_processors",
+		"specs": {
+			"socket": "sTRX4",
+			"cores": 24
+		}
+	},
+	{
+		"id": "threadripper_3970x",
+		"type": "cpu",
+		"name": "Threadripper 3970X",
+		"maker": "AMD",
+		"launch": "2019-11-25",
+		"price": 1999,
+		"watts": 280,
+		"source": "https://en.wikipedia.org/wiki/List_of_AMD_Ryzen_processors",
+		"specs": {
+			"socket": "sTRX4",
+			"cores": 32
+		}
+	},
+	{
+		"id": "threadripper_3990x",
+		"type": "cpu",
+		"name": "Threadripper 3990X",
+		"maker": "AMD",
+		"launch": "2020-02-07",
+		"price": 3990,
+		"watts": 280,
+		"source": "https://en.wikipedia.org/wiki/List_of_AMD_Ryzen_processors",
+		"specs": {
+			"socket": "sTRX4",
+			"cores": 64
+		}
 	}
 ]
