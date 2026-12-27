@@ -385,5 +385,23 @@
 			],
 			"height_mm": 69
 		}
+	},
+	{
+		"id": "nh_u9_tr4_sp3",
+		"type": "cooler",
+		"name": "NH-U9 TR4-SP3",
+		"maker": "Noctua",
+		"launch": "2017-08-31",
+		"price": 70,
+		"watts": 2.4,
+		"source": "https://www.pugetsystems.com/parts/CPU-Cooling/Noctua-NH-U9-TR4-SP3-12277/",
+		"server": true,
+		"specs": {
+			"sockets": [
+				"SP3",
+				"TR4"
+			],
+			"height_mm": 125
+		}
 	}
 ]
