@@ -838,9 +838,9 @@ func _free_model(part: Part) -> Node3D:
 
 
 func _free_shape(part: Part) -> Node3D:
-	if not _free_models.has(part.id):
-		_free_models[part.id] = PartModel.make(part, false)
-	return _free_models[part.id]
+	if not _free_models.has(part.origin_id):
+		_free_models[part.origin_id] = PartModel.make(part, false)
+	return _free_models[part.origin_id]
 
 
 func _draw_scene() -> void:

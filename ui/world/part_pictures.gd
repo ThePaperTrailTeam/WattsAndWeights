@@ -35,7 +35,7 @@ var _frame: DrawnFrame = DrawnFrame.new()
 
 ## The picture of a free part, as it lies on a table, with a clear background.
 static func picture(part: Part, size: Vector2i = USUAL_SIZE) -> Texture2D:
-	var key: String = "%s|%dx%d" % [part.id, size.x, size.y]
+	var key: String = "%s|%dx%d" % [part.origin_id, size.x, size.y]
 	if not _made.has(key):
 		_made[key] = ImageTexture.create_from_image(Image.create_empty(maxi(size.x, 1), maxi(size.y, 1), false, Image.FORMAT_RGBA8))
 		_queue.append([part, size, key])

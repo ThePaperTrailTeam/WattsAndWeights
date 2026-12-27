@@ -57,6 +57,7 @@ const NOTES: Dictionary[String, Array] = {
 	"power_back": ["The {room} has power again.", "", ""],
 	"ups_empty": ["The UPS of rack {rack} is empty.", "", ""],
 	"pc_fault": ["{machine} has a dead part.", "Go to the PC", ""],
+	"used_fault": ["The used part of {machine} died.", "Go to the PC", ""],
 	"contract_offer": ["{company} has a contract for you.", "Read the offer", "computer/contracts"],
 	"contract_down": ["{company} has no service.", "Show the contracts", "computer/contracts"],
 	"contract_penalty": ["{company} costs you ${cost} each hour.", "Show the contracts", "computer/contracts"],
@@ -961,7 +962,7 @@ func _on_overload() -> void:
 
 func _on_happened(event: Dictionary) -> void:
 	var type: String = event["type"]
-	var is_important: bool = IMPORTANT.has(type) or (type == "pc_fault" and _is_first_fault())
+	var is_important: bool = IMPORTANT.has(type) or type == "used_fault" or (type == "pc_fault" and _is_first_fault())
 	var values: Dictionary = event
 	if type == "copies_here":
 		stage.add_servers(event["machine_ids"])
@@ -987,7 +988,7 @@ func _on_happened(event: Dictionary) -> void:
 			path += "/%d" % event.get("model_id", 0)
 		elif type.begins_with("person_") and not path.is_empty():
 			path += "/%s" % Staff.TITLES.find_key(event["job"])
-		elif type == "pc_fault":
+		elif type in ["pc_fault", "used_fault"]:
 			path = PowerWords.path(state.find_machine(event["machine_id"]))
 		elif event.has("site"):
 			path = event["site"]

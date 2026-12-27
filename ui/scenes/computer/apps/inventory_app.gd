@@ -15,6 +15,8 @@ var picture: PartView
 var name_label: Label
 var note_label: Label
 var action_button: Button
+## For a used part: the test, and then the return to the seller.
+var test_button: Button
 var sum_label: Label
 
 var _state: GameState
@@ -79,7 +81,13 @@ func _init() -> void:
 	action_button = UiKit.button("")
 	action_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	action_button.pressed.connect(act)
-	row.add_child(action_button)
+	var keys: VBoxContainer = UiKit.column(4)
+	keys.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(keys)
+	test_button = UiKit.button("")
+	test_button.pressed.connect(_on_test)
+	keys.add_child(test_button)
+	keys.add_child(action_button)
 	var status: PanelContainer = UiKit.panel("Status")
 	sum_label = UiKit.label("")
 	sum_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -143,9 +151,30 @@ func act() -> void:
 			_ask_sale(line.part)
 
 
+## Tests a used part, or gives it back to the seller after the test.
+func _on_test() -> void:
+	var line: Line = _lines.get(list.selected)
+	if line == null or line.kind != Kind.FREE:
+		return
+	var id: String = line.part.id
+	if _state.used().test_problem(_state, id).is_empty():
+		_state.used().test(_state, id)
+	elif _free(id) > 0:
+		_state.used().give_back(_state, id)
+	refresh()
+
+
+## What the player knows about a used part.
+func _used_text(part: Part) -> String:
+	var hours: String = "%s hours for somebody else. " % UiKit.count(roundi(part.used_hours))
+	if not _state.used().tested.has(part.id):
+		return hours + "Nobody tested it here yet."
+	return hours + ("The test found errors. This part dies soon." if part.is_bad else "The test found no error.")
+
+
 func _ask_sale(part: Part) -> void:
 	ask(title, "Sell one %s for %s? A new one costs %s." % [
-		part.name, UiKit.money(part.price * _state.sell_share()), PartPicks.price(part.price)],
+		part.name, UiKit.money(_state.used().value(_state, part)), PartPicks.price(_state.catalog.find(part.origin_id).price)],
 			["Sell it", "Keep it"], func(index: int) -> void:
 				# The time runs while the question is open, so the part can be on the bench now.
 				if index == 0 and _free(part.id) > 0:
@@ -208,22 +237,25 @@ func _show_list() -> void:
 		keys.reverse()
 	var rows: Array[OsList.Row] = []
 	var count: int = 0
+	var new_price: float = 0.0
 	var value: float = 0.0
 	for key: String in keys:
 		var line: Line = _lines[key]
 		count += line.count
-		value += line.part.price * float(line.count)
+		var of_new: float = _state.catalog.find(line.part.origin_id).price
+		new_price += of_new * float(line.count)
+		value += _state.used().value(_state, line.part) * float(line.count)
 		rows.append(OsList.Row.make(key, PackedStringArray([
 			line.part.name if line.count == 1 else "%d x %s" % [line.count, line.part.name],
-			line.place, PartPicks.price(line.part.price)])))
+			line.place, PartPicks.price(of_new)])))
 	list.sort_column = _sort
 	list.is_reversed = _is_reversed
 	list.show_rows(rows)
 	if list.selected.is_empty() and not rows.is_empty():
 		list.select(rows[0].id)
 	sum_label.text = "%s. New, they cost %s together. A sale of all brings %s." % [
-		"1 part" if count == 1 else "%d parts" % count, PartPicks.price(value),
-		UiKit.money(value * _state.sell_share())]
+		"1 part" if count == 1 else "%d parts" % count, PartPicks.price(new_price),
+		UiKit.money(value)]
 
 
 func _is_before(a: String, b: String) -> bool:
@@ -247,6 +279,7 @@ func _show_side() -> void:
 	var line: Line = _lines.get(list.selected)
 	action_button.visible = line != null and line.kind != Kind.WAY
 	action_button.disabled = false
+	test_button.visible = false
 	action_button.tooltip_text = ""
 	picture.part = null if line == null else line.part
 	(picture.get_parent() as Control).visible = line != null
@@ -260,7 +293,12 @@ func _show_side() -> void:
 			note_label.text = "%s. %s percent of the new price comes back." % [
 				PartPicks.short(line.part), UiKit.number(_state.sell_share() * 100.0, 1)]
 			action_button.text = "Sell one for %s..." % UiKit.money(
-					line.part.price * _state.sell_share())
+					_state.used().value(_state, line.part))
+			if line.part.is_used():
+				note_label.text = _used_text(line.part)
+				var can_test: bool = _state.used().test_problem(_state, line.part.id).is_empty()
+				test_button.visible = can_test or _state.used().returns.has(line.part.id)
+				test_button.text = "Test it" if can_test else "Give it back for %s" % UiKit.money(line.part.price)
 		Kind.BENCH:
 			note_label.text = "It is in the PC that you build: %s." % draft_name.call()
 			action_button.text = "Go to the workshop"

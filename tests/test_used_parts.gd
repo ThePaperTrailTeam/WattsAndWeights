@@ -161,6 +161,46 @@ func test_a_save_keeps_the_market() -> void:
 	check(GameState.from_dict(broken, s.catalog, s.item_catalog) != null, "an old save has no market")
 
 
+func test_the_page_of_the_shop() -> void:
+	var s: GameState = _state()
+	s.cash = 1000.0
+	var id: String = _advert(s, "socket", true)
+	var shop: ShopApp = ShopApp.new()
+	shop.size = Vector2(764.0, 560.0)
+	shop.bind(s)
+	equal(shop.used_button.text, "Used parts (1)", "the key")
+	shop.used_button.pressed.emit()
+	check(shop.used_page.visible and shop.is_at("used"), "the page")
+	equal(shop.used_page.list.ids(), [id], "the list")
+	check(shop.used_page.seller_label.text.contains("14 days"), shop.used_page.seller_label.text)
+	check(not shop.used_page.price_label.text.contains("soon"), "the page does not tell the state")
+	shop.used_page.buy_button.pressed.emit()
+	equal(s.orders.size(), 1, "the order")
+	check(shop.message_label.text.contains("(used)"), shop.message_label.text)
+	shop.open("gpu")
+	check(shop.is_at("gpu") and not shop.used_page.visible, "back to the list")
+	equal(shop.count_label.text, "1 part", "the number of new cards")
+	shop.free()
+
+
+func test_the_inventory_tests_and_returns() -> void:
+	var s: GameState = _state()
+	s.cash = 1000.0
+	var id: String = _advert(s, "socket", true)
+	s.used().buy(s, id)
+	_hours(s, 24)
+	var app: InventoryApp = InventoryApp.new()
+	app.bind(s)
+	app.select("free/" + id)
+	equal([app.test_button.visible, app.test_button.text], [true, "Test it"], "the test")
+	app.test_button.pressed.emit()
+	check(app.note_label.text.contains("dies soon"), app.note_label.text)
+	check(app.test_button.text.begins_with("Give it back"), app.test_button.text)
+	app.test_button.pressed.emit()
+	check(not s.inventory.has(id), "it goes back")
+	app.free()
+
+
 # ---------------------------------------------------------------- helpers
 
 func _state() -> GameState:

@@ -5,7 +5,7 @@ extends OsApp
 
 signal bought
 
-enum Page { LIST, BASKET }
+enum Page { LIST, BASKET, USED }
 
 const SIDE: float = 226.0
 
@@ -39,6 +39,8 @@ var buy_button: Button
 var count_label: Label
 var message_label: Label
 var basket_page: BasketPage
+var used_page: UsedPage
+var used_button: Button
 
 var _state: GameState
 var _parts: Array[Part] = []
@@ -92,11 +94,18 @@ func _init() -> void:
 	basket_page.closed.connect(close_basket)
 	basket_page.order_wanted.connect(_order_basket)
 	body.add_child(basket_page)
+	used_page = UsedPage.new()
+	used_page.visible = false
+	used_page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	used_page.closed.connect(close_basket)
+	used_page.buy_wanted.connect(_buy_used)
+	body.add_child(used_page)
 	_make_status(body)
 
 
 func bind(state: GameState) -> void:
 	_state = state
+	used_page.bind(state)
 	_read_parts()
 	search.text = ""
 	fits_box.set_pressed_no_signal(false)
@@ -131,8 +140,14 @@ func refresh() -> void:
 	if _message_end >= 0 and _state.hour >= _message_end:
 		_say_when()
 	_look_at_draft()
+	var used: int = _state.used().adverts.size()
+	used_button.text = "Used parts" if used == 0 else "Used parts (%d)" % used
 	if page == Page.BASKET:
 		basket_page.refresh()
+		return
+	if page == Page.USED:
+		used_page.refresh()
+		count_label.text = "1 part" if used == 1 else "%d parts" % used
 		return
 	if _sort < 0 and _is_first_pc != _state.machines.is_empty():
 		_sort_parts(-1)
@@ -146,12 +161,14 @@ func open(topic: String) -> void:
 	search.text = ""
 	close_basket()
 	show_type(topic if PartPicks.TABS.has(topic) else "")
+	if topic == "used":
+		open_used()
 	if is_inside_tree() and list.is_visible_in_tree():
 		list.grab_focus()
 
 
 func is_at(topic: String) -> bool:
-	return page == Page.LIST and topic == type
+	return page == Page.USED if topic == "used" else page == Page.LIST and topic == type
 
 
 func use_key(event: InputEventKey) -> bool:
@@ -395,10 +412,34 @@ func open_basket() -> void:
 	basket_page.show_basket(_state, PartBasket.new(_state, build, on_bench), draft_name.call())
 
 
+func open_used() -> void:
+	page = Page.USED
+	_list_page.visible = false
+	basket_page.visible = false
+	used_page.visible = true
+	refresh()
+
+
+func _buy_used(part_id: String) -> void:
+	var name: String = _state.catalog.find(part_id).name
+	var when: String = PartPicks.arrival(_state.hour)
+	var problem: String = _state.used().buy(_state, part_id)
+	message_label.text = problem if not problem.is_empty() else "You ordered %s. It arrives %s." % [name, when]
+	if problem.is_empty():
+		_message_end = _state.next_delivery_hour()
+		bought.emit()
+	refresh()
+
+
+## Closes the basket or the used parts, and shows the list again.
 func close_basket() -> void:
-	var was_open: bool = page == Page.BASKET
+	var was_open: bool = page != Page.LIST
+	if page == Page.USED:
+		# The line at the bottom has the number of the used parts.
+		_list_key = ""
 	page = Page.LIST
 	basket_page.visible = false
+	used_page.visible = false
 	_list_page.visible = true
 	if was_open and list.is_inside_tree() and list.is_visible_in_tree():
 		list.grab_focus()
@@ -435,7 +476,13 @@ func _make_tabs() -> void:
 	for key: String in PartPicks.TABS:
 		tabs.add_tab(PartPicks.TABS[key])
 	tabs.tab_changed.connect(func(index: int) -> void: show_type(PartPicks.TABS.keys()[index]))
-	_list_page.add_child(tabs)
+	tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var row: HBoxContainer = UiKit.row(6)
+	_list_page.add_child(row)
+	row.add_child(tabs)
+	used_button = UiKit.button("Used parts", "Cheaper parts from other people, with a risk.")
+	used_button.pressed.connect(open_used)
+	row.add_child(used_button)
 
 
 func _make_filters() -> void:
