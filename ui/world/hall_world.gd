@@ -615,13 +615,13 @@ func _make_tubes(piece: Node3D) -> void:
 			var is_lit: bool = not _state.is_first_day or (row == 1 and column == 1)
 			HallProps.tube_lamp(b, at, lit if is_lit else off)
 			if is_lit:
-				_tube_light("day", at, 5.0 if not _state.is_first_day else 13.0, piece)
+				_tube_light("day", at, 5.0 if not _state.is_first_day else 16.0, piece)
 			if is_lit and column == 1:
 				_tube_light("dusk", at, 3.0, piece)
 	b.node(piece, false)
 	# The light that the floor and the walls give back.
 	for at: Vector3 in [Vector3(-2.0, 0.9, 4.2), Vector3(2.2, 0.9, 4.2)]:
-		_fill("day", at, Color(0.9, 0.95, 0.97), 0.7 if _state.is_first_day else 1.5, 9.0, piece)
+		_fill("day", at, Color(0.9, 0.95, 0.97), 1.0 if _state.is_first_day else 1.5, 9.0, piece)
 
 
 func _tube_light(layer: String, at: Vector3, energy: float, parent: Node3D) -> void:
