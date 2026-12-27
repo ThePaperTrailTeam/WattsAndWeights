@@ -448,7 +448,7 @@ func step_hour() -> void:
 		_offer_loan()
 	_step_bank()
 	ShopRules._take_delivery(self)
-	_take_copies()
+	PlanRules._take_copies(self)
 	# After the copies, so that the new ones of a rack with a shift start with the others.
 	if shift_plan.step(self):
 		_set_rates(_all_watts(), _user_limit())
@@ -593,203 +593,6 @@ func has_office() -> bool:
 
 func has_hall() -> bool:
 	return find_site(Site.HALL) != null
-
-
-# ---------------------------------------------------------------- the server plans
-
-## Why the player cannot save these parts as a plan, or an empty text.
-func save_plan_problem(build: PcBuild, name: String) -> String:
-	return _no_site(Site.HALL) if not has_hall() else plan_book.save_problem(build, name)
-
-
-## Saves the parts of a PC as a plan. The plan stays as it is when the PC changes later.
-func save_plan(build: PcBuild, name: String) -> String:
-	var problem: String = save_plan_problem(build, name)
-	if not problem.is_empty():
-		return problem
-	var plan: ServerPlan = ServerPlan.new()
-	plan.id = _take_id()
-	plan.name = ServerPlan.clean(name)
-	plan.part_ids = ServerPlan.ids_of(build)
-	plan_book.plans.append(plan)
-	return _done()
-
-
-## The copies that exist keep their names.
-func rename_plan(plan_id: int, name: String) -> String:
-	var plan: ServerPlan = plan_book.find(plan_id)
-	if plan == null:
-		return _no_plan(plan_id)
-	var problem: String = plan_book.name_problem(name, plan)
-	if not problem.is_empty():
-		return problem
-	plan.name = ServerPlan.clean(name)
-	return _done()
-
-
-## The copies stay, and an order that is on its way still comes.
-func delete_plan(plan_id: int) -> String:
-	var plan: ServerPlan = plan_book.find(plan_id)
-	if plan == null:
-		return _no_plan(plan_id)
-	plan_book.plans.erase(plan)
-	return _done()
-
-
-func _no_plan(plan_id: int) -> String:
-	return "There is no plan with the number %d." % plan_id
-
-
-## A new PC with the parts of a plan, as it would stand in the hall. It is not one of `machines`.
-## Null if the game does not have a part of the plan.
-func sample_of(plan: ServerPlan) -> Machine:
-	var build: PcBuild = MachineRules._build_from(plan.part_ids, catalog)
-	if build == null:
-		return null
-	var machine: Machine = Machine.new()
-	machine.name = plan.name
-	machine.build = build
-	machine.site_id = Site.HALL
-	machine.idle_buff = buff("idle_watts")
-	ItemRules._set_heat_cut(self, machine)
-	return machine
-
-
-## The free places of the hall for copies: the rack and the slot, both from 1.
-func free_places() -> Array[Vector2i]:
-	var found: Array[Vector2i] = []
-	var hall: Site = find_site(Site.HALL)
-	for rack: int in (0 if hall == null else hall.racks.size()):
-		for slot: int in hall.kind.rack_places:
-			if machine_at(rack + 1, slot + 1, Site.HALL) == null and not plan_book.holds(rack + 1, slot + 1):
-				found.append(Vector2i(rack + 1, slot + 1))
-	return found
-
-
-## Why the player cannot order this many copies of a plan now, or an empty text.
-func order_copies_problem(plan_id: int, count: int) -> String:
-	var plan: ServerPlan = plan_book.find(plan_id)
-	if plan == null:
-		return _no_plan(plan_id)
-	if count < 1:
-		return "Order one copy or more."
-	var build: PcBuild = MachineRules._build_from(plan.part_ids, catalog)
-	if build == null:
-		return "The shop does not have all parts of %s any more." % plan.name
-	for part: Part in build.all_parts():
-		if not part.is_on_sale(iso_date()):
-			return "%s goes on sale on %s." % [part.name, _long_date(part.launch)]
-	var free: int = free_places().size()
-	if count > free:
-		var full: String = full_racks_problem(Site.HALL)
-		return full if not full.is_empty() else "The hall has %d free %s. Order fewer copies, or buy a rack." % [
-			free, "place" if free == 1 else "places"]
-	var sum: float = PlanBook.copy_price(build) * float(count)
-	return _price_text("One copy" if count == 1 else "The order of %d copies" % count, sum) if sum > cash else ""
-
-
-## The money leaves now. The copies come in two days, and until then they hold their places.
-func order_copies(plan_id: int, count: int) -> String:
-	var problem: String = order_copies_problem(plan_id, count)
-	if not problem.is_empty():
-		return problem
-	var plan: ServerPlan = plan_book.find(plan_id)
-	var order: CopyOrder = CopyOrder.new()
-	order.plan_name = plan.name
-	order.part_ids = plan.part_ids.duplicate()
-	order.places = free_places().slice(0, count)
-	order.first_number = plan.ordered + 1
-	order.hour = PlanBook.delivery_hour(hour)
-	order.paid = PlanBook.copy_price(MachineRules._build_from(plan.part_ids, catalog)) * float(count)
-	plan.ordered += count
-	plan_book.orders.append(order)
-	_pay("parts", -order.paid)
-	return _done()
-
-
-## Puts the copies that arrive in this hour into their places. They are on, with no job.
-func _take_copies() -> void:
-	var has_new: bool = false
-	while not plan_book.orders.is_empty() and plan_book.orders[0].hour <= hour:
-		var order: CopyOrder = plan_book.orders.pop_front()
-		var ids: Array[int] = []
-		for index: int in order.places.size():
-			var machine: Machine = Machine.new()
-			machine.id = _take_id()
-			machine.name = order.name_of(index)
-			machine.build = MachineRules._build_from(order.part_ids, catalog)
-			machine.site_id = Site.HALL
-			machine.rack = order.places[index].x
-			machine.slot = order.places[index].y
-			machine.is_on = has_power(machine)
-			machine.idle_buff = buff("idle_watts")
-			ItemRules._set_heat_cut(self, machine)
-			machines.append(machine)
-			ids.append(machine.id)
-		_events.append({
-			"type": "copies_here", "site": Site.HALL, "name": order.plan_name, "count": ids.size(),
-			"rack": order.places[0].x, "machine_ids": ids})
-		has_new = true
-	if has_new:
-		_set_rates(_all_watts(), _user_limit())
-		_check_goals()
-
-
-## The servers of the hall with exactly the parts of a plan: its copies, and the server that it came from.
-## A server that the player changed is not one of them.
-func copies_of(plan: ServerPlan) -> Array[Machine]:
-	var key: String = plan.key()
-	return machines_in(Site.HALL).filter(func(machine: Machine) -> bool:
-		return ServerPlan.key_of(ServerPlan.ids_of(machine.build)) == key)
-
-
-## Why no free copy of a plan can serve now, or an empty text if at least one can.
-func serve_copies_problem(plan_id: int) -> String:
-	var plan: ServerPlan = plan_book.find(plan_id)
-	if plan == null:
-		return _no_plan(plan_id)
-	var reason: String = ""
-	for machine: Machine in copies_of(plan):
-		if machine.job != Machine.Job.IDLE:
-			continue
-		var problem: String = serve_problem(machine.id)
-		if problem.is_empty():
-			return ""
-		if reason.is_empty():
-			reason = problem
-	return reason if not reason.is_empty() else "No copy of %s is free." % plan.name
-
-
-## Lets each free copy of a plan serve the model. A copy that cannot do it stays free.
-func serve_copies(plan_id: int) -> String:
-	var problem: String = serve_copies_problem(plan_id)
-	if not problem.is_empty():
-		return problem
-	for machine: Machine in copies_of(plan_book.find(plan_id)):
-		if machine.job == Machine.Job.IDLE and serve_problem(machine.id).is_empty():
-			JobRules._start_job(self, machine, Machine.Job.SERVE)
-	return _done()
-
-
-## Why there is nothing to stop, or an empty text.
-func stop_copies_problem(plan_id: int) -> String:
-	var plan: ServerPlan = plan_book.find(plan_id)
-	if plan == null:
-		return _no_plan(plan_id)
-	if copies_of(plan).any(func(machine: Machine) -> bool: return machine.job == Machine.Job.SERVE):
-		return ""
-	return "No copy of %s serves a model." % plan.name
-
-
-## Stops each copy of a plan that serves. A copy that trains or that somebody rents goes on.
-func stop_copies(plan_id: int) -> String:
-	var problem: String = stop_copies_problem(plan_id)
-	if not problem.is_empty():
-		return problem
-	for machine: Machine in copies_of(plan_book.find(plan_id)):
-		if machine.job == Machine.Job.SERVE:
-			JobRules._end_job(self, machine)
-	return _done()
 
 
 # ---------------------------------------------------------------- the shifts of the hall
@@ -2157,3 +1960,57 @@ func end_power_line_problem() -> String:
 
 func end_power_line() -> String:
 	return PowerRules.end_power_line(self)
+
+
+# ---------------------------------------------------------------- the server plans: `PlanRules`
+
+func save_plan_problem(build: PcBuild, name: String) -> String:
+	return PlanRules.save_plan_problem(self, build, name)
+
+
+func save_plan(build: PcBuild, name: String) -> String:
+	return PlanRules.save_plan(self, build, name)
+
+
+func rename_plan(plan_id: int, name: String) -> String:
+	return PlanRules.rename_plan(self, plan_id, name)
+
+
+func delete_plan(plan_id: int) -> String:
+	return PlanRules.delete_plan(self, plan_id)
+
+
+func sample_of(plan: ServerPlan) -> Machine:
+	return PlanRules.sample_of(self, plan)
+
+
+func free_places() -> Array[Vector2i]:
+	return PlanRules.free_places(self)
+
+
+func order_copies_problem(plan_id: int, count: int) -> String:
+	return PlanRules.order_copies_problem(self, plan_id, count)
+
+
+func order_copies(plan_id: int, count: int) -> String:
+	return PlanRules.order_copies(self, plan_id, count)
+
+
+func copies_of(plan: ServerPlan) -> Array[Machine]:
+	return PlanRules.copies_of(self, plan)
+
+
+func serve_copies_problem(plan_id: int) -> String:
+	return PlanRules.serve_copies_problem(self, plan_id)
+
+
+func serve_copies(plan_id: int) -> String:
+	return PlanRules.serve_copies(self, plan_id)
+
+
+func stop_copies_problem(plan_id: int) -> String:
+	return PlanRules.stop_copies_problem(self, plan_id)
+
+
+func stop_copies(plan_id: int) -> String:
+	return PlanRules.stop_copies(self, plan_id)
