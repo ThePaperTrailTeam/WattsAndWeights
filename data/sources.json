@@ -1,0 +1,50 @@
+[
+	{
+		"id": "web", "name": "Open web crawl",
+		"about": "Everything that people wrote on the web. It has recipes, lies, and 40 million cookie notices.",
+		"price": 0, "quality": 1.0, "risk": 0.2, "most": 0,
+		"scores": {"knowledge": 4, "reasoning": -2, "code": 1, "safety": -4}
+	},
+	{
+		"id": "books", "name": "Public domain books",
+		"about": "Clean text, and nobody can go to court about it. The model writes well, and it thinks that the train is new.",
+		"price": 0, "quality": 1.15, "risk": 0, "most": 12,
+		"scores": {"knowledge": 5, "reasoning": 0, "code": -22, "safety": 2}
+	},
+	{
+		"id": "forum", "name": "Forum dump",
+		"about": "Good code, strong opinions. The model answers a question with the words 'why do you want that?'",
+		"price": 2, "quality": 1.0, "risk": 0.5, "most": 0,
+		"scores": {"knowledge": 0, "reasoning": 4, "code": 10, "safety": -16}
+	},
+	{
+		"id": "licensed", "name": "Licensed news and books",
+		"about": "Clean text with a contract. The contract is longer than some of the books.",
+		"price": 25, "quality": 1.4, "risk": 0, "most": 0,
+		"scores": {"knowledge": 5, "reasoning": 0, "code": -6, "safety": 4}
+	},
+	{
+		"id": "experts", "name": "Human experts",
+		"about": "Doctors, engineers, and one very expensive poet write the text for you. They send bills by the word.",
+		"price": 120, "quality": 1.8, "risk": 0, "most": 0,
+		"scores": {"knowledge": 3, "reasoning": 8, "code": 8, "safety": 6}
+	},
+	{
+		"id": "users", "name": "Talks of your users",
+		"about": "Free, and full of life. Your users did not know that they write your training text.",
+		"price": 0, "quality": 1.25, "risk": 0.8, "most": 0,
+		"scores": {"knowledge": -4, "reasoning": 4, "code": 0, "safety": -2}
+	},
+	{
+		"id": "rival", "name": "Answers of a rival",
+		"about": "Ask the model of a rival a million questions, and train on the answers. Their lawyers call it theft.",
+		"price": 5, "quality": 1.2, "risk": 2.0, "most": 0,
+		"scores": {"knowledge": 3, "reasoning": 5, "code": 4, "safety": 0}
+	},
+	{
+		"id": "own", "name": "Answers of your best model",
+		"about": "Free text without end. Each copy of a copy knows a little less, and it is a little more sure.",
+		"price": 0, "quality": 0.9, "risk": 0, "most": 0,
+		"scores": {"knowledge": -3, "reasoning": -2, "code": -2, "safety": 0}
+	}
+]
