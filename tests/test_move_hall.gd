@@ -69,6 +69,34 @@ func test_the_other_places_do_not_change() -> void:
 	equal([after["machines"], after["sites"].slice(0, 1)], [before["machines"], before["sites"]], "the places")
 
 
+func test_the_mail_of_the_offer_pays_for_the_hall() -> void:
+	var s: GameState = _state()
+	s.open_office()
+	s.goals_done.append("day_2000")
+	_run_to(s, 8)
+	var app: MailApp = MailApp.new()
+	app.bind(s)
+	check(not app.rent_button.visible and not app.rent_terms.visible, "no key before the mail shows")
+	s.cash = 10.0
+	app.show_entry(_id(s, Mailbox.HALL_OFFER))
+	check(app.rent_button.visible and app.rent_button.disabled, "no money")
+	check(app.rent_reason.visible and app.rent_reason.text.contains("$60,000"), "the reason: " + app.rent_reason.text)
+	for word: String in ["8 racks", "4 servers", "50,000 W", "first rack", "$400 each day"]:
+		check(app.rent_terms.text.contains(word), "%s in: %s" % [word, app.rent_terms.text])
+	s.cash = SiteKind.HALL_MOVE_PRICE
+	app.refresh()
+	check(not app.rent_button.disabled and not app.rent_reason.visible, "enough money")
+	check(app.rent_button.text.contains("hall for $60,000"), app.rent_button.text)
+	var count: Array[int] = [0, 0]
+	app.hall_rented.connect(func() -> void: count[0] += 1)
+	app.office_rented.connect(func() -> void: count[1] += 1)
+	app.rent_button.pressed.emit()
+	check(s.has_hall(), "the hall")
+	equal(count, [1, 0] as Array[int], "the signals")
+	check(not app.rent_button.visible and not app.rent_terms.visible, "the key is gone")
+	app.free()
+
+
 # ---------------------------------------------------------------- helpers
 
 func _is_offer(event: Dictionary) -> bool:
@@ -77,6 +105,13 @@ func _is_offer(event: Dictionary) -> bool:
 
 func _mails(s: GameState, key: String) -> int:
 	return s.mailbox.mails().filter(func(mail: Dictionary) -> bool: return mail["key"] == key).size()
+
+
+func _id(s: GameState, key: String) -> String:
+	for mail: Dictionary in s.mailbox.mails():
+		if mail["key"] == key:
+			return str(mail["id"])
+	return ""
 
 
 ## At least one hour, and then to this hour of the day.
