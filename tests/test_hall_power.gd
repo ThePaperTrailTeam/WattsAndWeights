@@ -455,6 +455,6 @@ func _rent_all(s: GameState) -> void:
 func test_each_place_has_its_own_letters_about_a_power_cut() -> void:
 	var s: GameState = _hall(0)
 	for site_id: String in [Site.OFFICE, Site.HALL]:
-		s._mail_event({"type": "power_cut", "site": site_id, "hours": 2, "until": "14:00"})
+		MailRules._mail_event(s, {"type": "power_cut", "site": site_id, "hours": 2, "until": "14:00"})
 	var keys: Array = s.mailbox.mails().map(func(mail: Dictionary) -> String: return mail["key"])
 	equal(keys.slice(-2), ["power_cut", "hall_cut"], "the keys")
