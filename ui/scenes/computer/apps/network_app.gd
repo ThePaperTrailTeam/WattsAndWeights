@@ -35,8 +35,9 @@ var _key: String = ""
 func _init() -> void:
 	app_id = "network"
 	title = "Racks & Network"
-	first_size = Vector2(620.0, 500.0)
-	smallest = Vector2(560.0, 480.0)
+	# The tabs and a reason below the text need this height.
+	first_size = Vector2(620.0, 540.0)
+	smallest = Vector2(620.0, 540.0)
 	var margin: MarginContainer = MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side: String in ["left", "right", "top", "bottom"]:

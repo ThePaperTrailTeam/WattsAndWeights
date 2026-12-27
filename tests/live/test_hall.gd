@@ -57,3 +57,21 @@ func test_with_less_motion_the_payment_shows_the_hall() -> void:
 	await arrive(main)
 	equal(main.scene_name, "hall", "the hall")
 	await close(main)
+
+
+func test_the_racks_and_the_network_fit_into_their_window() -> void:
+	var main: Main = await _pay(true)
+	await arrive(main)
+	main.go("computer/network")
+	await arrive(main)
+	var app: NetworkApp = computer(main).network
+	for cash: float in [90000.0, 5.0]:
+		main.state.cash = cash
+		for place: String in NetworkApp.PLACES:
+			app.show_place(place)
+			app.refresh()
+			await frames(3)
+			var need: float = (app.get_child(0) as Control).get_combined_minimum_size().y
+			check(app.tabs.visible and need <= app.size.y, "%s with $%.0f needs %.0f of %.0f" % [place, cash, need, app.size.y])
+	check(app.first_size.y <= 594.0, "the window fits above the task bar")
+	await close(main)
