@@ -94,7 +94,7 @@ func test_label_shows_the_values_of_its_machine() -> void:
 	equal(label.job, "Training Kevin", "the job with the model")
 	near(label.share, 0.43, 0.001, "the progress")
 	equal(label.watts, "%d" % roundi(machine.watts()), "the watts")
-	equal(label.heat, "%d" % roundi(machine.temperature(main.state.temperature())), "the heat")
+	equal(label.heat, "%d °C" % roundi(machine.temperature(main.state.temperature())), "the heat")
 	main.state.stop(machine.id)
 	main.state.release(_add_model(main, "Parrot").id)
 	main.state.serve(machine.id)

@@ -105,7 +105,7 @@ func refresh() -> void:
 	title_label.text = label.name
 	var is_dead: bool = not machine.dead_part.is_empty()
 	detail_label.text = "Dead: %s" % PowerWords.dead_name(_state, machine) if is_dead else label.job
-	var values: String = "0 W" if not label.is_on else "%s °C   %s W" % [label.heat, label.watts]
+	var values: String = "0 W" if not label.is_on else "%s   %s W" % [label.heat, label.watts]
 	state_label.text = values + ("   hot, %s" % label.slower if label.is_hot else "")
 	state_label.add_theme_color_override("font_color",
 			PaperTheme.BAD if label.is_hot else PaperTheme.INK)
@@ -349,8 +349,8 @@ func _show_dust(machine: Machine) -> void:
 	dust_key.detail = UiKit.money(Dust.COST[machine.site_id])
 	dust_key.reason = "" if problem.is_empty() else "no cash"
 	dust_key.tooltip_text = problem if not problem.is_empty() else \
-			"The dust is %d percent of the worst. It makes the %s %.1f °C warmer%s. The air cleans all PCs here." % [
-				roundi(dust.of(machine.site_id) * 100.0), SiteKind.of(machine.site_id).title, dust.warming(machine.site_id),
+			"The dust is %d percent of the worst. It makes the %s %s warmer%s. The air cleans all PCs here." % [
+				roundi(dust.of(machine.site_id) * 100.0), SiteKind.of(machine.site_id).title, Units.heat_step(dust.warming(machine.site_id)),
 				"" if machine.site_id == Site.GARAGE else ", and parts die %d percent more often" % roundi(dust.harm(machine.site_id) * Dust.FAULTS * 100.0)]
 
 

@@ -32,6 +32,7 @@ const CHOICES: Dictionary[String, Array] = {
 	"large_text": [false, true],
 	"less_motion": [false, true],
 	"mute_in_background": [false, true],
+	"temperature": ["celsius", "fahrenheit"],
 }
 ## The part of the file for a setting. All others are in `game`.
 const PARTS: Dictionary[String, String] = {"mute_in_background": "sound"}
@@ -88,6 +89,7 @@ var less_motion: bool = false
 var volumes: Dictionary[String, float] = {"music": 1.0, "effects": 1.0, "machines": 1.0}
 ## True if the game makes no sound while a different window is in front.
 var mute_in_background: bool = false
+var temperature: String = "celsius"
 ## The events of `PAUSES` that pause the game.
 var pauses: Array[String] = ["breaker_tripped"]
 ## The keys that the player changed, by the action. See `KeyMap`.
@@ -111,7 +113,13 @@ static func open(folder: String) -> GameSettings:
 	if file.load(made._path) == OK:
 		made._read(file)
 	active = made
+	made._share()
 	return made
+
+
+## Gives the values to the classes that know nothing of the settings.
+func _share() -> void:
+	Units.is_fahrenheit = temperature == "fahrenheit"
 
 
 func _read(file: ConfigFile) -> void:
@@ -164,6 +172,7 @@ func choose(key: String, value: Variant) -> bool:
 		return false
 	if get(key) != value:
 		set(key, value)
+		_share()
 		save()
 		changed.emit(key)
 	return true

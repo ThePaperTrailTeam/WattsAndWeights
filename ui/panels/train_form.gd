@@ -368,8 +368,8 @@ func _show_time(machine: Machine, size: float, tokens: float) -> void:
 	var help: String = "6 x %.2f billion x %.1f billion operations\n/ %s TFLOPS = %s" % [
 		size, tokens, UiKit.number(machine.work_tflops()), UiKit.game_time(hours * speed)]
 	if heat < 1.0:
-		help += "\nThis PC gets %d °C at work, so it runs at %d percent." % [
-			roundi(celsius), roundi(heat * 100.0)]
+		help += "\nThis PC gets %s at work, so it runs at %d percent." % [
+			Units.heat(celsius), roundi(heat * 100.0)]
 	if speed != heat:
 		help += "\nYour items make each training %s percent faster." % \
 				UiKit.number(_state.buff("training_speed") * 100.0, 1)
@@ -408,7 +408,7 @@ func _show_rack_time(machine: Machine, size: float, tokens: float) -> void:
 	var help: String = "6 x %.2f billion x %.1f billion operations\n/ %s TFLOPS = %s" % [
 		size, tokens, UiKit.number(tflops), UiKit.game_time(hours * speed)]
 	if RoomPower.speed_factor(look["hottest_c"]) < 1.0:
-		help += "\nThe hottest PC gets %d °C at work, so it is slower." % roundi(look["hottest_c"])
+		help += "\nThe hottest PC gets %s at work, so it is slower." % Units.heat(look["hottest_c"])
 	if speed != 1.0:
 		help += "\n= %s" % UiKit.game_time(hours)
 	if _rack > 0:

@@ -154,6 +154,6 @@ static func outlook(state: GameState, plan: ServerPlan, count: int) -> Outlook:
 				+ ("" if hall.power.contract_w >= HallPower.MOST_W else " The program Power has a larger contract."))
 	var hot_c: float = copy.busy_temperature(state.site_temperature(hall, total))
 	if hot_c > RoomPower.HOT_C:
-		made.warnings.append("The hall gets %d °C when all servers work, and the copies slow down to %d percent. Buy a cooling unit." % [
-			ceili(state.site_temperature(hall, total)), floori(100.0 * RoomPower.speed_factor(hot_c))])
+		made.warnings.append("The hall gets %s when all servers work, and the copies slow down to %d percent. Buy a cooling unit." % [
+			Units.heat(ceilf(state.site_temperature(hall, total))), floori(100.0 * RoomPower.speed_factor(hot_c))])
 	return made

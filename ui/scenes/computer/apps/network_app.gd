@@ -132,7 +132,7 @@ func refresh() -> void:
 	var rows: Array[OsList.Row] = _rack_rows(site)
 	var fast: Array[OsList.Row] = _switch_rows(site)
 	var key: String = "%d %d %d" % [floori(_state.cash * 100.0),
-		roundi(_state.power_watts(site_id)), roundi(_state.temperature(site_id) * 10.0)]
+		roundi(_state.power_watts(site_id)), roundi(_state.temperature(site_id) * 10.0)] + Units.symbol()
 	for row: OsList.Row in rows + fast:
 		key += "|" + " ".join(row.cells)
 	if key == _key:
@@ -141,7 +141,7 @@ func refresh() -> void:
 	switch_label.text = "The PCs talk at %d Gbit/s" % site.switch_gb
 	power_label.text = "%s of %s W" % [UiKit.count(roundi(_state.power_watts(site_id))),
 		UiKit.count(roundi(site.limit_w()))]
-	heat_label.text = "%d °C" % roundi(_state.temperature(site_id))
+	heat_label.text = Units.heat(_state.temperature(site_id))
 	rent_label.text = UiKit.money(site.rent_per_hour() * Market.HOURS_PER_MONTH)
 	UiKit.tip(rent_label, "You pay a small part of it each hour: $%.2f." % site.rent_per_hour())
 	racks.show_rows(rows)

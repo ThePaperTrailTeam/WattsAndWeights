@@ -268,7 +268,7 @@ func _garage_facts(each: StoreItem) -> String:
 	var then: Dictionary = _state.equipment_preview(each.id)
 	var texts: PackedStringArray = PackedStringArray()
 	if not _state.machines.is_empty():
-		texts.append(_change("Hottest PC", now["hottest_c"], then["hottest_c"], "°C"))
+		texts.append(_change("Hottest PC", Units.number(now["hottest_c"]).to_float(), Units.number(then["hottest_c"]).to_float(), Units.symbol()))
 	texts.append(_change("Power", now["watts"], then["watts"], "W"))
 	texts.append(_change("Breaker limit", now["limit_w"], then["limit_w"], "W"))
 	if each.ports > 0:

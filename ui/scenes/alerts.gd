@@ -41,8 +41,8 @@ static func list(state: GameState) -> Array[Alert]:
 	for machine: Machine in state.machines:
 		var celsius: float = machine.temperature(state.room_of(machine))
 		if celsius > RoomPower.HOT_C and machine.site_id != Site.HALL:
-			found.append(_make("hot", "%s is at %d °C. It runs at %d percent of its speed." % [
-				machine.name, roundi(celsius), roundi(RoomPower.speed_factor(celsius) * 100.0)],
+			found.append(_make("hot", "%s is at %s. It runs at %d percent of its speed." % [
+				machine.name, Units.heat(celsius), roundi(RoomPower.speed_factor(celsius) * 100.0)],
 				PowerWords.path(machine), "Go to the rack", true, machine.id))
 	if state.cash < 0.0:
 		var end: String = " The company closes on %s if it stays there." % state.rescue().until_text(state) if state.rescue().is_on else ""
@@ -153,9 +153,9 @@ static func _add_hot_hall(found: Array[Alert], state: GameState) -> void:
 			hottest = machine
 	if hottest == null:
 		return
-	var text: String = "%s is at %d °C. It runs at %d percent of its speed." if count == 1 \
-			else str(count) + " servers in the hall are too hot. %s is at %d °C and runs at %d percent of its speed."
-	found.append(_make("hot", text % [hottest.name, roundi(most), roundi(RoomPower.speed_factor(most) * 100.0)],
+	var text: String = "%s is at %s. It runs at %d percent of its speed." if count == 1 \
+			else str(count) + " servers in the hall are too hot. %s is at %s and runs at %d percent of its speed."
+	found.append(_make("hot", text % [hottest.name, Units.heat(most), roundi(RoomPower.speed_factor(most) * 100.0)],
 			PowerWords.path(hottest), "Go to the rack", true, hottest.id))
 
 

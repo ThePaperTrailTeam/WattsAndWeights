@@ -887,6 +887,8 @@ func _use_setting(key: String) -> void:
 			speed_sign.propagate_call("queue_redraw")
 		"volumes":
 			sound.use_volumes(settings)
+		"temperature":
+			_is_changed = true
 
 
 func _window_size() -> Vector2i:

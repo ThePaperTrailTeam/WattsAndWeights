@@ -482,7 +482,7 @@ func state_text(machine_id: int) -> PackedStringArray:
 	if not _is_on(machine):
 		job = "Off"
 	elif _is_hot(machine):
-		job = "Hot  %d °C" % roundi(machine.temperature(_state.temperature()))
+		job = "Hot  " + Units.heat(machine.temperature(_state.temperature()))
 	elif run != null:
 		job = "Training %d %%" % floori(run.progress() * 100.0)
 	elif machine.job == Machine.Job.SERVE:

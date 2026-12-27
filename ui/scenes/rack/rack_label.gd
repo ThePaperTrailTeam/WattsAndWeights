@@ -45,7 +45,7 @@ static func of(state: GameState, machine: Machine) -> RackLabel:
 	elif machine.job == Machine.Job.RENT:
 		made.job = "Rented out"
 	var celsius: float = machine.temperature(state.room_of(machine))
-	made.heat = "%d" % roundi(celsius)
+	made.heat = Units.heat(celsius)
 	made.is_hot = celsius > RoomPower.HOT_C
 	if made.is_hot:
 		made.slower = "-%d %%" % ceili((1.0 - RoomPower.speed_factor(celsius)) * 100.0)
@@ -59,7 +59,7 @@ func line() -> String:
 	var parts: PackedStringArray = PackedStringArray([job])
 	if share >= 0.0:
 		parts[0] += " %d %%" % floori(share * 100.0)
-	parts.append("%s °C%s" % [heat, ", hot" if is_hot else ""])
+	parts.append("%s%s" % [heat, ", hot" if is_hot else ""])
 	parts.append("%s W" % watts)
 	return "  ".join(parts)
 

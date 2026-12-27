@@ -132,6 +132,7 @@ func _game() -> void:
 	_tick("hints", "Show the first steps and the key letters")
 	_value("save_seconds", "Save every", func(value: int) -> String:
 		return "%d seconds" % value if value < 60 else ("1 minute" if value == 60 else "%d minutes" % (value / 60)))
+	_value("temperature", "Temperature", func(value: String) -> String: return "°F" if value == "fahrenheit" else "°C")
 	_page.space(8.0)
 	_page.head("The game pauses when")
 	for type: String in GameSettings.PAUSES:

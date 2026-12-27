@@ -41,6 +41,6 @@ static func run(build: PcBuild, room_c: float, heat_buff: float = 0.0,
 	var speed: float = RoomPower.speed_factor(celsius)
 	if speed < 1.0:
 		found.append(BuildIssue.make("too_hot", "gpu", false,
-				"The PC gets %d °C at work. Above %d °C it slows down, here to %d percent." % [
-					ceili(celsius), roundi(RoomPower.HOT_C), floori(speed * 100.0)]))
+				"The PC gets %s at work. Above %s it slows down, here to %d percent." % [
+					Units.heat(ceilf(celsius)), Units.heat(RoomPower.HOT_C), floori(speed * 100.0)]))
 	return found

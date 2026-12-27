@@ -175,7 +175,7 @@ func _add_cooling() -> void:
 	for number: int in range(1, _site.racks.size() + 1):
 		pc_watts += _state.rack_watts(number, _site.id)
 	var warm: float = pc_watts - _site._cooled(pc_watts)
-	room.line = "%.1f °C" % _state.temperature(_site.id)
+	room.line = Units.heat(_state.temperature(_site.id), 1)
 	# One watt over can come from the error of the numbers.
 	room.state = State.NEAR if warm > 1.0 else State.GOOD
 	room.about = "The cooling takes away all of the heat." if warm <= 1.0 \
