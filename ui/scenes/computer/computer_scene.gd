@@ -43,6 +43,7 @@ var contracts: ContractsApp
 var people: PeopleApp
 var plans: PlansApp
 var api: ApiApp
+var bank: BankApp
 var goals: GoalsApp
 var display: DisplayApp
 ## The programs of the store, by the id of the item.
@@ -120,6 +121,8 @@ func _init() -> void:
 	api = ApiApp.new()
 	api.price_chosen.connect(func() -> void: price_chosen.emit())
 	_add_app(api)
+	bank = BankApp.new()
+	_add_app(bank)
 	goals = GoalsApp.new()
 	_add_app(goals)
 	desktop.saver.ended.connect(_on_saver_ended)
@@ -302,6 +305,7 @@ func _use_items() -> void:
 		desktop.set_installed(app.app_id, _state.has_office())
 	for app: OsApp in [plans, api] as Array[OsApp]:
 		desktop.set_installed(app.app_id, _state.has_hall())
+	desktop.set_installed(bank.app_id, _state.bank.is_offered)
 	for id: String in programs:
 		desktop.set_installed(id, _state.items.has(id))
 	var count: int = MORE_WINDOWS if _state.items.has("desk_monitor") else WINDOWS
