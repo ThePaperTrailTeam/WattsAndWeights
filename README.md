@@ -92,6 +92,12 @@ The game is free, offline, and has no account. It sends nothing to anyone.
 
 ![The near view of the racks in the office: PCs with name tapes, network cables in five colors, a UPS at the bottom, and a paper with the values of one PC](docs/media/office-rack.png)
 
+![The hall in an old cold store: eight racks with 32 servers, two large fans under the ceiling, the old sign of a fish company on the wall, blue and red water pipes on the floor, and a window to the control room](docs/media/hall.png)
+
+![The near view of the racks in the hall: servers with blue lights and name tapes, a switch at the top of each rack, and a paper with the values of one server](docs/media/hall-rack.png)
+
+![The program Blueprint on the PC: one drawing of the hall with the street power, the main breaker, eight racks, the cooling, and the network, and a line that says what stops if the street fails](docs/media/blueprint.png)
+
 ## How to play
 
 1. **Open the garage.** Select New game on the sheet on the door.
