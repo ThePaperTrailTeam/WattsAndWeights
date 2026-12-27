@@ -6,7 +6,7 @@ extends RefCounted
 
 ## All state as numbers, texts, lists, and dictionaries. It shares nothing with the game.
 static func to_dict(state: GameState) -> Dictionary:
-	return {
+	var d: Dictionary = {
 		"seed": str(state.rng.seed), "rng_state": str(state.rng.state), "next_id": state._next_id,
 		"hour": state.hour, "cash": state.cash, "price": state.price, "users": state.users, "earned": state.earned,
 		"income_per_hour": state.income_per_hour, "cost_per_hour": state.cost_per_hour,
@@ -30,6 +30,9 @@ static func to_dict(state: GameState) -> Dictionary:
 		"runs": state.runs.map(_run_to_dict),
 		"text_memory": state.text_memory.duplicate(true),
 	}
+	for area: GameArea in state.areas:
+		d[area.key()] = area.to_dict()
+	return d
 
 
 ## Null if a value is absent, has the wrong type, or does not agree with the other values.
@@ -104,6 +107,7 @@ static func from_dict(d: Dictionary, parts: Catalog, shop: ItemCatalog = null,
 		state.api = ApiDesk.from_dict(d.get("api"))
 		state.bank = Bank.from_dict(d.get("bank"), state.hour)
 		state.shift_plan = ShiftPlan.from_list(d.get("shifts"), state)
+	_read_areas(state, d)
 	if line.is_empty():
 		_give_line(state)
 	elif state.internet.plan_id.is_empty():
@@ -239,6 +243,13 @@ static func _read_plans(state: GameState, d: Dictionary) -> void:
 	if state.plan_book.lost_money > 0.0:
 		state._pay("parts", state.plan_book.lost_money)
 	state.load_notice = (state.load_notice + " " + state.plan_book.lost_text).strip_edges()
+
+
+## Gives each area its data. A save from before the area has no data for it.
+static func _read_areas(state: GameState, d: Dictionary) -> void:
+	for area: GameArea in state.areas:
+		var data: Variant = d.get(area.key())
+		area.read(data if data is Dictionary else {}, state)
 
 
 ## Takes the items out that the game does not have any more, and gives their price back.

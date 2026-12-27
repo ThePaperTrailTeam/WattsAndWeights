@@ -25,3 +25,19 @@ func profit_per_hour(_state: GameState) -> float:
 ## of a mail are texts and whole numbers only, because a save with another value does not load.
 func mail(_state: GameState, _event: Dictionary) -> void:
 	pass
+
+
+## The name of its data in the save. It is different from each key of `GameSave`, and it never changes.
+func key() -> String:
+	return ""
+
+
+## Its data as numbers, texts, lists, and dictionaries. It shares nothing with the area.
+func to_dict() -> Dictionary:
+	return {}
+
+
+## Reads the data of `to_dict` into a new area, after the state is complete. The data is empty in a save from
+## before this area. A value that is absent or wrong gets the value of a new game, so an old save always loads.
+func read(_data: Dictionary, _state: GameState) -> void:
+	pass
