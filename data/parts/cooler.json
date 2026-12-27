@@ -720,5 +720,118 @@
 			],
 			"height_mm": 168
 		}
+	},
+	{
+		"id": "freezer_i35_argb",
+		"type": "cooler",
+		"name": "Freezer i35 A-RGB",
+		"maker": "ARCTIC",
+		"launch": "2021-11-03",
+		"price": 53,
+		"watts": 1.44,
+		"source": "https://www.arctic.de/en/Freezer-i35-A-RGB/ACFRE00104A",
+		"specs": {
+			"sockets": [
+				"LGA1700",
+				"LGA1200",
+				"LGA1150",
+				"LGA1151",
+				"LGA1155"
+			],
+			"height_mm": 158.5
+		}
+	},
+	{
+		"id": "freezer_a35_argb",
+		"type": "cooler",
+		"name": "Freezer A35 A-RGB",
+		"maker": "ARCTIC",
+		"launch": "2021-11-03",
+		"price": 53,
+		"watts": 1.32,
+		"source": "https://www.arctic.de/en/Freezer-A35-A-RGB/ACFRE00115A",
+		"specs": {
+			"sockets": [
+				"AM4",
+				"AM5"
+			],
+			"height_mm": 158.5
+		}
+	},
+	{
+		"id": "freezer_i35",
+		"type": "cooler",
+		"name": "Freezer i35",
+		"maker": "ARCTIC",
+		"launch": "2022-01-12",
+		"price": 42,
+		"watts": 1.44,
+		"source": "https://www.arctic.de/en/Freezer-i35/ACFRE00094A",
+		"specs": {
+			"sockets": [
+				"LGA1700",
+				"LGA1200",
+				"LGA1150",
+				"LGA1151",
+				"LGA1155",
+				"LGA1156"
+			],
+			"height_mm": 158.5
+		}
+	},
+	{
+		"id": "freezer_a35",
+		"type": "cooler",
+		"name": "Freezer A35",
+		"maker": "ARCTIC",
+		"launch": "2022-01-12",
+		"price": 42,
+		"watts": 1.44,
+		"source": "https://www.arctic.de/en/Freezer-A35/ACFRE00112A",
+		"specs": {
+			"sockets": [
+				"AM4",
+				"AM5"
+			],
+			"height_mm": 158.5
+		}
+	},
+	{
+		"id": "freezer_36",
+		"type": "cooler",
+		"name": "Freezer 36",
+		"maker": "ARCTIC",
+		"launch": "2024-03-06",
+		"price": 46,
+		"watts": 2.4,
+		"source": "https://www.arctic.de/en/Freezer-36/ACFRE00121A",
+		"specs": {
+			"sockets": [
+				"LGA1851",
+				"LGA1700",
+				"AM5",
+				"AM4"
+			],
+			"height_mm": 159
+		}
+	},
+	{
+		"id": "freezer_36_co",
+		"type": "cooler",
+		"name": "Freezer 36 CO",
+		"maker": "ARCTIC",
+		"launch": "2024-03-06",
+		"price": 48,
+		"watts": 2.4,
+		"source": "https://www.arctic.de/en/Freezer-36-CO/ACFRE00122A",
+		"specs": {
+			"sockets": [
+				"LGA1851",
+				"LGA1700",
+				"AM5",
+				"AM4"
+			],
+			"height_mm": 159
+		}
 	}
 ]
