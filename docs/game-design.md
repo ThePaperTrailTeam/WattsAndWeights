@@ -1070,7 +1070,11 @@ call and does not keep it, because two objects that hold each other are never fr
    absent or wrong and keeps the value of a new game. The version of the file does not change.
 6. Write the commands as functions of the area. A screen calls them with the state, and each one ends with
    `state._done`.
-7. Test the step, the save, and an old save with no data.
+7. To change a value of the company, write `effect`. `GameState.EFFECTS` has the keys, such as `train_speed` and
+   `power_price`, and each key is used at one place in the rules. The effects of all areas multiply.
+8. To change what people think of the company, call `add_fame` and `add_trust` of `state.standing()` with a short
+   reason. Both go from 0 to 100, and both go back slowly to the values of a new company.
+9. Test the step, the save, and an old save with no data.
 
 ## 17. Order of work
 
