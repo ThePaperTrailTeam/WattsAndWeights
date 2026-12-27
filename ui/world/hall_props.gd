@@ -258,6 +258,109 @@ static func tube_lamp(b: WorldBatch, at: Vector3, lit: Material) -> void:
 
 # ------------------------------------------------------------------- the racks
 
+## The front of a server case. Its origin is the middle of the front, as in `RackModel`. The room gives a
+## light to the surfaces of `slot`: `first` is the first light bar, `bar` the other three, and `status` the
+## small lights of the two supplies.
+static func server_front() -> ArrayMesh:
+	if _meshes.has("server"):
+		return _meshes["server"]
+	var b: WorldBatch = WorldBatch.new()
+	var tall: float = OfficeLayout.pc_size().y - 0.002
+	var steel: StandardMaterial3D = server_steel()
+	var alu: StandardMaterial3D = WorldMats.coat(Color(0.5, 0.51, 0.53), 0.38, 0.7, 8.0, 0.08, Vector3(20.0, 2.0, 1.0))
+	b.box(Vector3(0.44, tall, HallLayout.SERVER_DEEP - 0.01), WorldMats.paint(INSIDE, 0.4, 0.7, 6.0, 0.08, 8.0), Vector3(0.0, 0.0, -HallLayout.SERVER_DEEP / 2.0), 0.002)
+	b.box(Vector3(OfficeLayout.PLATE, tall, 0.004), steel, Vector3(0.0, 0.0, 0.002), 0.001)
+	# Four inlets, one for each card, behind a deep honeycomb.
+	for card: int in 4:
+		var x: float = -0.153 + float(card) * 0.088
+		b.box(Vector3(0.082, tall - 0.03, 0.022), steel, Vector3(x, 0.0, 0.012), 0.003)
+		b.box(Vector3(0.07, tall - 0.044, 0.0024), WorldMats.holes(Color(0.3, 0.31, 0.32), 0.0085, 0.45, 0.6), Vector3(x - 0.003, 0.0, 0.0234), 0.0)
+		b.box(Vector3(0.0105, tall - 0.046, 0.002), slot("rim"), Vector3(x + 0.0372, 0.0, 0.0234), 0.0)
+		b.box(Vector3(0.0066, tall - 0.05, 0.003), slot("first" if card == 0 else "bar"), Vector3(x + 0.0372, 0.0, 0.0245), 0.001)
+	# The two supplies, with their handles.
+	for supply: int in 2:
+		var y: float = tall * (-0.23 + 0.46 * float(supply))
+		b.box(Vector3(0.05, tall * 0.42, 0.018), alu, Vector3(0.196, y, 0.011), 0.002)
+		b.box(Vector3(0.038, tall * 0.2, 0.002), WorldMats.holes(Color(0.4, 0.41, 0.42), 0.006, 0.4, 0.8), Vector3(0.194, y - 0.008, 0.0205), 0.0)
+		b.box(Vector3(0.034, 0.006, 0.022), OfficeProps.black(), Vector3(0.194, y + 0.026, 0.03), 0.002)
+		b.box(Vector3(0.007, 0.007, 0.002), slot("status"), Vector3(0.215, y + 0.013, 0.0212), 0.0008)
+	for side: float in [-1.0, 1.0]:
+		b.box(Vector3(0.012, tall - 0.04, 0.008), alu, Vector3(side * 0.2335, 0.0, 0.036), 0.003)
+		for end: float in [-1.0, 1.0]:
+			b.box(Vector3(0.012, 0.01, 0.036), alu, Vector3(side * 0.2335, end * (tall / 2.0 - 0.027), 0.02), 0.002)
+	_meshes["server"] = b.commit()
+	return _meshes["server"]
+
+
+## A plate of one unit between two servers, with its two screws. Its origin is the middle of its low edge.
+static func filler() -> ArrayMesh:
+	if not _meshes.has("filler"):
+		var b: WorldBatch = WorldBatch.new()
+		b.box(Vector3(OfficeLayout.PLATE, OfficeLayout.UNIT - 0.0015, 0.002), rack_steel(), Vector3(0.0, OfficeLayout.UNIT / 2.0, 0.001), 0.0008)
+		for side: float in [-1.0, 1.0]:
+			b.rod(0.0045, 0.0028, OfficeProps.chrome(), Vector3(side * 0.2335, OfficeLayout.UNIT / 2.0, 0.003), Vector3(90.0, 0.0, 0.0), 10)
+		_meshes["filler"] = b.commit()
+	return _meshes["filler"]
+
+
+## The network cable of one server: out of the gap below it, up at the post, and to a port of the switch.
+static func rack_cable(b: WorldBatch, rack: int, place: int) -> void:
+	var colors: Array[Color] = [Color(0.04, 0.17, 0.44), Color(0.03, 0.3, 0.34), Color(0.5, 0.37, 0.04), Color(0.42, 0.42, 0.4)]
+	var x: float = HallLayout.rack_x(rack)
+	var front: float = HallLayout.RACK_FRONT
+	var y: float = OfficeLayout.unit_y(HallLayout.server_unit(place)) - 0.02
+	var port: Vector3 = HallLayout.unit_place(rack, HallLayout.SWITCH_UNIT) * OfficeProps.port_at(place)
+	var side: float = x - 0.262 - float(place % 2) * 0.0066
+	@warning_ignore("integer_division")
+	var out: float = front + 0.02 + float(place / 2) * 0.0068
+	var sag: float = 0.007 + 0.013 * GaragePlan.chance(place + 3, rack + 2)
+	var curve: Curve3D = Curve3D.new()
+	curve.add_point(Vector3(x - 0.2, y, front + 0.001), Vector3.ZERO, Vector3(-0.006, 0.0, 0.02))
+	curve.add_point(Vector3(side, y + 0.07, out), Vector3(0.0, -0.06, 0.0), Vector3(0.0, 0.05, 0.0))
+	for tie: float in [0.62, 1.02, 1.42]:
+		if tie > y + 0.14:
+			curve.add_point(Vector3(side + 0.002, tie, out), Vector3(0.0, -0.06, 0.0), Vector3(0.0, 0.06, 0.0))
+	curve.add_point(Vector3(side - sag * 0.3, port.y - 0.09, out + sag * 0.4), Vector3(0.0, -0.05, 0.0), Vector3(0.0, 0.05, 0.0))
+	curve.add_point(port + Vector3(0.0, 0.0, 0.012), Vector3(-0.012, -0.03, 0.05), Vector3.ZERO)
+	b.add(WorldKit.tube(curve.tessellate(4, 3.0), 0.0029, 7, 0.014), WorldMats.paint(colors[place], 0.5, 0.0, 5.0, 0.05, 9.0))
+	b.box(Vector3(0.0112, 0.009, 0.018), WorldMats.paint(Color(0.55, 0.57, 0.58), 0.25), port + Vector3(0.0, 0.0, 0.007), 0.0012)
+	b.rod(0.006, 0.003, OfficeProps.black(), Vector3(x - 0.2, y, front + 0.0025), Vector3(90.0, 0.0, 0.0), 10)
+
+
+## The ties that hold the cables of a rack at its post.
+static func cable_ties(b: WorldBatch, rack: int) -> void:
+	var x: float = HallLayout.rack_x(rack)
+	for tie: float in [0.62, 1.02, 1.42]:
+		b.box(Vector3(0.022, 0.005, 0.024), OfficeProps.black(), Vector3(x - 0.265, tie, HallLayout.RACK_FRONT + 0.0225), 0.002, Vector3(0.0, 0.0, 4.0 - tie * 5.0))
+		b.box(Vector3(0.008, 0.007, 0.006), OfficeProps.black(), Vector3(x - 0.257, tie, HallLayout.RACK_FRONT + 0.036), 0.001)
+
+
+## The cooling unit of one rack. It stands on the rack, blows down in front of the servers, and has two pipes
+## to the wall. Its origin is the middle of the top edge of the front of the rack. `lit` is its small light.
+static func rack_cooling(b: WorldBatch, base: Transform3D, lit: Material) -> void:
+	var size: Vector3 = Vector3(0.54, 0.17, 0.6)
+	var shell: StandardMaterial3D = WorldMats.paint(Color(0.55, 0.57, 0.57), 0.45, 0.05, 5.0, 0.06, 7.0)
+	var mid: Vector3 = Vector3(0.0, 0.012 + size.y / 2.0, -0.06 - size.z / 2.0)
+	b.box(size, shell, mid, 0.008, Vector3.ZERO, base)
+	var face: float = -0.06
+	b.box(Vector3(0.44, 0.112, 0.004), WorldMats.ink(Color(0.015, 0.016, 0.017)), Vector3(-0.03, mid.y, face), 0.0, Vector3.ZERO, base)
+	b.add(WorldKit.box_row(Vector3(0.44, 0.0022, 0.022), 9, Vector3(0.0, 0.0135, 0.0)), shell, base * WorldBatch.place(Vector3(-0.03, mid.y - 0.054, face + 0.004), Vector3(24.0, 0.0, 0.0)))
+	b.box(Vector3(0.05, 0.026, 0.003), WorldMats.screen_glass(), Vector3(0.228, mid.y + 0.03, face + 0.001), 0.001, Vector3.ZERO, base)
+	b.box(Vector3(0.012, 0.007, 0.002), lit, Vector3(0.228, mid.y + 0.03, face + 0.003), 0.0005, Vector3.ZERO, base)
+	for x: float in [-0.22, 0.22]:
+		for z: float in [-0.12, -0.6]:
+			b.box(Vector3(0.05, 0.014, 0.05), OfficeProps.black(), Vector3(x, 0.006, z), 0.003, Vector3.ZERO, base)
+	# The two pipes go from its back into the wall.
+	var back: float = face - size.z
+	for pipe: int in 2:
+		var x: float = -0.1 + float(pipe) * 0.09
+		var far: float = -HallLayout.RACK_FRONT + 0.006
+		b.add(WorldKit.tube(PackedVector3Array([
+			Vector3(x, mid.y, back + 0.01), Vector3(x, mid.y, back - 0.06), Vector3(x, mid.y + 0.03, back - 0.14), Vector3(x, mid.y + 0.06, back - 0.3), Vector3(x, mid.y + 0.06, far),
+		]), 0.017 - 0.004 * float(pipe), 10, 0.03), insulation(), base)
+		b.rod(0.032, 0.01, shell, Vector3(x, mid.y + 0.06, far), Vector3(90.0, 0.0, 0.0), 16, base)
+
+
 # ------------------------------------------------------------------- the work place
 
 # ------------------------------------------------------------------- the control room
