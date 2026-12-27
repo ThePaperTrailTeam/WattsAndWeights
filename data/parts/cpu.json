@@ -792,5 +792,80 @@
 			"socket": "SP3",
 			"cores": 64
 		}
+	},
+	{
+		"id": "epyc_9124",
+		"type": "cpu",
+		"name": "EPYC 9124",
+		"maker": "AMD",
+		"launch": "2022-11-10",
+		"price": 1083,
+		"watts": 200,
+		"source": "https://en.wikipedia.org/wiki/Template:AMD_Epyc_9004_series",
+		"server": true,
+		"specs": {
+			"socket": "SP5",
+			"cores": 16
+		}
+	},
+	{
+		"id": "epyc_9354p",
+		"type": "cpu",
+		"name": "EPYC 9354P",
+		"maker": "AMD",
+		"launch": "2022-11-10",
+		"price": 2730,
+		"watts": 280,
+		"source": "https://en.wikipedia.org/wiki/Template:AMD_Epyc_9004_series",
+		"server": true,
+		"specs": {
+			"socket": "SP5",
+			"cores": 32
+		}
+	},
+	{
+		"id": "epyc_9454p",
+		"type": "cpu",
+		"name": "EPYC 9454P",
+		"maker": "AMD",
+		"launch": "2022-11-10",
+		"price": 4598,
+		"watts": 290,
+		"source": "https://en.wikipedia.org/wiki/Template:AMD_Epyc_9004_series",
+		"server": true,
+		"specs": {
+			"socket": "SP5",
+			"cores": 48
+		}
+	},
+	{
+		"id": "epyc_9554p",
+		"type": "cpu",
+		"name": "EPYC 9554P",
+		"maker": "AMD",
+		"launch": "2022-11-10",
+		"price": 7104,
+		"watts": 360,
+		"source": "https://en.wikipedia.org/wiki/Template:AMD_Epyc_9004_series",
+		"server": true,
+		"specs": {
+			"socket": "SP5",
+			"cores": 64
+		}
+	},
+	{
+		"id": "epyc_9654p",
+		"type": "cpu",
+		"name": "EPYC 9654P",
+		"maker": "AMD",
+		"launch": "2022-11-10",
+		"price": 10625,
+		"watts": 360,
+		"source": "https://en.wikipedia.org/wiki/Template:AMD_Epyc_9004_series",
+		"server": true,
+		"specs": {
+			"socket": "SP5",
+			"cores": 96
+		}
 	}
 ]
