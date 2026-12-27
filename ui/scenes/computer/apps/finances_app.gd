@@ -110,6 +110,9 @@ func _show_sums() -> void:
 		last.append(MoneyReport.signed(total))
 	rows.append(OsList.Row.make("total", last))
 	table.custom_minimum_size.y = _height(rows.size())
+	# A company with a hall has more kinds of money, and the window does not get higher.
+	machines.custom_minimum_size.y = _height(2 if _state.has_hall() else 4)
+	chart.custom_minimum_size.y = 56.0 if _state.has_hall() else 90.0
 	table.show_rows(rows)
 
 
