@@ -453,7 +453,7 @@
 		{
 			"from": "Maureen, Harbor Road Cold Store",
 			"subject": "A solid building",
-			"body": "Desmond is my brother. He says that you pay on time and that your ceiling hums. I have a building for people like you.\n\nIt is the old cold store on Harbor Road. It was built for fish, in 1961. The walls are one meter thick, and the power line gives 50,000 W. The last tenant left it very clean, two times.\n\nI want {price} dollars. This is the deposit, the first rack, and the first power line. The rent is {rent} dollars each day.\n\nCome and look at it. A cold day is best.\n\nMaureen"
+			"body": "Desmond is my brother. He says that you pay on time and that your ceiling hums. I have a building for people like you.\n\nIt is the old cold store on Harbor Road. It was built for fish, in 1961. The walls are one meter thick, and the power line gives 50,000 W. The last tenant left it very clean, two times.\n\nI want {price} dollars. This is the deposit, the first rack, and the first power line. The rent is small for the building, and each rack in it adds to the rent. The fish also paid by the shelf.\n\nCome and look at it. A cold day is best.\n\nMaureen"
 		}
 	],
 	"hall_open": [

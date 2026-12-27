@@ -119,9 +119,12 @@ func _show_offer() -> void:
 	rent_reason.visible = not problem.is_empty()
 	if is_hall:
 		rent_terms.text = ("You get space for %d racks with %d servers in each, a power line of %s W, and the first rack. "
-				+ "The rent is %s each day. The garage and the office stay, and they still earn.") % [
+				+ "The rent is %s each day, and each rack adds %s. So you pay %s with the first rack, and %s with all %d. "
+				+ "The garage and the office stay, and they still earn.") % [
 				SiteKind.HALL_RACKS, SiteKind.HALL_RACK_PLACES, UiKit.count(roundi(SiteKind.HALL_LIMIT_W)),
-				_dollars(SiteKind.HALL_RENT_PER_DAY)]
+				_dollars(SiteKind.HALL_RENT_PER_DAY), _dollars(SiteKind.HALL_RACK_RENT_PER_DAY),
+				_dollars(SiteKind.HALL_RENT_PER_DAY + SiteKind.HALL_RACK_RENT_PER_DAY),
+				_dollars(SiteKind.HALL_RENT_PER_DAY + SiteKind.HALL_RACK_RENT_PER_DAY * SiteKind.HALL_RACKS), SiteKind.HALL_RACKS]
 
 
 static func _dollars(value: float) -> String:

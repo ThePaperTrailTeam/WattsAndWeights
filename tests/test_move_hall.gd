@@ -81,7 +81,9 @@ func test_the_mail_of_the_offer_pays_for_the_hall() -> void:
 	app.show_entry(_id(s, Mailbox.HALL_OFFER))
 	check(app.rent_button.visible and app.rent_button.disabled, "no money")
 	check(app.rent_reason.visible and app.rent_reason.text.contains("$60,000"), "the reason: " + app.rent_reason.text)
-	for word: String in ["8 racks", "4 servers", "50,000 W", "first rack", "$%s each day" % UiKit.count(roundi(SiteKind.HALL_RENT_PER_DAY))]:
+	for word: String in ["8 racks", "4 servers", "50,000 W", "first rack",
+			"rent is $%s each day" % UiKit.count(roundi(SiteKind.HALL_RENT_PER_DAY)), "each rack adds $%s." % UiKit.count(roundi(SiteKind.HALL_RACK_RENT_PER_DAY)),
+			"with all 8"]:
 		check(app.rent_terms.text.contains(word), "%s in: %s" % [word, app.rent_terms.text])
 	s.cash = SiteKind.HALL_MOVE_PRICE
 	app.refresh()

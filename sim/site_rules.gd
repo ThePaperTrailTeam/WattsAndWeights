@@ -169,8 +169,7 @@ static func _offer_hall(state: GameState) -> void:
 	if state.is_hall_offered or not state.has_office() or not state.goals_done.has("day_2000"):
 		return
 	state.is_hall_offered = true
-	state.mailbox.add(Mailbox.HALL_OFFER, {
-		"price": roundi(SiteKind.HALL_MOVE_PRICE), "rent": roundi(SiteKind.HALL_RENT_PER_DAY)}, state.hour)
+	state.mailbox.add(Mailbox.HALL_OFFER, {"price": roundi(SiteKind.HALL_MOVE_PRICE)}, state.hour)
 	state._events.append({"type": "hall_offer"})
 
 
