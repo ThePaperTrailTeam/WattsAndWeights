@@ -495,5 +495,96 @@
 		"specs": {
 			"capacity_w": 850
 		}
+	},
+	{
+		"id": "corsair_sf450_platinum",
+		"type": "psu",
+		"name": "SF450 Platinum",
+		"maker": "Corsair",
+		"launch": "2018-10-23",
+		"price": 100,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/psu/cp-9020181-na/sf-series-sf450-450-watt-80-plus-platinum-certified-high-performance-sfx-psu-cp-9020181-na",
+		"specs": {
+			"capacity_w": 450
+		}
+	},
+	{
+		"id": "corsair_sf600_platinum",
+		"type": "psu",
+		"name": "SF600 Platinum",
+		"maker": "Corsair",
+		"launch": "2018-10-23",
+		"price": 140,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/psu/cp-9020182-na/sf-series-sf600-600-watt-80-plus-platinum-certified-high-performance-sfx-psu-cp-9020182-na",
+		"specs": {
+			"capacity_w": 600
+		}
+	},
+	{
+		"id": "corsair_hx1000i",
+		"type": "psu",
+		"name": "HX1000i",
+		"maker": "Corsair",
+		"launch": "2022-07-12",
+		"price": 260,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/psu/cp-9020259-na/hx1000i",
+		"specs": {
+			"capacity_w": 1000
+		}
+	},
+	{
+		"id": "corsair_rm750x_shift",
+		"type": "psu",
+		"name": "RM750x SHIFT",
+		"maker": "Corsair",
+		"launch": "2023-01-31",
+		"price": 150,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/psu/cp-9020251-na/rm750x",
+		"specs": {
+			"capacity_w": 750
+		}
+	},
+	{
+		"id": "corsair_rm850x_shift",
+		"type": "psu",
+		"name": "RM850x SHIFT",
+		"maker": "Corsair",
+		"launch": "2023-01-31",
+		"price": 160,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/psu/cp-9020252-na/rm850x",
+		"specs": {
+			"capacity_w": 850
+		}
+	},
+	{
+		"id": "corsair_rm1000x_shift",
+		"type": "psu",
+		"name": "RM1000x SHIFT",
+		"maker": "Corsair",
+		"launch": "2023-01-31",
+		"price": 210,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/psu/cp-9020253-na/rm1000x",
+		"specs": {
+			"capacity_w": 1000
+		}
+	},
+	{
+		"id": "corsair_rm1200x_shift",
+		"type": "psu",
+		"name": "RM1200x SHIFT",
+		"maker": "Corsair",
+		"launch": "2023-01-31",
+		"price": 270,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/psu/cp-9020254-na/rm1200x",
+		"specs": {
+			"capacity_w": 1200
+		}
 	}
 ]
