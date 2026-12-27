@@ -154,6 +154,7 @@ func test_a_server_with_a_dead_part_keeps_its_shift() -> void:
 	_break(broken)
 	_go_to(s, EVENING + 25)
 	equal(s.runs.size(), 1, "the run is there with no power")
+	check(_read(s, s.to_dict()) != null, "and the save loads")
 
 
 func test_a_rack_with_no_power_loses_nothing() -> void:
@@ -292,6 +293,65 @@ func test_a_contract_is_down_while_the_servers_train() -> void:
 	equal([s.contracts[0].is_down, s.contracts[0].down_hours], [false, ShiftPlan.night_hours()], "the morning")
 
 
+# ---------------------------------------------------------------- the save
+
+func test_a_save_keeps_the_training_in_the_day_and_at_night() -> void:
+	for hour: int in [MORNING + 3, EVENING + 26]:
+		var s: GameState = _hall(2, 5)
+		_shift(s)
+		_go_to(s, hour)
+		var back: GameState = _read(s, s.to_dict())
+		check(back != null, "it loads at %d" % hour)
+		if back == null:
+			continue
+		check(_text(back) == _text(s), "the same state at %d" % hour)
+		_go_to(s, hour + 30)
+		_go_to(back, hour + 30)
+		equal([_jobs(back), back.runs.size()], [_jobs(s), s.runs.size()], "and the same work after it")
+		near(_run(back).done_hours, _run(s).done_hours, 1e-6, "with the same progress")
+		near(back.cash, s.cash, 1e-3, "and the same money")
+
+
+func test_a_save_with_no_shifts_loads() -> void:
+	var s: GameState = _hall(1, 2)
+	s.serve(s.machines[0].id)
+	var saved: Dictionary = s.to_dict()
+	saved.erase("shifts")
+	var back: GameState = _read(s, saved)
+	check(back != null and back.shift_plan.shifts.is_empty(), "an old save")
+	_go_to(back, EVENING + 30)
+	equal(_jobs(back), [SERVE, IDLE], "each server keeps its job")
+
+
+func test_a_damaged_shift_never_stops_a_load() -> void:
+	var s: GameState = _hall(2, 5)
+	_shift(s)
+	_go_to(s, MORNING)
+	var good: Dictionary = s.to_dict()["shifts"][0]
+	var used: Dictionary = good.duplicate(true)
+	used["waits"]["model"]["id"] = s.live_model_id
+	for list: Variant in [null, 5, [7], [{}], [{"rack": 9, "model_id": 0, "waits": {}}], [{"rack": 1, "model_id": 0}]]:
+		var back: GameState = _read(s, s.to_dict().merged({"shifts": list}, true))
+		check(back != null and back.shift_plan.shifts.is_empty(), "no shift from %s" % str(list))
+	var twice: GameState = _read(s, s.to_dict().merged({"shifts": [good, good]}, true))
+	equal(twice.shift_plan.shifts.size(), 1, "a rack has one shift")
+	var other: GameState = _read(s, s.to_dict().merged({"shifts": [used]}, true))
+	check(_run(other).model.id != s.live_model_id, "a model with the number of a different one gets a new number")
+	check(_read(other, other.to_dict()) != null, "and it loads again")
+
+
+## The run of the night stays a run if its shift is gone.
+func test_a_lost_shift_at_night_leaves_a_run() -> void:
+	var s: GameState = _hall(2, 5)
+	_shift(s)
+	_go_to(s, EVENING)
+	var id: int = _run(s).model.id
+	var back: GameState = _read(s, s.to_dict().merged({"shifts": []}, true))
+	equal([back.shift_plan.shifts.size(), back.runs.size()], [0, 1], "no shift, one run")
+	back = _read(s, s.to_dict().merged({"shifts": [{"rack": 2, "model_id": id, "waits": {}}]}, true))
+	equal([back.shift_plan.find(2).run, back.runs.size()], [null, 1], "a run of a different rack")
+
+
 # ---------------------------------------------------------------- the state
 
 func _state() -> GameState:
@@ -368,3 +428,13 @@ func _go_to(s: GameState, hour: int) -> void:
 
 func _jobs(s: GameState) -> Array:
 	return s.machines.map(func(machine: Machine) -> Machine.Job: return machine.job)
+
+
+## JSON can change the last digit of a float, so the text has fewer of them.
+func _text(s: GameState) -> String:
+	return JSON.stringify(s.to_dict())
+
+
+## The state as a file gives it: JSON has only floats.
+func _read(s: GameState, saved: Dictionary) -> GameState:
+	return GameState.from_dict(JSON.parse_string(JSON.stringify(saved)), s.catalog, s.item_catalog, s.internet.plans)

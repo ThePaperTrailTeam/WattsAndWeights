@@ -204,7 +204,8 @@ func to_dict() -> Dictionary:
 		"next_offer": _next_offer, "offer_count": _offer_count,
 		"staff": staff.map(func(one: Staff.Person) -> Dictionary: return one.to_dict()),
 		"left_count": _left_count,
-		"plans": plan_book.plans_to_list(), "copy_orders": plan_book.orders_to_list(), "api": api.to_dict(), "bank": bank.to_dict(),
+		"plans": plan_book.plans_to_list(), "copy_orders": plan_book.orders_to_list(), "api": api.to_dict(),
+		"bank": bank.to_dict(), "shifts": shift_plan.to_list(self),
 		"machines": machines.map(_machine_to_dict),
 		"models": models.map(_model_to_dict),
 		"runs": runs.map(_run_to_dict),
@@ -283,6 +284,7 @@ static func from_dict(d: Dictionary, parts: Catalog, shop: ItemCatalog = null,
 	if state.has_hall():
 		state.api = ApiDesk.from_dict(d.get("api"))
 		state.bank = Bank.from_dict(d.get("bank"), state.hour)
+		state.shift_plan = ShiftPlan.from_list(d.get("shifts"), state)
 	if line.is_empty():
 		state._give_line()
 	elif state.internet.plan_id.is_empty():
@@ -3230,6 +3232,12 @@ func _is_placed() -> bool:
 				or machine_at(machine.rack, machine.slot, site.id) != machine:
 			return false
 	return true
+
+
+## True if a thing of the game has this id, or if the game did not give it yet.
+func _has_id(id: int) -> bool:
+	return id < 1 or id >= _next_id or find_machine(id) != null or find_model(id) != null \
+			or _run_of(id) != null or find_contract(id) != null
 
 
 func _take_id() -> int:

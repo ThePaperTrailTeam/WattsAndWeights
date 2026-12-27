@@ -208,3 +208,47 @@ func drop_run(state: GameState, shift: Shift) -> void:
 	state.runs.erase(shift.run)
 	shift.run = null
 	work(state, shift)
+
+
+# ---------------------------------------------------------------- the save
+
+## A run that has servers now is in the runs of the save, so only its model has a number here.
+func to_list(state: GameState) -> Array:
+	return shifts.map(func(one: Shift) -> Dictionary:
+		var is_waiting: bool = one.run != null and not state.runs.has(one.run)
+		return {
+			"rack": one.rack, "model_id": 0 if one.run == null or is_waiting else one.run.model.id,
+			"waits": GameState._run_to_dict(one.run) if is_waiting else {}})
+
+
+## Reads the list of a save. An older save has none. A damaged entry goes away, and its run in `runs` goes
+## on as a run with no shift. Never makes a save unreadable.
+static func from_list(list: Variant, state: GameState) -> ShiftPlan:
+	var plan: ShiftPlan = ShiftPlan.new()
+	for entry: Variant in (list as Array if list is Array else []):
+		if entry is Dictionary:
+			plan._read(entry, state)
+	return plan
+
+
+func _read(entry: Dictionary, state: GameState) -> void:
+	var read: GameState.Reader = GameState.Reader.new()
+	var rack: int = read.integer(entry, "rack", 1, SiteKind.HALL_RACKS)
+	var model_id: int = read.integer(entry, "model_id", 0, GameState.MAX_COUNT)
+	var waits: Dictionary = read.dictionary(entry, "waits")
+	if not read.ok or not _rack_problem(state, rack).is_empty() or find(rack) != null:
+		return
+	var run: TrainingRun = state._run_of(model_id)
+	if run != null:
+		# All servers of the run stand in this rack, and no other rack has this run.
+		if of_model(model_id) != null or run.machine_ids.any(func(id: int) -> bool:
+				var machine: Machine = state.find_machine(id)
+				return machine.site_id != Site.HALL or machine.rack != rack):
+			run = null
+	elif not waits.is_empty():
+		run = state._run_from_dict(waits, read)
+		if not read.ok or not run.machine_ids.is_empty() or run.done_hours >= run.total_hours:
+			run = null
+		elif state._has_id(run.model.id) or of_model(run.model.id) != null:
+			run.model.id = state._take_id()
+	add(rack).run = run
