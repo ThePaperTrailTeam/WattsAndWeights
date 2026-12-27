@@ -398,6 +398,14 @@ func investors() -> Investors:
 	return null
 
 
+## The story of Garage 2.
+func story() -> Story:
+	for area: GameArea in areas:
+		if area is Story:
+			return area
+	return null
+
+
 ## The 30 days of a company with less than no cash.
 func rescue() -> Rescue:
 	for area: GameArea in areas:

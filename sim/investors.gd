@@ -133,7 +133,7 @@ func step(state: GameState) -> void:
 
 func _make_offer(state: GameState) -> void:
 	for one: InvestorBook.Investor in book.investors:
-		if one.is_rescue or share_of(one.id) != null or gone.has(one.id) or state.hour < again.get(one.id, 0):
+		if one.writes != "profit" or share_of(one.id) != null or gone.has(one.id) or state.hour < again.get(one.id, 0):
 			continue
 		if state.find_site(one.place) == null or state.daily_profit() < one.least_profit:
 			continue
@@ -147,7 +147,7 @@ func offer_rescue(state: GameState, until: int) -> void:
 	if not offer_id.is_empty() or not state.has_office():
 		return
 	for one: InvestorBook.Investor in book.investors:
-		if one.is_rescue and share_of(one.id) == null:
+		if one.writes == "rescue" and share_of(one.id) == null:
 			_open_offer(state, one, RESCUE_DEBTS * -state.cash + worth(state) * one.times * one.share, until)
 			return
 
@@ -190,19 +190,31 @@ func sign_offer(state: GameState) -> String:
 	if not problem.is_empty():
 		return problem
 	var investor: InvestorBook.Investor = book.find(offer_id)
+	var made: Share = _add_owner(investor)
+	made.paid = offer_cash
+	made.goal = goal_of(state, investor)
+	made.until = state.hour + investor.days * DAY
+	state._pay("capital", offer_cash)
+	_end_offer(state)
+	_read_runs(state)
+	return state._done()
+
+
+## The part of each older owner gets smaller.
+func _add_owner(investor: InvestorBook.Investor) -> Share:
 	for one: Share in shares:
 		one.part *= 1.0 - investor.share
 	var made: Share = Share.new()
 	made.id = investor.id
 	made.part = investor.share
-	made.paid = offer_cash
-	made.goal = goal_of(state, investor)
-	made.until = state.hour + investor.days * DAY
 	shares.append(made)
-	state._pay("capital", offer_cash)
-	_end_offer(state)
-	_read_runs(state)
-	return state._done()
+	return made
+
+
+## A person of the story gets a part for work and not for money, and asks for nothing.
+func add_partner(id: String) -> void:
+	if share_of(id) == null:
+		_add_owner(book.find(id))
 
 
 func refuse_offer(state: GameState) -> String:
@@ -280,6 +292,8 @@ func back_price(state: GameState, id: String) -> float:
 func back_problem(state: GameState, id: String) -> String:
 	if share_of(id) == null:
 		return "This investor has no part of the company."
+	if book.find(id).writes == "story":
+		return "%s does not sell. You did not really want to ask." % book.find(id).name
 	var price: float = back_price(state, id)
 	return "" if state.cash >= price else state._price_text("This part of the company", price)
 

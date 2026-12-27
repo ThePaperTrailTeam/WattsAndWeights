@@ -186,17 +186,23 @@ func _show_offer(area: Investors, one: InvestorBook.Investor) -> void:
 func _show_share(area: Investors, share: Investors.Share, one: InvestorBook.Investor) -> void:
 	name_label.text = one.name
 	about_label.text = one.about
-	_line("They paid", whole(share.paid))
+	var is_story: bool = one.writes == "story"
+	if not is_story:
+		_line("They paid", whole(share.paid))
 	_line("Their part of the profit, each month", whole(
 			maxf(_state.daily_profit(), 0.0) * Investors.MONTH / 24.0 * Investors.PAYOUT * share.part))
 	if share.until > 0:
 		_line("They want until %s" % GameState.date_of(share.until), goal_text(one.goal, share.goal))
 		_line("Now", goal_text(one.goal, Investors.value_of(_state, one.goal)).trim_suffix(" on the date"))
-	_line("To buy this part back", whole(area.back_price(_state, share.id)))
+	if not is_story:
+		_line("To buy this part back", whole(area.back_price(_state, share.id)))
 	var problem: String = area.back_problem(_state, share.id)
 	back_button.disabled = not problem.is_empty()
 	back_button.tooltip_text = problem
-	hint_label.text = one.gives + (" " + _rule(area.has_control()) if share.until > 0 else " They have what they wanted.")
+	if share.until > 0:
+		hint_label.text = one.gives + " " + _rule(area.has_control())
+	else:
+		hint_label.text = one.gives + ("" if is_story else " They have what they wanted.")
 
 
 func _show_you(area: Investors) -> void:

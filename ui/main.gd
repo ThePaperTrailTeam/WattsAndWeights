@@ -98,6 +98,7 @@ const NOTES: Dictionary[String, Array] = {
 	"rescue_start": ["The company closes on {until} without cash.", "Show the shares", "computer/shares"],
 	"rescue_done": ["The cash is above zero again.", "Go to the finances", "computer/finances"],
 	"rescue_mom": ["Your mother paid the bank.", "Read the mail", "computer/mail"],
+	"robin_choice": ["Robin has your answer.", "Read the mail", "computer/mail"],
 	"company_closed": ["The company is closed.", "", ""],
 	"copies_here": ["New servers in the hall: {count}.", "", ""],
 }

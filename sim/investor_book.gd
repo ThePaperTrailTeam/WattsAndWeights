@@ -5,6 +5,8 @@ extends RefCounted
 const FILE: String = "res://data/investors.json"
 ## What an investor can ask for.
 const GOALS: Array[String] = ["profit", "quality", "trust"]
+## Who gets a letter: a company with profit, or one with less than no cash. An owner of the story writes no offer.
+const WRITES: Array[String] = ["profit", "rescue", "story"]
 
 
 class Investor:
@@ -26,8 +28,8 @@ class Investor:
 	var effect: String
 	var by: float
 	var gives: String
-	## True if this investor only writes to a company with less than no cash.
-	var is_rescue: bool
+	## One of `WRITES`.
+	var writes: String
 
 
 ## Why an entry of the file is not in the list.
@@ -83,6 +85,6 @@ static func _investor(d: Dictionary) -> Investor:
 	one.effect = read.text(d, "effect")
 	one.by = read.number(d, "by", 0.5, 2.0)
 	one.gives = read.text(d, "gives")
-	one.is_rescue = d.get("is_rescue") == true
-	var is_known: bool = SiteKind.of(one.place) != null and GOALS.has(one.goal) and GameState.EFFECTS.has(one.effect)
+	one.writes = read.text(d, "writes")
+	var is_known: bool = SiteKind.of(one.place) != null and GOALS.has(one.goal) and WRITES.has(one.writes) and GameState.EFFECTS.has(one.effect)
 	return one if read.ok and is_known and not one.id.is_empty() and not one.name.is_empty() else null

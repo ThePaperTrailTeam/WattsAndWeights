@@ -2,12 +2,16 @@ class_name MailApp
 extends ReaderApp
 ## The mail. The state has the key and the values of each mail, and this program makes the
 ## text of them. A mail counts as read when its text shows. A topic is the id of a mail. The mail
-## with the offer of the office has a key that pays for the move, and so has the one of the hall.
+## with the offer of the office has a key that pays for the move, and so has the one of the hall. The last question
+## of Robin has a key for each answer.
 
 ## The player rents the office.
 signal office_rented
 ## The player rents the hall.
 signal hall_rented
+
+## The answers to Robin, in the order of `Story.CHOICES`.
+const ANSWERS: Array[String] = ["Take the desk", "Stay and try to beat me", "Come over. One garage"]
 
 ## The versions of the text for each key.
 var texts: Dictionary = {}
@@ -16,6 +20,8 @@ var texts: Dictionary = {}
 var rent_terms: Label
 var rent_button: Button
 var rent_reason: Label
+var answer_line: HBoxContainer
+var answer_buttons: Array[Button] = []
 
 ## The key of the mail that shows now.
 var _shown: String = ""
@@ -38,6 +44,14 @@ func _init() -> void:
 	for made: Control in [rent_terms, rent_reason, rent_button]:
 		made.visible = false
 		list.get_parent().add_child(made)
+	answer_line = UiKit.row(6)
+	answer_line.visible = false
+	list.get_parent().add_child(answer_line)
+	for index: int in ANSWERS.size():
+		var button: Button = UiKit.button(ANSWERS[index])
+		button.pressed.connect(_ask_answer.bind(index))
+		answer_buttons.append(button)
+		answer_line.add_child(button)
 
 
 func bind(state: GameState) -> void:
@@ -109,6 +123,7 @@ func _show_offer() -> void:
 	rent_button.visible = is_office or is_hall
 	rent_terms.visible = is_hall
 	rent_reason.visible = false
+	answer_line.visible = _shown == Story.QUESTION and _state != null and _state.story().is_waiting()
 	if not rent_button.visible:
 		return
 	var problem: String = _state.hall_problem() if is_hall else _state.move_problem()
@@ -141,6 +156,14 @@ func _on_rent() -> void:
 		hall_rented.emit()
 	else:
 		office_rented.emit()
+
+
+## An answer to a friend counts for the full game, so there is a question first.
+func _ask_answer(index: int) -> void:
+	ask(title, "Write this to Robin? \"%s.\" You cannot take it back." % ANSWERS[index], ["Send", "Wait"], func(button: int) -> void:
+		if button == 0 and _state.story().answer(_state, Story.CHOICES[index]).is_empty():
+			refresh()
+			changed.emit())
 
 
 func _find_key() -> String:

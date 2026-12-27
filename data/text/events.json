@@ -978,5 +978,18 @@
 			"The cactus took the elevator alone.",
 			"The servers were sold as very warm furniture."
 		]
+	},
+	"robin_choice": {
+		"fact": "Robin has the answer.",
+		"dry": [
+			"Nobody borrowed a tool to celebrate.",
+			"The street is the same. It only feels different.",
+			"It took one year to ask and one click to answer.",
+			"The screwdriver was not available for a comment."
+		],
+		"absurd": [
+			"Pebble says that this is a type of weather.",
+			"The curtain across the street moved. It is a towel."
+		]
 	}
 }

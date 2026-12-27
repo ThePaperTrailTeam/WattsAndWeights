@@ -12,7 +12,8 @@
 		"days": 150,
 		"effect": "user_growth",
 		"by": 1.03,
-		"gives": "She tells everybody on her bus."
+		"gives": "She tells everybody on her bus.",
+		"writes": "profit"
 	},
 	{
 		"id": "angel",
@@ -27,7 +28,8 @@
 		"days": 120,
 		"effect": "contract_pay",
 		"by": 1.03,
-		"gives": "He knows a person in each company, and he calls them at lunch."
+		"gives": "He knows a person in each company, and he calls them at lunch.",
+		"writes": "profit"
 	},
 	{
 		"id": "seed",
@@ -42,7 +44,8 @@
 		"days": 120,
 		"effect": "user_growth",
 		"by": 1.06,
-		"gives": "Their press team writes about you each week, with an arrow that goes up."
+		"gives": "Their press team writes about you each week, with an arrow that goes up.",
+		"writes": "profit"
 	},
 	{
 		"id": "growth",
@@ -57,7 +60,8 @@
 		"days": 150,
 		"effect": "api_demand",
 		"by": 1.05,
-		"gives": "All of their other companies now use your API. They were not asked."
+		"gives": "All of their other companies now use your API. They were not asked.",
+		"writes": "profit"
 	},
 	{
 		"id": "fund",
@@ -72,7 +76,8 @@
 		"days": 180,
 		"effect": "case_risk",
 		"by": 0.8,
-		"gives": "Their lawyers read your training text before other lawyers do."
+		"gives": "Their lawyers read your training text before other lawyers do.",
+		"writes": "profit"
 	},
 	{
 		"id": "hard",
@@ -88,6 +93,22 @@
 		"effect": "power_price",
 		"by": 0.95,
 		"gives": "They called your power company. Nobody knows what they said.",
-		"is_rescue": true
+		"writes": "rescue"
+	},
+	{
+		"id": "robin",
+		"name": "Robin",
+		"about": "Your friend from the garage across the street. Now it is one company with two chairs and one screwdriver.",
+		"place": "garage",
+		"least_profit": 1,
+		"share": 0.1,
+		"times": 1.0,
+		"goal": "quality",
+		"factor": 1.0,
+		"days": 365,
+		"effect": "train_speed",
+		"by": 1.0,
+		"gives": "Robin works here and has never read the paper about the shares.",
+		"writes": "story"
 	}
 ]

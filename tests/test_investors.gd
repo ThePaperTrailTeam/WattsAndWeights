@@ -8,7 +8,7 @@ var _events: Array[Dictionary] = []
 
 func test_the_file_has_no_error() -> void:
 	var book: InvestorBook = InvestorBook.standard()
-	equal([book.errors.size(), book.investors.size()], [0, 6], "the investors")
+	equal([book.errors.size(), book.investors.size()], [0, 7], "the investors")
 	var bad: InvestorBook = InvestorBook.from_text('[{"id": "x", "name": "X"}, 4]')
 	equal([bad.errors.size(), bad.investors.size()], [2, 0], "bad entries")
 

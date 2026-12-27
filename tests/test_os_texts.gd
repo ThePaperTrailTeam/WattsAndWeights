@@ -240,6 +240,9 @@ func _story_keys() -> Array[String]:
 	var keys: Array[String] = []
 	for i: int in STORY_COUNT:
 		keys.append("story_%02d" % (i + 1))
+	for choice: String in Story.CHOICES:
+		for i: int in Story.LETTER_DAYS.size():
+			keys.append("robin_%s_%d" % [choice, i + 1])
 	return keys
 
 

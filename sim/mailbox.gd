@@ -7,11 +7,11 @@ extends RefCounted
 ## The mailbox removes the oldest mail when there are more.
 const MAX_MAILS: int = 60
 const MAX_VARIANT: int = 999
-## The player pays for the office in the first mail and for the hall in the second one, so the mailbox
-## never removes them.
+## The player pays for the office in the first mail and for the hall in the second one, and answers the question of
+## Robin in the third one, so the mailbox never removes them.
 const OFFICE_OFFER: String = "office_offer"
 const HALL_OFFER: String = "hall_offer"
-const KEPT: Array[String] = [OFFICE_OFFER, HALL_OFFER]
+const KEPT: Array[String] = [OFFICE_OFFER, HALL_OFFER, Story.QUESTION]
 
 ## From the oldest to the newest.
 var _mails: Array[Dictionary] = []
