@@ -149,7 +149,7 @@ func _job_text(job: String) -> String:
 		return text if not _state.has_hall() else text + " In the hall, no work starts after %d:00, because the last bus goes then. It starts again at %02d:00." % [
 				RepairCrew.DAY_END, RepairCrew.DAY_START]
 	if job == Staff.NIGHT:
-		return "This technician works only in the hall, from %d:00 to %02d:00. A part that dies at 02:00 does not wait for the morning, and a missing part comes one day sooner." % [
+		return "This technician works only in the hall, from %d:00 to %02d:00. A part that dies at 02:00 does not wait for the morning, and a missing part comes one day sooner. This saves more than the wage only in a hall that is nearly full." % [
 				RepairCrew.DAY_END, RepairCrew.DAY_START]
 	return "A salesperson brings an offer of a contract each %d days. Without one, an offer comes each %d days." % [
 		Staff.OFFER_DAYS, ContractBook.EVERY_DAYS]
