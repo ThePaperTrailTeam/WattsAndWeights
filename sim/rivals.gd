@@ -2,7 +2,8 @@ class_name Rivals
 extends GameArea
 ## The other companies and the market that they share with the player. They decide one time each week, and all of
 ## their random numbers come from the seed of the game and the week, so a save needs no random stream.
-## Events for the player: `rival_war`, `rival_copy`, `rival_letter`, `rival_judged`, `rival_closed`, `partner_end`.
+## Events for the player: `rival_war`, `rival_copy`, `rival_letter`, `rival_won`,
+## `rival_lost`, `rival_closed`, `partner_end`. Each one has `name` and `cost`.
 
 const WEEK: int = 168
 const DAY: int = 24
@@ -24,6 +25,8 @@ const WAR_DAYS: int = 21
 const WAR_PRICE: float = 0.92
 const COPY_DAYS: int = 30
 const COPY_USERS: float = 0.92
+## The company that copies.
+const GIANT: String = "omnivast"
 ## A report shows the numbers of one company for some days.
 const REPORT_DAYS: int = 60
 const LEAST_REPORT: float = 100.0
@@ -85,7 +88,8 @@ func begin(state: GameState) -> void:
 	var best: float = best_quality(state)
 	for week: int in range(1, state.hour / WEEK + 1):
 		for rival: Rival in list:
-			rival.week(week * 7, 1.0, best * minf(float(week * WEEK) / maxf(state.hour, 1.0), 1.0))
+			if rival.week(week * 7, 1.0, best * minf(float(week * WEEK) / maxf(state.hour, 1.0), 1.0)) == "closed":
+				rival.closed_hour = week * WEEK
 	_update(state)
 
 
@@ -262,6 +266,7 @@ func _week(state: GameState) -> void:
 			continue
 		_write(state, seen, rival)
 		if seen == "closed":
+			rival.closed_hour = state.hour
 			_share_out(rival)
 			_event(state, "rival_closed", rival)
 			if partner_id == rival.company.id:
@@ -294,8 +299,8 @@ func _act(state: GameState, luck: float) -> void:
 			_event(state, "rival_war", free)
 			_write(state, "war", free)
 	elif luck < 0.67:
-		var giant: Rival = find("omnivast")
-		if giant != null and not giant.is_closed and partner_id != "omnivast":
+		var giant: Rival = find(GIANT)
+		if giant != null and not giant.is_closed and partner_id != GIANT:
 			copy_until = state.hour + COPY_DAYS * DAY
 			_event(state, "rival_copy", giant)
 			_write(state, "copy", giant)

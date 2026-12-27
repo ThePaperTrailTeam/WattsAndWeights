@@ -44,6 +44,8 @@ var version: int = 0
 var weeks_left: int = 0
 var weeks_of_debt: int = 0
 var is_closed: bool = false
+## The hour when it closed, or 0.
+var closed_hour: int = 0
 
 
 static func create(from: RivalCatalog.Company) -> Rival:
@@ -158,6 +160,7 @@ func to_dict() -> Dictionary:
 	return {
 		"id": company.id, "cash": cash, "tflops": tflops, "users": users, "quality": quality, "params_b": params_b,
 		"version": version, "weeks_left": weeks_left, "weeks_of_debt": weeks_of_debt, "is_closed": is_closed,
+		"closed_hour": closed_hour,
 	}
 
 
@@ -171,3 +174,4 @@ func read(d: Dictionary, reader: SaveReader) -> void:
 	weeks_left = reader.integer(d, "weeks_left", -100000, 1000)
 	weeks_of_debt = reader.integer(d, "weeks_of_debt", 0, 1000)
 	is_closed = reader.flag(d, "is_closed")
+	closed_hour = reader.integer(d, "closed_hour", 0, 1 << 40)
