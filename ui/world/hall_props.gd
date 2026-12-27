@@ -344,7 +344,9 @@ static func rack_cooling(b: WorldBatch, base: Transform3D, lit: Material) -> voi
 	b.box(size, shell, mid, 0.008, Vector3.ZERO, base)
 	var face: float = -0.06
 	b.box(Vector3(0.44, 0.112, 0.004), WorldMats.ink(Color(0.015, 0.016, 0.017)), Vector3(-0.03, mid.y, face), 0.0, Vector3.ZERO, base)
-	b.add(WorldKit.box_row(Vector3(0.44, 0.0022, 0.022), 9, Vector3(0.0, 0.0135, 0.0)), shell, base * WorldBatch.place(Vector3(-0.03, mid.y - 0.054, face + 0.004), Vector3(24.0, 0.0, 0.0)))
+	# Each blade leans, and the row of the blades stands upright.
+	var lean: float = deg_to_rad(24.0)
+	b.add(WorldKit.box_row(Vector3(0.44, 0.0022, 0.022), 9, Vector3(0.0, cos(lean), -sin(lean)) * 0.0135), shell, base * Transform3D(Basis(Vector3.RIGHT, lean), Vector3(-0.03, mid.y - 0.054, face + 0.004)))
 	b.box(Vector3(0.05, 0.026, 0.003), WorldMats.screen_glass(), Vector3(0.228, mid.y + 0.03, face + 0.001), 0.001, Vector3.ZERO, base)
 	b.box(Vector3(0.012, 0.007, 0.002), lit, Vector3(0.228, mid.y + 0.03, face + 0.003), 0.0005, Vector3.ZERO, base)
 	for x: float in [-0.22, 0.22]:
