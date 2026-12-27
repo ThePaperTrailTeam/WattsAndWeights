@@ -860,6 +860,26 @@ lawsuit. An incident report shows the chain of causes after each large failure.
 **Endings:** market leader, public company, sale to Omnivast, free open lab, safe
 superintelligence, unsafe superintelligence, or a return to the garage by choice.
 
+### The kinds of a new game
+
+The page for a new game asks for one of three kinds (`sim/game_setup.gd`, `ui/front/new_game_page.gd`). The area
+`rules` (`sim/house_rules.gd`) keeps the selection in the save and applies it.
+
+- **The story** has three worlds. The kind one has users that grow faster, cheaper power, and fewer faults. The unkind
+  one has the opposite.
+- **The free game** has a year from 2020 to 2025, cash from $850 to $10,000,000, the rooms, and parts that never die.
+  It has no letters from Robin. The rivals and the world live through the years before the start.
+- **A challenge** has its own start, one rule, and a daily profit to reach before a date. The program Goals shows both.
+  The newspaper has a page for a win and for a loss, and the company can go on after each one.
+
+| Challenge | Start | Rule |
+|---|---|---|
+| One circuit | January 2020, $850 | No second circuit and no office |
+| Small budget | January 2020, $500 | None |
+| Only the sun | March 2020, $850 | The price of the power follows the sun of each month |
+| Empty shelf | February 2021, $1,000 | None. The shortage is the rule |
+| Serious cards | December 2021, $3,000 | No cards for players |
+
 ### What the story does now
 
 - **The question of Robin** (`sim/story.gd`): the last mail of the first year has a key for each of three answers.
