@@ -708,6 +708,32 @@ replaces failed parts automatically. A rival can hire your best researcher.
 **Automation:** each routine task becomes automatic after the player has done it by
 hand. New work replaces it, so the player always has something to build.
 
+### What the research and the people do now
+
+- **The research** starts in the office. `data/research.json` has five branches (training, serving, data, models,
+  machines) of five steps. The steps of a branch cost 10, 20, 40, 80, and 160 points, and the last one needs the hall.
+- **The points** come from the researcher, 0.5 a day for each point of the skill, and from each model that is better than all
+  before it, one point for each point of quality. They wait until the player selects a step.
+- **A step** changes a value of `GameState.EFFECTS`, or it opens a rule: better copies of text, red-team tests, careful
+  fine-tunes, and two builds for the training paper. All steps together change no value by more than two times.
+- **The builds:** "Experts" needs 1.4 times the memory and 0.55 of the work for each user. "Thinking" needs 1.7 times the
+  work and has better reasoning. Only a run from zero has a build.
+- **Seven jobs.** The technician, the salesperson, and the night technician work as before. A researcher, a data engineer, a
+  support person, and a lawyer have a skill from 1 to 5. Each one changes one part of the company for each point.
+- **Three people** want each job. The player reads their letters and hires one. Each person has one trait: calm,
+  proud, loyal, modest, or a fast learner.
+- **The skill** grows by one point in 150 days, or 75 for a fast learner. The usual wage grows with it, but the
+  wage does not change on its own.
+- **The mood** goes a tenth of the way to its goal each day. The goal is 70, plus or minus the wage, the trust in the
+  company, and too much work. The program People shows each reason. A bad mood takes up to 60 percent of the work.
+- **Below a mood of 30**, a person warns the player and leaves after 10 days, if the mood does not go above 40.
+- **A rival** can make an offer each 30 days to a person with a skill of 3 or more, with a chance of 20 percent. The player has 5
+  days to pay the same. With no answer, only a person with a mood of 80 or more stays.
+- **The tasks:** after ten times by hand, the technician resets a breaker and stops the newest work that is too much for it, and the
+  salesperson sets the fair price each morning.
+- **A company with no new people and no research** has exactly the numbers of the game before them.
+- **Call:** the security job comes with the events, because it has nothing to do before them.
+
 ## 10. Rivals
 
 **Call:** the game uses invented AI companies only. Real hardware names are useful detail, but
