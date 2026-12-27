@@ -68,6 +68,10 @@ your model to work at all hours. Parts die, the street loses its power, and
 two desks wait for a technician and a salesperson. The garage stays, and it
 goes on with its work.
 
+When the company makes 2,000 dollars a day, a second mail offers you an old
+cold store for fish. It has room for 32 servers in eight racks, and a power
+line of 50,000 W. The office stays too.
+
 The game is free, offline, and has no account. It sends nothing to anyone.
 
 ## Gallery
@@ -107,6 +111,9 @@ The game is free, offline, and has no account. It sends nothing to anyone.
 10. **Move to the office.** Its offer comes by mail after the goal of 200
     dollars a day. Build PCs in rack cases, sign contracts, and keep spare
     parts.
+11. **Move to the hall.** Its offer comes by mail after the goal of 2,000
+    dollars a day. The shop then sells server parts, and only the racks of the
+    hall are deep enough for a server case.
 
 The game saves by itself and when you quit.
 
@@ -116,7 +123,8 @@ The game saves by itself and when you quit.
 | W | Go to the rack, straight ahead |
 | D | Go to the workshop on the right |
 | S | Go back to the room |
-| G | Go between the garage and the office |
+| G | Go between the garage and the office. In the hall, go to the office |
+| H | Go to the hall. In the hall, go to the garage |
 | Escape | Go back one step. In the garage it opens the menu |
 | Space | Pause and continue |
 | 1 to 6 | Set the speed of time |
@@ -183,16 +191,18 @@ is slow, lower the light in the video options.
 - 12 repair jobs: take a broken PC, find the fault, and give it back
 - An office with three racks, a breaker for each rack, cooling, and a UPS. The
   PCs of the office train one model together, and a slow switch limits them
+- A hall in an old cold store: eight racks with four servers in each, server parts
+  in the shop, and a control room behind a window
 - Contracts with 12 companies. They pay more for a better model, and they want
   money back if the service is down for too long
 - Dead parts and power cuts in the office. A spare part on the shelf ends a
   fault sooner
 - A technician who changes dead parts, and a salesperson who brings contracts
-- 20 goals on the sticky note, the last one at 2,000 dollars a day
+- 27 goals on the sticky note, the last one at 10,000 dollars a day
 - Shutters 99: shop, inventory, finances, models, chat, mail, news, store,
   odd jobs, internet, goals, and display settings. The office adds contracts,
   the network, and people
-- 28 things in the store, 92 news items, and 45 mails. Most jokes are dry
+- 28 things in the store, 92 news items, and 54 mails. Most jokes are dry
 - 7 speeds, from paused to 100 times
 - A garage door as the main menu. It rolls up, and you walk in. The light below
   it grows with the number of your PCs
@@ -205,7 +215,7 @@ is slow, lower the light in the video options.
 ## What is not there yet
 
 - The full catalog of parts. The design plans 720, and this version has 228
-- The stage after the office: the data center
+- The rest of the data center: more power, water cooling, and shifts
 - Rivals and research
 - A run on Windows and Linux. We only checked the files
 

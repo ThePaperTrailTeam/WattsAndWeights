@@ -133,6 +133,21 @@ last PCs, and no goal after the guide. These four things close them.
 - **Goals:** eleven goals lead from the second PC to a full garage. One shows at a time.
 - **Call:** fame, which brings more users to a good model, comes with the rivals.
 
+### The move to the hall
+
+- **The offer** comes by mail on the morning after the goal of $2,000 a day. An old save with this
+  goal gets it too. Nothing else changes before the player pays.
+- **The price** is $60,000 for the deposit, the first rack, and the first power line. The rent is
+  $400 a day. The garage and the office stay, and they still earn.
+- **The first walk** starts with the payment. The hall is dark, and its three rows of lamps go on
+  one after the other while the player walks in. A key or a click ends it at once. With less
+  motion, the hall shows with no walk.
+- **The ways:** G goes between the garage and the office, and H goes to the hall. In the hall, G goes
+  to the office and H goes to the garage. A, W, D, and S work as in each other room.
+- **The shop** sells server parts only to a company with a hall.
+- **The goals** after the offer: the hall, the first server, one full rack, $3,000 a day, two full
+  racks, $5,000 a day, and $10,000 a day.
+
 ### The internet of the garage
 
 The human decided that the garage has an internet connection that the player manages. It
@@ -289,8 +304,8 @@ for each real part.
   The A100 has special units for training, so its speed is the number for these units
   (TF32), 156 TFLOPS. Its usual number, 19.5 TFLOPS, is less than the 24 TFLOPS of work that
   the card does in the game, and no efficiency is more than 1.
-- **Server parts:** a server part is for the data center only. The shop of the garage and the
-  office does not show it. A server case, a card with no fan, and each part with the field
+- **Server parts:** a server part is for the data center only. The shop of a company with
+  no hall does not show it. A server case, a card with no fan, and each part with the field
   `server` are server parts.
 - **Server cards:** a card with no fan of its own needs a case that blows air through it.
   Only a server case does this.
