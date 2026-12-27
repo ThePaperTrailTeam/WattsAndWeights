@@ -1747,5 +1747,100 @@
 			"efficiency": 0.18,
 			"fans": 2
 		}
+	},
+	{
+		"id": "pny_rtx_a5000",
+		"type": "gpu",
+		"name": "RTX A5000",
+		"maker": "PNY",
+		"launch": "2021-04-12",
+		"price": 2250,
+		"watts": 230,
+		"source": "https://www.pny.com/nvidia-rtx-a5000",
+		"specs": {
+			"vram_gb": 24,
+			"tflops": 27.8,
+			"bandwidth_gbs": 768,
+			"length_mm": 266.7,
+			"slots": 2,
+			"efficiency": 0.24,
+			"fans": 1
+		}
+	},
+	{
+		"id": "pny_rtx_a2000",
+		"type": "gpu",
+		"name": "RTX A2000 6GB",
+		"maker": "PNY",
+		"launch": "2021-08-10",
+		"price": 449,
+		"watts": 70,
+		"source": "https://www.pny.com/nvidia-rtx-a2000",
+		"specs": {
+			"vram_gb": 6,
+			"tflops": 8.0,
+			"bandwidth_gbs": 288,
+			"length_mm": 167.6,
+			"slots": 2,
+			"efficiency": 0.24,
+			"fans": 1
+		}
+	},
+	{
+		"id": "pny_rtx_a4500",
+		"type": "gpu",
+		"name": "RTX A4500",
+		"maker": "PNY",
+		"launch": "2021-11-23",
+		"price": 2000,
+		"watts": 200,
+		"source": "https://www.pny.com/nvidia-rtx-a4500",
+		"specs": {
+			"vram_gb": 20,
+			"tflops": 23.7,
+			"bandwidth_gbs": 640,
+			"length_mm": 266.7,
+			"slots": 2,
+			"efficiency": 0.24,
+			"fans": 1
+		}
+	},
+	{
+		"id": "pny_rtx_a2000_12gb",
+		"type": "gpu",
+		"name": "RTX A2000 12GB",
+		"maker": "PNY",
+		"launch": "2021-11-23",
+		"price": 550,
+		"watts": 70,
+		"source": "https://www.pny.com/nvidia-rtx-a2000-12gb",
+		"specs": {
+			"vram_gb": 12,
+			"tflops": 8.0,
+			"bandwidth_gbs": 288,
+			"length_mm": 167.6,
+			"slots": 2,
+			"efficiency": 0.24,
+			"fans": 1
+		}
+	},
+	{
+		"id": "pny_rtx_a5500",
+		"type": "gpu",
+		"name": "RTX A5500",
+		"maker": "PNY",
+		"launch": "2022-03-22",
+		"price": 3600,
+		"watts": 230,
+		"source": "https://www.pny.com/nvidia-rtx-a5500",
+		"specs": {
+			"vram_gb": 24,
+			"tflops": 34.1,
+			"bandwidth_gbs": 768,
+			"length_mm": 266.7,
+			"slots": 2,
+			"efficiency": 0.24,
+			"fans": 1
+		}
 	}
 ]
