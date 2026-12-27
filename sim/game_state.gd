@@ -359,9 +359,14 @@ func effect(key: String) -> float:
 	return product
 
 
-## The cost of one hour of electricity for this many watts.
+## The cost of one mean hour of electricity for this many watts. A forecast reads this one.
 func electricity(watts: float) -> float:
 	return Market.electricity(watts) * effect("power_price")
+
+
+## The price of electricity in this hour, as a factor of the mean one. The garage has one price for all hours.
+func power_factor() -> float:
+	return PowerPrice.factor(hour) if has_office() else 1.0
 
 
 ## The best price for the live model if the machines can serve all users. 0 with no live model.
@@ -587,7 +592,7 @@ func _step_money(watts: float, limit: float, rent: float) -> void:
 
 func _set_rates(watts: float, limit: float) -> void:
 	income_per_hour = Market.income(minf(users, limit), price)
-	cost_per_hour = electricity(watts)
+	cost_per_hour = electricity(watts) * power_factor()
 
 
 ## A change of the cash by a command. `kind` is one of `Ledger.KINDS`.

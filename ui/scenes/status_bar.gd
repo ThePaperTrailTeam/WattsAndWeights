@@ -271,7 +271,10 @@ func _rate_tip() -> String:
 	if _state.api.is_open:
 		lines.append("API: %s each hour, for the requests of %02d:00" % [
 			UiKit.money(_state.api_money_per_hour()), _state.hour % 24])
-	lines.append("Electricity: $%.4f each hour" % _state.cost_per_hour)
+	var power: String = "Electricity: $%.4f each hour" % _state.cost_per_hour
+	if _state.has_office():
+		power += ", at %d percent of the mean price" % roundi(_state.power_factor() * 100.0)
+	lines.append(power)
 	lines.append("Internet: $%.4f each hour" % _state.internet.fee_per_hour())
 	if _state.has_office():
 		lines.append("Rooms: %s each hour" % UiKit.money(_state.office_rent_per_hour()))

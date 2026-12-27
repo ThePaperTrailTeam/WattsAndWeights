@@ -209,11 +209,11 @@ func test_the_facts_of_a_plan_are_those_of_a_real_copy() -> void:
 	var machine: Machine = _add(s)
 	equal([facts.watts, facts.memory_gb, facts.work_tflops], [machine.load_watts, machine.memory_gb, machine.work_tflops()], "the server")
 	s.rent_out(machine.id)
-	near(facts.rent_day, 24.0 * (s.rent_per_hour() - s.cost_per_hour), 0.0001, "a day of rental")
+	near(facts.rent_day, 24.0 * (s.rent_per_hour() - s.cost_per_hour / s.power_factor()), 0.0001, "a day of rental")
 	s.stop(machine.id)
 	s.serve(machine.id)
 	near(facts.serve_users, s.capacity(), 0.0001, "the users")
-	near(facts.serve_day, 24.0 * (Market.income(s.capacity(), 24.0) - s.cost_per_hour), 0.0001, "a day of users")
+	near(facts.serve_day, 24.0 * (Market.income(s.capacity(), 24.0) - s.cost_per_hour / s.power_factor()), 0.0001, "a day of users")
 
 
 func test_the_facts_count_the_requests_with_no_answer() -> void:
@@ -226,9 +226,9 @@ func test_the_facts_count_the_requests_with_no_answer() -> void:
 	equal(s.open_api(), "", "open")
 	s.api.reach = 1000.0
 	var facts: PlanFacts = PlanFacts.of(s, plan)
-	var before: float = s.api_money_per_day() - 24.0 * s.cost_per_hour
+	var before: float = s.api_money_per_day() - 24.0 * s.cost_per_hour / s.power_factor()
 	s.serve(_add(s).id)
-	near(facts.api_day, s.api_money_per_day() - 24.0 * s.cost_per_hour - before, 0.0001, "the same as a real copy")
+	near(facts.api_day, s.api_money_per_day() - 24.0 * s.cost_per_hour / s.power_factor() - before, 0.0001, "the same as a real copy")
 	s.api.reach = 10.0
 	check(PlanFacts.of(s, plan).api_note.contains("Each request"), "nothing to answer")
 
