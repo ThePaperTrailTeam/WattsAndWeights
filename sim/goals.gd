@@ -19,7 +19,7 @@ const COOL_PCS: int = 4
 static func of(state: GameState) -> Array[String]:
 	var ids: Array[String] = LIST.duplicate()
 	# A challenge can take a goal away.
-	if not state.rules().item_problem(HouseRules.CIRCUIT).is_empty():
+	if state.rules() != null and not state.rules().item_problem(HouseRules.CIRCUIT).is_empty():
 		ids.erase("circuit")
 	if state.is_office_offered:
 		ids.append_array(OFFICE)
