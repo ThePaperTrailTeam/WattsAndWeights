@@ -11,7 +11,7 @@ real parts, build a PC that works, and train a small AI model on it. Sell
 access to the model, and pay the power bill. The simulation is serious. The
 world around it is not.
 
-| 452 | 8 | 18 | 32 | 12 | 32 |
+| 544 | 8 | 18 | 32 | 12 | 32 |
 |:---:|:---:|:---:|:---:|:---:|:---:|
 | real parts | PCs in the garage | PCs in the office | servers in the hall | repair jobs | goals |
 
@@ -178,9 +178,9 @@ is slow, lower the light in the video options.
 
 - A 3D garage with a PC, a rack, a workshop, and a breaker box, seen as
   a person who stands there sees it
-- 452 real parts, with real names and specifications: 127 graphics cards, 97
-  processors, 66 motherboards, 30 memory kits, 38 drives, 27 power supplies, 35
-  cases, and 32 coolers. The newest part is from September 2025
+- 544 real parts, with real names and specifications: 150 graphics cards, 97
+  processors, 80 motherboards, 49 memory kits, 48 drives, 45 power supplies, 35
+  cases, and 40 coolers. The newest part is from September 2025
 - The real rules: socket, memory type, card length, thick cards, cooler height,
   case form, and power
 - The other parts limit the cards. In training and rental, each processor core
@@ -260,7 +260,7 @@ is slow, lower the light in the video options.
 
 ## What is not there yet
 
-- The full catalog of parts. The design plans 720, and this version has 452
+- Fans as parts of their own
 - A run on Windows and Linux. We only checked the files
 
 ## Build from source
