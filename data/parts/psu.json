@@ -339,5 +339,18 @@
 		"specs": {
 			"capacity_w": 700
 		}
+	},
+	{
+		"id": "bequiet_dark_power_pro_12_1200",
+		"type": "psu",
+		"name": "Dark Power Pro 12 1200W",
+		"maker": "be quiet!",
+		"launch": "2020-09-08",
+		"price": 399,
+		"watts": 0,
+		"source": "https://guru3d.com/story/be-quiet-announces-1200w-and-1500w-fully-digital-dark-power-pro-12-psu-series",
+		"specs": {
+			"capacity_w": 1200
+		}
 	}
 ]
