@@ -492,5 +492,23 @@
 			"pcie_slots": 2,
 			"memory_slots": 4
 		}
+	},
+	{
+		"id": "asrock_rack_romed8_2t",
+		"type": "motherboard",
+		"name": "ROMED8-2T",
+		"maker": "ASRock Rack",
+		"launch": "2020-08-07",
+		"price": 770,
+		"watts": 0,
+		"source": "https://www.servethehome.com/asrock-rack-romed8-2t-review-an-atx-amd-epyc-platform/",
+		"server": true,
+		"specs": {
+			"socket": "SP3",
+			"ddr": 4,
+			"form": "ATX",
+			"pcie_slots": 7,
+			"memory_slots": 8
+		}
 	}
 ]
