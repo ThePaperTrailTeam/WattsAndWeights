@@ -2108,5 +2108,24 @@
 			"efficiency": 0.24,
 			"fans": 2
 		}
+	},
+	{
+		"id": "gigabyte_rtx_2060_12gb",
+		"type": "gpu",
+		"name": "GeForce RTX 2060 D6 12G",
+		"maker": "Gigabyte",
+		"launch": "2021-12-07",
+		"price": 380,
+		"watts": 185,
+		"source": "https://www.gigabyte.com/Graphics-Card/GV-N2060D6-12GD/sp",
+		"specs": {
+			"vram_gb": 12,
+			"tflops": 7.18,
+			"bandwidth_gbs": 336,
+			"length_mm": 224,
+			"slots": 2,
+			"efficiency": 0.35,
+			"fans": 2
+		}
 	}
 ]
