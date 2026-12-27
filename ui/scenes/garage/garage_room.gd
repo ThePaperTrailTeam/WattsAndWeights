@@ -40,6 +40,8 @@ const LIGHT_COLORS: Dictionary[String, Color] = {
 }
 ## The light of a job for each value of `Machine.Job`.
 const JOB_LIGHTS: Array[String] = ["", "train", "serve", "rent", "serve"]
+## The largest socket of a small light in pixels.
+const NEAR_LAMP: float = 6.0
 ## The breaker box warns above this part of the limit.
 const NEAR_LIMIT: float = 0.9
 ## The colors of the small lights of the parts. A part with a clear color has no light.
@@ -927,11 +929,13 @@ func _pixels(point: Vector3) -> float:
 	return maxf(_see(point + Vector3(0.0, 0.5, 0.0)).distance_to(_see(point - Vector3(0.0, 0.5, 0.0))), 1.0)
 
 
-## A small light: a dark socket, and a core with a glow if it is on.
+## A small light: a dark socket, and a core with a glow if it is on. Near the camera, the case shows its own parts, so
+## an empty socket would be a black dot in the air, and a light stays small.
 func _lamp(item: CanvasItem, point: Vector3, color: Color, level: float, wide: float = 0.008) -> void:
 	var at: Vector2 = _see(point)
-	var radius: float = maxf(_pixels(point) * wide, 1.7)
-	item.draw_circle(at, radius, Color(0.03, 0.03, 0.035, 0.9))
+	var radius: float = clampf(_pixels(point) * wide, 1.7, NEAR_LAMP)
+	if level > 0.01 or _pixels(point) * wide <= NEAR_LAMP:
+		item.draw_circle(at, radius, Color(0.03, 0.03, 0.035, 0.9))
 	if level <= 0.01:
 		return
 	item.draw_circle(at, radius * 3.2, Color(color.r, color.g, color.b, 0.16 * level))
