@@ -29,6 +29,14 @@ static func rack_case(id: String = "case_rack") -> Part:
 		"drive_places": 4, "front_fans": 2, "front_bays": 0})
 
 
+## A case for a server, with places for two supplies. It fits each other default part.
+static func server_case(changes: Dictionary = {}) -> Part:
+	var values: Dictionary = {
+		"id": "case_server", "kind": "server", "rack_units": 4, "depth_mm": 700, "card_slots": 8,
+		"drive_places": 2, "front_fans": 3, "front_bays": 0, "supply_places": 2}
+	return make("case", values.merged(changes, true))
+
+
 ## The ids of one default part of each type, for a PC of this place.
 static func ids(site_id: String = Site.GARAGE) -> Array[String]:
 	var made: Array[String] = PcBuild.SLOTS.duplicate()

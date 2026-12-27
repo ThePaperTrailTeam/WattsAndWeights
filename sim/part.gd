@@ -14,6 +14,8 @@ var watts: float
 var specs: Dictionary
 ## True for a part of the first PC. The shop shows it first to a new player.
 var is_starter: bool = false
+## True for a part with the mark `server` in its data. `is_server` tells the full answer.
+var is_marked_server: bool = false
 
 
 ## A field that is absent becomes an empty text or zero.
@@ -28,6 +30,7 @@ static func from_dict(d: Dictionary) -> Part:
 	part.price = _to_number(d.get("price"))
 	part.watts = _to_number(d.get("watts"))
 	part.is_starter = d.get("starter") == true
+	part.is_marked_server = d.get("server") == true
 	var new_specs: Variant = d.get("specs")
 	if new_specs is Dictionary:
 		part.specs = (new_specs as Dictionary).duplicate(true)
@@ -38,7 +41,8 @@ static func from_dict(d: Dictionary) -> Part:
 func copy(new_id: String) -> Part:
 	var part: Part = Part.new()
 	for field: String in [
-			"type", "name", "maker", "launch", "source", "price", "watts", "is_starter"]:
+			"type", "name", "maker", "launch", "source", "price", "watts", "is_starter",
+			"is_marked_server"]:
 		part.set(field, get(field))
 	part.id = new_id
 	part.specs = specs.duplicate(true)
@@ -47,7 +51,18 @@ func copy(new_id: String) -> Part:
 
 ## True for a case that goes in a rack. A case with no kind is a tower.
 func is_rack() -> bool:
-	return type == "case" and text("kind") == "rack"
+	return type == "case" and text("kind") in ["rack", "server"]
+
+
+## True for a part that only the data center can use: a server case, a card with no fan of
+## its own, or a part with the mark.
+func is_server() -> bool:
+	match type:
+		"case":
+			return text("kind") == "server"
+		"gpu":
+			return is_marked_server or num("fans") <= 0.0
+	return is_marked_server
 
 
 ## True from the launch date on. `date` has the form `YYYY-MM-DD`.
