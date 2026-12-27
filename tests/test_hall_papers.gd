@@ -150,13 +150,31 @@ func test_the_form_of_a_server_uses_the_limits_of_the_hall() -> void:
 	form.free()
 
 
-func test_the_power_value_on_the_pc_of_the_hall() -> void:
+func test_the_bar_shows_the_power_of_the_place_that_draws_the_most() -> void:
+	var s: GameState = _state(1)
+	for machine: Machine in s.machines:
+		machine.is_on = true
+		machine.job = Machine.Job.RENT
+		machine.load_watts = 900.0 if machine.site_id == Site.HALL else 400.0
+	var bar: StatusBar = StatusBar.new()
+	bar.bind(s)
+	equal(StatusBar.power_place(s), Site.HALL, "the server draws more")
+	equal(bar.number("power"), StatusBar.power_text(s.power_watts(Site.HALL), 50000.0), "the hall")
+	check(bar.number("power").ends_with("/ 50 kW"), "a large limit in kW: " + bar.number("power"))
+	check(bar.value_tip("power").contains("The garage: 400 / 3,680 W"), "the other places: " + bar.value_tip("power"))
+	s.machines[0].load_watts = 3700.0
+	equal(StatusBar.power_place(s), Site.GARAGE, "a place above its limit goes first, also with fewer watts")
+	bar.refresh()
+	check(bar.number("power").ends_with("/ 3,680 W"), bar.number("power"))
+	bar.free()
+
+
+func test_the_power_value_on_the_bar_has_the_racks_of_the_hall() -> void:
 	var s: GameState = _state(1)
 	s.find_site(Site.HALL).racks.append(Site.Rack.new())
 	s.find_site(Site.HALL).rack(2).breaker_on = false
 	var bar: StatusBar = StatusBar.new()
 	bar.bind(s)
-	bar.site_id = Site.HALL
 	var lines: PackedStringArray = bar.value_tip("power").split("\n")
 	equal(lines[0], "Rack 1: %s of 7,360 W" % UiKit.count(roundi(s.rack_watts(1, Site.HALL))), "the rack")
 	equal(lines[1], "Rack 2: 0 of 7,360 W (breaker off)", "the second rack")

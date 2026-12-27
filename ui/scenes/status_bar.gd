@@ -30,8 +30,6 @@ var scheme: OsScheme = OsScheme.standard():
 var speed_buttons: Array[Button] = []
 var alert_button: Button
 
-## The place whose power shows: the one where this computer stands.
-var site_id: String = Site.GARAGE
 var _state: GameState
 var _alert_count: int = 0
 var _is_alert_red: bool = false
@@ -112,8 +110,12 @@ func set_alerts(count: int, is_red: bool) -> void:
 func refresh() -> void:
 	_show_cash()
 	_show("rate", short_money(_state.net_per_second(), 8, true))
-	_show("power", "%s / %s W" % [
-		UiKit.count(roundi(_state.power_watts(site_id))), UiKit.count(roundi(_state.power_limit(site_id)))])
+	var place: String = power_place(_state)
+	_show("power", power_text(_state.power_watts(place), _state.power_limit(place)))
+	var head: String = "POWER" if _state.sites.size() < 2 else SiteKind.of(place).title.to_upper()
+	if _heads["power"] != head:
+		_heads["power"] = head
+		_values["power"].queue_redraw()
 	var date: PackedStringArray = _state.date_text().split(" ")
 	# 1 January 2020 was a Wednesday.
 	var day: String = ["WED", "THU", "FRI", "SAT", "SUN", "MON", "TUE"][_state.hour / 24 % 7]
@@ -125,6 +127,25 @@ func refresh() -> void:
 		_shown_speed = speed
 		for item: Button in speed_buttons:
 			item.queue_redraw()
+
+
+## The place whose power shows: the one that draws the most, or the newest one of two that draw the same. But a
+## place above its limit goes first, because its breaker trips.
+static func power_place(state: GameState) -> String:
+	var best: String = Site.GARAGE
+	for site: Site in state.sites:
+		if state.power_watts(site.id) > state.power_limit(site.id):
+			return site.id
+		if state.power_watts(site.id) >= state.power_watts(best):
+			best = site.id
+	return best
+
+
+## The power and its limit. A place with a large limit has it in kW, so that the text fits.
+static func power_text(watts: float, limit: float) -> String:
+	if limit < 10000.0:
+		return "%s / %s W" % [UiKit.count(roundi(watts)), UiKit.count(roundi(limit))]
+	return "%.1f / %d kW" % [watts / 1000.0, roundi(limit / 1000.0)]
 
 
 ## Moves the cash on the bar toward the cash of the state.
@@ -166,7 +187,8 @@ func draw_value(ink: Ink, name: String) -> void:
 	var share: float = -1.0
 	var is_bad: bool = false
 	if name == "power" and _state != null:
-		share = _state.power_watts(site_id) / _state.power_limit(site_id)
+		var place: String = power_place(_state)
+		share = _state.power_watts(place) / _state.power_limit(place)
 		is_bad = share > 1.0
 	elif name == "cash":
 		is_bad = _state != null and _state.cash < 0.0
@@ -265,10 +287,19 @@ func _rate_tip() -> String:
 	return "\n".join(lines)
 
 
+## The place on the bar with all its facts, and one line for each other place.
 func _power_tip() -> String:
-	var site: Site = _state.find_site(site_id)
-	if site != null and site.has_racks():
-		return _racks_tip(site)
+	var place: String = power_place(_state)
+	var site: Site = _state.find_site(place)
+	var text: String = _racks_tip(site) if site != null and site.has_racks() else _garage_tip()
+	for other: Site in _state.sites:
+		if other.id != place:
+			text += "\nThe %s: %s" % [other.kind.title, power_text(
+					_state.power_watts(other.id), _state.power_limit(other.id))]
+	return text
+
+
+func _garage_tip() -> String:
 	# The equipment draws power, but it does not heat the room.
 	var watts: float = _state.power_watts() - _state.equipment_watts()
 	var room_c: float = _state.temperature()
