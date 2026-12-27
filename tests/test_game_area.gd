@@ -17,6 +17,10 @@ class Stand extends GameArea:
 	func profit_per_hour(_state: GameState) -> float:
 		return 2.0 if cups > 0 else 0.0
 
+	func mail(state: GameState, event: Dictionary) -> void:
+		if event["type"] == "stand_empty":
+			state.mailbox.add("cash_low", {"cash": event["money"]}, state.hour)
+
 
 func test_an_area_has_its_place_in_the_hour() -> void:
 	var with: GameState = _state()
@@ -41,6 +45,17 @@ func test_an_area_is_in_the_profit() -> void:
 		s.step_hour()
 		without.step_hour()
 	near(s.daily_profit() - without.daily_profit(), 6.0 / GameState.PROFIT_DAYS, 0.0001, "three cups of the first day")
+
+
+func test_an_area_has_events_and_mails() -> void:
+	var s: GameState = _state()
+	var seen: Array[Dictionary] = []
+	s.happened.connect(func(event: Dictionary) -> void: seen.append(event))
+	for i: int in 3:
+		s.step_hour()
+	equal(seen.filter(func(event: Dictionary) -> bool: return event["type"] == "stand_empty"),
+			[{"type": "stand_empty", "money": 2, "hour": 3}], "one event")
+	equal(s.mailbox.mails()[-1]["key"], "cash_low", "one mail")
 
 
 func _state() -> GameState:

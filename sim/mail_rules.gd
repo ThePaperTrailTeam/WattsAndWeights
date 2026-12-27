@@ -83,3 +83,5 @@ static func _mail_event(state: GameState, event: Dictionary) -> void:
 			state.mailbox.add("generator_test", {"cost": event["cost"]}, state.hour)
 		"goal_done":
 			state.mailbox.add("goal_" + event["goal"], {}, state.hour)
+	for area: GameArea in state.areas:
+		area.mail(state, event)

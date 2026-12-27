@@ -19,3 +19,9 @@ func step(_state: GameState) -> void:
 ## Its income minus its cost in one hour, with all rates of now. `step` pays the same money.
 func profit_per_hour(_state: GameState) -> float:
 	return 0.0
+
+
+## Adds the mail of an event to `state.mailbox`, if the event has one. It gets the events of all areas. The values
+## of a mail are texts and whole numbers only, because a save with another value does not load.
+func mail(_state: GameState, _event: Dictionary) -> void:
+	pass
