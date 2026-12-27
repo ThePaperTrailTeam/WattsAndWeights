@@ -177,8 +177,8 @@ func test_the_rent_of_the_hall_is_a_cost_of_each_hour() -> void:
 	var s: GameState = _hall(1)
 	for i: int in 24:
 		s.step_hour()
-	near(s.ledger.day_total(0, "office"), -490.0, 0.0001, "$90 for the office and $400 for the hall")
-	near(s.office_rent_per_hour(), 490.0 / 24.0, 0.0001, "the rate")
+	near(s.ledger.day_total(0, "office"), -90.0 - SiteKind.HALL_RENT_PER_DAY, 0.0001, "$90 for the office, and the rent of the hall")
+	near(s.office_rent_per_hour(), (90.0 + SiteKind.HALL_RENT_PER_DAY) / 24.0, 0.0001, "the rate")
 
 
 func test_a_rack_of_the_hall_has_four_network_cards() -> void:
@@ -198,7 +198,7 @@ func test_an_empty_hall_does_not_change_the_office() -> void:
 		both.step_hour()
 	var want: Dictionary = alone.to_dict()
 	var got: Dictionary = both.to_dict()
-	near(both.cash, alone.cash - 400.0 * 100.0, 0.001, "only the rent is new")
+	near(both.cash, alone.cash - SiteKind.HALL_RENT_PER_DAY * 100.0, 0.001, "only the rent is new")
 	for key: String in want:
 		# The bank makes its offer with the hall.
 		if not key in ["cash", "sites", "ledger", "mailbox", "bank"]:
