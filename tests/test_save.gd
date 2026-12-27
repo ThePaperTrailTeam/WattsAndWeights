@@ -359,9 +359,9 @@ func test_bad_values() -> void:
 		place[path[-1]] = change[1]
 		equal(GameState.from_dict(d, s.catalog, s.item_catalog, s.internet.plans), null, "%s = %s" % change)
 	for key: String in s.to_dict():
-		if key in ["bills", "goals_done", "plans", "copy_orders", "api", "bank", "shifts"]:
+		if key in ["bills", "goals_done", "plans", "copy_orders", "api", "bank", "shifts"] or _new_areas().has(key):
 			# The first saves of version 3 do not have the bills, no save before version 4 has the
-			# goals, and a damaged list of plans, API, bank, or shifts must not take the whole save with it.
+			# goals, and a damaged list of plans, API, bank, or shifts must not take the whole save with it. An area reads what it can.
 			continue
 		var d: Dictionary = s.to_dict()
 		d.erase(key)
@@ -584,6 +584,7 @@ func test_a_save_of_version_6_loses_nothing() -> void:
 	var old: Dictionary = JSON.parse_string(_old(6))
 	var want: Dictionary = _store._decode(old["state"])
 	want.merge({"hall_offered": false, "plans": [], "copy_orders": [], "api": ApiDesk.new().to_dict(), "bank": Bank.new().to_dict(), "shifts": []})
+	want.merge(_new_areas())
 	equal(s.to_dict(), want, "all values")
 	check(s.has_office() and not s.has_hall(), "an office and no hall")
 	equal(s.machines_in(Site.OFFICE).size(), 8, "the PCs in the racks")
@@ -626,6 +627,7 @@ func test_the_notice_names_an_item_that_does_not_exist_any_more() -> void:
 
 ## The values that a save before version 6 does not have.
 func _add_places(want: Dictionary) -> void:
+	want.merge(_new_areas())
 	want["sites"] = []
 	want["office_offered"] = false
 	want["hall_offered"] = false
@@ -773,3 +775,11 @@ func test_a_short_look_at_a_save() -> void:
 	_write("save.json", "{\"version\":999}")
 	_store.look()
 	check(_store.notice.contains("newer version"), _store.notice)
+
+
+## The data of each area in a new game. A save from before an area gets this data.
+func _new_areas() -> Dictionary:
+	var data: Dictionary = {}
+	for area: GameArea in GameArea.all():
+		data[area.key()] = area.to_dict()
+	return data

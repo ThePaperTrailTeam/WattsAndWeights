@@ -8,7 +8,7 @@ extends RefCounted
 
 ## One new object of each area of the game, in the order of the hour step.
 static func all() -> Array[GameArea]:
-	return []
+	return [Standing.new()]
 
 
 ## The hour of this area. It comes after the contracts and the API, and before the users.

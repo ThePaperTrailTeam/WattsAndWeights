@@ -282,6 +282,14 @@ func live_model() -> AiModel:
 	return find_model(live_model_id)
 
 
+## The fame and the trust of the company.
+func standing() -> Standing:
+	for area: GameArea in areas:
+		if area is Standing:
+			return area
+	return null
+
+
 ## The product of the effects of all areas on one value of `EFFECTS`. It is 1.0 with no effect.
 func effect(key: String) -> float:
 	assert(EFFECTS.has(key), "no effect has the key %s" % key)
