@@ -437,6 +437,11 @@ disk, or a power cut. A checkpoint limits the damage, but each one costs time.
 
 The player sets each price, each usage limit, and the speed for each plan.
 
+A company pays for the quality of the model that serves, and never for less than the contract asks.
+Up to quality 60, it pays 0.8 x the fair price x (quality / 40)^3 for each user and month. Above
+60, each 10 points more multiply the pay by 2.5, because a better model needs more cards for each
+user. A penalty is three times the pay for the quality that the contract asks for.
+
 ### Costs
 
 Parts, electricity, rent, internet, wages, data, repairs, legal cases, tax, loans.
