@@ -63,6 +63,40 @@ func test_bad_files_give_errors() -> void:
 		check(ChatBook.from_text(text).errors.size() > 0, "an error for %s" % text)
 
 
+func test_the_score_of_the_question_decides() -> void:
+	var book: ChatBook = _shipped()
+	var model: AiModel = AiModel.new()
+	model.scores = {"knowledge": 90.0, "reasoning": 5.0, "code": 90.0, "safety": 90.0, "speed": 90.0}
+	model.quality = 60.0
+	check(not book.answer_of("capital", model, _rng()).contains("F."), "it knows the capital")
+	check(book.answer_of("sum", model, _rng()) in book._answers["sum"][0], "it cannot count")
+
+
+func test_a_personality_adds_its_own_words() -> void:
+	var book: ChatBook = _shipped()
+	for mood: String in ModelCard.MOODS:
+		equal(book.moods().has(mood), mood != "plain", mood)
+	var model: AiModel = AiModel.new()
+	model.quality = 50.0
+	model.card.mood = "grumpy"
+	var text: String = book.answer_of("who", model, _rng())
+	var words: Array = book._moods["grumpy"]["before"] + book._moods["grumpy"]["after"]
+	check(words.any(func(one: String) -> bool: return text.contains(one)), text)
+
+
+func test_a_model_that_does_not_write_makes_something_else() -> void:
+	var book: ChatBook = _shipped()
+	equal(book.types(), ["image", "voice", "video"] as Array[String], "the types")
+	var model: AiModel = AiModel.new()
+	model.quality = 50.0
+	model.recipe.type = "voice"
+	check(book.answer_of("who", model, _rng()).begins_with("("), "a sound")
+
+
+func _shipped() -> ChatBook:
+	return ChatBook.from_text(FileAccess.get_file_as_string("res://data/text/chat.json"))
+
+
 func test_shipped_chat_is_valid() -> void:
 	var book: ChatBook = ChatBook.from_text(
 			FileAccess.get_file_as_string("res://data/text/chat.json"))

@@ -645,7 +645,7 @@ func _add_places(want: Dictionary, s: GameState) -> void:
 func _add_recipes(want: Dictionary) -> void:
 	var models: Array = want["models"] + want["runs"].map(func(run: Dictionary) -> Dictionary: return run["model"])
 	for model: Dictionary in models:
-		model.merge({"recipe": Recipe.new().to_dict(), "scores": {}, "text_quality": 1.0, "tuned": 0, "copies": 0})
+		model.merge({"recipe": Recipe.new().to_dict(), "scores": {}, "text_quality": 1.0, "tuned": 0, "copies": 0, "card": ModelCard.new().to_dict()})
 
 
 func _old(version: int) -> String:

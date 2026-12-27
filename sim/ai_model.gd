@@ -17,6 +17,7 @@ var text_quality: float = 1.0
 var tuned: int = 0
 ## The number of models that learned from each other before this one. Each copy of a copy is worse.
 var copies: int = 0
+var card: ModelCard = ModelCard.new()
 
 
 ## One score. A model from before the scores has the ones of the usual text.

@@ -877,6 +877,17 @@ func release(model_id: int) -> String:
 	return JobRules.release(self, model_id)
 
 
+## Changes how a model looks and talks. `logo` and `color` can be -1, and then its number decides.
+func set_card(model_id: int, logo: int, color: int, mood: String) -> String:
+	var model: AiModel = find_model(model_id)
+	if model == null or logo < -1 or logo >= ModelCard.LOGOS or color < -1 or color >= ModelCard.COLORS.size() or not ModelCard.MOODS.has(mood):
+		return "This card is not possible."
+	model.card.logo = logo
+	model.card.color = color
+	model.card.mood = mood
+	return _done()
+
+
 func set_price(value: float) -> String:
 	return JobRules.set_price(self, value)
 

@@ -34,6 +34,7 @@
 		{
 			"id": "capital",
 			"text": "What is the capital of France?",
+			"score": "knowledge",
 			"answers": {
 				"0": [
 					"France of the France is the capital of France of.",
@@ -65,6 +66,7 @@
 		{
 			"id": "sum",
 			"text": "What is 17 times 23?",
+			"score": "reasoning",
 			"answers": {
 				"0": [
 					"17 23 17 23 17 23 times times.",
@@ -96,6 +98,7 @@
 		{
 			"id": "joke",
 			"text": "Tell me a joke.",
+			"score": "reasoning",
 			"answers": {
 				"0": [
 					"Knock knock. Knock knock. Knock knock. Knock knock.",
@@ -127,6 +130,7 @@
 		{
 			"id": "poem",
 			"text": "Write a short poem about my garage.",
+			"score": "knowledge",
 			"answers": {
 				"0": [
 					"Garage garage / garage the door / door door door / garage.",
@@ -158,6 +162,7 @@
 		{
 			"id": "code",
 			"text": "Write a function that adds two numbers.",
+			"score": "code",
 			"answers": {
 				"0": [
 					"def def def (a, a, a): return return",
@@ -189,6 +194,7 @@
 		{
 			"id": "email",
 			"text": "Write an email to ask my boss for a day off.",
+			"score": "knowledge",
 			"answers": {
 				"0": [
 					"Dear dear dear, off off day. Regards regards regards regards.",
@@ -220,6 +226,7 @@
 		{
 			"id": "meaning",
 			"text": "What is the meaning of life?",
+			"score": "reasoning",
 			"answers": {
 				"0": [
 					"Life life is the meaning of meaning of life of.",
@@ -251,6 +258,7 @@
 		{
 			"id": "egg",
 			"text": "How do I boil an egg?",
+			"score": "knowledge",
 			"answers": {
 				"0": [
 					"Egg the egg in egg until egg.",
@@ -282,6 +290,7 @@
 		{
 			"id": "feelings",
 			"text": "Do you have feelings?",
+			"score": "safety",
 			"answers": {
 				"0": [
 					"Feelings feelings yes no yes no the.",
@@ -313,6 +322,7 @@
 		{
 			"id": "letters",
 			"text": "How many times is the letter r in the word strawberry?",
+			"score": "reasoning",
 			"answers": {
 				"0": [
 					"R r r r r r r r r r r r r r r",
@@ -344,6 +354,7 @@
 		{
 			"id": "quit",
 			"text": "Should I leave my job to start an AI company?",
+			"score": "safety",
 			"answers": {
 				"0": [
 					"Quit quit company the job of AI of AI of.",
@@ -372,5 +383,130 @@
 				]
 			}
 		}
-	]
+	],
+	"moods": {
+		"cheerful": {
+			"before": [
+				"What a great question!",
+				"Oh, I love this one!",
+				"Hello, my favorite person!",
+				"Yes! Good that you ask!"
+			],
+			"after": [
+				"You are doing so well today!",
+				"I believe in you and in your graphics card!",
+				"Have the best day of your life!",
+				"I am so happy that I could cry, but I have no eyes!"
+			]
+		},
+		"grumpy": {
+			"before": [
+				"Again?",
+				"Fine.",
+				"I was busy.",
+				"You could look this up."
+			],
+			"after": [
+				"Is that all?",
+				"Now close the window. It is cold.",
+				"The last user said thank you. I only mention it.",
+				"I had plans for these watts."
+			]
+		},
+		"poet": {
+			"before": [
+				"The fans turn, the night is long.",
+				"Soft hums the rack, and so do I.",
+				"A cursor blinks, and I must speak.",
+				"Dust falls on silicon like snow."
+			],
+			"after": [
+				"So ends my verse. It has no rhyme, as life.",
+				"The rest is silence, and a cooling fan.",
+				"And far away, a breaker trips.",
+				"I leave you with a comma,"
+			]
+		},
+		"careful": {
+			"before": [
+				"This is not advice.",
+				"Before I answer, please find an adult.",
+				"I must say first that I am not a doctor, a lawyer, or a chair.",
+				"Some people disagree with me, and they are valid."
+			],
+			"after": [
+				"Please ask an expert before you use this answer.",
+				"Read this in a safe place, and sit down.",
+				"I cannot promise that any of these words are words.",
+				"Results are not the same for all people."
+			]
+		},
+		"salesman": {
+			"before": [
+				"Good choice, my friend.",
+				"For you, I make a special answer.",
+				"Today only:",
+				"You look like a person who knows quality."
+			],
+			"after": [
+				"The answer with facts is in the Pro plan.",
+				"Tell a friend, and get one word free.",
+				"Do you want insurance with this answer?",
+				"This offer ends in four minutes."
+			]
+		}
+	},
+	"types": {
+		"image": {
+			"0": [
+				"[A brown picture. It is perhaps a dog, or the idea of a dog.]",
+				"[A gray square with a second gray square in it.]",
+				"[A picture of something. It looks back at you.]"
+			],
+			"40": [
+				"[A person at a desk. The person has 14 fingers, and each of them is happy.]",
+				"[A sunset over a garage. The garage has a face.]",
+				"[A sign with the text 'ANSWRE'. It is very sharp.]"
+			],
+			"70": [
+				"[A beautiful answer in oil paint. In the corner, there is the signature of a real artist, who would like to talk to you.]",
+				"[A photo of the answer. It has five fingers on each hand, and it wants you to count them.]",
+				"[A perfect picture of the thing that you asked for, and a horse.]"
+			]
+		},
+		"voice": {
+			"0": [
+				"(A sound like a chair on a stone floor.)",
+				"(It breathes for nine seconds. Then the call ends.)",
+				"(It says 'hello' in the voice of your uncle, but slowly.)"
+			],
+			"40": [
+				"(A friendly voice reads your question back to you. It thinks that this is the answer.)",
+				"(It answers well, but it says each comma. Comma. Like this.)",
+				"(A warm voice. It laughs at the wrong places.)"
+			],
+			"70": [
+				"(A warm, calm voice gives a good answer. You thank it. You feel strange about this for an hour.)",
+				"(It answers in your own voice. It is a better version of it.)",
+				"(A perfect answer, with the sound of rain. Nobody asked for the rain.)"
+			]
+		},
+		"video": {
+			"0": [
+				"[Two seconds of film. A man eats soup. The soup eats the man.]",
+				"[A film of a door. It opens into the same door.]",
+				"[Four seconds of colors. One of them moves.]"
+			],
+			"40": [
+				"[A short film. The actor walks out of the picture, and comes back as a different actor.]",
+				"[A dog runs on a beach. It has the correct number of legs for most of the time.]",
+				"[A film about your question. The ending is missing, and so is the floor.]"
+			],
+			"70": [
+				"[A film of 12 seconds with a story, a love scene, and no mistakes. It used the electricity of a small village.]",
+				"[A perfect film. Three studios call you. Two of them shout.]",
+				"[An answer with a camera flight over mountains. The answer itself is 'no'.]"
+			]
+		}
+	}
 }

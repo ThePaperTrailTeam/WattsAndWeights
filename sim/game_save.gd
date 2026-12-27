@@ -147,6 +147,7 @@ static func _model_to_dict(model: AiModel) -> Dictionary:
 		"id": model.id, "name": model.name, "params_b": model.params_b,
 		"tokens_b": model.tokens_b, "quality": model.quality, "recipe": model.recipe.to_dict(),
 		"scores": model.scores.duplicate(), "text_quality": model.text_quality, "tuned": model.tuned, "copies": model.copies,
+		"card": model.card.to_dict(),
 	}
 
 
@@ -217,6 +218,7 @@ static func _model_from_dict(d: Dictionary, read: SaveReader) -> AiModel:
 ## A model from before the recipes has none, and it is a usual one. The same is true for damaged values.
 static func _read_recipe(model: AiModel, d: Dictionary) -> void:
 	var read: SaveReader = SaveReader.new()
+	model.card = ModelCard.from_dict(d["card"] if d.get("card") is Dictionary else {})
 	var recipe: Recipe = Recipe.from_dict(read.dictionary(d, "recipe"))
 	var entries: Dictionary = read.dictionary(d, "scores")
 	var scores: Dictionary[String, float] = {}

@@ -126,7 +126,7 @@ func ask_question(question_id: String) -> void:
 		return
 	_finish()
 	_say("You", book.question(question_id), true)
-	_words = book.answer(question_id, _model.quality, rng).split(" ", false)
+	_words = book.answer_of(question_id, _model, rng).split(" ", false)
 	_shown = 0.0
 	_say(_model.name, "", false)
 	answered.emit()
