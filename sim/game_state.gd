@@ -300,7 +300,9 @@ func _capacity_now() -> float:
 	if model == null:
 		return 0.0
 	var of_racks: float = _racks_capacity()
-	return _capacity_in(Site.GARAGE) + of_racks - ContractRules._contract_users_now(self, of_racks) - ApiRules._api_users_now(self)
+	var free: float = _capacity_in(Site.GARAGE) + of_racks - ContractRules._contract_users_now(self, of_racks) - ApiRules._api_users_now(self)
+	# The PCs can all be full, and then the error of the numbers must not give a room below zero.
+	return maxf(free, 0.0)
 
 
 ## The users that all PCs in racks can serve now: those of the office and of the hall together.

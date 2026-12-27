@@ -62,6 +62,21 @@ func test_the_contracts_come_first_and_use_the_office_first() -> void:
 	check(not one.is_down, "the API never takes the room of a contract")
 
 
+## A subtraction of numbers with a fraction can end a little below zero, and a save refuses such an income.
+func test_the_free_room_is_never_below_zero() -> void:
+	var s: GameState = _open(3)
+	_add(s, Site.OFFICE)
+	s.api.reach = 1e6
+	var one: Contract = _contract(s, 150)
+	for size: int in range(1, 400):
+		s.live_model().params_b = 0.1 + float(size) * 0.0137
+		for users: int in [1, 7, 50, 150]:
+			one.users = users
+			if s.capacity() < 0.0:
+				check(false, "%s users with a size of %s" % [s.capacity(), s.live_model().params_b])
+				return
+
+
 func test_it_pays_for_each_hour() -> void:
 	var s: GameState = _open(1)
 	s.set_api_price(9.0)
