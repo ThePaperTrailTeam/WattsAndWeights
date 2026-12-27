@@ -1,7 +1,7 @@
 extends SceneTree
 ## Measures what each purchase of the hall is worth. The same hall plays a year without the purchase and with
 ## it, and it buys no more servers. `run_hall.sh` starts it. Arguments after `--`: the output file, the folder
-## of the starts, the first seed, the step to the next seed, the last seed.
+## of the starts, the number of seeds, the part of the work, the number of parts.
 
 const COUNTS: Array[int] = [8, 16, 32]
 const DAYS: int = 365
@@ -14,7 +14,7 @@ const BUYS: Dictionary[String, Array] = {
 func _initialize() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	if args.size() < 5:
-		print("buy_hall.gd needs: OUTPUT STARTS FIRST STEP LAST")
+		print("buy_hall.gd needs: OUTPUT STARTS SEEDS PART PARTS")
 		quit(1)
 		return
 	var parts: Catalog = StylePlayer.parts_with("")
@@ -23,24 +23,31 @@ func _initialize() -> void:
 		print("no parts, or no output file")
 		quit(1)
 		return
-	for seed_value: int in range(args[2].to_int(), args[4].to_int() + 1, args[3].to_int()):
+	var work: int = 0
+	for seed_value: int in range(1, args[2].to_int() + 1):
 		var path: String = args[1].path_join("start_%d.var" % seed_value)
 		if not FileAccess.file_exists(path):
 			continue
 		var start: Dictionary = str_to_var(FileAccess.get_file_as_string(path))
 		for count: int in COUNTS:
-			var known: Dictionary[String, float] = {}
-			for buy: String in BUYS:
-				var has: Array = BUYS[buy]
-				var before: String = ",".join(PackedStringArray(has))
-				if not known.has(before):
-					known[before] = _money(start, parts, count, has)
-				var id: String = buy.get_slice(" ", 0)
-				var after: float = _money(start, parts, count, has + [id])
-				file.store_line(JSON.stringify({
-					"servers": count, "purchase": buy, "price": _price(id, count), "gain": roundi(after - known[before]), "seed": seed_value}))
-				file.flush()
+			for has: Array in [[], ["ups"], ["ups", "line"]]:
+				work += 1
+				if work % args[4].to_int() == args[3].to_int() - 1:
+					_measure(file, start, parts, seed_value, count, has)
 	quit()
+
+
+## Writes what each purchase is worth in a hall that has these things before it.
+func _measure(file: FileAccess, start: Dictionary, parts: Catalog, seed_value: int, count: int, has: Array) -> void:
+	var before: float = _money(start, parts, count, has)
+	for buy: String in BUYS:
+		if BUYS[buy] != has:
+			continue
+		var id: String = buy.get_slice(" ", 0)
+		var after: float = _money(start, parts, count, has + [id])
+		file.store_line(JSON.stringify({
+			"servers": count, "purchase": buy, "price": _price(id, count), "gain": roundi(after - before), "seed": seed_value}))
+		file.flush()
 
 
 static func _price(id: String, count: int) -> float:

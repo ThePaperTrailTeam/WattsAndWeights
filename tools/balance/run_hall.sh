@@ -58,7 +58,7 @@ pids=""
 
 job=1
 while [ "$job" -le "$JOBS" ]; do
-	play buy_hall "$job" "$HOME/buy_$job.jsonl" "$HOME/starts" "$job" "$JOBS" "$seeds"
+	play buy_hall "$job" "$HOME/buy_$job.jsonl" "$HOME/starts" "$seeds" "$job" "$JOBS"
 	job=$((job + 1))
 done
 wait
