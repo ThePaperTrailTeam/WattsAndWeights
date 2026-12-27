@@ -13,7 +13,7 @@ const MODES: Dictionary[String, String] = {
 	"full_screen": "Full screen", "window": "Window", "exclusive": "Exclusive",
 }
 const SOUNDS: Dictionary[String, String] = {
-	"music": "Music", "effects": "Effects", "machines": "Machines",
+	"master": "All sound", "music": "Music", "effects": "Effects", "machines": "Machines",
 }
 ## The start of the name of a line for an event that pauses the game, and for a key.
 const PAUSE: String = "pause:"

@@ -92,7 +92,7 @@ var large_text: bool = false
 ## Stronger than `scene_move`: no screen saver starts too.
 var less_motion: bool = false
 ## The volume of each kind of sound, from 0 to 1. The keys are the ones of `GameSound.BUSES`.
-var volumes: Dictionary[String, float] = {"music": 1.0, "effects": 1.0, "machines": 1.0}
+var volumes: Dictionary[String, float] = {"master": 1.0, "music": 1.0, "effects": 1.0, "machines": 1.0}
 ## True if the game makes no sound while a different window is in front.
 var mute_in_background: bool = false
 var temperature: String = "celsius"

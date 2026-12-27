@@ -75,7 +75,7 @@ const DOOR_SECONDS: float = 1.2
 const CUT_SECONDS: float = 0.08
 
 const BUSES: Dictionary[String, String] = {
-	"music": "Music", "effects": "Effects", "machines": "Machines",
+	"master": "Master", "music": "Music", "effects": "Effects", "machines": "Machines",
 }
 const SILENT_DB: float = -80.0
 

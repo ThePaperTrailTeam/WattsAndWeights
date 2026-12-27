@@ -359,6 +359,9 @@ func test_a_training_ends_with_one_sound() -> void:
 func test_the_buses_and_the_limiter_exist() -> void:
 	for kind: String in GameSound.BUSES:
 		var bus: int = AudioServer.get_bus_index(GameSound.BUSES[kind])
+		if kind == "master":
+			equal(bus, 0, "the main one")
+			continue
 		check(bus > 0, "the bus of %s" % kind)
 		equal(String(AudioServer.get_bus_send(bus)), "Master", "it goes to the main one")
 	check(AudioServer.get_bus_effect(0, 0) is AudioEffectHardLimiter, "the limiter")
@@ -367,7 +370,7 @@ func test_the_buses_and_the_limiter_exist() -> void:
 func test_the_volumes_stay_after_a_restart() -> void:
 	var folder: String = OS.get_user_data_dir().path_join("test_settings_sound")
 	var settings: GameSettings = GameSettings.open(folder)
-	equal(settings.volumes, {"music": 1.0, "effects": 1.0, "machines": 1.0} as Dictionary[String, float],
+	equal(settings.volumes, {"master": 1.0, "music": 1.0, "effects": 1.0, "machines": 1.0} as Dictionary[String, float],
 			"each one is full at the start")
 	check(not settings.mute_in_background, "the sound goes on in the background")
 	settings.volumes["music"] = 0.5
@@ -375,7 +378,7 @@ func test_the_volumes_stay_after_a_restart() -> void:
 	settings.mute_in_background = true
 	settings.save()
 	settings = GameSettings.open(folder)
-	equal(settings.volumes, {"music": 0.5, "effects": 1.0, "machines": 0.0} as Dictionary[String, float], "they stay")
+	equal(settings.volumes, {"master": 1.0, "music": 0.5, "effects": 1.0, "machines": 0.0} as Dictionary[String, float], "they stay")
 	check(settings.mute_in_background, "this too")
 	var sound: GameSound = GameSound.new()
 	sound.use_volumes(settings)
