@@ -469,8 +469,8 @@ func step_hour() -> void:
 		_end_api_day()
 		_check_goals()
 	if hour % 24 == DELIVERY_HOUR:
-		_offer_office()
-		_offer_hall()
+		SiteRules._offer_office(self)
+		SiteRules._offer_hall(self)
 		_offer_contract()
 		_offer_loan()
 	_step_bank()
@@ -618,27 +618,8 @@ func has_office() -> bool:
 	return find_site(Site.OFFICE) != null
 
 
-## Opens the office with one empty rack. `rent_office` takes the money for it.
-func open_office() -> String:
-	if has_office():
-		return "You have an office already."
-	sites.append(Site.office(hour))
-	_next_offer = ShopRules._next_morning(self) + (ContractBook.FIRST_DAYS - 1) * 24
-	return _done()
-
-
 func has_hall() -> bool:
 	return find_site(Site.HALL) != null
-
-
-## Opens the hall with one empty rack. `rent_hall` takes the money for it. The hall comes after the office.
-func open_hall() -> String:
-	if has_hall():
-		return "You have a hall already."
-	if not has_office():
-		return _no_site(Site.OFFICE)
-	sites.append(Site.hall(hour))
-	return _done()
 
 
 ## The power of the hall, or null with no hall.
@@ -703,156 +684,6 @@ func end_power_line() -> String:
 		return problem
 	hall_power().has_line = false
 	return _done()
-
-
-## Why the player cannot buy one more rack, or an empty text.
-func rack_problem(site_id: String = Site.OFFICE) -> String:
-	var site: Site = find_site(site_id)
-	if site == null:
-		return _no_site(site_id)
-	if site.racks.size() >= site.kind.max_racks:
-		return "The %s has space for %d racks." % [site.kind.title, site.kind.max_racks]
-	return ShopRules._price_problem(self, "A rack", site.rack_price())
-
-
-func buy_rack(site_id: String = Site.OFFICE) -> String:
-	var problem: String = rack_problem(site_id)
-	if not problem.is_empty():
-		return problem
-	var site: Site = find_site(site_id)
-	_pay("items", -site.rack_price())
-	site.racks.append(Site.Rack.new())
-	return _done()
-
-
-## Why this rack cannot get a cooling unit, or an empty text.
-func cooling_problem(rack: int, site_id: String = Site.OFFICE) -> String:
-	var site: Site = find_site(site_id)
-	if site == null:
-		return _no_site(site_id)
-	if site.rack(rack) == null:
-		return "The %s has no rack with the number %d." % [site.kind.title, rack]
-	if site.rack(rack).has_cooling:
-		return "Rack %d has a cooling unit." % rack
-	return ShopRules._price_problem(self, "A cooling unit", Site.COOLING_PRICE)
-
-
-func buy_cooling(rack: int, site_id: String = Site.OFFICE) -> String:
-	var problem: String = cooling_problem(rack, site_id)
-	if not problem.is_empty():
-		return problem
-	_pay("items", -Site.COOLING_PRICE)
-	find_site(site_id).rack(rack).has_cooling = true
-	return _done()
-
-
-## Why the player cannot buy a UPS for this rack, or an empty text.
-func ups_problem(rack: int, site_id: String = Site.OFFICE) -> String:
-	var site: Site = find_site(site_id)
-	if site == null:
-		return _no_site(site_id)
-	if site.rack(rack) == null:
-		return "The %s has no rack with the number %d." % [site.kind.title, rack]
-	if site.rack(rack).has_ups:
-		return "Rack %d has a UPS already." % rack
-	return ShopRules._price_problem(self, "A UPS", Site.UPS_PRICE)
-
-
-## Buys a UPS for one rack. In a power cut, it is empty.
-func buy_ups(rack: int, site_id: String = Site.OFFICE) -> String:
-	var problem: String = ups_problem(rack, site_id)
-	if not problem.is_empty():
-		return problem
-	var one: Site.Rack = find_site(site_id).rack(rack)
-	one.has_ups = true
-	one.ups_wh = 0.0 if find_site(site_id).is_cut() else Site.UPS_WH
-	_pay("items", -Site.UPS_PRICE)
-	return _done()
-
-
-## Why this place cannot get a switch of this speed, or an empty text.
-func switch_problem(gb: int, site_id: String = Site.OFFICE) -> String:
-	var site: Site = find_site(site_id)
-	if site == null:
-		return _no_site(site_id)
-	if not Site.SWITCH_SPEEDS.has(gb):
-		return "There is no switch with %d Gbit/s." % gb
-	if gb == site.switch_gb:
-		return "The %s has this switch." % site.kind.title
-	if gb < site.switch_gb:
-		return "The %s has a faster switch." % site.kind.title
-	return ShopRules._price_problem(self, "The switch", site.switch_price(gb))
-
-
-func buy_switch(gb: int, site_id: String = Site.OFFICE) -> String:
-	var problem: String = switch_problem(gb, site_id)
-	if not problem.is_empty():
-		return problem
-	var site: Site = find_site(site_id)
-	_pay("items", -site.switch_price(gb))
-	site.switch_gb = gb
-	for run: TrainingRun in runs:
-		if run.machine_ids.size() > 1:
-			TrainingRules._read_run(self, run)
-	return _done()
-
-
-## Why the player cannot rent the office, or an empty text.
-func move_problem() -> String:
-	if has_office():
-		return "You have an office already."
-	if not is_office_offered:
-		return "Nobody offers you an office yet."
-	return ShopRules._price_problem(self, "The move", Site.MOVE_PRICE)
-
-
-## Pays for the move and opens the office. All that is in the garage stays there.
-func rent_office() -> String:
-	var problem: String = move_problem()
-	if not problem.is_empty():
-		return problem
-	_pay("items", -Site.MOVE_PRICE)
-	mailbox.add("office_open", {}, hour)
-	return open_office()
-
-
-## The offer comes on the morning after the last goal of the garage. An old save gets it too.
-func _offer_office() -> void:
-	if is_office_offered or not goals_done.has("day_200"):
-		return
-	is_office_offered = true
-	mailbox.add(Mailbox.OFFICE_OFFER, {
-		"price": roundi(Site.MOVE_PRICE), "rent": roundi(Site.OFFICE_RENT_PER_DAY * 30.0)}, hour)
-	_events.append({"type": "office_offer"})
-
-
-## Why the player cannot rent the hall, or an empty text.
-func hall_problem() -> String:
-	if has_hall():
-		return "You have a hall already."
-	if not is_hall_offered:
-		return "Nobody offers you a hall yet."
-	return ShopRules._price_problem(self, "The hall", SiteKind.HALL_MOVE_PRICE)
-
-
-## Pays for the hall and opens it. The garage and the office stay as they are.
-func rent_hall() -> String:
-	var problem: String = hall_problem()
-	if not problem.is_empty():
-		return problem
-	_pay("items", -SiteKind.HALL_MOVE_PRICE)
-	mailbox.add("hall_open", {}, hour)
-	return open_hall()
-
-
-## The offer comes on the morning after the last goal of the office. An old save gets it too.
-func _offer_hall() -> void:
-	if is_hall_offered or not has_office() or not goals_done.has("day_2000"):
-		return
-	is_hall_offered = true
-	mailbox.add(Mailbox.HALL_OFFER, {
-		"price": roundi(SiteKind.HALL_MOVE_PRICE), "rent": roundi(SiteKind.HALL_RENT_PER_DAY)}, hour)
-	_events.append({"type": "hall_offer"})
 
 
 # ---------------------------------------------------------------- the server plans
@@ -1513,14 +1344,6 @@ func _step_repair(one: Staff.Person) -> void:
 	_events.append({
 		"type": "pc_fixed", "machine": machine.name, "machine_id": machine.id, "part": part.name, "person": one.key})
 	_set_rates(_all_watts(), _user_limit())
-
-
-## The rent of the office and of the hall. Both are in the kind `office` of the ledger.
-func office_rent_per_hour() -> float:
-	var total: float = 0.0
-	for site: Site in sites:
-		total += site.rent_per_hour()
-	return total
 
 
 ## The machines of one place, in the order of the player.
@@ -2469,3 +2292,65 @@ func repair_wanted_type(build: PcBuild) -> String:
 
 func finish_repair(build: PcBuild) -> String:
 	return RepairRules.finish_repair(self, build)
+
+
+# ---------------------------------------------------------------- the office and the hall: `SiteRules`
+
+func open_office() -> String:
+	return SiteRules.open_office(self)
+
+
+func open_hall() -> String:
+	return SiteRules.open_hall(self)
+
+
+func rack_problem(site_id: String = Site.OFFICE) -> String:
+	return SiteRules.rack_problem(self, site_id)
+
+
+func buy_rack(site_id: String = Site.OFFICE) -> String:
+	return SiteRules.buy_rack(self, site_id)
+
+
+func cooling_problem(rack: int, site_id: String = Site.OFFICE) -> String:
+	return SiteRules.cooling_problem(self, rack, site_id)
+
+
+func buy_cooling(rack: int, site_id: String = Site.OFFICE) -> String:
+	return SiteRules.buy_cooling(self, rack, site_id)
+
+
+func ups_problem(rack: int, site_id: String = Site.OFFICE) -> String:
+	return SiteRules.ups_problem(self, rack, site_id)
+
+
+func buy_ups(rack: int, site_id: String = Site.OFFICE) -> String:
+	return SiteRules.buy_ups(self, rack, site_id)
+
+
+func switch_problem(gb: int, site_id: String = Site.OFFICE) -> String:
+	return SiteRules.switch_problem(self, gb, site_id)
+
+
+func buy_switch(gb: int, site_id: String = Site.OFFICE) -> String:
+	return SiteRules.buy_switch(self, gb, site_id)
+
+
+func move_problem() -> String:
+	return SiteRules.move_problem(self)
+
+
+func rent_office() -> String:
+	return SiteRules.rent_office(self)
+
+
+func hall_problem() -> String:
+	return SiteRules.hall_problem(self)
+
+
+func rent_hall() -> String:
+	return SiteRules.rent_hall(self)
+
+
+func office_rent_per_hour() -> float:
+	return SiteRules.office_rent_per_hour(self)

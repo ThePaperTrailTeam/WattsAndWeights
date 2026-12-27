@@ -11,7 +11,7 @@ func _pay(less_motion: bool = false) -> Main:
 	s.open_office()
 	s.goals_done.append("day_2000")
 	s.cash = SiteKind.HALL_MOVE_PRICE + 100.0
-	s._offer_hall()
+	SiteRules._offer_hall(s)
 	var mail: MailApp = computer(main).mail
 	mail.show_entry(str(s.mailbox.mails()[-1]["id"]))
 	equal(s.mailbox.mails()[-1]["key"], Mailbox.HALL_OFFER, "the mail of the offer")
