@@ -1,0 +1,38 @@
+extends TestCase
+## The common form of the areas, with a small area that exists only here.
+
+## The price of one cup is 2 dollars, and the stand sells one cup each hour.
+class Stand extends GameArea:
+	var cups: int = 3
+
+	func step(state: GameState) -> void:
+		var money: float = profit_per_hour(state)
+		if cups == 0:
+			return
+		cups -= 1
+		state._pay("api", money)
+		if cups == 0:
+			state._events.append({"type": "stand_empty", "money": roundi(money)})
+
+	func profit_per_hour(_state: GameState) -> float:
+		return 2.0 if cups > 0 else 0.0
+
+
+func test_an_area_has_its_place_in_the_hour() -> void:
+	var with: GameState = _state()
+	var without: GameState = _state()
+	without.areas.clear()
+	with.step_hour()
+	without.step_hour()
+	equal(with.areas[0].cups, 2, "one cup is sold")
+	equal(with.cash - without.cash, 2.0, "the money of one cup")
+	equal(with.ledger.day_total(0, "api"), 2.0, "the ledger has it")
+
+
+func _state() -> GameState:
+	var parts: Catalog = Catalog.new()
+	for type: String in PcBuild.SLOTS:
+		parts.add(TestParts.make(type))
+	var s: GameState = GameState.create(parts, 7, ItemCatalog.new(), TestLines.unlimited())
+	s.areas = [Stand.new()]
+	return s

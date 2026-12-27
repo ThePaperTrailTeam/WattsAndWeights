@@ -108,6 +108,8 @@ var api: ApiDesk = ApiDesk.new()
 var bank: Bank = Bank.new()
 ## The racks of the hall that serve in the day and train at night. Use the commands to change it.
 var shift_plan: ShiftPlan = ShiftPlan.new()
+## The areas that have their own data.
+var areas: Array[GameArea] = GameArea.all()
 ## What the player must know after a load, or an empty text.
 var load_notice: String = ""
 
@@ -238,6 +240,8 @@ func step_hour() -> void:
 	_read_rooms()
 	ContractRules._step_contracts(self)
 	ApiRules._step_api(self)
+	for area: GameArea in areas:
+		area.step(self)
 	var limit: float = minf(minf(target_users(), _capacity_now()), line_users())
 	users = Market.next_users(users, limit, buff("user_growth"))
 	_step_money(watts, limit, JobRules._rent_now(self))
