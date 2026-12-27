@@ -81,7 +81,7 @@ func _draw() -> void:
 	get_theme_stylebox("panel", "Well").draw(get_canvas_item(), Rect2(Vector2.ZERO, size))
 	var text: Color = get_theme_color("font_color", "Label")
 	if ApiDesk.sum(wanted) <= 0.0:
-		draw_string(get_theme_font("font", "Label"), Vector2(0.0, size.y / 2.0), empty,
+		draw_string(get_theme_font("font", "Label"), Vector2(0.0, size.y / 2.0), Language.of(empty),
 				HORIZONTAL_ALIGNMENT_CENTER, size.x, TextSize.px(14), text)
 		return
 	var rest: Color = rest_color if rest_color.a > 0.0 else get_theme_color("font_color", "BadLabel")

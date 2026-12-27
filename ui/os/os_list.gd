@@ -258,7 +258,7 @@ func _draw() -> void:
 		_draw_row(to, index, places, quiet if rows[index].is_quiet else text)
 	if rows.is_empty():
 		draw_multiline_string(get_theme_font("font", "Tree"), Vector2(12.0, EDGE + HEAD + 24.0),
-				empty_text, HORIZONTAL_ALIGNMENT_LEFT, size.x - 24.0, 14, -1, quiet)
+				Language.of(empty_text), HORIZONTAL_ALIGNMENT_LEFT, size.x - 24.0, 14, -1, quiet)
 	for index: int in columns.size():
 		_draw_head(to, index, places, text)
 
@@ -270,7 +270,7 @@ func cell_text(index: int, column: int) -> String:
 
 
 func _cell_text(index: int, column: int, places: PackedFloat32Array) -> String:
-	var text: String = rows[index].cells[column]
+	var text: String = Language.of(rows[index].cells[column])
 	if columns[column].is_number:
 		return text
 	return OsWindow.short(_font_of(index), text, SIZE,
@@ -311,7 +311,7 @@ func _draw_stamp(text: String, top: Vector2, color: Color) -> void:
 	var frame: Rect2 = Rect2((top + Vector2(-wide / 2.0 - 6.0, 2.0)).round(),
 			Vector2(roundf(wide) + 12.0, LINE - 4.0))
 	Ink.new(self).frame(frame, color, 2.0)
-	draw_string(font, frame.position + Vector2(6.0, 13.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.px(12),
+	draw_string(font, frame.position + Vector2(6.0, 13.0), Language.of(text), HORIZONTAL_ALIGNMENT_LEFT, -1, TextSize.px(12),
 			color)
 
 
@@ -319,7 +319,7 @@ func _draw_head(to: RID, index: int, places: PackedFloat32Array, color: Color) -
 	var box: Rect2 = Rect2(places[index], EDGE, places[index + 1] - places[index], HEAD)
 	get_theme_stylebox("title_button_normal", "Tree").draw(to, box)
 	var font: Font = get_theme_font("title_button_font", "Tree")
-	var title: String = columns[index].title
+	var title: String = Language.of(columns[index].title)
 	draw_string(font, box.position + Vector2(7.0, 16.0), title, HORIZONTAL_ALIGNMENT_LEFT,
 			box.size.x - 12.0, TextSize.px(14), color)
 	if index == sort_column:

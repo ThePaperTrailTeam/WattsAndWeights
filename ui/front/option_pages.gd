@@ -83,7 +83,7 @@ func use(id: String, value: Variant) -> bool:
 		_settings.choose_pause(id.trim_prefix(PAUSE), value)
 	else:
 		_settings.choose(id, value)
-	return id in ["large_text", "less_motion"]
+	return id in ["large_text", "less_motion", "language"]
 
 
 ## True if the player selected a different picture and does not use it yet.
@@ -129,6 +129,7 @@ func _video() -> void:
 
 
 func _game() -> void:
+	_value("language", "Language", Language.title_of)
 	_tick("hints", "Show the first steps and the key letters")
 	_value("save_seconds", "Save every", func(value: int) -> String:
 		return "%d seconds" % value if value < 60 else ("1 minute" if value == 60 else "%d minutes" % (value / 60)))

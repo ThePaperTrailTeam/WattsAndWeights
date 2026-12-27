@@ -114,7 +114,7 @@ static func letter() -> float:
 
 ## The width of a word in millimeters, with letters of this height.
 static func wide(font: Font, text: String, high: float) -> float:
-	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 100).x * high / 100.0
+	return font.get_string_size(Language.of(text), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 100).x * high / 100.0
 
 
 func _corners(area: Rect2) -> PackedVector2Array:
@@ -245,7 +245,7 @@ func _write_with(item: Control, page: Transform2D, font: Font, at: Vector2, text
 	var px: int = maxi(roundi(high * page.x.length()), 5)
 	var part: float = high / float(px)
 	item.draw_set_transform_matrix(page * Transform2D(Vector2(part, 0.0), Vector2(0.0, part), at))
-	item.draw_string(font, Vector2.ZERO, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px, color)
+	item.draw_string(font, Vector2.ZERO, Language.of(text), HORIZONTAL_ALIGNMENT_LEFT, -1.0, px, color)
 
 
 ## The word at the end of a row. An empty word is a tick.

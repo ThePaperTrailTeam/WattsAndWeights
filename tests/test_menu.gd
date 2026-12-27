@@ -28,6 +28,7 @@ func _open() -> void:
 func _close() -> void:
 	_board.free()
 	_main.free()
+	Language.use(Language.ENGLISH)
 	remove_folder(SAVES)
 
 
@@ -313,7 +314,8 @@ func test_each_setting_has_a_line() -> void:
 	for kind: String in _main.settings.volumes:
 		check(ids.has(kind), "the volume %s has a line" % kind)
 		equal(_main.settings.volumes[kind], 0.5, "and it works at once")
-	check(ids.has("resolution"), "the resolution has a line")
+	check(ids.has("resolution") and ids.has("language"), "the resolution and the language have a line")
+	equal(Language.active.locale, "sq", "a new language works at once")
 	_main.settings.choose("less_motion", false)
 	_main.settings.choose("large_text", false)
 	_close()

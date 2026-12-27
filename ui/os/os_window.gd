@@ -172,7 +172,7 @@ func _draw_bar(ink: Ink) -> void:
 static func short(font: Font, text: String, font_size: int, room: float) -> String:
 	if Ink.width_of(font, text, font_size) <= room:
 		return text
-	var used: String = text
+	var used: String = Language.of(text)
 	while not used.is_empty() and Ink.width_of(font, used + "...", font_size) > room:
 		used = used.left(-1)
 	return used.strip_edges(false) + "..."

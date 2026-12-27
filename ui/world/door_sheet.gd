@@ -189,7 +189,7 @@ static func note_lines(letter: float) -> PackedStringArray:
 	var room_wide: float = NOTE.x - 2.0 * NOTE_MARGIN
 	var lines: PackedStringArray = PackedStringArray()
 	var line: String = ""
-	for word: String in NOTE_TEXT.split(" ", false):
+	for word: String in Language.of(NOTE_TEXT).split(" ", false):
 		var longer: String = word if line.is_empty() else line + " " + word
 		if line.is_empty() or font.get_string_size(longer, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 100).x * letter / 100.0 <= room_wide:
 			line = longer
@@ -307,11 +307,11 @@ func _input(event: InputEvent) -> void:
 
 
 func _text(item: CanvasItem, font: Font, at: Vector2, text: String, letter: float, unit: float, color: Color) -> void:
-	item.draw_string(font, at * unit, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, clampi(roundi(letter * unit), 5, LARGEST_PX), color)
+	item.draw_string(font, at * unit, Language.of(text), HORIZONTAL_ALIGNMENT_LEFT, -1.0, clampi(roundi(letter * unit), 5, LARGEST_PX), color)
 	if not room.still().is_live():
 		# The letters of the size for a move are ready before the door moves: the pen
 		# writes them one time with no ink.
-		item.draw_string(font, at * unit, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, clampi(roundi(letter * MOVE_UNIT), 5, LARGEST_PX), Color(0.0, 0.0, 0.0, 0.0))
+		item.draw_string(font, at * unit, Language.of(text), HORIZONTAL_ALIGNMENT_LEFT, -1.0, clampi(roundi(letter * MOVE_UNIT), 5, LARGEST_PX), Color(0.0, 0.0, 0.0, 0.0))
 
 
 ## Puts the pen on a paper, and returns the size of one unit of the paper for the pen.
@@ -334,7 +334,7 @@ func _is_below_wall(corners: PackedVector3Array) -> bool:
 
 ## The width of a text in units of its paper.
 static func _wide(font: Font, text: String, letter: float) -> float:
-	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 100).x * letter / 100.0
+	return font.get_string_size(Language.of(text), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 100).x * letter / 100.0
 
 
 ## The stroke of the marker behind one line of the sheet, in units of the sheet.

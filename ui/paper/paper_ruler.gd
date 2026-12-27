@@ -82,10 +82,10 @@ func _draw() -> void:
 	var item: RID = get_canvas_item()
 	var px: int = TextSize.px(LETTER)
 	var base: float = size.y / 2.0 + float(px) * 0.36
-	var wide: float = ArtFonts.sans_medium().get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x
+	var wide: float = ArtFonts.sans_medium().get_string_size(Language.of(caption), HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x
 	if has_focus():
 		PaperArt.marker(item, Rect2(2.0, base - float(px) * 1.02, wide + 14.0, float(px) * 1.4), PaperTheme.MARKER)
-	draw_string(ArtFonts.sans_medium(), Vector2(8.0, base), caption, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px, PaperTheme.INK)
+	draw_string(ArtFonts.sans_medium(), Vector2(8.0, base), Language.of(caption), HORIZONTAL_ALIGNMENT_LEFT, -1.0, px, PaperTheme.INK)
 	var line: Rect2 = ruler()
 	var y: float = line.position.y
 	# A hand drew the line: it is not exactly level.

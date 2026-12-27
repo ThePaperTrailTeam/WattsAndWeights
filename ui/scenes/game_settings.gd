@@ -97,6 +97,8 @@ var volumes: Dictionary[String, float] = {"master": 1.0, "music": 1.0, "effects"
 ## True if the game makes no sound while a different window is in front.
 var mute_in_background: bool = false
 var temperature: String = "celsius"
+## The code of the language, such as "sq". The files in `data/languages` give the choices.
+var language: String = Language.ENGLISH
 var profit_time: String = "second"
 ## True if the parts and their makers have the names of `PartNames`.
 var invented_names: bool = false
@@ -140,6 +142,7 @@ func _share() -> void:
 	PartNames.is_invented = invented_names
 	LampLook.is_safe = safe_colors
 	LampLook.is_steady = no_flashes
+	Language.use(language)
 
 
 func _read(file: ConfigFile) -> void:
@@ -147,6 +150,10 @@ func _read(file: ConfigFile) -> void:
 		var value: Variant = file.get_value(PARTS.get(key, "game"), key, get(key))
 		if is_choice(key, value):
 			set(key, value)
+	var chosen: Variant = file.get_value("game", "language", language)
+	# A mod can have this language, and the game reads the mods later. `Main` looks at it again.
+	if chosen is String and (chosen as String).is_valid_identifier():
+		language = chosen
 	if window_mode == "window" and not file.has_section_key("game", FULL_SCREEN_MARK):
 		window_mode = "full_screen"
 	var size: Variant = file.get_value("game", "resolution", Vector2i.ZERO)
@@ -174,13 +181,15 @@ func _read(file: ConfigFile) -> void:
 # ---------------------------------------------------------------- the choices
 
 static func is_choice(key: String, value: Variant) -> bool:
+	if key == "language":
+		return value is String and Language.codes().has(value)
 	return CHOICES.has(key) and CHOICES[key].any(
 			func(each: Variant) -> bool: return typeof(each) == typeof(value) and each == value)
 
 
 ## The values for a page, in the order of their size.
 static func choices(key: String) -> Array:
-	var values: Array = CHOICES.get(key, []).duplicate()
+	var values: Array = (Language.codes() as Array) if key == "language" else CHOICES.get(key, []).duplicate()
 	if key == "interface_size":
 		values.sort()
 	return values
@@ -277,6 +286,7 @@ func save() -> void:
 		file.set_value(PARTS.get(key, "game"), key, get(key))
 	file.set_value("game", FULL_SCREEN_MARK, true)
 	file.set_value("game", "resolution", resolution)
+	file.set_value("game", "language", language)
 	for kind: String in volumes:
 		file.set_value("sound", kind, volumes[kind])
 	file.set_value("game", "pauses", pauses)

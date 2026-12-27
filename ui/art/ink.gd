@@ -142,7 +142,7 @@ func text(font: Font, at: Vector2, value: String, size: int, color: Color) -> vo
 	calls += 1
 	if item == null:
 		return
-	item.draw_string(font, at, value, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TextSize.px(size), color)
+	item.draw_string(font, at, Language.of(value), HORIZONTAL_ALIGNMENT_LEFT, -1.0, TextSize.px(size), color)
 
 
 ## Text with its right end on `at`.
@@ -150,7 +150,7 @@ func text_right(font: Font, at: Vector2, value: String, size: int, color: Color)
 	calls += 1
 	if item == null:
 		return
-	item.draw_string(font, at - Vector2(width_of(font, value, size), 0.0), value,
+	item.draw_string(font, at - Vector2(width_of(font, value, size), 0.0), Language.of(value),
 			HORIZONTAL_ALIGNMENT_LEFT, -1.0, TextSize.px(size), color)
 
 
@@ -159,7 +159,7 @@ func text_center(font: Font, at: Vector2, value: String, size: int, color: Color
 	calls += 1
 	if item == null:
 		return
-	item.draw_string(font, at - Vector2(width_of(font, value, size) / 2.0, 0.0), value,
+	item.draw_string(font, at - Vector2(width_of(font, value, size) / 2.0, 0.0), Language.of(value),
 			HORIZONTAL_ALIGNMENT_LEFT, -1.0, TextSize.px(size), color)
 
 
@@ -175,7 +175,7 @@ func icon(name: String, at: Vector2, side: float, color: Color) -> void:
 static func line_count(font: Font, value: String, size: int, width: float) -> int:
 	var count: int = 0
 	var line_text: String = ""
-	for word: String in value.split(" "):
+	for word: String in Language.of(value).split(" "):
 		var longer: String = word if line_text.is_empty() else line_text + " " + word
 		if width_of(font, longer, size) > width and not line_text.is_empty():
 			count += 1
@@ -205,14 +205,14 @@ func upright() -> void:
 static func cut(font: Font, value: String, size: int, room: float) -> String:
 	if width_of(font, value, size) <= room:
 		return value
-	var short: String = value
+	var short: String = Language.of(value)
 	while not short.is_empty() and width_of(font, short + "...", size) > room:
 		short = short.left(-1)
 	return short.strip_edges(false) + "..."
 
 
 static func width_of(font: Font, value: String, size: int) -> float:
-	return font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TextSize.px(size)).x
+	return font.get_string_size(Language.of(value), HORIZONTAL_ALIGNMENT_LEFT, -1.0, TextSize.px(size)).x
 
 
 static func corners(rect: Rect2) -> PackedVector2Array:

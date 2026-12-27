@@ -51,6 +51,8 @@ func test_each_setting_stays_after_a_restart() -> void:
 		equal(settings.get(key), GameSettings.CHOICES[key][0], "%s has its usual value" % key)
 		want[key] = GameSettings.CHOICES[key][-1]
 		check(settings.choose(key, want[key]), "%s takes a value of its list" % key)
+	equal([settings.language, settings.choose("language", "xx")], ["en", false], "English, and no unknown language")
+	check(settings.choose("language", "sq"), "a language with a file")
 	settings.choose_display("exclusive", Vector2i(1920, 1080))
 	settings.choose_pause("breaker_tripped", false)
 	settings.choose_pause("delivery", true)
@@ -61,6 +63,8 @@ func test_each_setting_stays_after_a_restart() -> void:
 		equal(settings.get(key), want[key], "%s stays" % key)
 	equal([settings.resolution, settings.pauses, settings.keys, settings.volumes["music"]],
 			[Vector2i(1920, 1080), ["delivery"], {"scene_rack": KEY_R}, 0.3], "and the others")
+	equal([settings.language, Language.active.locale], ["sq", "sq"], "the language")
+	Language.use(Language.ENGLISH)
 	GameSettings.active = null
 	remove_folder(SAVES)
 

@@ -44,7 +44,7 @@ func rects() -> Array[Rect2]:
 	var at: Vector2 = Vector2(2.0, 0.0)
 	var room: float = size.x if size.x > 0.0 else 348.0
 	for text: String in texts:
-		var wide: float = ArtFonts.head().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x + 10.0
+		var wide: float = ArtFonts.head().get_string_size(Language.of(text), HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x + 10.0
 		if at.x + wide > room and at.x > 2.0:
 			at = Vector2(2.0, at.y + ROW)
 		out.append(Rect2(at, Vector2(wide, ROW - 4.0)))
@@ -101,7 +101,7 @@ func _draw() -> void:
 			PaperArt.marker(item, area.grow(1.0), PaperTheme.MARKER)
 		if is_on:
 			PaperArt.pen_frame(item, area, PaperTheme.FOCUS, 1.4)
-		draw_string(ArtFonts.head(), Vector2(area.position.x + 5.0, area.position.y + float(px) * 1.2), texts[index],
+		draw_string(ArtFonts.head(), Vector2(area.position.x + 5.0, area.position.y + float(px) * 1.2), Language.of(texts[index]),
 				HORIZONTAL_ALIGNMENT_LEFT, -1.0, px, PaperTheme.FOCUS if is_on else PaperTheme.INK)
 	# The line below the marks is the top edge of the page.
 	var low: float = (areas[areas.size() - 1].end.y if not areas.is_empty() else ROW) + 4.0

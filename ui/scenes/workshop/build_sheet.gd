@@ -121,7 +121,7 @@ func _wide_of(look: Vector2i) -> float:
 		var most: float = 0.0
 		for label: Label in _cell(value):
 			most = maxf(most, theme.get_font("font", label.theme_type_variation).get_string_size(
-					label.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, _letter(label) - look.y).x)
+					Language.of(label.text), HORIZONTAL_ALIGNMENT_LEFT, -1.0, _letter(label) - look.y).x)
 		out += ceilf(most) + 1.0 + float(look.x)
 	return out
 

@@ -65,7 +65,7 @@ func letter() -> int:
 
 
 func _second() -> String:
-	return reason if not reason.is_empty() else detail
+	return Language.of(reason if not reason.is_empty() else detail)
 
 
 ## The height of the second line. A long text has more than one line.
@@ -101,7 +101,7 @@ func _draw() -> void:
 	var left: float = 8.0
 	var base: float = float(px) * 1.2 + 2.0
 	var ink: Color = PaperTheme.FAINT if disabled else PaperTheme.INK
-	var wide: float = font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x
+	var wide: float = font.get_string_size(Language.of(caption), HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x
 	var box: float = float(px) * 0.95 if tick >= 0 else 0.0
 	if has_focus() and not disabled:
 		var stroke: Rect2 = Rect2(left - 6.0, base - float(px) * 1.02, minf(wide + box + (10.0 if tick >= 0 else 0.0) + 14.0, size.x - 2.0), float(px) * 1.36)
@@ -114,7 +114,7 @@ func _draw() -> void:
 			draw_line(square.position + Vector2(1.5, 2.0), square.end + Vector2(1.0, -0.5), PaperTheme.FOCUS, 2.0, true)
 			draw_line(Vector2(square.end.x - 0.5, square.position.y + 1.0), Vector2(square.position.x + 1.0, square.end.y), PaperTheme.FOCUS, 2.0, true)
 		left += box + 10.0
-	draw_string(font, Vector2(left, base), caption, HORIZONTAL_ALIGNMENT_LEFT, size.x - left - 4.0, px, ink)
+	draw_string(font, Vector2(left, base), Language.of(caption), HORIZONTAL_ALIGNMENT_LEFT, size.x - left - 4.0, px, ink)
 	if not _second().is_empty():
 		var small: int = TextSize.px(DETAIL_LETTER)
 		draw_multiline_string(ArtFonts.sans_medium(), Vector2(left, base + float(small) * 1.4), _second(), HORIZONTAL_ALIGNMENT_LEFT, maxf(size.x - left - 4.0, 80.0), small, -1,

@@ -1224,7 +1224,7 @@ static func note_lines(text: String, wide: float, px: int, first_less: float = 0
 	var room: float = wide - float(px) * 0.9 - first_less
 	var lines: PackedStringArray = PackedStringArray()
 	var line: String = ""
-	for word: String in text.split(" ", false):
+	for word: String in Language.of(text).split(" ", false):
 		var longer: String = word if line.is_empty() else line + " " + word
 		if line.is_empty() or font.get_string_size(longer, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x <= room:
 			line = longer
@@ -1259,7 +1259,7 @@ func note_ink(paper: Vector2, px: int) -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	var lines: PackedStringArray = _note_text_lines(paper.x, px)
 	if not _note_action.is_empty():
-		lines.append(_note_action)
+		lines.append(Language.of(_note_action))
 	for index: int in lines.size():
 		var is_action: bool = index == lines.size() - 1 and not _note_action.is_empty()
 		var y: float = note_action_line(paper.y, px) if is_action else note_line(index, paper.y, px)
@@ -1327,8 +1327,8 @@ func paint_ink(item: CanvasItem) -> void:
 		# The action is the last line. A hand drew the line below it: it is not straight.
 		var base: Vector2 = _see(GarageLayout.note_point(pad / wide, note_action_line(high, px) / high))
 		base = base.round() if is_still else base
-		var action_wide: float = font.get_string_size(_note_action, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x
-		item.draw_string(font, base, _note_action, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px, NOTE_ACTION)
+		var action_wide: float = font.get_string_size(Language.of(_note_action), HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x
+		item.draw_string(font, base, Language.of(_note_action), HORIZONTAL_ALIGNMENT_LEFT, -1.0, px, NOTE_ACTION)
 		var stroke: PackedVector2Array = PackedVector2Array()
 		for step: int in 13:
 			var part: float = float(step) / 12.0

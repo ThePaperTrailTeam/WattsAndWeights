@@ -803,7 +803,7 @@ func _picture(paint: Callable) -> Picture:
 static func name_lines(name: String) -> PackedStringArray:
 	if name_width(name) <= ICON.x:
 		return PackedStringArray([name])
-	var words: PackedStringArray = name.split(" ", false)
+	var words: PackedStringArray = Language.of(name).split(" ", false)
 	var first: String = words[0]
 	var count: int = 1
 	while count < words.size() - 1 and name_width(first + " " + words[count]) <= ICON.x:

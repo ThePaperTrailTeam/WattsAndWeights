@@ -202,6 +202,9 @@ func start() -> void:
 	slots.open()
 	settings = GameSettings.open(save_folder)
 	DataFiles.open(DataFiles.FOLDER, settings.mods)
+	if not GameSettings.is_choice("language", settings.language):
+		settings.language = Language.ENGLISH
+	Language.use(settings.language)
 	if catalog == null:
 		catalog = Catalog.load_dir(PARTS_FOLDER)
 	if deck == null:
@@ -895,6 +898,9 @@ func _use_setting(key: String) -> void:
 			stage.use_lamps()
 		"temperature", "profit_time", "invented_names":
 			_is_changed = true
+		"language":
+			_is_changed = true
+			propagate_call("queue_redraw")
 
 
 func _window_size() -> Vector2i:

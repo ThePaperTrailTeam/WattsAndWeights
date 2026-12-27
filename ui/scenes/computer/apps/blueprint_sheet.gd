@@ -156,6 +156,8 @@ func _draw_point(point: BlueprintPlan.Point) -> void:
 	var lines: PackedStringArray = [point.title, point.line]
 	if not point.note.is_empty():
 		lines.append(point.note)
+	for index: int in lines.size():
+		lines[index] = Language.of(lines[index])
 	var step: float = box.size.y / float(lines.size())
 	for index: int in lines.size():
 		var used: Font = head if index == 0 else font
