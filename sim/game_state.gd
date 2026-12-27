@@ -1417,7 +1417,7 @@ func step_hour() -> void:
 	_take_delivery()
 	_take_copies()
 	_step_internet()
-	_step_technician()
+	_step_repairs()
 	_step_faults()
 	_send()
 
@@ -2294,17 +2294,22 @@ func let_go(job: String) -> String:
 	return _done()
 
 
-## One hour of the technician. The work on one PC goes on until it is complete, if the spare part stays.
-func _step_technician() -> void:
-	var one: Staff.Person = person(Staff.TECHNICIAN)
-	if one == null:
-		return
-	_order_spares()
-	var machine: Machine = find_machine(one.machine_id)
-	if machine == null or not swap_problem(machine.id).is_empty():
-		machine = _next_repair()
-		one.machine_id = 0 if machine == null else machine.id
+## One hour of the repairs. `RepairCrew` knows who can start which PC.
+func _step_repairs() -> void:
+	for id: String in RepairCrew.missing(self):
+		if buy_problem(id).is_empty():
+			_order(id)
+	for one: Staff.Person in staff:
+		_step_repair(one)
+
+
+## The work on one PC goes on until it is complete, if the spare part stays.
+func _step_repair(one: Staff.Person) -> void:
+	if not RepairCrew.can_go_on(self, one):
+		var next: Machine = RepairCrew.next_repair(self, one)
+		one.machine_id = 0 if next == null else next.id
 		one.work_hours = 0
+	var machine: Machine = find_machine(one.machine_id)
 	if machine == null:
 		return
 	one.work_hours += 1
@@ -2317,26 +2322,6 @@ func _step_technician() -> void:
 	_events.append({
 		"type": "pc_fixed", "machine": machine.name, "machine_id": machine.id, "part": part.name, "person": one.key})
 	_set_rates(_all_watts(), _user_limit())
-
-
-## The technician orders each spare part that is missing, if the company has the money.
-func _order_spares() -> void:
-	var needs: Dictionary[String, int] = {}
-	for machine: Machine in machines:
-		var id: String = machine.dead_part
-		if id.is_empty():
-			continue
-		needs[id] = needs.get(id, 0) + 1
-		if inventory.count(id) + ordered_count(id) < needs[id] and buy_problem(id).is_empty():
-			_order(id)
-
-
-## The first PC with a dead part that has a spare. Null if there is none.
-func _next_repair() -> Machine:
-	for machine: Machine in machines:
-		if not machine.dead_part.is_empty() and inventory.has(machine.dead_part):
-			return machine
-	return null
 
 
 ## The rent of the office and of the hall. Both are in the kind `office` of the ledger.
