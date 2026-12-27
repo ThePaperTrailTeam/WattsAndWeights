@@ -65,3 +65,25 @@ func test_the_alerts_of_the_hall_lead_to_the_hall() -> void:
 	hall.cut_until = 24 * 9 + 5
 	equal(first.call(), ["cut", "hall", false], "a power cut")
 	check(Alerts.list(s)[0].text.contains("The hall has no power"), Alerts.list(s)[0].text)
+
+
+func test_the_paper_of_a_server_shows_its_rack() -> void:
+	var s: GameState = _state(2, 10)
+	var server: Machine = s.machines[1]
+	var paper: JobPaper = JobPaper.new()
+	paper.bind(s)
+	s.breaker_on = false
+	paper.show_machine(server.id)
+	equal(paper.power_label.text, "Rack 1 uses %s of 7,360 W." % UiKit.count(roundi(s.rack_watts(1, Site.HALL))), "the rack of the hall")
+	check(s.rack_watts(1, Site.HALL) > 0.0, "the servers draw power")
+	var pay: float = 24.0 * (Market.rent(server.work_tflops())
+			* RoomPower.speed_factor(s.team_outlook([server.id] as Array[int])["hottest_c"]) - Market.electricity(server.load_watts))
+	near(JobPaper.rent_a_day(s, server), pay, 0.001, "the rental uses the heat of the hall")
+	equal(s.start_training(server.id, "One", 0.1, 1.0), "", "a run")
+	paper.show_machine(s.machines[2].id)
+	check(paper.join_key.visible, "the other server can help")
+	check(paper.join_key.tooltip_text.contains("the switch of 10 Gbit/s"), paper.join_key.tooltip_text)
+	s.find_site(Site.HALL).rack(1).breaker_on = false
+	paper.refresh()
+	equal(paper.power_label.text, "The breaker of rack 1 is off.", "no power")
+	paper.free()

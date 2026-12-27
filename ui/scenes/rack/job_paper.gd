@@ -16,7 +16,7 @@ var machine_id: int = 0
 var repair_key: PaperButton
 var train_key: PaperButton
 var run_key: PaperButton
-## Puts this PC on a run that other PCs of the office work on.
+## Puts this PC on a run that other PCs in the same place work on.
 var join_key: PaperButton
 var serve_key: PaperButton
 var rent_key: PaperButton
@@ -96,8 +96,8 @@ func refresh() -> void:
 	state_label.text = values + ("   hot, %s" % label.slower if label.is_hot else "")
 	state_label.add_theme_color_override("font_color",
 			PaperTheme.BAD if label.is_hot else PaperTheme.INK)
-	if machine.site_id == Site.OFFICE:
-		power_label.text = _office_power(machine)
+	if machine.site_id != Site.GARAGE:
+		power_label.text = _rack_power(machine)
 	elif not _state.breaker_on:
 		power_label.text = PowerWords.long(_state, machine)
 	else:
@@ -220,10 +220,10 @@ func _show_serve(machine: Machine) -> void:
 	serve_key.detail = "%s users" % UiKit.count(floori(room))
 	# An outage ends after some hours, so the limit here is the line with no outage.
 	var carried: float = _state.internet.plan().users()
-	# The users of the contracts need the PCs of the office, also when the line is full.
-	var is_short: bool = machine.site_id == Site.OFFICE and _state.office_capacity() < float(_state.promised_users())
+	# The users of the contracts need the PCs in racks, also when the line is full.
+	var is_short: bool = machine.site_id != Site.GARAGE and _state.office_capacity() < float(_state.promised_users())
 	if is_short:
-		help = "Your contracts need more PCs of the office that serve.\n" + help
+		help = "Your contracts need more PCs in racks that serve.\n" + help
 	elif _state.capacity() >= minf(_state.target_users(), carried):
 		serve_key.detail = "not needed"
 	if not is_short and _state.capacity() >= carried and carried < _state.target_users():
@@ -241,7 +241,7 @@ func _show_serve(machine: Machine) -> void:
 ## The dollars that a rental brings in one day, after the electricity of the PC at work.
 static func rent_a_day(state: GameState, machine: Machine) -> float:
 	var celsius: float = 0.0
-	if machine.site_id == Site.OFFICE:
+	if machine.site_id != Site.GARAGE:
 		celsius = state.team_outlook([machine.id] as Array[int])["hottest_c"]
 	else:
 		var watts: float = state.power_watts() - machine.watts() + machine.load_watts
@@ -297,23 +297,23 @@ func _on_repair() -> void:
 
 
 ## The watts of the rack of this machine, or the reason why it has no power.
-func _office_power(machine: Machine) -> String:
-	var office: Site = _state.find_site(Site.OFFICE)
+func _rack_power(machine: Machine) -> String:
+	var site: Site = _state.find_site(machine.site_id)
 	var off: String = PowerWords.long(_state, machine)
 	if not off.is_empty():
 		return off
-	if office.is_cut():
+	if site.is_cut():
 		return "%s The UPS has %s Wh." % [
-			PowerWords.cut(office), UiKit.count(roundi(office.rack(machine.rack).ups_wh))]
+			PowerWords.cut(site), UiKit.count(roundi(site.rack(machine.rack).ups_wh))]
 	return "Rack %d uses %s of %s W." % [machine.rack,
-		UiKit.count(roundi(_state.rack_watts(machine.rack))), UiKit.count(roundi(Site.RACK_LIMIT_W))]
+		UiKit.count(roundi(_state.rack_watts(machine.rack, site.id))), UiKit.count(roundi(site.kind.rack_limit_w))]
 
 
-## The key is there if a run of the office can use this PC. The last run that started is the first choice.
+## The key is there if a run in the same place can use this PC. The last run that started is the first choice.
 func _show_join(machine: Machine) -> void:
 	_join_id = 0
 	join_key.visible = false
-	if machine.site_id != Site.OFFICE or machine.job != Machine.Job.IDLE:
+	if machine.site_id == Site.GARAGE or machine.job != Machine.Job.IDLE:
 		return
 	for run: TrainingRun in _state.runs:
 		if _state.join_problem(machine_id, run.model.id).is_empty():
@@ -326,7 +326,7 @@ func _show_join(machine: Machine) -> void:
 			var faster: float = _state.team_tflops(ids) / before - 1.0
 			join_key.detail = "%d %% %s" % [absi(roundi(faster * 100.0)), "faster" if faster >= 0.0 else "slower"]
 			join_key.tooltip_text = "%d PCs then work on this model. They wait for the switch of %d Gbit/s." % [
-				ids.size(), _state.find_site(Site.OFFICE).switch_gb]
+				ids.size(), _state.find_site(machine.site_id).switch_gb]
 
 
 func _show_rent(machine: Machine) -> void:
