@@ -205,7 +205,7 @@ func _collect() -> void:
 			var used: int = int(on_bench.call(id))
 			var free: int = _state.inventory.count(id) - used
 			if free > 0:
-				_add("free/" + id, id, Kind.FREE, "Free", free)
+				_add("free/" + id, id, Kind.FREE, "Not used", free)
 			if used > 0:
 				_add("bench/" + id, id, Kind.BENCH, "On the bench", used)
 	for order: Dictionary in _state.orders:

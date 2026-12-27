@@ -187,7 +187,7 @@ static func job_title(job: String) -> String:
 
 func _cells(job: String, one: Staff.Person) -> PackedStringArray:
 	if one == null:
-		return PackedStringArray([job_title(job), "Free", "", "", "", "%d letters" % _state.applicants(job).size()])
+		return PackedStringArray([job_title(job), "Nobody", "", "", "", "%d letters" % _state.applicants(job).size()])
 	return PackedStringArray([
 		job_title(job), person_name(one.key), str(one.skill) if Staff.SKILLED.has(job) else "", _mood_word(one.mood),
 		UiKit.money(one.wage), _state_word(one)])

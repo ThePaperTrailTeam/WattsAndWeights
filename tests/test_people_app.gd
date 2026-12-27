@@ -30,7 +30,7 @@ func test_a_free_desk_shows_the_letter_of_the_person_who_wants_it() -> void:
 	var state: GameState = _state()
 	var app: PeopleApp = _app(state)
 	var key: String = state.applicant(Staff.TECHNICIAN)
-	equal(app.list.rows[0].cells, PackedStringArray(["Technician", "Free", "", "", "", "3 letters"]), "the row")
+	equal(app.list.rows[0].cells, PackedStringArray(["Technician", "Nobody", "", "", "", "3 letters"]), "the row")
 	check(app.name_label.text.contains("The " + key), app.name_label.text)
 	check(app.hire_button.text.contains(UiKit.money(Staff.WAGES[Staff.TECHNICIAN])), app.hire_button.text)
 	equal(app.letter_label.text, "Letter of " + key, "the letter")

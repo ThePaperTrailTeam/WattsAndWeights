@@ -92,7 +92,7 @@ func _add_load(body: VBoxContainer) -> void:
 	var line: HBoxContainer = UiKit.row(6)
 	body.add_child(line)
 	racks = OsList.new()
-	racks.columns = [OsList.Column.make("Load", 96.0, 1.0), OsList.Column.make("Watts", 142.0, 0.0, true)]
+	racks.columns = [OsList.Column.make("Uses power", 96.0, 1.0), OsList.Column.make("Watts", 142.0, 0.0, true)]
 	# All racks of a full hall and the cooling show at the same time.
 	racks.custom_minimum_size = Vector2(260.0, _height(SiteKind.of(Site.HALL).max_racks + 1))
 	line.add_child(racks)

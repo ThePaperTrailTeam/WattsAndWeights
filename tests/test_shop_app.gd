@@ -480,7 +480,7 @@ func test_the_inventory_has_each_part_and_its_state() -> void:
 	var places: Dictionary[String, int] = {}
 	for line: InventoryApp.Line in app.shown():
 		places[line.place] = places.get(line.place, 0) + line.count
-	equal(places, {"Free": 2, "On the bench": 1, "On the way": 1, "In Kevin's PC": 8}
+	equal(places, {"Not used": 2, "On the bench": 1, "On the way": 1, "In Kevin's PC": 8}
 			as Dictionary[String, int], "the states")
 	check(app.sum_label.text.contains("12 parts") and app.sum_label.text.contains("$1,200"),
 			app.sum_label.text)
