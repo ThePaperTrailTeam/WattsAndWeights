@@ -42,6 +42,7 @@ var network: NetworkApp
 var contracts: ContractsApp
 var people: PeopleApp
 var research: ResearchApp
+var logbook: LogbookApp
 var plans: PlansApp
 var api: ApiApp
 var bank: BankApp
@@ -130,6 +131,8 @@ func _init() -> void:
 	_add_app(bank)
 	rivals = RivalsApp.new()
 	_add_app(rivals)
+	logbook = LogbookApp.new()
+	_add_app(logbook)
 	power = PowerApp.new()
 	power.ordered.connect(func() -> void: shopping.emit())
 	_add_app(power)
@@ -316,6 +319,7 @@ func _use_items() -> void:
 		desktop.set_installed(app.app_id, _state.has_hall())
 	desktop.set_installed(bank.app_id, _state.bank.is_offered)
 	desktop.set_installed(rivals.app_id, _state.earned >= 1.0)
+	desktop.set_installed(logbook.app_id, not _state.events().history.is_empty() or not _state.incidents().reports.is_empty())
 	for id: String in programs:
 		desktop.set_installed(id, _state.items.has(id))
 	var count: int = MORE_WINDOWS if _state.items.has("desk_monitor") else WINDOWS

@@ -87,6 +87,7 @@ const NOTES: Dictionary[String, Array] = {
 	"rival_lost": ["You lost against {name}. It cost ${cost}.", "Show the rivals", "computer/rivals"],
 	"rival_closed": ["{name} is closed.", "Show the rivals", "computer/rivals"],
 	"data_case": ["A court looked at the text of {name}. It cost ${cost}.", "Show the models", "computer/models"],
+	"world_event": ["{name}.", "Open the logbook", "computer/logbook/events"],
 	"test_cheat": ["{name} knew the questions of the test.", "Show the models", "computer/models"],
 	"partner_end": ["The partnership with {name} is over.", "Show the rivals", "computer/rivals"],
 	"copies_here": ["New servers in the hall: {count}.", "", ""],
@@ -962,7 +963,7 @@ func _on_overload() -> void:
 
 func _on_happened(event: Dictionary) -> void:
 	var type: String = event["type"]
-	var is_important: bool = IMPORTANT.has(type) or type == "used_fault" or (type == "pc_fault" and _is_first_fault())
+	var is_important: bool = IMPORTANT.has(type) or type == "used_fault" or event.get("asks", false) or (type == "pc_fault" and _is_first_fault())
 	var values: Dictionary = event
 	if type == "copies_here":
 		stage.add_servers(event["machine_ids"])

@@ -56,6 +56,8 @@ const EVENT_FIELDS: Dictionary = {
 	"rival_lost": ["name", "cost"],
 	"rival_closed": ["name", "cost"],
 	"data_case": ["name", "source", "cost"],
+	"world_event": ["name", "text"],
+	"world_answer": ["name", "note"],
 	"test_result": ["name", "score"],
 	"test_cheat": ["name", "score"],
 	"partner_end": ["name", "cost"],

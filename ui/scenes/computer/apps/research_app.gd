@@ -199,15 +199,20 @@ func _show_page() -> void:
 
 ## What a step does, for the player.
 static func effects_text(step: ResearchBook.Step) -> String:
-	var parts: PackedStringArray = PackedStringArray()
-	for name: String in step.effects:
-		parts.append("%s %+d %%" % [WORDS[name], roundi((step.effects[name] - 1.0) * 100.0)])
-	var text: String = ", ".join(parts)
+	var text: String = words_of(step.effects)
 	if not text.is_empty():
 		text = text.left(1).to_upper() + text.substr(1) + "."
 	if not step.opens.is_empty():
 		text = ("%s %s" % [OPENED[step.opens], text]).strip_edges()
 	return text
+
+
+## Each effect with its change in percent.
+static func words_of(effects: Dictionary[String, float]) -> String:
+	var parts: PackedStringArray = PackedStringArray()
+	for name: String in effects:
+		parts.append("%s %+d %%" % [WORDS[name], roundi((effects[name] - 1.0) * 100.0)])
+	return ", ".join(parts)
 
 
 ## The points of one day.

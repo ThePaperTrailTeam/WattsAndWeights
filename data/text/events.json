@@ -835,5 +835,31 @@
 			"They sent a cake with a contract inside. The cake was dry.",
 			"Their recruiter came in through the window. It was open, he says."
 		]
+	},
+	"world_event": {
+		"fact": "{name}. {text}",
+		"dry": [
+			"The logbook has the details. It has time, and you do not.",
+			"Nobody planned this. The logbook has a line for it.",
+			"The world did not ask if it is a good moment.",
+			"This was not in the business plan. The business plan was a napkin."
+		],
+		"absurd": [
+			"The PCs talked about it before you knew it.",
+			"A pigeon saw it all and says nothing."
+		]
+	},
+	"world_answer": {
+		"fact": "{name}: {note}",
+		"dry": [
+			"The decision is in the logbook, with the date and without the doubt.",
+			"It is done, and you can blame yourself in an orderly way.",
+			"That was a decision. Large companies need a meeting for it.",
+			"The logbook closes the page. The page is not sure."
+		],
+		"absurd": [
+			"The keyboard is proud of you.",
+			"The logbook sighs, and then it turns its own page."
+		]
 	}
 }
