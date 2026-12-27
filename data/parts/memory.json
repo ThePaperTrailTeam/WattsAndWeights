@@ -442,5 +442,21 @@
 			"size_gb": 16,
 			"sticks": 1
 		}
+	},
+	{
+		"id": "kingston_rdimm_16gb_4800",
+		"type": "memory",
+		"name": "16 GB (1 x 16 GB) DDR5-4800 RDIMM",
+		"maker": "Kingston",
+		"launch": "2023-01-23",
+		"price": 130,
+		"watts": 0,
+		"source": "https://www.kingston.com/en/company/press/article/68225",
+		"server": true,
+		"specs": {
+			"ddr": 5,
+			"size_gb": 16,
+			"sticks": 1
+		}
 	}
 ]
