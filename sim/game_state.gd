@@ -564,22 +564,25 @@ func temperature_at(watts: float) -> float:
 ## The change of the heat that the watts of the PCs add to the room, from the items and the
 ## equipment together. -0.325 is 32.5 percent less.
 func heat_change(site_id: String = Site.GARAGE) -> float:
-	if site_id == Site.OFFICE:
-		return Site.OFFICE_C_PER_WATT / RoomPower.C_PER_WATT - 1.0
+	var kind: SiteKind = SiteKind.of(site_id)
+	if kind.has_racks():
+		return kind.c_per_watt / RoomPower.C_PER_WATT - 1.0
 	return (1.0 + buff("room_heat")) * (1.0 - _equipment.room_cut) - 1.0
 
 
 ## The share that the equipment, or a rack, takes from the heat of the watts of each PC.
 func machine_cut(site_id: String = Site.GARAGE) -> float:
-	return Site.RACK_CUT if site_id == Site.OFFICE else _equipment.machine_cut
+	var kind: SiteKind = SiteKind.of(site_id)
+	return kind.rack_cut if kind.has_racks() else _equipment.machine_cut
 
 
 ## The temperature of a place without one of its PCs.
 func temperature_without(machine_id: int, site_id: String = Site.GARAGE) -> float:
 	var one: Machine = find_machine(machine_id)
 	var own: float = one.watts() if one != null and one.site_id == site_id else 0.0
-	if site_id == Site.OFFICE and has_office():
-		return find_site(site_id).temperature_at(_pc_watts(site_id) - own)
+	var site: Site = find_site(site_id)
+	if site != null and site.has_racks():
+		return site.temperature_at(_pc_watts(site_id) - own)
 	return temperature_at(power_watts() - own)
 
 
@@ -590,7 +593,7 @@ func equipment_watts() -> float:
 
 ## Above this many watts, the breaker of this place trips.
 func power_limit(site_id: String = Site.GARAGE) -> float:
-	return Site.OFFICE_LIMIT_W if site_id == Site.OFFICE else RoomPower.LIMIT_W + _equipment.limit_w
+	return SiteKind.of(site_id).limit_w + (_equipment.limit_w if site_id == Site.GARAGE else 0.0)
 
 
 ## What the garage is like with one more piece of equipment, and with the breaker as it is now:
@@ -1257,7 +1260,7 @@ func reset_breaker(site_id: String = Site.GARAGE, rack: int = 0) -> String:
 		return "You do not have this place: %s." % site_id
 	var one: Site.Rack = site.rack(rack)
 	if rack != 0 and one == null:
-		return "The %s has no rack with the number %d." % [site.title(), rack]
+		return "The %s has no rack with the number %d." % [site.kind.title, rack]
 	if one.breaker_on if one != null else site.breaker_on:
 		return "The breaker is already on."
 	if one != null:
@@ -1277,7 +1280,7 @@ func step_hour() -> void:
 		_check_supply(machine)
 	var watts: float = 0.0
 	for site: Site in sites:
-		watts += _step_racks_power(site) if site.is_office() else _step_power()
+		watts += _step_racks_power(site) if site.has_racks() else _step_power()
 	_step_training()
 	# The rooms are the same for the users and for the rentals, so the step reads them one time.
 	_read_rooms()
@@ -1380,8 +1383,9 @@ func goal() -> String:
 ## The watts that all machines of this place and its equipment draw now.
 func power_watts(site_id: String = Site.GARAGE) -> float:
 	if site_id != Site.GARAGE:
+		var site: Site = find_site(site_id)
 		var watts: float = _pc_watts(site_id)
-		return watts + find_site(site_id).cooling_watts(watts) if has_office() else 0.0
+		return watts + site.cooling_watts(watts) if site != null else 0.0
 	var total: float = equipment_watts()
 	for machine: Machine in machines:
 		if machine.site_id == Site.GARAGE:
@@ -1397,7 +1401,8 @@ func rack_watts(rack: int) -> float:
 ## The temperature of the room in degrees Celsius.
 func temperature(site_id: String = Site.GARAGE) -> float:
 	if site_id != Site.GARAGE:
-		return find_site(site_id).temperature_at(_pc_watts(site_id)) if has_office() else RoomPower.ROOM_C
+		var site: Site = find_site(site_id)
+		return site.temperature_at(_pc_watts(site_id)) if site != null else RoomPower.ROOM_C
 	return temperature_at(power_watts())
 
 
@@ -1415,7 +1420,7 @@ func find_site(site_id: String) -> Site:
 
 
 func has_office() -> bool:
-	return sites.size() > 1
+	return find_site(Site.OFFICE) != null
 
 
 ## Opens the office with one empty rack. `rent_office` takes the money for it.
@@ -1903,27 +1908,27 @@ func _step_power() -> float:
 	return 0.0
 
 
-## The watts of this hour in the office. First each rack has its own breaker, then the room has one.
+## The watts of this hour in a place with racks. First each rack has its own breaker, then the room has one.
 func _step_racks_power(site: Site) -> float:
 	for number: int in range(1, site.racks.size() + 1):
 		var of_rack: float = _pc_watts(site.id, number)
 		if site.is_cut():
 			_use_ups(site, number, of_rack)
 			of_rack = _pc_watts(site.id, number)
-		if of_rack > Site.RACK_LIMIT_W:
+		if of_rack > site.kind.rack_limit_w:
 			site.rack(number).breaker_on = false
 			_turn_off(site.id, number)
 			_events.append({
 				"type": "office_tripped", "rack": number,
-				"watts": ceili(of_rack), "limit": floori(Site.RACK_LIMIT_W),
+				"watts": ceili(of_rack), "limit": floori(site.kind.rack_limit_w),
 			})
 	var watts: float = power_watts(site.id)
-	if watts > Site.OFFICE_LIMIT_W:
+	if watts > site.kind.limit_w:
 		site.breaker_on = false
 		_turn_off(site.id)
 		_events.append({
 			"type": "office_tripped", "rack": 0,
-			"watts": ceili(watts), "limit": floori(Site.OFFICE_LIMIT_W),
+			"watts": ceili(watts), "limit": floori(site.kind.limit_w),
 		})
 		watts = 0.0
 	site.room_c = temperature(site.id)

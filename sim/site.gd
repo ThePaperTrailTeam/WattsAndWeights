@@ -37,7 +37,7 @@ const SWITCH_PRICES: Dictionary[int, float] = {1: 0.0, 10: 1600.0, 100: 9000.0}
 const CARD_PRICES: Dictionary[int, float] = {1: 0.0, 10: 100.0, 100: 500.0}
 
 
-## One rack of the office.
+## One rack of a place.
 class Rack:
 	var breaker_on: bool = true
 	var has_cooling: bool = false
@@ -46,11 +46,15 @@ class Rack:
 	var ups_wh: float = 0.0
 
 
-var id: String = GARAGE
+## The id and all values that depend on it.
+var kind: SiteKind = SiteKind.of(GARAGE)
+var id: String:
+	get:
+		return kind.id
 var breaker_on: bool = true
 ## The garage has none.
 var racks: Array[Rack] = []
-## The speed of the network between the PCs of the office, in Gbit/s.
+## The speed of the network between the PCs of this place, in Gbit/s.
 var switch_gb: int = 1
 ## The hour in which the power cut of now ends, or 0 if the street has power.
 var cut_until: int = 0
@@ -66,8 +70,12 @@ static func garage() -> Site:
 
 ## The office on its first day: one empty rack with no cooling.
 static func office(hour: int = 0) -> Site:
+	return _with_racks(OFFICE, hour)
+
+
+static func _with_racks(site_id: String, hour: int) -> Site:
 	var made: Site = Site.new()
-	made.id = OFFICE
+	made.kind = SiteKind.of(site_id)
 	made.since = hour
 	made.racks.append(Rack.new())
 	return made
@@ -77,13 +85,13 @@ func is_office() -> bool:
 	return id == OFFICE
 
 
-## The name of the place in a sentence.
-func title() -> String:
-	return "office" if is_office() else "garage"
+## True for a place where the PCs stand in racks. Each rack has its own breaker, and parts can die there.
+func has_racks() -> bool:
+	return kind.has_racks()
 
 
 func rent_per_hour() -> float:
-	return OFFICE_RENT_PER_DAY / 24.0 if is_office() else 0.0
+	return kind.rent_per_day / 24.0
 
 
 ## The rack with this number, from 1. Null if there is none.
@@ -93,12 +101,12 @@ func rack(number: int) -> Rack:
 
 ## An empty rack, with a network card for each of its places.
 func rack_price() -> float:
-	return RACK_PRICE + CARD_PRICES[switch_gb] * float(RACK_PLACES)
+	return RACK_PRICE + CARD_PRICES[switch_gb] * float(kind.rack_places)
 
 
 ## A switch, with a network card for each place in the racks of now.
 func switch_price(gb: int) -> float:
-	return SWITCH_PRICES[gb] + CARD_PRICES[gb] * float(RACK_PLACES * racks.size())
+	return SWITCH_PRICES[gb] + CARD_PRICES[gb] * float(kind.rack_places * racks.size())
 
 
 ## True if a PC in this rack gets power. The garage has the rack 0.
@@ -127,9 +135,9 @@ func cooling_watts(pc_watts: float) -> float:
 	return _cooled(pc_watts) * COOLING_DRAW
 
 
-## The temperature of the office, for PCs that draw this many watts.
+## The temperature of a place with racks, for PCs that draw this many watts.
 func temperature_at(pc_watts: float) -> float:
-	return RoomPower.ROOM_C + (pc_watts - _cooled(pc_watts)) * OFFICE_C_PER_WATT
+	return RoomPower.ROOM_C + (pc_watts - _cooled(pc_watts)) * kind.c_per_watt
 
 
 ## The heat that the cooling units take away. With no main power, they stand still. The batteries
@@ -157,7 +165,11 @@ func to_dict() -> Dictionary:
 ## The values must also agree. `read.ok` is false if they do not.
 static func from_dict(d: Dictionary, now: int, read: GameState.Reader) -> Site:
 	var made: Site = Site.new()
-	made.id = read.text(d, "id")
+	var site_id: String = read.text(d, "id")
+	if not LATER.has(site_id):
+		read.ok = false
+		return made
+	made.kind = SiteKind.of(site_id)
 	made.breaker_on = read.flag(d, "breaker_on")
 	made.switch_gb = read.integer(d, "switch_gb", 1, SWITCH_SPEEDS[-1])
 	made.cut_until = read.integer(d, "cut_until", 0, now + FaultBook.CUT_HIGH)
@@ -169,6 +181,6 @@ static func from_dict(d: Dictionary, now: int, read: GameState.Reader) -> Site:
 		one.has_ups = read.flag(entry, "has_ups")
 		one.ups_wh = read.number(entry, "ups_wh", 0.0, UPS_WH if one.has_ups else 0.0)
 		made.racks.append(one)
-	if not LATER.has(made.id) or not SWITCH_SPEEDS.has(made.switch_gb) or made.racks.is_empty() or made.racks.size() > MAX_RACKS:
+	if not SWITCH_SPEEDS.has(made.switch_gb) or made.racks.is_empty() or made.racks.size() > made.kind.max_racks:
 		read.ok = false
 	return made
