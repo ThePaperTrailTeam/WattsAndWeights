@@ -525,5 +525,94 @@
 			"They sent a cake in the shape of a contract. The small letters are sugar.",
 			"Both sides shook hands. One side was a PC, so it took a while."
 		]
+	},
+	"power_line_cut": {
+		"fact": "The first power line of the hall is out for {hours} hours, until {until}. The second line carries the hall, and no server stops.",
+		"dry": [
+			"Nothing happened. You pay each month for exactly this.",
+			"The harbor is half dark. You are the other half.",
+			"The two lines never met. Now one of them does all the work, and it will mention it.",
+			"The best power cut is the one that you read about."
+		],
+		"absurd": [
+			"The second line asks what the first one is paid.",
+			"The seagulls sat on the first line. They moved to the second one, and they look innocent."
+		]
+	},
+	"generator_on": {
+		"fact": "The generator runs and feeds the hall. It burns fuel until the street has power again.",
+		"dry": [
+			"It needed an hour. It is a ship engine, and it does nothing before its coffee.",
+			"The hall has light, and the harbor has a new noise.",
+			"You now make your own electricity, for four times the price.",
+			"It smells like a boat trip that nobody booked."
+		],
+		"absurd": [
+			"A captain on the pier salutes. It is not clear to whom.",
+			"The hall moved two centimeters. It believes that it is at sea."
+		]
+	},
+	"generator_test": {
+		"fact": "The generator had its test run. It started, it ran, and it used fuel for ${cost}.",
+		"dry": [
+			"It works. It works each month, on the one day when nobody needs it.",
+			"The test asks if it starts. It does not ask if anybody can sleep.",
+			"The paper says 'passed'. The paper is black now, but it passed.",
+			"It ran for ten minutes and looked at you the whole time."
+		],
+		"absurd": [
+			"Three boats thought that it was their signal, and left.",
+			"The seagulls now have the test in their calendar."
+		]
+	},
+	"power_work_done": {
+		"fact": "{name} is ready in the hall.",
+		"dry": [
+			"The workers left. They took all their tools and one of yours.",
+			"It is done on the day that they promised. They are as surprised as you are.",
+			"They left a paper with 40 pages. Page one says that you read it.",
+			"It works. Nobody touches it now, not even to clean it."
+		],
+		"absurd": [
+			"The cat looked at the work and signed the paper.",
+			"One worker still stands in the hall. Nobody ordered him."
+		]
+	},
+	"water_leak": {
+		"fact": "A pipe of the water cooling leaks. The plumber needs {hours} hours, until {until}, and ${cost}. Until then, only the air units on the racks cool the hall.",
+		"dry": [
+			"The water found the one place that the drawing does not show.",
+			"The hall was built to get wet. The servers were not.",
+			"It is a small leak. The word 'small' comes from the plumber, who is paid by the hour.",
+			"The drain in the floor waited 60 years for this day."
+		],
+		"absurd": [
+			"A fish came to look. It left a good review.",
+			"The puddle has the shape of a country, and it asks for a flag."
+		]
+	},
+	"leak_fixed": {
+		"fact": "The pipe is dry, and the water cooling works again.",
+		"dry": [
+			"The plumber used one new ring. It costs 40 cents, and the bill does not say so.",
+			"The floor is clean now. It is the first good thing about the leak.",
+			"The water goes in a circle again. It is happy with less than you are."
+		],
+		"absurd": [
+			"The bucket was retired with honors.",
+			"The puddle left without a word. It had plans."
+		]
+	},
+	"hall_load": {
+		"fact": "The hall uses {percent} percent of its contract of {kw} kW. Above it, the main breaker trips. The program Power has a larger contract and the water cooling.",
+		"dry": [
+			"The last kilowatts are the loud ones.",
+			"Voltwell Power called. They only wanted to say that they can see you.",
+			"There is still room for a kettle. There is no room for two."
+		],
+		"absurd": [
+			"The meter turns so fast that it asked for a helmet.",
+			"The breaker sends its regards, and a date."
+		]
 	}
 }

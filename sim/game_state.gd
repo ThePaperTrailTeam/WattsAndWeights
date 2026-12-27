@@ -21,7 +21,7 @@ signal changed
 ## `ups_empty`: `rack` and `site`.
 ## The hall only: `power_line_cut`: `hours`, `until`, while the second line carries it. `generator_on`. `generator_test`:
 ## `cost`. `power_work_done`: `work` as an id of `HallPower.WORKS`, and its `name`. `water_leak`: `hours`, `until`, `cost`.
-## `leak_fixed`.
+## `leak_fixed`. `hall_load`: `percent` of the contract of `kw`.
 ## `contract_offer`: `customer` as a key, `users`, `quality`. `contract_down`: `customer`, `free` as
 ## the free hours of this month. `contract_penalty`: `customer`, `cost` of each hour, one time in a
 ## month. `contract_left` and `contract_done`: `customer`.
@@ -2956,6 +2956,12 @@ func _mail_event(event: Dictionary) -> void:
 			# The letters of the power company are only about the street of the office.
 			if event["site"] == Site.OFFICE:
 				mailbox.add("power_cut", {"hours": event["hours"], "until": event["until"]}, hour)
+		"hall_load":
+			mailbox.add("hall_load", {"percent": event["percent"], "kw": event["kw"]}, hour)
+		"water_leak":
+			mailbox.add("water_leak", {"hours": event["hours"], "until": event["until"], "cost": event["cost"]}, hour)
+		"generator_test":
+			mailbox.add("generator_test", {"cost": event["cost"]}, hour)
 		"goal_done":
 			mailbox.add("goal_" + event["goal"], {}, hour)
 

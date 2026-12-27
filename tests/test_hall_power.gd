@@ -216,6 +216,34 @@ func test_the_generator_runs_a_test_on_the_first_day_of_a_month() -> void:
 	near(s.ledger.day_total(60, "power"), -HallPower.TEST_COST, 0.001, "its fuel")
 
 
+func test_a_full_contract_brings_one_letter() -> void:
+	var s: GameState = _hall(8)
+	for i: int in 25:
+		_add(s, Site.HALL)
+	_rent_all(s)
+	s.step_hour()
+	equal(_of("hall_load").size(), 0, "43,750 W are 87 percent")
+	_add(s, Site.HALL)
+	s.rent_out(s.machines[-1].id)
+	for i: int in 5:
+		s.step_hour()
+	equal(_of("hall_load").size(), 1, "45,500 W are too close, and one letter is enough")
+	equal([_of("hall_load")[0]["percent"], _of("hall_load")[0]["kw"]], [91, 50], "the numbers")
+	equal(_mails(s, "hall_load"), 1, "the mail")
+
+
+func test_a_leak_and_a_test_run_bring_a_mail() -> void:
+	var s: GameState = _hall(1)
+	_give(s, HallPower.GENERATOR)
+	s.hour = 60 * 24
+	_until(s, 60 * 24 + HallPower.TEST_HOUR)
+	equal(_mails(s, "generator_test"), 1, "the test run")
+	_give(s, HallPower.WATER)
+	s.hour = HallPower.leak(SEED, 3 * HallPower.LEAK_DAYS * 24).x - 1
+	s.step_hour()
+	equal(_mails(s, "water_leak"), 1, "the leak")
+
+
 func test_the_costs_are_in_the_ledger_and_in_the_profit() -> void:
 	var s: GameState = _hall(1)
 	_give(s, HallPower.CONTRACT)
@@ -333,6 +361,10 @@ func _copy(s: GameState, d: Dictionary) -> GameState:
 
 func _of(type: String) -> Array[Dictionary]:
 	return _events.filter(func(event: Dictionary) -> bool: return event["type"] == type)
+
+
+func _mails(s: GameState, key: String) -> int:
+	return s.mailbox.mails().filter(func(mail: Dictionary) -> bool: return mail["key"] == key).size()
 
 
 ## Moves the time to the hour in which a cut starts. `is_harbor` is the kind of the cut.

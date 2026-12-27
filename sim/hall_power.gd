@@ -48,6 +48,9 @@ const LEAST_W: float = 10000.0
 const TEST_HOUR: int = 10
 const TEST_COST: float = 40.0
 
+## Above this part of the contract, the power company writes a letter. It comes one time for each contract.
+const FULL_PART: float = 0.9
+
 const DAY: int = 24
 
 var contract_w: float = SiteKind.HALL_LIMIT_W
@@ -62,6 +65,8 @@ var water_since: int = 0
 var leak_until: int = 0
 ## The hour in which the first line is back while the second line carries the hall, or 0.
 var line_out_until: int = 0
+## The contract that the last letter about a full contract was for, or 0.
+var told_w: float = 0.0
 ## True while the generator feeds the hall.
 var is_running: bool = false
 ## The last 24 hours, each one at the place of its hour of the day: the watts of the servers, the watts with
@@ -182,6 +187,10 @@ func step(hour: int, seed_value: int) -> Array[Dictionary]:
 			leak_until = time.y
 			events.append({"type": "water_leak", "hours": time.y - time.x, "until": "%02d:00" % (time.y % DAY),
 				"cost": roundi(LEAK_COST)})
+	var part: float = loads[(hour + DAY - 1) % DAY] / contract_w
+	if part >= FULL_PART and told_w != contract_w:
+		told_w = contract_w
+		events.append({"type": "hall_load", "percent": floori(part * 100.0), "kw": roundi(contract_w / 1000.0)})
 	if has_generator and not is_running and hour % DAY == TEST_HOUR and GameState._iso_date(hour).ends_with("-01"):
 		events.append({"type": "generator_test", "cost": roundi(TEST_COST)})
 	return events
@@ -208,7 +217,7 @@ func to_dict() -> Dictionary:
 	return {
 		"contract_w": contract_w, "water": has_water, "line": has_line, "generator": has_generator,
 		"works": works.duplicate(), "water_since": water_since, "leak_until": leak_until,
-		"line_out_until": line_out_until, "running": is_running, "servers": Array(servers), "loads": Array(loads),
+		"line_out_until": line_out_until, "told_w": told_w, "running": is_running, "servers": Array(servers), "loads": Array(loads),
 		"limits": Array(limits),
 	}
 
@@ -228,6 +237,7 @@ static func from_dict(entry: Variant, now: int) -> HallPower:
 	made.water_since = read.integer(d, "water_since", 0, now)
 	made.leak_until = read.integer(d, "leak_until", 0, now + LEAK_HIGH)
 	made.line_out_until = read.integer(d, "line_out_until", 0, now + FaultBook.CUT_HIGH)
+	made.told_w = read.number(d, "told_w", 0.0, MOST_W)
 	made.is_running = read.flag(d, "running")
 	var ordered: Dictionary = read.dictionary(d, "works")
 	for work: Variant in ordered:

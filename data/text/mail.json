@@ -639,5 +639,71 @@
 			"subject": "Ten thousand",
 			"body": "10,000 dollars each day. I did the sum on paper, because my calculator is in your old garage.\n\nDo you remember the first PC? It tripped the breaker and we both said 'interesting'. Today you have a hall that you can see from the harbor at night.\n\nI bought a fish and two chairs. Come out when you have an evening. Nobody will notice the smell.\n\nRobin"
 		}
+	],
+	"hall_load": [
+		{
+			"from": "Voltwell Power",
+			"subject": "You use {percent}% of your contract",
+			"body": "The hall on Harbor Road uses {percent} percent of its {kw} kW.\n\nThis is not a complaint. We like you. You are the third largest customer of the street, after the crane and the bakery.\n\nWe can give you more. The workers need ten days, so order it before you need it. You pay for it also when you do not use it. We find this part very good.\n\nVoltwell Power"
+		},
+		{
+			"from": "Voltwell Power",
+			"subject": "A short word about {kw} kW",
+			"body": "Your contract says {kw} kW, and your hall uses {percent} percent of it.\n\nThe rest is not a gift. It is for the moment when all your machines start at the same time. We saw this moment once, in another town. The town was very interested too.\n\nMore power takes ten days. A cooling with water draws less, and we should not tell you that.\n\nVoltwell Power"
+		},
+		{
+			"from": "Voltwell Power",
+			"subject": "Our needle and your hall",
+			"body": "We have a needle for each large customer. Yours is at {percent} percent of {kw} kW, and it touches the red part.\n\nThe red part is only paint. The breaker in your hall is not.\n\nThe program Power on your computer sends us the order. A person then reads it, and gets a shovel.\n\nVoltwell Power"
+		},
+		{
+			"from": "Maureen, Harbor Road Cold Store",
+			"subject": "My lamps",
+			"body": "Your hall uses {percent} percent of its {kw} kW. I know it because my lamps next door get a little darker when you are busy. They are very pretty like this, but I sell fish.\n\nThe fish used half of your power, and they were 90 tons.\n\nAsk Voltwell for a larger contract. They come with a small excavator, and Desmond wants to watch.\n\nMaureen"
+		}
+	],
+	"water_leak": [
+		{
+			"from": "Basalt & Daughter, Plumbing",
+			"subject": "Incident report: water, on the floor",
+			"body": "What happened: a pipe of your cooling leaks.\n\nWhere: at the wall, low, behind the thing that is hard to move.\n\nWhy: a rubber ring was tired.\n\nWhat we do: we close the water and put in a new ring. We need {hours} hours, until {until}, and it costs {cost} dollars.\n\nWhat you do: please do not turn the wheel. You turned the wheel last time.\n\nBasalt & Daughter"
+		},
+		{
+			"from": "Basalt & Daughter, Plumbing",
+			"subject": "Incident report: not our joint",
+			"body": "A joint of your cooling is open. It is not one of ours. Ours are the straight ones.\n\nNo server got wet. One server got a look at it, and it is slower now. That is the heat, because the water is closed until {until}.\n\nTime: {hours} hours. Price: {cost} dollars. Lesson: none, but we write 'lesson' on each report.\n\nBasalt & Daughter"
+		},
+		{
+			"from": "Basalt & Daughter, Plumbing",
+			"subject": "Incident report: about 40 liters",
+			"body": "About 40 liters of water left your cooling and took the drain in the floor. This was the correct way out. We want to thank the drain.\n\nWe work until {until}. That is {hours} hours, for {cost} dollars.\n\nIf your racks still have their air units, they help now. If you sold the idea of air units as 'the past', this is a good hour to be quiet.\n\nBasalt & Daughter"
+		},
+		{
+			"from": "Basalt & Daughter, Plumbing",
+			"subject": "Incident report: a very small fish",
+			"body": "We opened the pipe that leaks and found a very small fish. Your loop is closed, and it has no way in. We did not write this in the official part.\n\nOfficial part: the seal is broken. We need {hours} hours, until {until}. It costs {cost} dollars.\n\nThe fish is fine. It is now in the harbor, and it has a story.\n\nBasalt & Daughter"
+		}
+	],
+	"generator_test": [
+		{
+			"from": "Dale, Voltwell Power",
+			"subject": "The test run",
+			"body": "The generator had its test run today. It costs {cost} dollars of fuel, and it proves that it starts when nobody needs it.\n\nThe rules say that somebody from Voltwell must stand next to it and listen for a strange noise. That is me now. It is a ship engine in a room for fish. I would like to know what a normal noise is.\n\nI wrote 'good' on the list.\n\nDale"
+		},
+		{
+			"from": "Harbor Office",
+			"subject": "A signal at 10:00",
+			"body": "At 10:00 we heard one long, low tone from Harbor Road. In our book, this means: 'I am a large ship, and I leave now.'\n\nTwo boats made room for you.\n\nWe understand that it is a test, that it is each month, and that it costs you {cost} dollars. It costs us a ferry with 60 tourists who waved at a wall.\n\nPlease call before the next one.\n\nHarbor Office"
+		},
+		{
+			"from": "Maureen, Harbor Road Cold Store",
+			"subject": "Your engine",
+			"body": "Your engine ran at 10:00. I know this engine. It comes from the trawler of my uncle, and it never started on a Monday.\n\nIt starts for you each month, for {cost} dollars of fuel. My uncle heard this and had to sit down.\n\nIf it stops, hit the left side. Do not hit the right side.\n\nMaureen"
+		},
+		{
+			"from": "Cindergate Insurance",
+			"subject": "The test of the month",
+			"body": "We received the paper for the test of your generator. It ran for ten minutes, it used {cost} dollars of fuel, and it passed.\n\nThe box 'Did it work in a real power cut?' is empty. Please do not fill it in with 'we will see'.\n\nThe box for remarks says 'loud'. We accept this.\n\nCindergate Insurance"
+		}
 	]
 }

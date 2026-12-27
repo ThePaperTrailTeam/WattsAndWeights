@@ -33,6 +33,7 @@ const IMPORTANT: Array[String] = [
 	"breaker_tripped", "supply_overload", "training_done", "first_dollar", "cash_negative",
 	"office_tripped", "power_cut", "contract_offer", "contract_down", "copies_here", "api_slow",
 	"loan_late",
+	"water_leak",
 ]
 ## A dead part is important only for the first times. Later, the player knows it, and an office with
 ## many PCs would stop too often.
@@ -66,6 +67,12 @@ const NOTES: Dictionary[String, Array] = {
 	"loan_offer": ["The bank has a loan for you.", "Read the mail", "computer/mail"],
 	"loan_late": ["Too little cash for the bank. The fee is ${fee}.", "Read the mail", "computer/mail"],
 	"loan_done": ["The loan is paid back.", "Go to the finances", "computer/finances"],
+	"power_line_cut": ["One line of the hall is out until {until}.", "Show the power", "computer/power"],
+	"generator_on": ["The generator feeds the hall.", "Show the power", "computer/power"],
+	"power_work_done": ["{name} is ready.", "Show the power", "computer/power"],
+	"water_leak": ["A pipe in the hall leaks until {until}.", "Show the power", "computer/power"],
+	"leak_fixed": ["The water in the hall runs again.", "Show the power", "computer/power"],
+	"hall_load": ["The hall uses {percent}% of its power.", "Show the power", "computer/power"],
 	"copies_here": ["New servers in the hall: {count}.", "", ""],
 }
 

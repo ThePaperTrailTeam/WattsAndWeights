@@ -40,6 +40,13 @@ const EVENT_FIELDS: Dictionary = {
 	"contract_left": ["company"],
 	"contract_done": ["company"],
 	"api_slow": ["part"],
+	"power_line_cut": ["hours", "until"],
+	"generator_on": [],
+	"generator_test": ["cost"],
+	"power_work_done": ["name"],
+	"water_leak": ["hours", "until", "cost"],
+	"leak_fixed": [],
+	"hall_load": ["percent", "kw"],
 }
 const CHAT_RANGES: Array[String] = ["0", "20", "40", "60", "80"]
 const REPAIRS_FILE: String = "res://data/text/repairs.json"
