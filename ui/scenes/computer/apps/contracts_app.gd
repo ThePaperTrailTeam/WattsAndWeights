@@ -94,7 +94,7 @@ func refresh() -> void:
 	if key == _key:
 		return
 	_key = key
-	room_label.text = "The office can serve %s users now. Your contracts promise %s." % [
+	room_label.text = "Your PCs in racks can serve %s users now. Your contracts promise %s." % [
 		UiKit.count(floori(_state.office_capacity())), UiKit.count(_state.promised_users())]
 	list.show_rows(rows)
 	if _selected() == null:
@@ -146,7 +146,7 @@ func _show_item() -> void:
 		return
 	name_label.text = company(one)
 	letter_label.text = (texts.get(one.customer, {}) as Dictionary).get("letter", "")
-	terms_label.text = ("The PCs of the office serve %s users at all hours, with a model of quality %d or more. " \
+	terms_label.text = ("Your PCs in racks serve %s users at all hours, with a model of quality %d or more. " \
 			+ "The company pays %s a day for %d days, and more for a better model. In each month of 30 days, %d hours down are free. " \
 			+ "Each hour after that costs %s. After %d hours down, the company leaves.") % [
 				UiKit.count(one.users), one.quality, UiKit.money(_state.contract_pay(one) * 24.0), Contract.TERM_DAYS,

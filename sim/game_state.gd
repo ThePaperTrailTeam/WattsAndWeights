@@ -890,7 +890,7 @@ func _team_problem(ids: Array[int]) -> String:
 		if machine == null:
 			return _no_machine(ids[index])
 		if ids.size() > 1 and not find_site(machine.site_id).has_racks():
-			return "%s is in the garage. Only PCs in the office can train one model together." % machine.name
+			return "%s is in the garage. Only PCs in racks can train one model together." % machine.name
 		var first: Machine = find_machine(ids[0])
 		if machine.site_id != first.site_id:
 			return "%s is in the %s, but %s is in the %s. All PCs of a run stand in one place." % [
