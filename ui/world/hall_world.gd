@@ -408,6 +408,12 @@ func _make_control_things() -> void:
 	OfficeProps.jacket(b, seat, Color(0.42, 0.26, 0.05))
 	WorldProps.mug(b, WorldBatch.place(Vector3(2.98, top, -0.66), Vector3(0.0, 100.0, 0.0)))
 	OfficeProps.papers(b, WorldBatch.place(Vector3(3.3, top, -0.62), Vector3(0.0, 170.0, 0.0)), 7)
+	# Its label, and the plug of its cable.
+	var rear: Transform3D = HallLayout.monitor_place() * WorldBatch.place(Vector3(0.0, 0.262, -0.2105), Vector3(0.0, 180.0, 0.0))
+	b.box(Vector3(0.07, 0.036, 0.001), WorldMats.paint(Color(0.72, 0.72, 0.68), 0.5), Vector3(-0.04, 0.06, 0.0), 0.0, Vector3.ZERO, rear)
+	for line: int in 3:
+		b.box(Vector3(0.056 - 0.012 * float(line), 0.003, 0.0004), OfficeProps.black(), Vector3(-0.04, 0.07 - 0.009 * float(line), 0.0007), 0.0, Vector3.ZERO, rear)
+	b.box(Vector3(0.036, 0.026, 0.014), OfficeProps.black(), Vector3(0.05, 0.055, 0.005), 0.003, Vector3.ZERO, rear)
 	b.rod(0.004, 0.14, WorldMats.paint(Color(0.05, 0.09, 0.3), 0.3), Vector3(3.34, top + 0.014, -0.6), Vector3(90.0, 40.0, 0.0), 8)
 	WorldProps.plant(b, WorldBatch.place(Vector3(4.12, top, -0.36), Vector3(0.0, 40.0, 0.0)))
 	OfficeProps.bin(b, Transform3D(Basis.IDENTITY, Vector3(4.55, 0.0, -0.5)))
