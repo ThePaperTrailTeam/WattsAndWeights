@@ -2,6 +2,7 @@ class_name StaffRules
 extends RefCounted
 ## The people of the office and of the hall, their wages, and the repairs of the technicians. `RepairCrew` knows who
 ## can start which PC.
+## Its event is `pc_fixed`: the technician changed the dead part. `machine`, `machine_id`, `part`, and `person` as a key.
 
 
 ## The person with this job. Null if the desk is free.

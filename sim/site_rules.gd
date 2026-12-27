@@ -1,6 +1,8 @@
 class_name SiteRules
 extends RefCounted
 ## The office and the hall: their offers, the move, their rent, and the things that they can buy.
+## Its events are `office_offer`: the mail with the offer of the office is there. It has no values.
+## `hall_offer` is the same for the hall.
 
 
 ## Opens the office with one empty rack. `rent_office` takes the money for it.

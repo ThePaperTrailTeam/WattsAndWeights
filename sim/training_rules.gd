@@ -1,6 +1,7 @@
 class_name TrainingRules
 extends RefCounted
 ## The runs that train a model, on one PC or on a team of PCs in racks.
+## Its event is `training_done`: `name`, `quality`, `model_id`.
 
 
 ## The hours of training work that a machine of this temperature does in one hour.

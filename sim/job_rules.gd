@@ -1,6 +1,7 @@
 class_name JobRules
 extends RefCounted
 ## The jobs of a PC: to serve the live model and to rent its card out. Also the model that is on sale and its price.
+## Its event is `supply_overload`: `machine`, `watts`, `capacity`.
 
 
 ## Why this machine cannot serve, or an empty text.

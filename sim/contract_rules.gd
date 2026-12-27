@@ -1,6 +1,10 @@
 class_name ContractRules
 extends RefCounted
 ## The contracts with companies: the offers, the signature, and the money of each hour.
+## Its events are:
+## `contract_offer`: `customer` as a key, `users`, `quality`. `contract_down`: `customer`, `free` as
+## the free hours of this month. `contract_penalty`: `customer`, `cost` of each hour, one time in a
+## month. `contract_left` and `contract_done`: `customer`.
 
 
 # ---------------------------------------------------------------- the contracts

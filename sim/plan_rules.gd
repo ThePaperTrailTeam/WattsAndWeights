@@ -1,6 +1,7 @@
 class_name PlanRules
 extends RefCounted
 ## The server plans, and the copies that the hall gets. `PlanBook` has the plans and the orders.
+## Its event is `copies_here`: `site`, `name` of the plan, `count`, `rack` of the first copy, and `machine_ids`.
 
 
 ## Why the player cannot save these parts as a plan, or an empty text.

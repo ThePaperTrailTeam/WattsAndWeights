@@ -7,34 +7,11 @@ extends RefCounted
 ## Comes one time after each hour, and after each command that succeeds.
 signal changed
 ## Comes before `changed`, when the state is complete. A listener can send a command.
-## An event has `type`, `hour`, and the values for its text:
-## `breaker_tripped`: `watts`, `limit`. It is the breaker of the garage.
-## `office_tripped`: `watts`, `limit`, `site`, and `rack`, which is 0 for the main breaker. It is a
-## breaker of the office or of the hall, and `site` is the id of the place.
-## `supply_overload`: `machine`, `watts`, `capacity`.
-## `training_done`: `name`, `quality`, `model_id`.
+## An event has `type`, `hour`, and the values for its text. The file of each area names its events. The events
+## of this file are:
 ## `first_dollar`: `name` of the model.
 ## `cash_negative`: `cash`. It comes again only after the cash was above zero.
-## `pc_fault`: a part of a PC in a rack died. `machine`, `machine_id`, `part`, and `has_spare`.
-## `pc_fixed`: the technician changed the dead part. `machine`, `machine_id`, `part`, and `person` as a key.
-## `power_cut`: `hours`, `until` as a time of the day, and `site`. `power_back`: `site`.
-## `ups_empty`: `rack` and `site`.
-## The hall only: `power_line_cut`: `hours`, `until`, while the second line carries it. `generator_on`. `generator_test`:
-## `cost`. `power_work_done`: `work` as an id of `HallPower.WORKS`, and its `name`. `water_leak`: `hours`, `until`, `cost`.
-## `leak_fixed`. `hall_load`: `percent` of the contract of `kw`.
-## `contract_offer`: `customer` as a key, `users`, `quality`. `contract_down`: `customer`, `free` as
-## the free hours of this month. `contract_penalty`: `customer`, `cost` of each hour, one time in a
-## month. `contract_left` and `contract_done`: `customer`.
-## `office_offer`: the mail with the offer of the office is there. It has no values. `hall_offer` is the same
-## for the hall.
 ## `goal_done`: `goal`, an id of `Goals`. It comes one time for each goal.
-## `delivery`: `count` of all parts of this morning, and `names` as one text.
-## `line_out`: `provider`, `hours`, `until` as a time of the day. With a second line, it is
-## `line_second`, also with the provider `second`.
-## `line_back`, `second_ready`, `second_ended`: `provider`.
-## `line_changed`: `provider`, `users`.
-## `loan_offer`: the mail with the offer of the bank is there. `loan_late`: `payment` with all fees, `fee`, `times`
-## in a row, and `until` as a date. `loan_done`: `cost` of the loan that is paid back.
 signal happened(event: Dictionary)
 
 ## Limits for the values in a save.

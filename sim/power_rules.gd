@@ -1,6 +1,11 @@
 class_name PowerRules
 extends RefCounted
 ## The breakers and the UPS of each place, and the commands for the power of the hall. `HallPower` has the works.
+## Its events are:
+## `breaker_tripped`: `watts`, `limit`. It is the breaker of the garage.
+## `office_tripped`: `watts`, `limit`, `site`, and `rack`, which is 0 for the main breaker. It is a
+## breaker of the office or of the hall, and `site` is the id of the place.
+## `ups_empty`: `rack` and `site`.
 
 
 ## Above this many watts, the breaker of this place trips.

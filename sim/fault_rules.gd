@@ -1,6 +1,12 @@
 class_name FaultRules
 extends RefCounted
 ## The dead parts, the power cuts, and the events of the hall power, at the end of each hour. `FaultBook` says when.
+## Its events are:
+## `pc_fault`: a part of a PC in a rack died. `machine`, `machine_id`, `part`, and `has_spare`.
+## `power_cut`: `hours`, `until` as a time of the day, and `site`. `power_back`: `site`.
+## The hall only: `power_line_cut`: `hours`, `until`, while the second line carries it. `generator_on`. `generator_test`:
+## `cost`. `power_work_done`: `work` as an id of `HallPower.WORKS`, and its `name`. `water_leak`: `hours`, `until`, `cost`.
+## `leak_fixed`. `hall_load`: `percent` of the contract of `kw`.
 
 
 ## The faults and the power cuts of the places with racks, at the end of the hour.

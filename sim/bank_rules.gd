@@ -1,6 +1,8 @@
 class_name BankRules
 extends RefCounted
 ## The loan: the offer, the payments, and the letters. `Bank` calculates the money.
+## Its events are `loan_offer`: the mail with the offer of the bank is there. `loan_late`: `payment` with all fees,
+## `fee`, `times` in a row, and `until` as a date. `loan_done`: `cost` of the loan that is paid back.
 
 ## The letters of the bank about missed payments in a row.
 const LOAN_LETTERS: int = 4

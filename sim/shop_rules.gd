@@ -1,6 +1,7 @@
 class_name ShopRules
 extends RefCounted
 ## The orders of parts, and the delivery on the next morning.
+## Its event is `delivery`: `count` of all parts of this morning, and `names` as one text.
 
 ## A delivery with more types of parts than this does not name each one.
 const MAX_DELIVERY_NAMES: int = 3

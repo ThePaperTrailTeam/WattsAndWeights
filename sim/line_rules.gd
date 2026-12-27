@@ -1,6 +1,11 @@
 class_name LineRules
 extends RefCounted
 ## The commands for the internet lines, and the ports of the router. `Internet` has the lines and their outages.
+## Its events come from `Internet`:
+## `line_out`: `provider`, `hours`, `until` as a time of the day. With a second line, it is
+## `line_second`, also with the provider `second`.
+## `line_back`, `second_ready`, `second_ended`: `provider`.
+## `line_changed`: `provider`, `users`.
 
 
 ## Why the player cannot order this internet plan now, or an empty text.

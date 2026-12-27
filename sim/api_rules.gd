@@ -1,6 +1,7 @@
 class_name ApiRules
 extends RefCounted
 ## The commands of the API, and its requests and money in each hour. `ApiDesk` has the customers.
+## Its event is `api_slow`: the API answered only `part` percent of its requests of the day.
 
 
 ## Why the API cannot open now, or an empty text.
