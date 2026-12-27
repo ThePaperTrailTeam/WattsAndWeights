@@ -1348,5 +1348,24 @@
 			"efficiency": 0.35,
 			"fans": 0
 		}
+	},
+	{
+		"id": "nvidia_rtx_pro_6000_server",
+		"type": "gpu",
+		"name": "RTX PRO 6000 Blackwell Server Edition",
+		"maker": "NVIDIA",
+		"launch": "2025-03-18",
+		"price": 8500,
+		"watts": 600,
+		"source": "https://lenovopress.lenovo.com/lp2263-thinksystem-nvidia-rtx-pro-6000-blackwell-server-edition-pcie-gen5-gpu",
+		"specs": {
+			"vram_gb": 96,
+			"tflops": 120,
+			"bandwidth_gbs": 1597,
+			"length_mm": 267,
+			"slots": 2,
+			"efficiency": 0.24,
+			"fans": 0
+		}
 	}
 ]
