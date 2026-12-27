@@ -208,12 +208,16 @@ is slow, lower the light in the video options.
   night technician for the hall
 - Power for the hall: a contract in steps up to 100 kW, water cooling, a second
   line, and a generator
+- Six rival companies that train, sell, and go broke with the same formulas as
+  you. They start price wars, copy your product, and send very polite lawyers
+- Fame, trust, and six groups of users, with a free plan, partners, and models
+  that you give to everybody
 - A bank with one loan for the hall, and with letters that get less polite
 - 32 goals on the sticky note
 - Shutters 99: shop, inventory, finances, models, chat, mail, news, store,
   odd jobs, internet, goals, and display settings. The office adds contracts,
-  the network, and people
-- 28 things in the store, 92 news items, and 66 mails. Most jokes are dry
+  the network, and people, and your first dollar adds the rivals
+- 28 things in the store, 121 news items, and 67 mails. Most jokes are dry
 - 7 speeds, from paused to 100 times
 - A garage door as the main menu. It rolls up, and you walk in. The light below
   it grows with the number of your PCs
@@ -226,7 +230,7 @@ is slow, lower the light in the video options.
 ## What is not there yet
 
 - The full catalog of parts. The design plans 720, and this version has 452
-- Rivals and research
+- Research
 - A run on Windows and Linux. We only checked the files
 
 ## Build from source

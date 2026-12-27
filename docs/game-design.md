@@ -131,7 +131,7 @@ last PCs, and no goal after the guide. These four things close them.
   A mail of Garage 2 tells about it on day 25, because a player who does not know it has
   nothing useful to buy.
 - **Goals:** eleven goals lead from the second PC to a full garage. One shows at a time.
-- **Call:** fame, which brings more users to a good model, comes with the rivals.
+- **Fame** brings the users of a good model faster. Chapter 10 has its rules.
 
 ### The move to the hall
 
@@ -187,6 +187,7 @@ last PCs, and no goal after the guide. These four things close them.
   a full one. A hall that is busy with the API earns about as much as the same users in contracts.
 - **The program API** opens and closes it, sets the price, and shows the 24 hours in a chart: the
   requests with and without an answer, and the room of the hall.
+- **The effect `api_demand`** of an area changes how many customers want it.
 - **An old save** has a closed API.
 
 ### The bank loan
@@ -658,7 +659,7 @@ Electricity prices change by hour and by season.
 ### Users
 
 - Six groups: students, hobby users, programmers, writers, small companies, and
-  large companies. Each group values quality, price, speed, and trust differently.
+  large companies. Each group values quality, price, trust, and fame differently. Speed comes later.
 - Users arrive through fame, articles, and other users. They leave because of slow
   answers, downtime, a better rival, or lost trust.
 - Demand has a daily wave, so the evening peak finds the weak point.
@@ -708,6 +709,30 @@ Search for each name before release, because a real company can have it.
 - Difficulty changes their starting money and skill, not the rules.
 
 Garage 2 carries the story. The friend can become a partner, a rival, or a warning.
+
+### What the rivals do now
+
+- **One decision each week.** A company sells, pays, buys cards, and ends a training run with the formulas of the
+  player. `data/rivals.json` has the money, the cards, and the risk of each one. All luck comes from the seed.
+- **A company can close.** It closes after six weeks with no money. In six test games, only Quickdraw closed,
+  because it buys on credit. The richest company buys the cards of a closed one. Garage 2 never closes, and
+  it waits when it is more than 4 points in front of the player.
+- **The usual quality** is the mean of the open companies. A model near it has the usual users. In 2020, 32
+  points below it is still usual. This number falls to 12 in 540 days. Each point after that takes 2.5 percent of
+  the users, up to 40 percent. More than 12 points above it brings 2.5 percent for each point, up to 50 percent.
+- **Against the player:** nothing before day 120. After it, a chance of 40 percent every four weeks for one thing.
+  Openfield starts a price war (a fair price is 8 percent lower for 21 days). Omnivast copies the product (8 percent
+  fewer users for 30 days). A company with a closed model sends a lawyer when the player has a quality of 45.
+- **A letter of a lawyer** costs three days of profit. With no payment in 7 days, a judge decides. The player wins 55
+  percent of the cases and gets 5 points of trust. A lost case costs two times the price and 5 points of trust.
+- **For the player:** a report about a company for 60 days, one partnership of 90 days at a time with one effect for
+  each company, a free plan, and an old model that everybody can load. The rivals learn from such a model.
+- **Fame and trust** go from 0 to 100, and a new company has 10 and 60. With fame 100, new users come 50
+  percent faster. A company with the usual fame, trust, and quality has exactly the users of a game with no rivals.
+- **The program Rivals** comes with the first dollar. It has the companies, the six groups of users, and the name of
+  the player with the reason of each change.
+- **An old save** gets companies that are as old as its game.
+- **Call:** a player cannot buy a rival or sell to one before the investors come.
 
 ## 11. Events
 
@@ -813,7 +838,8 @@ How the system works:
   the player goes away or when the breaker trips, and a save never has it.
 - **The mail** tells the story of Garage 2, and it holds the bills and the receipts. The
   icon has the number of new mails.
-- **The news** has one new item each 3 days. The seed of the game selects it.
+- **The news** has one new item each 3 days. The seed of the game selects it. It also tells what a rival really did,
+  and a company that is closed announces nothing more.
 - **A breaker trip loses nothing.** The windows, a price that is not finished, and an open
   question are the same after the reset.
 - **The Begin menu shows one tip,** a different one each time.
