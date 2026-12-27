@@ -67,6 +67,45 @@ func test_the_alerts_of_the_hall_lead_to_the_hall() -> void:
 	check(Alerts.list(s)[0].text.contains("The hall has no power"), Alerts.list(s)[0].text)
 
 
+func test_the_alerts_of_the_power_of_the_hall() -> void:
+	var s: GameState = _state(2)
+	var hall: Site = s.find_site(Site.HALL)
+	var power: HallPower = hall.power
+	var kinds: Callable = func() -> Array:
+		return Alerts.list(s).filter(func(one: Alerts.Alert) -> bool: return one.path == "computer/power").map(
+				func(one: Alerts.Alert) -> String: return one.kind)
+	equal(kinds.call(), [], "all is well")
+	power.has_water = true
+	power.leak_until = s.hour + 3
+	equal(kinds.call(), ["leak"], "a leak")
+	power.leak_until = 0
+	power.has_line = true
+	power.line_out_until = s.hour + 3
+	equal(kinds.call(), ["second"], "the second line")
+	power.line_out_until = 0
+	power.has_generator = true
+	power.is_running = true
+	hall.cut_until = s.hour + 3
+	equal(kinds.call(), ["generator"], "the generator, and no line for the cut")
+	check(not Alerts.list(s).any(func(one: Alerts.Alert) -> bool: return one.kind == "cut"), "no line for the cut")
+	power.is_running = false
+	hall.cut_until = 0
+	s.machines[1].load_watts = 60000.0
+	equal(kinds.call(), ["load"], "a contract that is too small")
+	power.contract_w = 100000.0
+	equal(kinds.call(), [], "a larger one")
+
+
+func test_the_hot_servers_of_the_hall_share_one_line() -> void:
+	var s: GameState = _state(3)
+	for index: int in [1, 2, 3]:
+		s.machines[index].job = Machine.Job.SERVE
+		s.machines[index].load_watts = 9000.0 + 1000.0 * index
+	var hot: Array = Alerts.list(s).filter(func(one: Alerts.Alert) -> bool: return one.kind == "hot")
+	equal(hot.size(), 1, "one line")
+	check(hot[0].text.begins_with("3 servers") and hot[0].is_red, hot[0].text)
+
+
 func test_the_paper_of_a_server_shows_its_rack() -> void:
 	var s: GameState = _state(2, 10)
 	var server: Machine = s.machines[1]

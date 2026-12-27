@@ -163,14 +163,13 @@ static func state_text(state: GameState) -> String:
 	if not site.breaker_on:
 		return "The main breaker of the hall is off."
 	if power.is_running:
-		return "The generator feeds the hall until %s. The fuel costs %s each hour." % [
-				_time(site.cut_until), UiKit.money(power.fuel_per_hour(state.power_watts(Site.HALL)))]
+		return PowerWords.generator(site, state.power_watts(Site.HALL))
 	if site.is_cut():
 		return PowerWords.cut(site) + (" The generator starts." if power.has_generator else "")
 	if power.leak_until > 0:
-		return "A water pipe leaks. The plumber is done at %s." % _time(power.leak_until)
+		return PowerWords.leak(power)
 	if power.line_out_until > 0:
-		return "The second line feeds the hall. The first one is back at %s." % _time(power.line_out_until)
+		return PowerWords.second_line(power)
 	var part: float = state.power_watts(Site.HALL) / site.limit_w()
 	if part >= NEAR:
 		return "The hall draws %d percent of its contract. Above 100, the main breaker trips." % floori(part * 100.0)
@@ -332,10 +331,6 @@ func _show_again() -> void:
 	_key = ""
 	refresh()
 	changed.emit()
-
-
-static func _time(hour: int) -> String:
-	return "%02d:00" % (hour % HallPower.DAY)
 
 
 static func _kw(watts: float) -> int:

@@ -10,7 +10,7 @@ const LOAN_DAYS: int = 5
 ## One thing, and the place where the player can correct it.
 class Alert:
 	## `breaker`, `hot`, `cash`, `line`, `cut`, `dead`, `off`, `idle`, `contract`,
-	## `loan`, or `delivery`.
+	## `loan`, `delivery`, `generator`, `leak`, `second`, or `load`.
 	var kind: String
 	## The machine of this alert, or 0.
 	var machine_id: int = 0
@@ -31,11 +31,14 @@ static func list(state: GameState) -> Array[Alert]:
 	for site: Site in state.sites:
 		if site.has_racks():
 			_add_racks(found, site)
+	if state.has_hall():
+		_add_hall_power(found, state)
 	if state.has_office():
 		_add_contracts(found, state)
+	_add_hot_hall(found, state)
 	for machine: Machine in state.machines:
 		var celsius: float = machine.temperature(state.room_of(machine))
-		if celsius > RoomPower.HOT_C:
+		if celsius > RoomPower.HOT_C and machine.site_id != Site.HALL:
 			found.append(_make("hot", "%s is at %d °C. It runs at %d percent of its speed." % [
 				machine.name, roundi(celsius), roundi(RoomPower.speed_factor(celsius) * 100.0)],
 				PowerWords.path(machine), "Go to the rack", true, machine.id))
@@ -102,6 +105,47 @@ static func _add_loan(found: Array[Alert], state: GameState) -> void:
 	found.append(_make("loan", "The bank %s %s on %s. You need %s more." % [
 			"takes" if state.bank.missed == 0 else "tries again and takes", UiKit.money(bill),
 			GameState.date_of(state.bank.due), Money.missing(bill, state.cash)], "computer/bank", "Show the loan", false))
+
+
+## What feeds the hall, what leaks, and a contract that is too small. A power cut and a breaker that is off
+## have their own line.
+static func _add_hall_power(found: Array[Alert], state: GameState) -> void:
+	var site: Site = state.find_site(Site.HALL)
+	var power: HallPower = site.power
+	if power.is_running:
+		found.append(_power("generator", PowerWords.generator(site, state.power_watts(Site.HALL))))
+	if power.leak_until > 0:
+		found.append(_power("leak", PowerWords.leak(power)))
+	if power.line_out_until > 0:
+		found.append(_power("second", PowerWords.second_line(power)))
+	var watts: float = state.full_hall_watts()
+	if watts > power.contract_w:
+		found.append(_power("load", "The servers of the hall can draw %d kW, and the contract has %d. The main breaker trips when all of them work." % [
+				ceili(watts / 1000.0), roundi(power.contract_w / 1000.0)]))
+
+
+static func _power(kind: String, text: String) -> Alert:
+	return _make(kind, text, "computer/power", "Show the power", false)
+
+
+## All hot servers of the hall share one line, because a leak makes 32 of them hot at the same time.
+static func _add_hot_hall(found: Array[Alert], state: GameState) -> void:
+	var hottest: Machine = null
+	var most: float = RoomPower.HOT_C
+	var count: int = 0
+	for machine: Machine in state.machines_in(Site.HALL):
+		var celsius: float = machine.temperature(state.room_of(machine))
+		if celsius > RoomPower.HOT_C:
+			count += 1
+		if celsius > most:
+			most = celsius
+			hottest = machine
+	if hottest == null:
+		return
+	var text: String = "%s is at %d °C. It runs at %d percent of its speed." if count == 1 \
+			else str(count) + " servers in the hall are too hot. %s is at %d °C and runs at %d percent of its speed."
+	found.append(_make("hot", text % [hottest.name, roundi(most), roundi(RoomPower.speed_factor(most) * 100.0)],
+			PowerWords.path(hottest), "Go to the rack", true, hottest.id))
 
 
 ## All contracts with no service share one line.

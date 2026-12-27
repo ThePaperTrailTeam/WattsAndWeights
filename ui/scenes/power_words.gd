@@ -45,6 +45,22 @@ static func cut(site: Site) -> String:
 	return "Power cut until %02d:00." % (site.cut_until % 24)
 
 
+## The generator of the hall, with the time of the end of the cut and the price of its fuel.
+static func generator(site: Site, watts: float) -> String:
+	return "The generator feeds the hall until %02d:00. The fuel costs %s each hour." % [
+			site.cut_until % 24, UiKit.money(site.power.fuel_per_hour(watts))]
+
+
+## A leak in the water cooling of the hall, with the time of its end.
+static func leak(power: HallPower) -> String:
+	return "A water pipe leaks. The plumber is done at %02d:00." % (power.leak_until % 24)
+
+
+## The second line while the first one is dead, with the time of its end.
+static func second_line(power: HallPower) -> String:
+	return "The second line feeds the hall. The first one is back at %02d:00." % (power.line_out_until % 24)
+
+
 ## The name of the dead part of a PC, or an empty text.
 static func dead_name(state: GameState, machine: Machine) -> String:
 	var part: Part = state.catalog.find(machine.dead_part)
