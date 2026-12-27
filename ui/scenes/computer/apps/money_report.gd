@@ -52,11 +52,18 @@ static func cash_by_day(state: GameState) -> PackedFloat64Array:
 
 
 ## The kinds of money that this company has. The office has a rent only after the move, and the API
-## comes with the hall.
+## comes with the hall. The loan shows while it runs, and while the ledger has some of its money.
 static func kinds(state: GameState) -> Array[String]:
 	return Ledger.KINDS.filter(func(kind: String) -> bool:
 		return not kind in ["office", "contracts", "penalties", "wages"] or state.has_office()) \
-			.filter(func(kind: String) -> bool: return kind != "api" or state.has_hall())
+			.filter(func(kind: String) -> bool: return kind != "api" or state.has_hall()) \
+			.filter(func(kind: String) -> bool: return not kind in ["interest", "capital"] or has_bank_money(state))
+
+
+## True if the company has a loan, or if the ledger has money of one.
+static func has_bank_money(state: GameState) -> bool:
+	return state.bank.has_loan() or Array(state.ledger.days()).any(func(day: int) -> bool:
+		return state.ledger.day_total(day, "capital") != 0.0 or state.ledger.day_total(day, "interest") != 0.0)
 
 
 ## The machines that earn money now. The users share the machines, so each one that serves
@@ -111,7 +118,7 @@ static func days_left_text(state: GameState) -> String:
 	if state.cash <= 0.0 and net <= 0.0:
 		return "You have no cash left."
 	if net > 0.0:
-		return "Your cash grows. You earn more than the electricity and the internet cost."
+		return "Your cash grows. You earn more than you pay."
 	if net == 0.0:
 		return "You earn as much as you pay, so your cash does not change."
 	var days: float = days_left(state)
@@ -120,9 +127,11 @@ static func days_left_text(state: GameState) -> String:
 	return "At the loss of now, your cash lasts %s days." % UiKit.count(floori(days))
 
 
-## The API earns much at noon and little at night, so its part is the mean of the day.
+## The API earns much at noon and little at night, so its part is the mean of the day. The payments of a loan
+## take more from the cash than its interest.
 static func _net_per_hour(state: GameState) -> float:
-	return state.net_per_hour() - state.api_money_per_hour() + state.api_money_per_day() / float(DAY)
+	return state.net_per_hour() - state.api_money_per_hour() + state.api_money_per_day() / float(DAY) \
+			+ state.bank.interest_per_hour() - state.bank.payment_per_hour()
 
 
 ## Money with a minus sign for a cost.

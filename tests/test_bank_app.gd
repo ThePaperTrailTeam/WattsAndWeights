@@ -110,6 +110,22 @@ func test_an_alert_tells_about_a_payment_that_the_cash_cannot_pay() -> void:
 	check(has_alert.call(), "always after a missed payment")
 
 
+func test_the_finances_show_the_loan_only_if_there_is_one() -> void:
+	var s: GameState = _state(3000.0)
+	check(not "capital" in MoneyReport.kinds(s) and not "interest" in MoneyReport.kinds(s), "no loan")
+	var before: float = MoneyReport._net_per_hour(s)
+	s.take_loan(50000.0)
+	check("capital" in MoneyReport.kinds(s) and "interest" in MoneyReport.kinds(s), "a loan")
+	near(before - MoneyReport._net_per_hour(s), s.bank.payment / Bank.PERIOD, 1e-6, "the cash pays the full payment")
+	s.hour += 24
+	s.cash = 90000.0
+	equal(s.pay_back_loan(), "", "the loan goes back a day later")
+	check("capital" in MoneyReport.kinds(s), "the ledger still has it")
+	s.hour += Ledger.MAX_DAYS * 24
+	s.ledger.add(s.hour / 24, "income", 1.0)
+	check(not "capital" in MoneyReport.kinds(s), "after 90 days it is gone")
+
+
 func _earn(s: GameState, profit: float) -> void:
 	s.ledger = Ledger.new()
 	for day: int in GameState.PROFIT_DAYS:
