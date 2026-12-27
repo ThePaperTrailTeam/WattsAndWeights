@@ -705,5 +705,26 @@
 			"subject": "The test of the month",
 			"body": "We received the paper for the test of your generator. It ran for ten minutes, it used {cost} dollars of fuel, and it passed.\n\nThe box 'Did it work in a real power cut?' is empty. Please do not fill it in with 'we will see'.\n\nThe box for remarks says 'loud'. We accept this.\n\nCindergate Insurance"
 		}
+	],
+	"goal_more_power": [
+		{
+			"from": "Voltwell Power",
+			"subject": "Welcome to 75 kW",
+			"body": "Your new cable is in the ground, and your contract is 75 kW now.\n\nWith this contract, you get a person. The person is called Ingeborg. She knows your meter by its first name, and she calls when the number is strange. She also calls when it is not strange, because it is a long day.\n\nYou can go up to 100 kW. After that, we must ask the crane.\n\nVoltwell Power"
+		}
+	],
+	"goal_backup_power": [
+		{
+			"from": "Dad",
+			"subject": "A second one",
+			"body": "Your mother says that you now have power for the time when there is no power. This is very sensible. I have a second torch for the day when I cannot find the first one.\n\nI cannot find the second one.\n\nPut a label on yours.\n\nDad"
+		}
+	],
+	"goal_servers_32": [
+		{
+			"from": "Maureen, Harbor Road Cold Store",
+			"subject": "Full",
+			"body": "I looked through the window of the control room. All racks are full, and each one has a light on.\n\nIn 1961, my father filled this hall for the first time. He stood where your chair is, and he said: 'Now we need a larger one.' My mother did not speak to him for a week.\n\nI only want you to know how it starts.\n\nMaureen"
+		}
 	]
 }

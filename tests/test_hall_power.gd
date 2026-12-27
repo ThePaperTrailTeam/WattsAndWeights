@@ -244,6 +244,21 @@ func test_a_leak_and_a_test_run_bring_a_mail() -> void:
 	equal(_mails(s, "water_leak"), 1, "the leak")
 
 
+func test_the_goals_of_the_power() -> void:
+	var s: GameState = _hall(8)
+	equal(["more_power", "backup_power", "servers_32"].filter(func(id: String) -> bool: return Goals.is_done(id, s)), [], "none")
+	_give(s, HallPower.CONTRACT)
+	check(Goals.is_done("more_power", s), "75 kW")
+	for work: String in [HallPower.LINE, HallPower.GENERATOR]:
+		var other: GameState = _hall(1)
+		_give(other, work)
+		check(Goals.is_done("backup_power", other), work)
+	s.catalog.add(TestParts.server_case())
+	for i: int in 32:
+		_add(s, Site.HALL)
+	check(not Goals.is_done("servers_32", s), "32 PCs in rack cases are no servers")
+
+
 func test_the_costs_are_in_the_ledger_and_in_the_profit() -> void:
 	var s: GameState = _hall(1)
 	_give(s, HallPower.CONTRACT)

@@ -143,5 +143,20 @@
 		"name": "$10,000 each day",
 		"text": "Get a profit of 10,000 dollars each day, as the mean of the last 7 days. The hall can do it, if you use all of it.",
 		"done": "10,000 dollars each day. It began with one PC and a car that had to move out."
+	},
+	"more_power": {
+		"name": "More than a kettle",
+		"text": "Get a power contract of 75 kW for the hall. The program Power has it, and the workers need some days.",
+		"done": "75 kW. The street sees you as a customer now, and not as a mistake."
+	},
+	"backup_power": {
+		"name": "Plan B has a plug",
+		"text": "Get a second power line or a generator for the hall. Each one helps in a power cut, in its own way.",
+		"done": "You have power for the day without power. It costs money on all the other days."
+	},
+	"servers_32": {
+		"name": "No more room for fish",
+		"text": "Have 32 servers in the hall. That is each place in all eight racks.",
+		"done": "The hall is full. Somewhere, a mackerel lost its last hope."
 	}
 }

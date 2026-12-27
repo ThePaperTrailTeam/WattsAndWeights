@@ -10,7 +10,7 @@ const LIST: Array[String] = [
 ## The goals after the offer of the office.
 const OFFICE: Array[String] = ["office", "first_rack", "first_contract", "first_hire", "team_run", "day_500", "day_1000", "quality_60", "day_2000"]
 ## The goals after the offer of the hall.
-const HALL: Array[String] = ["hall", "first_server", "first_copies", "server_rack", "first_api", "day_3000", "servers_8", "day_5000", "day_10000"]
+const HALL: Array[String] = ["hall", "first_server", "first_copies", "server_rack", "first_api", "day_3000", "servers_8", "more_power", "day_5000", "backup_power", "day_10000", "servers_32"]
 ## The PCs that must work at the same time for `cool_4`.
 const COOL_PCS: int = 4
 
@@ -90,6 +90,13 @@ static func progress(id: String, state: GameState) -> Vector2:
 			return Vector2(1.0 if ApiDesk.sum(state.api.paid) > 0.0 else 0.0, 1)
 		"servers_8":
 			return Vector2(_servers(state), 2 * SiteKind.HALL_RACK_PLACES)
+		"more_power":
+			return Vector2(state.power_limit(Site.HALL) / 1000.0, (SiteKind.HALL_LIMIT_W + HallPower.STEP_W) / 1000.0)
+		"backup_power":
+			var power: HallPower = state.hall_power()
+			return Vector2(1.0 if power != null and (power.has_line or power.has_generator) else 0.0, 1)
+		"servers_32":
+			return Vector2(_servers(state), SiteKind.HALL_RACKS * SiteKind.HALL_RACK_PLACES)
 		"day_3000":
 			return Vector2(state.daily_profit(), 3000)
 		"day_5000":
