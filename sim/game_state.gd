@@ -867,7 +867,7 @@ func training_problem(machine_id: int, name: String, params_b: float, tokens_b: 
 	if not (is_finite(tokens_b) and tokens_b > 0.0):
 		return "The number of tokens must be above zero."
 	for id: int in ids:
-		problem = _run_fit_problem(name.strip_edges(), params_b, tokens_b, find_machine(id))
+		problem = _runfit_problem(name.strip_edges(), params_b, tokens_b, find_machine(id))
 		if not problem.is_empty():
 			return problem
 	var hours: float = ModelMath.train_hours(params_b, tokens_b, team_tflops(ids))
@@ -878,7 +878,7 @@ func training_problem(machine_id: int, name: String, params_b: float, tokens_b: 
 
 ## Why the memory or the drives of this machine are too small for a run. Each PC of a run holds the
 ## full model and all of its text.
-func _run_fit_problem(name: String, params_b: float, tokens_b: float, machine: Machine) -> String:
+func _runfit_problem(name: String, params_b: float, tokens_b: float, machine: Machine) -> String:
 	var problem: String = _memory_problem(name, "train", ModelMath.train_memory_gb(params_b), machine)
 	if not problem.is_empty():
 		return problem
@@ -983,7 +983,7 @@ func join_problem(machine_id: int, model_id: int) -> String:
 	problem = _team_problem(_with(machine_id, run.machine_ids))
 	if not problem.is_empty():
 		return problem
-	return _run_fit_problem(run.model.name, run.model.params_b, run.model.tokens_b, find_machine(machine_id))
+	return _runfit_problem(run.model.name, run.model.params_b, run.model.tokens_b, find_machine(machine_id))
 
 
 ## One more machine works on a run. The run keeps its progress.
@@ -1043,7 +1043,7 @@ func serve_problem(machine_id: int) -> String:
 		return "You must release a model first."
 	if find_machine(machine_id).site_id == Site.GARAGE and ports_used() >= ports():
 		return "The router has no free port. Buy a network switch in the store, or stop a PC that serves."
-	return _fit_problem(model, find_machine(machine_id))
+	return fit_problem(model, find_machine(machine_id))
 
 
 ## If the power supply is too small, the command succeeds, but the machine turns off at once
@@ -1098,7 +1098,7 @@ func release_problem(model_id: int) -> String:
 		return "%s is already released." % model.name
 	for machine: Machine in machines:
 		if machine.job == Machine.Job.SERVE:
-			var problem: String = _fit_problem(model, machine)
+			var problem: String = fit_problem(model, machine)
 			if not problem.is_empty():
 				return problem + " You must stop this machine first."
 	for one: Contract in signed_contracts():
@@ -2610,7 +2610,7 @@ func _job_problem(machine_id: int) -> String:
 
 
 ## Why the machine cannot hold the model to serve it, or an empty text.
-func _fit_problem(model: AiModel, machine: Machine) -> String:
+func fit_problem(model: AiModel, machine: Machine) -> String:
 	return _memory_problem(model.name, "serve", ModelMath.serve_memory_gb(model.params_b), machine)
 
 

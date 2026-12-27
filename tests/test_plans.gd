@@ -188,6 +188,77 @@ func test_all_copies_serve_and_stop_with_one_command() -> void:
 	check(not s.stop_copies(id).is_empty(), "nothing to stop")
 
 
+func test_the_facts_of_a_plan_are_those_of_a_real_copy() -> void:
+	var s: GameState = _hall(1)
+	_plan(s)
+	var plan: ServerPlan = s.plan_book.plans[0]
+	_model(s)
+	s.price = 24.0
+	var facts: PlanFacts = PlanFacts.of(s, plan)
+	equal(facts.price, PARTS_PRICE + PlanBook.BUILD_FEE, "the price")
+	equal(facts.weak_points, [], "no weak point")
+	var machine: Machine = _add(s)
+	equal([facts.watts, facts.memory_gb, facts.work_tflops], [machine.load_watts, machine.memory_gb, machine.work_tflops()], "the server")
+	s.rent_out(machine.id)
+	near(facts.rent_day, 24.0 * (s.rent_per_hour() - s.cost_per_hour), 0.0001, "a day of rental")
+	s.stop(machine.id)
+	s.serve(machine.id)
+	near(facts.serve_users, s.capacity(), 0.0001, "the users")
+	near(facts.serve_day, 24.0 * (Market.income(s.capacity(), 24.0) - s.cost_per_hour), 0.0001, "a day of users")
+
+
+func test_there_is_no_income_without_a_good_base() -> void:
+	var s: GameState = _hall(1)
+	_plan(s)
+	var plan: ServerPlan = s.plan_book.plans[0]
+	var facts: PlanFacts = PlanFacts.of(s, plan)
+	check(facts.serve_note.contains("No model") and facts.serve_day == 0.0, "no model: " + facts.serve_note)
+	_model(s)
+	s.live_model().params_b = 40.0
+	facts = PlanFacts.of(s, plan)
+	check(not facts.serve_note.is_empty() and facts.serve_users == 0.0, "too large: " + facts.serve_note)
+	s.live_model().params_b = 0.1
+	s.price = 1000000.0
+	facts = PlanFacts.of(s, plan)
+	check(facts.serve_note.contains("each user"), "nobody wants it: " + facts.serve_note)
+
+
+func test_a_plan_tells_its_weak_points() -> void:
+	var s: GameState = _hall(1)
+	s.catalog.add(TestParts.make("gpu", {"id": "gpu_hungry", "watts": 900, "tflops": 500.0, "vram_gb": 48}))
+	s.save_plan(_build(s, "case_rack", "gpu_hungry"), "Hungry")
+	var facts: PlanFacts = PlanFacts.of(s, s.plan_book.plans[0])
+	var text: String = " ".join(facts.weak_points)
+	for word: String in ["power supply", "processor", "PC memory"]:
+		check(text.contains(word), "%s: %s" % [word, text])
+	equal([facts.rent_day, facts.serve_day], [0.0, 0.0], "it earns nothing")
+	check(facts.serve_note.contains("turns off"), "and says why")
+
+
+func test_the_outlook_counts_all_that_stands_and_comes() -> void:
+	var s: GameState = _hall(2)
+	s.catalog.add(TestParts.make("psu", {"id": "psu_big", "capacity_w": 3000}))
+	s.catalog.add(TestParts.make("gpu", {"id": "gpu_hot", "watts": 2000}))
+	var build: PcBuild = _build(s, "case_rack", "gpu_hot", "psu_big")
+	s.save_plan(build, "Hot")
+	var plan: ServerPlan = s.plan_book.plans[0]
+	var each: float = build.load_watts()
+	for part: Part in build.all_parts():
+		s.inventory.append(part.id)
+	equal(s.assemble(build, "PC", Site.HALL), "", "a server")
+	s.order_copies(plan.id, 1)
+	var after: PlanFacts.Outlook = PlanFacts.outlook(s, plan, 1)
+	equal([after.racks, after.rack_watts], [[1], [each * 3.0]], "three in the rack")
+	equal(after.warnings.filter(func(w: String) -> bool: return w.contains("breaker")), [], "it holds")
+	after = PlanFacts.outlook(s, plan, 3)
+	equal([after.racks, after.rack_watts], [[1, 2], [each * 4.0, each]], "a full rack, and one more")
+	near(after.hall_watts, each * 5.0, 0.01, "the hall")
+	equal(after.price, 3.0 * (PARTS_PRICE + PlanBook.BUILD_FEE), "the price")
+	equal(after.hour, 42 * 24 + 8, "the day")
+	check(" ".join(after.warnings).contains("Rack 1 trips"), "a warning: %s" % [after.warnings])
+	equal(s.order_copies(plan.id, 3), "", "the order goes all the same")
+
+
 func test_a_save_keeps_plans_and_orders() -> void:
 	var s: GameState = _hall(2)
 	var id: int = _plan(s)
@@ -266,10 +337,10 @@ func _hall(racks: int) -> GameState:
 	return s
 
 
-func _build(s: GameState, case_id: String = "case_rack", card_id: String = "gpu") -> PcBuild:
+func _build(s: GameState, case_id: String = "case_rack", card_id: String = "gpu", supply_id: String = "psu") -> PcBuild:
 	var build: PcBuild = PcBuild.new()
 	for type: String in PcBuild.SLOTS:
-		build.place(s.catalog.find({"case": case_id, "gpu": card_id}.get(type, type)))
+		build.place(s.catalog.find({"case": case_id, "gpu": card_id, "psu": supply_id}.get(type, type)))
 	return build
 
 
