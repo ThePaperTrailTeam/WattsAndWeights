@@ -13,6 +13,11 @@ var view_aspect: float = 16.0 / 9.0
 var near_index: int = -1
 
 
+## Gives the lamps their colors again, after a change of the settings. A room with no such lamps has nothing to do.
+func use_lamps() -> void:
+	pass
+
+
 ## The names of the views that have their own still pictures. The first one is the full room.
 @abstract func views() -> Array[String]
 

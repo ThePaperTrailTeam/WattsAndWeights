@@ -68,6 +68,12 @@ func set_note_active(_is_on: bool) -> void:
 	pass
 
 
+## Uses the colors of `LampLook` of now.
+func use_lamps() -> void:
+	still().world.use_lamps()
+	still().refresh()
+
+
 ## Uses the low or the high light quality.
 func set_low_quality(is_low: bool) -> void:
 	if still().is_low != is_low:

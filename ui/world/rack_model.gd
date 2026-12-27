@@ -201,9 +201,21 @@ static func _lamp(index: int, light: Light) -> StandardMaterial3D:
 	var is_on: bool = light == Light.GOOD or (light == Light.BAD and index == 0)
 	var key: int = index * 3 + light if is_on else -1
 	if not _lamps.has(key):
-		var color: Color = Color(0.15, 0.45, 1.0) if index == 1 else (Color(1.0, 0.1, 0.05) if light == Light.BAD else Color(0.15, 1.0, 0.3))
-		_lamps[key] = WorldMats.lamp(color, 2.4 if is_on else 0.0)
+		_lamps[key] = WorldMats.lamp(_lamp_color(index, light), 2.4 if is_on else 0.0)
 	return _lamps[key]
+
+
+static func _lamp_color(index: int, light: Light) -> Color:
+	if index == 1:
+		return Color(0.15, 0.45, 1.0)
+	return LampLook.of(Color(1.0, 0.1, 0.05), LampLook.BAD) if light == Light.BAD else LampLook.of(Color(0.15, 1.0, 0.3), LampLook.GOOD)
+
+
+## Gives each light of now its color again, after the setting changed.
+static func use_lamps() -> void:
+	for key: int in _lamps:
+		if key >= 0:
+			_lamps[key].emission = _lamp_color(key / 3, key % 3 as Light)
 
 
 # ------------------------------------------------------------------- the body

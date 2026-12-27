@@ -320,6 +320,13 @@ func use_settings(motion: bool, is_low: bool) -> void:
 		one.set_low_quality(is_low)
 
 
+## The setting for the colors or for the flashes of the small lights changed.
+func use_lamps() -> void:
+	RackModel.use_lamps()
+	for one: StillRoom in rooms():
+		one.use_lamps()
+
+
 func set_clock_speed(speed: float) -> void:
 	_speed = speed
 	for one: StillRoom in rooms():

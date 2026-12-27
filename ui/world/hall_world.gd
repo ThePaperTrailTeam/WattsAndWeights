@@ -190,7 +190,7 @@ func _taken(rack: int) -> String:
 func _glow_of(rack: int) -> Color:
 	var sum: Color = Color.BLACK
 	for place: int in HallLayout.PLACES:
-		sum += COLORS.get(shown(rack, place), Color.BLACK) * (0.25 if shown(rack, place) != Show.BAD else 0.06)
+		sum += color_of(shown(rack, place)) * (0.25 if shown(rack, place) != Show.BAD else 0.06)
 	return Color(sum.r, sum.g, sum.b)
 
 
@@ -739,8 +739,47 @@ func _shape(piece: Node3D, mesh: Mesh, at: Transform3D) -> MeshInstance3D:
 ## The small lights of the hall. A server has a light bar in the color of its job.
 func _led(name: String) -> StandardMaterial3D:
 	if not _leds.has(name) and LEDS.has(name):
-		_leds[name] = WorldMats.lamp(LEDS[name][0], LEDS[name][1])
+		_leds[name] = WorldMats.lamp(_led_color(name), LEDS[name][1])
 	return super(name)
+
+
+## The color of a light of `LEDS`, or its safe color. The number at the end of a name is a `Show`.
+func _led_color(name: String) -> Color:
+	var usual: Color = LEDS[name][0]
+	match name.right(1):
+		"3":
+			return LampLook.of(usual, LampLook.TRAIN)
+		"4":
+			return LampLook.of(usual, LampLook.RENT)
+		"5", "t":
+			return LampLook.of(usual, LampLook.BAD)
+		"6":
+			return LampLook.of(usual, LampLook.START)
+		"s":
+			return LampLook.of(usual, LampLook.GOOD)
+	return usual
+
+
+func use_lamps() -> void:
+	super()
+	for name: String in _leds:
+		if LEDS.has(name):
+			_leds[name].emission = _led_color(name)
+
+
+## The color of the glow of a server on its surroundings.
+static func color_of(show: Show) -> Color:
+	var usual: Color = COLORS.get(show, Color.BLACK)
+	match show:
+		Show.TRAIN:
+			return LampLook.of(usual, LampLook.TRAIN)
+		Show.RENT:
+			return LampLook.of(usual, LampLook.RENT)
+		Show.BAD:
+			return LampLook.of(usual, LampLook.BAD)
+		Show.START:
+			return LampLook.of(usual, LampLook.START)
+	return usual
 
 
 func _bar(show: Show, part: String = "bar") -> StandardMaterial3D:
@@ -772,7 +811,7 @@ func _make_server(piece: Node3D, rack: int, place: int) -> void:
 		_make_case(piece, server, show)
 	if COLORS.has(show):
 		var is_bad: bool = show == Show.BAD
-		_bloom("power", Transform3D(Basis.IDENTITY, Vector3(-0.115 if is_bad else -0.02, 0.0, 0.028)), COLORS[show] * (0.3 if is_bad else 0.13), Vector2(0.3, 0.34) if is_bad else Vector2(0.62, 0.4), null, piece)
+		_bloom("power", Transform3D(Basis.IDENTITY, Vector3(-0.115 if is_bad else -0.02, 0.0, 0.028)), color_of(show) * (0.3 if is_bad else 0.13), Vector2(0.3, 0.34) if is_bad else Vector2(0.62, 0.4), null, piece)
 	# The small light at the back of the rack shows in the window of the control room.
 	var back: WorldBatch = WorldBatch.new()
 	back.box(Vector3(0.05, 0.007, 0.004), _bar(show) if show != Show.BAD else _led("fault"), Vector3(0.16, 0.0, -OfficeLayout.RACK.z - 0.002), 0.001)

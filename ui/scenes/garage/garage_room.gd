@@ -520,7 +520,7 @@ func lights(machine_id: int) -> Array[String]:
 ## How bright one light is at a time, from 0 to 1. Each light has its own rhythm. With
 ## `is_still`, for the setting for less motion, each light is steady.
 static func rhythm(light: String, seconds: float, is_still: bool = false) -> float:
-	if is_still:
+	if is_still or (LampLook.is_steady and light != "train" and light != "wait"):
 		return 1.0
 	match light:
 		"train":
@@ -544,6 +544,18 @@ static func rhythm(light: String, seconds: float, is_still: bool = false) -> flo
 			# The light of a message that waits: a long and soft pulse.
 			return 0.12 + 0.88 * (0.5 + 0.5 * sin(seconds * TAU / 2.6))
 	return 1.0
+
+
+static func _light_color(light: String) -> Color:
+	var safe: Dictionary[String, Color] = {
+		"power": LampLook.GOOD, "train": LampLook.TRAIN, "serve": LampLook.START, "rent": LampLook.RENT, "hot": LampLook.BAD}
+	return LampLook.of(LIGHT_COLORS[light], safe[light])
+
+
+static func _router_color(kind: String) -> Color:
+	var safe: Dictionary[String, Color] = {
+		"power": LampLook.GOOD, "line": LampLook.START, "out": LampLook.BAD, "second": LampLook.TRAIN}
+	return LampLook.of(ROUTER_COLORS[kind], safe[kind])
 
 
 ## The place of one light of a machine in the room.
@@ -960,9 +972,9 @@ func _paint_lights(item: CanvasItem, machine_id: int) -> void:
 		var level: float = rhythm(light, _seconds + float(unit_now.index) * 0.37, not motion) if on.has(light) else 0.0
 		if light == "power":
 			if level > 0.0:
-				_lamp(item, light_point(machine_id, light), LIGHT_COLORS[light], level * 0.8, 0.005)
+				_lamp(item, light_point(machine_id, light), _light_color(light), level * 0.8, 0.005)
 			continue
-		_lamp(item, light_point(machine_id, light), LIGHT_COLORS[light], level, 0.011 if light == "hot" else 0.008)
+		_lamp(item, light_point(machine_id, light), _light_color(light), level, 0.011 if light == "hot" else 0.008)
 
 
 ## Warm air above a hot machine: soft puffs that go up, grow, and fade. Their places and
@@ -1050,9 +1062,9 @@ func _paint_breaker(item: CanvasItem) -> void:
 	var on: Array[String] = breaker_lights()
 	if not _shows(GarageLayout.BREAKER.get_center()):
 		return
-	var warn: float = (1.0 if not motion or fposmod(_seconds, 1.0) < 0.5 else 0.12) if on.has("warn") else 0.0
+	var warn: float = (1.0 if not motion or LampLook.is_steady or fposmod(_seconds, 1.0) < 0.5 else 0.12) if on.has("warn") else 0.0
 	_lamp(item, GarageLayout.breaker_lamp("warn"), Tone.SPOT, warn, 0.011)
-	_lamp(item, GarageLayout.breaker_lamp("trip"), Tone.RED, 1.0 if on.has("trip") else 0.0, 0.013)
+	_lamp(item, GarageLayout.breaker_lamp("trip"), LampLook.of(Tone.RED, LampLook.BAD), 1.0 if on.has("trip") else 0.0, 0.013)
 
 
 ## The small lights of the router, of the switch, and of the second line.
@@ -1062,11 +1074,11 @@ func _paint_router(item: CanvasItem) -> void:
 	var on: Array[String] = router_lights()
 	for kind: String in ROUTER_COLORS:
 		if kind != "second" or _equipment.has(NetLayout.SECOND_ID):
-			_lamp(item, NetLayout.lamp(kind), ROUTER_COLORS[kind], rhythm(kind, _seconds, not motion) if on.has(kind) else 0.0,
+			_lamp(item, NetLayout.lamp(kind), _router_color(kind), rhythm(kind, _seconds, not motion) if on.has(kind) else 0.0,
 					0.012 if kind == "out" else 0.008)
 	for port: int in Internet.ROUTER_PORTS + (NetLayout.SWITCH_PORTS if _equipment.has("garage_switch") else 0):
 		var level: float = rhythm("serve", _seconds + float(port) * 0.37, not motion) if on.has("port_%d" % port) else 0.0
-		_lamp(item, NetLayout.port_lamp(port), PORT_COLOR, level, 0.006)
+		_lamp(item, NetLayout.port_lamp(port), LampLook.of(PORT_COLOR, LampLook.GOOD), level, 0.006)
 
 
 ## The cables from the ports to the PCs that serve. They are not in the still pictures, because a

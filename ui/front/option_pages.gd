@@ -157,6 +157,9 @@ func _access() -> void:
 	var move: PaperChoice = _tick("scene_move", "Motion of the view")
 	if _settings.less_motion:
 		move.reason = "Less motion is on."
+	_tick("no_flashes", "No flashes")
+	_tick("safe_colors", "Colors for color-blind players")
+	_page.text("The lights use blue, yellow, white, and orange, and not red and green.", true)
 
 
 func _tick(id: String, words: String) -> PaperChoice:

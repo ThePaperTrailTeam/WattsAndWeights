@@ -93,7 +93,7 @@ func key() -> String:
 	var parts: PackedStringArray = PackedStringArray()
 	for name: String in wanted:
 		parts.append("%s=%s" % [name, wanted[name]])
-	return "%s | %s | %s" % [",".join(parts), has_power(), is_low]
+	return "%s | %s | %s%s" % [",".join(parts), has_power(), is_low, " | safe" if LampLook.is_safe else ""]
 
 
 ## Lists the parts that are new or that changed. A part that goes away goes now.
@@ -354,15 +354,25 @@ func _led(name: String) -> StandardMaterial3D:
 		var looks: Dictionary[String, Array] = {
 			"green": [Color(0.2, 1.0, 0.4), 4.5], "display": [Color(0.4, 0.8, 1.0), 1.8], "none": [Color.BLACK, 0.0],
 		}
-		_leds[name] = WorldMats.lamp(looks[name][0], looks[name][1])
+		_leds[name] = WorldMats.lamp(LampLook.of(looks[name][0], LampLook.GOOD) if name == "green" else looks[name][0], looks[name][1])
 	return _leds[name]
+
+
+## Gives each small light its color again, after the setting for the colors changed.
+func use_lamps() -> void:
+	if _leds.has("green"):
+		_leds["green"].emission = LampLook.of(Color(0.2, 1.0, 0.4), LampLook.GOOD)
+	for name: String in _leds:
+		if _leds[name].has_meta("lamp"):
+			_leds[name].emission = (_leds[name].get_meta("lamp") as StandardMaterial3D).emission
 
 
 ## The light of a case, as a light of the racks.
 func _led_of(lamp: StandardMaterial3D) -> StandardMaterial3D:
-	var name: String = "case %s" % lamp.emission
+	var name: String = "case %d" % lamp.get_instance_id()
 	if not _leds.has(name):
 		_leds[name] = WorldMats.lamp(lamp.emission, float(lamp.get_meta("energy")) * 2.0)
+		_leds[name].set_meta("lamp", lamp)
 	return _leds[name]
 
 

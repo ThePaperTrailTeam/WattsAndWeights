@@ -913,10 +913,10 @@ func paint_marks(item: CanvasItem) -> void:
 		if kind == "good" and _test == "good":
 			level = 1.0
 		elif kind == "good" and _test == "run":
-			level = 1.0 if not motion or fposmod(_seconds, 0.6) < 0.3 else 0.15
+			level = 1.0 if not motion or LampLook.is_steady or fposmod(_seconds, 0.6) < 0.3 else 0.15
 		elif kind == "bad" and _test == "bad":
 			level = 1.0
-		var tone: Color = Color(0.3, 1.0, 0.45) if kind == "good" else Tone.RED
+		var tone: Color = LampLook.of(Color(0.3, 1.0, 0.45), LampLook.GOOD) if kind == "good" else LampLook.of(Tone.RED, LampLook.BAD)
 		item.draw_circle(at, 6.0 * scale, Color(0.03, 0.03, 0.035))
 		if level > 0.0:
 			item.draw_circle(at, 17.0 * scale, Color(tone.r, tone.g, tone.b, 0.16 * level))
