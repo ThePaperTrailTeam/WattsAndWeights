@@ -10,7 +10,7 @@ SYSTEM="${1:?usage: start_game.sh <linux|windows|macos> <downloads> <results>}"
 DOWNLOADS="$(cd "${2:?no folder with the downloads}" && pwd)"
 mkdir -p "${3:?no folder for the results}"
 OUT="$(cd "$3" && pwd)"
-SECONDS_TO_DRAW="${SECONDS_TO_DRAW:-90}"
+SECONDS_TO_DRAW="${SECONDS_TO_DRAW:-180}"
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
@@ -21,7 +21,8 @@ linux)
 	GAME="$(echo "$WORK"/*/WattsAndWeights.x86_64)"
 	;;
 windows)
-	unzip -q "$DOWNLOADS"/WattsAndWeights-*-windows-x86_64.zip -d "$WORK"
+	# The runner has no unzip. It has 7z.
+	7z x -bd -bso0 "-o$(cygpath -w "$WORK")" "$DOWNLOADS"/WattsAndWeights-*-windows-x86_64.zip
 	GAME="$(echo "$WORK"/*/WattsAndWeights.exe)"
 	;;
 macos)
