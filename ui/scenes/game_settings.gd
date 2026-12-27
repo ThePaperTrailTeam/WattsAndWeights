@@ -52,6 +52,7 @@ const PAUSES: Dictionary[String, String] = {
 	"training_done": "A model is ready",
 	"delivery": "Parts arrive",
 	"goal_done": "A goal is complete",
+	"record": "You get a record",
 }
 ## The window sizes that a page can show, if the screen has room for them.
 const RESOLUTIONS: Array[Vector2i] = [

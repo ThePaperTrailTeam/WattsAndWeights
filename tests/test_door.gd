@@ -289,15 +289,15 @@ func test_the_sheet_shows_only_the_choices_that_work() -> void:
 	var all: Array[String] = []
 	for choice: Array in DoorSheet.usual_choices(true):
 		all.append(choice[0])
-	equal(all, ["continue", "new", "load", "options", "credits", "quit"] as Array[String], "with a save, the sheet has six choices")
+	equal(all, ["continue", "new", "load", "options", "records", "credits", "quit"] as Array[String], "with a save, the sheet has seven choices")
 	var sheet: DoorSheet = DoorSheet.new()
 	sheet.set_choices(DoorSheet.usual_choices(false))
-	equal(sheet.choice_ids(), ["new", "options", "credits", "quit"] as Array[String], "with no save, Continue and Load do not show")
+	equal(sheet.choice_ids(), ["new", "options", "records", "credits", "quit"] as Array[String], "with no save, Continue and Load do not show")
 	equal(sheet.marked(), "new", "and New game is the first choice")
 	sheet.set_choices(DoorSheet.usual_choices(true))
 	equal(sheet.marked(), "continue", "with a save, Continue is the first choice")
 	# The lines have no gap: each one starts one step below the line before.
-	for count: int in [4, 6]:
+	for count: int in [5, 7]:
 		for index: int in count:
 			var area: Rect2 = DoorSheet.line_rect(index)
 			near(area.position.y, DoorSheet.line_rect(0).position.y + float(index) * DoorSheet.LINE_STEP, 0.001, "line %d of %d is one step below the line before" % [index, count])

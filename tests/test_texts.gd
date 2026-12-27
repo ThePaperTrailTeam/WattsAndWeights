@@ -13,6 +13,7 @@ const EVENT_FIELDS: Dictionary = {
 	"cash_negative": ["cash"],
 	"delivery": ["count", "names"],
 	"goal_done": ["name"],
+	"record": ["name"],
 	"line_out": ["provider", "hours", "until"],
 	"line_second": ["provider", "hours", "until", "second"],
 	"line_back": ["provider"],

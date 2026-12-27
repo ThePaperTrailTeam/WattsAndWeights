@@ -1017,5 +1017,18 @@
 			"The cactus has turned to the servers.",
 			"The first model sends its regards. It says 'lamp'."
 		]
+	},
+	"record": {
+		"fact": "Record: {name}.",
+		"dry": [
+			"No money comes with it.",
+			"Somebody writes it down. It is you.",
+			"The certificate is in your head.",
+			"It counts, and nobody counts it."
+		],
+		"absurd": [
+			"A fan starts to clap. It was only loose.",
+			"The cactus saw all of it."
+		]
 	}
 }

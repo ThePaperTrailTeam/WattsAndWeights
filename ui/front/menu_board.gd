@@ -226,7 +226,7 @@ func _build() -> void:
 		"pause":
 			page.title("Pause")
 			for line: Array in [["continue", "Continue"], ["save", "Save"], ["load", "Load"],
-					["options", "Options"], ["door", "To the door"], ["quit", "Quit"]]:
+					["options", "Options"], ["records", "Records"], ["door", "To the door"], ["quit", "Quit"]]:
 				page.choice(line[0], line[1])
 			page.space(14.0)
 			if _status.is_empty():
@@ -250,6 +250,8 @@ func _build() -> void:
 			page.space(10.0)
 			# Each key is the answer here, so only the pointer uses this line.
 			page.line("back", "Back").focus_mode = Control.FOCUS_NONE
+		"records":
+			RecordsPage.build(page, front.records.dates)
 		"credits":
 			_credits_page()
 		"text":
@@ -557,7 +559,7 @@ func _on_chosen(id: String) -> void:
 			go_back()
 		"save":
 			_show_save(front.save_now())
-		"load", "credits":
+		"load", "records", "credits":
 			_go(id)
 		"options":
 			_go("video")

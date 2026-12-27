@@ -30,7 +30,7 @@ func _check_outside(main: Main) -> void:
 
 func test_the_first_start_has_four_choices_and_a_new_game() -> void:
 	var main: Main = await start_at_door()
-	equal(_choices(main), ["new", "options", "credits", "quit"] as Array[String], "no save")
+	equal(_choices(main), ["new", "options", "records", "credits", "quit"] as Array[String], "no save")
 	equal([main.sound.night_level(), main.sound.is_outside], [1.0, true], "the night")
 	await _check_outside(main)
 	await press(KEY_ENTER)
@@ -164,7 +164,7 @@ func test_a_damaged_save_leaves_the_door_closed_and_says_why() -> void:
 	write_slot(2, 5.0)
 	_damage(2)
 	var main: Main = await start_at_door()
-	equal(_choices(main), ["new", "options", "credits", "quit"] as Array[String], "nothing to continue")
+	equal(_choices(main), ["new", "options", "records", "credits", "quit"] as Array[String], "nothing to continue")
 	check(main.menu.is_open() and main.front.is_at_door(), "a page comes up")
 	var text: String = "\n".join(main.menu.page.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text))
 	check(text.contains("Slot 2:") and text.contains("damaged") and not text.contains("new game starts"), "it says why: " + text)
@@ -211,7 +211,7 @@ func test_the_choices_follow_the_saves() -> void:
 	write_slot(1, 5.0)
 	var main: Main = await start_at_door()
 	main.front.delete_slot(1)
-	equal(_choices(main), ["new", "options", "credits", "quit"] as Array[String], "the last save is gone")
+	equal(_choices(main), ["new", "options", "records", "credits", "quit"] as Array[String], "the last save is gone")
 	near(main.stage.door_level(), WorldDoor.LEVEL_NO_SAVE, 0.001, "the light is weak")
 	await close(main)
 

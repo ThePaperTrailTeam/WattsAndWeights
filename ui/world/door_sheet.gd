@@ -16,7 +16,7 @@ const INK: Shader = preload("res://ui/scenes/garage/note_ink.gdshader")
 ## Each choice that the sheet can show: its name for the code, and its text.
 const CHOICES: Array[Array] = [
 	["continue", "Continue"], ["new", "New game"], ["load", "Load"],
-	["options", "Options"], ["credits", "Credits"], ["quit", "Quit"],
+	["options", "Options"], ["records", "Records"], ["credits", "Credits"], ["quit", "Quit"],
 ]
 ## The choices that need a save.
 const NEED_SAVE: Array[String] = ["continue", "load"]
@@ -25,8 +25,8 @@ const SHEET: Vector2 = Vector2(500.0, 680.0)
 ## The first line of the choices, the step to the next line, and the height of the letters.
 const LINE_X: float = 80.0
 const LINE_FIRST: float = 118.0
-const LINE_STEP: float = 94.0
-const LETTER: float = 64.0
+const LINE_STEP: float = 80.0
+const LETTER: float = 60.0
 ## The note about the demo, in its own units.
 const NOTE: Vector2 = Vector2(480.0, 370.0)
 const NOTE_MARGIN: float = 34.0
@@ -154,7 +154,7 @@ func repaint() -> void:
 ## The area of one line of the sheet in the units of the sheet. The stroke of the marker
 ## and the pointer use it.
 static func line_rect(index: int) -> Rect2:
-	return Rect2(40.0, LINE_FIRST + float(index) * LINE_STEP - 66.0, SHEET.x - 80.0, 88.0)
+	return Rect2(40.0, LINE_FIRST + float(index) * LINE_STEP - 58.0, SHEET.x - 80.0, 76.0)
 
 
 ## The area of a choice on the screen, or an empty area if it does not show.

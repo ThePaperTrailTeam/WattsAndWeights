@@ -1,0 +1,206 @@
+{
+	"first_pc": {
+		"name": "It turns on",
+		"about": "Build a PC. The light on the front is part of the product."
+	},
+	"first_dollar": {
+		"name": "First dollar",
+		"about": "Earn one dollar. Frame it, or pay for one day of power."
+	},
+	"first_model": {
+		"name": "It says words",
+		"about": "Train a model. Some of the words are in the correct order."
+	},
+	"confident": {
+		"name": "Confidently wrong",
+		"about": "Sell a model with a quality below 10."
+	},
+	"lights_out": {
+		"name": "Lights out",
+		"about": "Trip a breaker."
+	},
+	"often_dark": {
+		"name": "Friend of the dark",
+		"about": "Trip the breaker of the garage 10 times."
+	},
+	"hot": {
+		"name": "It runs hot",
+		"about": "Let a PC work at 90 degrees."
+	},
+	"dust": {
+		"name": "Archaeology",
+		"about": "Clean nothing until a room has all the dust that it can hold."
+	},
+	"second_life": {
+		"name": "Somebody else's PC",
+		"about": "Run a PC with four used parts."
+	},
+	"attic": {
+		"name": "It could be useful one day",
+		"about": "Keep 30 parts in the inventory."
+	},
+	"fix_10": {
+		"name": "The neighbors talk",
+		"about": "Finish 10 repairs."
+	},
+	"full_shelf": {
+		"name": "The shelf is full",
+		"about": "Put eight PCs in the garage."
+	},
+	"users_100": {
+		"name": "A small crowd",
+		"about": "Have 100 users at the same time."
+	},
+	"users_10000": {
+		"name": "A stadium, but quiet",
+		"about": "Have 10,000 users at the same time."
+	},
+	"users_100000": {
+		"name": "A city with one question",
+		"about": "Have 100,000 users at the same time."
+	},
+	"profit_100": {
+		"name": "A salary",
+		"about": "Earn a profit of $100 a day."
+	},
+	"profit_1000": {
+		"name": "Your own boss",
+		"about": "Earn a profit of $1,000 a day."
+	},
+	"profit_10000": {
+		"name": "Somebody calls it an industry",
+		"about": "Earn a profit of $10,000 a day."
+	},
+	"cash_million": {
+		"name": "Before tax",
+		"about": "Have one million dollars."
+	},
+	"one_year": {
+		"name": "Older, not wiser",
+		"about": "Run a company for one year."
+	},
+	"three_years": {
+		"name": "A thousand mornings",
+		"about": "Run a company for three years."
+	},
+	"many_models": {
+		"name": "Version 25, final, really final",
+		"about": "Train 25 models."
+	},
+	"quality_50": {
+		"name": "Better than a coin",
+		"about": "Train a model with a quality of 50."
+	},
+	"quality_70": {
+		"name": "Almost trustworthy",
+		"about": "Train a model with a quality of 70."
+	},
+	"best_model": {
+		"name": "Top of the table",
+		"about": "Have the best model on sale of all companies."
+	},
+	"cheat": {
+		"name": "Trained on the test set",
+		"about": "Let somebody find out."
+	},
+	"court": {
+		"name": "See you in court",
+		"about": "Get a letter about where your data comes from."
+	},
+	"gift": {
+		"name": "Take it, it is free",
+		"about": "Give a model away."
+	},
+	"friend": {
+		"name": "Friends, for now",
+		"about": "Work together with a rival."
+	},
+	"rival_down": {
+		"name": "One light less on the street",
+		"about": "Be there when a rival closes."
+	},
+	"office": {
+		"name": "A door with a name on it",
+		"about": "Rent the office."
+	},
+	"contracts_5": {
+		"name": "They read the small print",
+		"about": "Finish 5 contracts."
+	},
+	"staff_5": {
+		"name": "The kitchen is too small",
+		"about": "Have five people in the company."
+	},
+	"research_10": {
+		"name": "Page eleven",
+		"about": "Finish 10 steps of the research."
+	},
+	"hall": {
+		"name": "Fish not included",
+		"about": "Rent the hall."
+	},
+	"old_pc": {
+		"name": "The garage PC still works",
+		"about": "Have the hall, and a PC that still runs in the garage."
+	},
+	"noise": {
+		"name": "Please speak louder",
+		"about": "Put 8 servers in the hall."
+	},
+	"full_hall": {
+		"name": "A wall of light",
+		"about": "Put 32 servers in the hall."
+	},
+	"generator": {
+		"name": "It smells like a farm",
+		"about": "Let the generator save the night."
+	},
+	"leak": {
+		"name": "Indoor pool",
+		"about": "Find water where the servers are."
+	},
+	"ups": {
+		"name": "Four minutes of hope",
+		"about": "Use a UPS until it is empty."
+	},
+	"debt_free": {
+		"name": "The bank sends no card",
+		"about": "Pay back a loan."
+	},
+	"shareholder": {
+		"name": "A part of me",
+		"about": "Sell a part of the company."
+	},
+	"mom": {
+		"name": "Call your mother",
+		"about": "Get money from the only investor with no questions."
+	},
+	"rescued": {
+		"name": "Day 29",
+		"about": "Come back from 30 days without cash."
+	},
+	"loved": {
+		"name": "Grandmother approves",
+		"about": "Reach a trust of 85."
+	},
+	"hated": {
+		"name": "Famous for the wrong thing",
+		"about": "Fall to a trust of 15."
+	},
+	"world_20": {
+		"name": "The world has questions",
+		"about": "Answer 20 events of the world."
+	},
+	"robin": {
+		"name": "Across the street, and back",
+		"about": "Let Robin join the company."
+	},
+	"front_page": {
+		"name": "Front page",
+		"about": "Be in the newspaper with an end of the story."
+	},
+	"challenge": {
+		"name": "For no reason",
+		"about": "Win a challenge."
+	}
+}

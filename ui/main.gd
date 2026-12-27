@@ -52,6 +52,7 @@ const NOTES: Dictionary[String, Array] = {
 	"line_out": ["The internet is out until {until}.", "Show the line", "computer/internet"],
 	"line_changed": ["The new line of {provider} works.", "Show the line", "computer/internet"],
 	"goal_done": ["Done: {name}.", "Show the goals", "computer/goals"],
+	"record": ["Record: {name}.", "", ""],
 	"office_tripped": ["{place} tripped.", "", ""],
 	"power_cut": ["Power cut in the {room} until {until}.", "", ""],
 	"power_back": ["The {room} has power again.", "", ""],
@@ -238,6 +239,7 @@ func play(new_state: GameState, place: String = FIRST_SCENE) -> void:
 	store.forget()
 	is_unsaved = false
 	deck.restore(state.text_memory)
+	front.records.add(state.records().done, Time.get_date_string_from_system())
 	state.changed.connect(_on_changed)
 	state.happened.connect(_on_happened)
 	var memory: Variant = state.text_memory.get("guide")
@@ -412,7 +414,7 @@ func _on_door_choice(id: String) -> void:
 				menu.open_text("The door stays closed", problem)
 		"new":
 			menu.open_new_game()
-		"load", "credits":
+		"load", "records", "credits":
 			menu.open_page(id)
 		"options":
 			_see_window()
@@ -1021,6 +1023,9 @@ func _on_happened(event: Dictionary) -> void:
 	if type == "goal_done":
 		var goal: Dictionary = _goals.get(event["goal"], {})
 		values = event.merged({"name": goal.get("name", event["goal"])})
+	elif type == "record":
+		front.records.add(event["records"], Time.get_date_string_from_system())
+		values = event.merged({"name": RecordsPage.name_of(event["records"])})
 	elif event.has("site"):
 		var room: String = SiteKind.of(event["site"]).title
 		values = event.merged({"room": room, "place": "The main breaker of the %s" % room if event.get("rack", 0) == 0
@@ -1050,7 +1055,7 @@ func _on_happened(event: Dictionary) -> void:
 		if not _is_at_screen() and not (note[0] as String).is_empty():
 			var words: Dictionary = values.duplicate()
 			for key: String in ["name", "machine"]:
-				if words.has(key) and type != "goal_done":
+				if words.has(key) and type not in ["goal_done", "record"]:
 					words[key] = GuideLine.short(str(words[key]))
 			_say((note[0] as String).format(words), action, path)
 	_wants_save = _wants_save or is_important

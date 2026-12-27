@@ -10,7 +10,7 @@ extends RefCounted
 static func all() -> Array[GameArea]:
 	return [Standing.new(), Dust.new(), UsedShop.new(), Rivals.new(), Lab.new(), Crew.new(), Products.new(), Claims.new(),
 			WorldEvents.new(), Incidents.new(), Investors.new(), Rescue.new(), Story.new(), Endings.new(),
-			HouseRules.new()]
+			HouseRules.new(), Records.new()]
 
 
 ## The first hour of a new game. A save calls `read` in its place.

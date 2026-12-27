@@ -19,6 +19,9 @@ const NO_SAVE: String = "There is no save that the game can read."
 const NO_SLOT: String = "All five slots are full, so the game does not save this garage. Delete a slot first."
 const IN_PLAY: String = "This game is in play. Go to the door first."
 
+## The achievements of all games.
+var records: RecordStore
+
 var _main: Main
 var _slots: SaveSlots
 var _slot: int = 0
@@ -26,6 +29,7 @@ var _is_at_door: bool = false
 
 
 func _init(main: Main, slots: SaveSlots) -> void:
+	records = RecordStore.open(main.save_folder)
 	_main = main
 	_slots = slots
 

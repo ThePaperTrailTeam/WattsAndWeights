@@ -424,6 +424,14 @@ func rules() -> HouseRules:
 	return null
 
 
+## The achievements of this game.
+func records() -> Records:
+	for area: GameArea in areas:
+		if area is Records:
+			return area
+	return null
+
+
 ## The 30 days of a company with less than no cash.
 func rescue() -> Rescue:
 	for area: GameArea in areas:
