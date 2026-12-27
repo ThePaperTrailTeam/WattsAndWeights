@@ -878,7 +878,7 @@ The page for a new game asks for one of three kinds (`sim/game_setup.gd`, `ui/fr
 | Small budget | January 2020, $600 | $300 in 300 days | None |
 | Only the sun | March 2020, $850 | $400 in 365 days | The price of the power follows the sun of each month |
 | Empty shelf | February 2021, $1,000 | $300 in 365 days | None. The shortage is the rule |
-| Serious cards | December 2021, $3,000 | $100 in 365 days | No cards for players |
+| Serious cards | December 2021, $3,000 | $300 in 365 days | No cards for players |
 
 ### The records
 
