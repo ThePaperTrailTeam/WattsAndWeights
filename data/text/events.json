@@ -312,6 +312,45 @@
 			"The electricity came back, and it does not want to talk about the other street."
 		]
 	},
+	"hall_tripped": {
+		"fact": "{place} tripped. It gives {limit} W, and the servers wanted {watts} W. Reset it in the hall, and give fewer servers a job at one time.",
+		"dry": [
+			"The breaker is as large as a door. It closed like one.",
+			"The hall was a cold store for 50 years. For a moment, it is one again.",
+			"{watts} W is a lot of fish.",
+			"You can hear the sea now. It was there the whole time.",
+			"Large numbers need large mistakes. This was a medium one."
+		],
+		"absurd": [
+			"A seagull saw the light go out and applied for the room.",
+			"The hooks in the ceiling did not move. They saw worse in 1974."
+		]
+	},
+	"hall_cut": {
+		"fact": "The harbor has no power for {hours} hours, until {until}. In the hall, only a rack with a UPS works. The cooling stands still.",
+		"dry": [
+			"The walls are one meter thick. The cold stays, and so does the dark.",
+			"The boats have more light than your company now.",
+			"This time, it is not your fault. Enjoy it.",
+			"It is quiet. The hall remembers what it was, and you can almost smell it."
+		],
+		"absurd": [
+			"The lighthouse offers its help. It wants to be paid by the turn.",
+			"The cat of the harbor walks through the hall. It does not need the lamps."
+		]
+	},
+	"hall_back": {
+		"fact": "The hall has power again. The servers go on with their jobs.",
+		"dry": [
+			"The lamps go on row by row. It never gets old, but the lamps do.",
+			"All fans start at once. A boat in the harbor answers.",
+			"The power is back. It does not say where it was."
+		],
+		"absurd": [
+			"The seagulls clap. It can also be the wind.",
+			"One lamp goes on last, and it takes a bow."
+		]
+	},
 	"ups_empty": {
 		"fact": "The UPS of rack {rack} is empty. Its PCs are off until the street has power again.",
 		"dry": [

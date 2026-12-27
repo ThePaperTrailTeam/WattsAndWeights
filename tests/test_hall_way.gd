@@ -93,6 +93,28 @@ func test_g_and_h_lead_to_the_two_other_places() -> void:
 	_close(main)
 
 
+## The events of the office and of the hall are the same. The words and the ways are not.
+func test_the_messages_of_a_place_lead_to_this_place() -> void:
+	var main: Main = _open()
+	main.go("garage")
+	for site_id: String in [Site.OFFICE, Site.HALL]:
+		var id: int = main.state.machine_at(1, 1, site_id).id
+		for want: Array in [
+				[{"type": "office_tripped", "rack": 0, "watts": 9, "limit": 8}, "The main breaker of the %s tripped." % site_id, site_id],
+				[{"type": "power_cut", "hours": 5, "until": "09:00"}, "Power cut in the %s until 09:00." % site_id, site_id],
+				[{"type": "power_back"}, "The %s has power again." % site_id, site_id],
+				[{"type": "ups_empty", "rack": 1}, "The UPS of rack 1 is empty.", site_id],
+				[{"type": "pc_fault", "machine": "PC 1", "machine_id": id, "part": "Fan"}, "PC 1 has a dead part.", "%s/%d" % [site_id, id]]]:
+			var event: Dictionary = want[0]
+			if event["type"] != "pc_fault":
+				event["site"] = site_id
+			main.state.happened.emit(event)
+			equal([main.guide.text(), main.guide.path], [want[1], want[2]], "%s in the %s" % [event["type"], site_id])
+			if event["type"] != "pc_fault":
+				equal(main.guide.action(), "Go to the %s" % site_id, "the words of the way")
+	_close(main)
+
+
 func test_the_keys_of_the_hall_stay_in_the_hall() -> void:
 	var main: Main = _open()
 	main.go("hall")

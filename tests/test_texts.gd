@@ -3,7 +3,8 @@ extends TestCase
 
 const EVENTS_FILE: String = "res://data/text/events.json"
 const CHAT_FILE: String = "res://data/text/chat.json"
-## The simulation sends these fields with each event. `main.gd` adds the name of a goal and of a company.
+## The simulation sends these fields with each event. `main.gd` adds the name of a goal and of a company. It
+## takes the text of `hall_tripped`, `hall_cut`, and `hall_back` for the events of the hall.
 const EVENT_FIELDS: Dictionary = {
 	"training_done": ["name", "quality"],
 	"breaker_tripped": ["watts", "limit"],
@@ -23,6 +24,9 @@ const EVENT_FIELDS: Dictionary = {
 	"office_tripped": ["place", "watts", "limit"],
 	"power_cut": ["hours", "until"],
 	"power_back": [],
+	"hall_tripped": ["place", "watts", "limit"],
+	"hall_cut": ["hours", "until"],
+	"hall_back": [],
 	"ups_empty": ["rack"],
 	"pc_fault": ["machine", "part"],
 	"pc_fixed": ["machine", "part", "person"],

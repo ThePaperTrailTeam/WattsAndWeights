@@ -38,7 +38,8 @@ const IMPORTANT: Array[String] = [
 const FIRST_FAULTS: int = 3
 
 ## What the note on the monitor says about an event while the player is not at the computer: a
-## few words, the way to the place, and the place. The computer has the full text.
+## few words, the way to the place, and the place. The computer has the full text. An event of a place
+## with racks has its way from `_on_happened`.
 const NOTES: Dictionary[String, Array] = {
 	"training_done": ["{name} is ready.", "Go to the models", "computer/models"],
 	"delivery": ["The parts are here.", "Go to the workshop", "workshop"],
@@ -48,11 +49,11 @@ const NOTES: Dictionary[String, Array] = {
 	"line_out": ["The internet is out until {until}.", "Show the line", "computer/internet"],
 	"line_changed": ["The new line of {provider} works.", "Show the line", "computer/internet"],
 	"goal_done": ["Done: {name}.", "Show the goals", "computer/goals"],
-	"office_tripped": ["{place} tripped.", "Go to the office", Site.OFFICE],
-	"power_cut": ["Power cut in the office until {until}.", "Go to the office", Site.OFFICE],
-	"power_back": ["The office has power again.", "Go to the office", Site.OFFICE],
-	"ups_empty": ["The UPS of rack {rack} is empty.", "Go to the office", Site.OFFICE],
-	"pc_fault": ["{machine} has a dead part.", "Go to the PC", Site.OFFICE],
+	"office_tripped": ["{place} tripped.", "", ""],
+	"power_cut": ["Power cut in the {room} until {until}.", "", ""],
+	"power_back": ["The {room} has power again.", "", ""],
+	"ups_empty": ["The UPS of rack {rack} is empty.", "", ""],
+	"pc_fault": ["{machine} has a dead part.", "Go to the PC", ""],
 	"contract_offer": ["{company} has a contract for you.", "Read the offer", "computer/contracts"],
 	"contract_down": ["{company} has no service.", "Show the contracts", "computer/contracts"],
 	"contract_penalty": ["{company} costs you ${cost} each hour.", "Show the contracts", "computer/contracts"],
@@ -61,6 +62,10 @@ const NOTES: Dictionary[String, Array] = {
 	"office_offer": ["Somebody has an office for you.", "Read the mail", "computer/mail"],
 	"hall_offer": ["Somebody has a hall for you.", "Read the mail", "computer/mail"],
 }
+
+## The events of the hall that have their own texts, because the ones of the office tell of its carpet.
+const HALL_TEXTS: Dictionary[String, String] = {
+	"office_tripped": "hall_tripped", "power_cut": "hall_cut", "power_back": "hall_back"}
 
 ## The folder of the slots and of the settings. A test sets its own folder before `start`.
 @export var save_folder: String = "user://saves"
@@ -909,7 +914,7 @@ func _on_overload() -> void:
 		return
 	clock.select(0)
 	_sync_clock()
-	speed_sign.say("The PCs need too much power. Stop one at the rack, and then continue.")
+	speed_sign.say("The PCs need too much power. Stop one, and then continue.")
 
 
 func _on_happened(event: Dictionary) -> void:
@@ -919,31 +924,36 @@ func _on_happened(event: Dictionary) -> void:
 	if type == "goal_done":
 		var goal: Dictionary = _goals.get(event["goal"], {})
 		values = event.merged({"name": goal.get("name", event["goal"])})
-	elif type == "office_tripped":
-		values = event.merged({"place": "The main breaker of the office" if event["rack"] == 0
+	elif event.has("site"):
+		var room: String = SiteKind.of(event["site"]).title
+		values = event.merged({"room": room, "place": "The main breaker of the %s" % room if event.get("rack", 0) == 0
 				else "The breaker of rack %d" % event["rack"]})
 	elif type.begins_with("contract_"):
 		var computer: ComputerScene = scenes["computer"] as ComputerScene
 		values = event.merged({"company": computer.contracts.company_of(event["customer"])})
 	elif type == "pc_fixed":
 		values = event.merged({"person": (scenes["computer"] as ComputerScene).people.person_name(event["person"])}, true)
-	var text: String = deck.draw(type, values, _text_rng)
+	var text: String = deck.draw(HALL_TEXTS.get(type, type) if event.get("site") == Site.HALL else type, values, _text_rng)
 	_remember_texts()
 	if not text.is_empty():
 		var note: Array = NOTES.get(type, ["", "", ""])
 		var path: String = note[2]
+		var action: String = note[1]
 		if type == "training_done":
 			path += "/%d" % event.get("model_id", 0)
 		elif type == "pc_fault":
-			path += "/%d" % event["machine_id"]
-		_post(text, is_important, note[1], path)
+			path = PowerWords.path(state.find_machine(event["machine_id"]))
+		elif event.has("site"):
+			path = event["site"]
+			action = PowerWords.go_to(path)
+		_post(text, is_important, action, path)
 		# After a trip, the dark room and the red light say it, and the guide says what to do.
 		if not _is_at_screen() and not (note[0] as String).is_empty():
 			var words: Dictionary = values.duplicate()
 			for key: String in ["name", "machine"]:
 				if words.has(key) and type != "goal_done":
 					words[key] = GuideLine.short(str(words[key]))
-			_say((note[0] as String).format(words), note[1], path)
+			_say((note[0] as String).format(words), action, path)
 	_wants_save = _wants_save or is_important
 	if is_important and clock.index > NORMAL_SPEED:
 		clock.select(NORMAL_SPEED)
