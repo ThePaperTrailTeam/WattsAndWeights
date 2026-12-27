@@ -382,6 +382,14 @@ func events() -> WorldEvents:
 	return null
 
 
+## The reports about the large failures.
+func incidents() -> Incidents:
+	for area: GameArea in areas:
+		if area is Incidents:
+			return area
+	return null
+
+
 ## The product of the effects of all areas on one value of `EFFECTS`. It is 1.0 with no effect.
 func effect(key: String) -> float:
 	assert(EFFECTS.has(key), "no effect has the key %s" % key)
