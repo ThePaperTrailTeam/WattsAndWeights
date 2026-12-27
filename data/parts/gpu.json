@@ -1538,5 +1538,24 @@
 			"efficiency": 0.3,
 			"fans": 3
 		}
+	},
+	{
+		"id": "asrock_rx_7900_gre",
+		"type": "gpu",
+		"name": "Radeon RX 7900 GRE Challenger",
+		"maker": "ASRock",
+		"launch": "2024-02-06",
+		"price": 549,
+		"watts": 260,
+		"source": "https://www.asrock.com/Graphics-Card/AMD/Radeon%20RX%207900%20GRE%20Challenger%2016GB%20OC/",
+		"specs": {
+			"vram_gb": 16,
+			"tflops": 46.96,
+			"bandwidth_gbs": 576,
+			"length_mm": 269,
+			"slots": 2.5,
+			"efficiency": 0.18,
+			"fans": 2
+		}
 	}
 ]
