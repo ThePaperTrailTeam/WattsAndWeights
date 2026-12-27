@@ -133,6 +133,12 @@ func table(state: GameState) -> Array:
 	return rows
 
 
+## True if the model on sale is better than each open company has. The true quality counts, not the told one.
+func is_player_best(state: GameState) -> bool:
+	var mine: float = state._live_quality()
+	return mine > 0.0 and list.all(func(rival: Rival) -> bool: return rival.is_closed or rival.quality < mine)
+
+
 ## The factor of the users from the quality of the live model beside the market.
 func market_factor(state: GameState) -> float:
 	return 1.0 if state.live_model() == null else Crowd.quality_factor(state._live_quality(), usual, state.hour / DAY)

@@ -88,10 +88,7 @@ func step(state: GameState) -> void:
 		run_until = 0
 		_end(state, "safe" if is_safe(state) else "unsafe")
 	elif state.hour % DAY == HOUR:
-		var mine: float = state._live_quality()
-		var is_best: bool = mine > 0.0 and state.rivals().list.all(func(rival: Rival) -> bool:
-			return rival.is_closed or rival.quality < mine)
-		top_days = top_days + 1 if is_best else 0
+		top_days = top_days + 1 if state.rivals().is_player_best(state) else 0
 
 
 static func run_cost(state: GameState) -> float:

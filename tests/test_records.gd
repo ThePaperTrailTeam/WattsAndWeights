@@ -32,6 +32,22 @@ func test_the_midnight_gives_what_the_state_shows() -> void:
 	equal(s.records().done.size(), 3, "each one comes one time")
 
 
+func test_the_best_model_needs_the_true_quality() -> void:
+	var s: GameState = _state()
+	var model: AiModel = AiModel.new()
+	model.id = 1
+	model.quality = 50.0
+	s.models.append(model)
+	s.live_model_id = 1
+	for rival: Rival in s.rivals().list:
+		rival.quality = 49.0
+	check(Records.is_true(s, "best_model"), "a company that tells more than it has changes nothing")
+	s.rivals().list[0].quality = 51.0
+	check(not Records.is_true(s, "best_model"), "a better company")
+	s.rivals().list[0].is_closed = true
+	check(Records.is_true(s, "best_model"), "a closed company does not count")
+
+
 func test_an_event_gives_a_record_at_once() -> void:
 	var s: GameState = _state()
 	for time: int in 10:

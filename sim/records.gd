@@ -109,7 +109,7 @@ static func is_true(state: GameState, id: String) -> bool:
 		"quality_50", "quality_70":
 			return Rivals.best_quality(state) >= id.get_slice("_", 1).to_float()
 		"best_model":
-			return state.live_model() != null and state.rivals().table(state)[0] == null
+			return state.rivals().is_player_best(state)
 		"gift":
 			return not state.rivals().opened.is_empty()
 		"friend":
