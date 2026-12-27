@@ -1329,5 +1329,24 @@
 			"efficiency": 0.24,
 			"fans": 0
 		}
+	},
+	{
+		"id": "nvidia_t4",
+		"type": "gpu",
+		"name": "T4",
+		"maker": "NVIDIA",
+		"launch": "2018-09-12",
+		"price": 2300,
+		"watts": 70,
+		"source": "https://lenovopress.lenovo.com/lp1926-thinksystem-nvidia-t4-16gb-pcie-passive-gpu",
+		"specs": {
+			"vram_gb": 16,
+			"tflops": 8.1,
+			"bandwidth_gbs": 320,
+			"length_mm": 168,
+			"slots": 1,
+			"efficiency": 0.35,
+			"fans": 0
+		}
 	}
 ]
