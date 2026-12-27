@@ -158,7 +158,7 @@ func _glow_of(rack: int) -> Color:
 
 func _first_steps() -> Array[Callable]:
 	return [
-		_make_shell, _make_floor, _make_marks, _make_coolers, _make_window, _in_control.bind(_make_control_walls),
+		_make_shell, _make_floor, _make_marks, _make_coolers, _make_store_things, _make_words, _make_window, _in_control.bind(_make_control_walls),
 		_in_control.bind(_make_counter), _in_control.bind(_make_control_computer), _make_emergency, _make_lights,
 	]
 
@@ -271,6 +271,25 @@ func _make_coolers() -> void:
 		HallProps.cooler(b, Transform3D(Basis.IDENTITY, HallLayout.cooler_box(index).get_center()), index + 1)
 		HallProps.cooler_pipes(b, index)
 	b.node(self)
+
+
+func _make_store_things() -> void:
+	var b: WorldBatch = WorldBatch.new()
+	HallProps.fish_rail(b, -3.7, [2.3, 2.62, 4.9, 6.7])
+	var door: Transform3D = WorldBatch.place(HallLayout.DOOR_AT, Vector3(0.0, 180.0, 0.0))
+	HallProps.cold_door(b, door)
+	var bulb: StandardMaterial3D = _lamp("door", WARM, 6.0)
+	bulb.set_meta("layer", "night")
+	HallProps.door_lamp(b, door * Transform3D(Basis.IDENTITY, Vector3(0.0, 3.25, 0.0)), bulb)
+	b.node(self)
+	_print(self, "KEEP DOOR SHUT", door * Transform3D(Basis.IDENTITY, Vector3(-0.05, 1.9, 0.1372)), 0.0021, Color(0.4, 0.05, 0.03))
+	_print(self, "-24 C", door * Transform3D(Basis.IDENTITY, Vector3(-0.05, 1.62, 0.1372)), 0.0026, Color(0.05, 0.1, 0.25))
+
+
+## The old name on the back wall. The letters are gone, and the clean paint below them shows.
+func _make_words() -> void:
+	_print(self, "NORTH SEA", Transform3D(Basis.IDENTITY, Vector3(0.0, 3.12, 0.0016)), 0.0042, Color(0.47, 0.565, 0.59))
+	_print(self, "FROZEN FISH", Transform3D(Basis.IDENTITY, Vector3(0.0, 2.72, 0.0016)), 0.0034, Color(0.47, 0.565, 0.59))
 
 
 ## A printed or painted word. `_text` writes by hand.
