@@ -273,6 +273,9 @@ func _read_values(file: String) -> Dictionary:
 	# The first saves of version 7 are older than the offer of the hall.
 	if not values.has("hall_offered"):
 		values["hall_offered"] = false
+	# They are also older than the server plans.
+	if not values.has("plans"):
+		values["plans"] = []
 	_version = int(version)
 	var time: Variant = parser.data.get("saved_at")
 	_saved_at = int(time) if time is float and time > 0.0 else 0

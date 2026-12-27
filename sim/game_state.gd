@@ -125,6 +125,8 @@ var is_hall_offered: bool = false
 var contracts: Array[Contract] = []
 ## The people of the office, in the order in which they came.
 var staff: Array[Staff.Person] = []
+## The server plans of the hall.
+var plan_book: PlanBook = PlanBook.new()
 ## What the player must know after a load, or an empty text.
 var load_notice: String = ""
 
@@ -191,6 +193,7 @@ func to_dict() -> Dictionary:
 		"next_offer": _next_offer, "offer_count": _offer_count,
 		"staff": staff.map(func(one: Staff.Person) -> Dictionary: return one.to_dict()),
 		"left_count": _left_count,
+		"plans": plan_book.plans_to_list(),
 		"machines": machines.map(_machine_to_dict),
 		"models": models.map(_model_to_dict),
 		"runs": runs.map(_run_to_dict),
@@ -270,6 +273,7 @@ static func from_dict(d: Dictionary, parts: Catalog, shop: ItemCatalog = null,
 	if not read.ok or not state._is_consistent():
 		return null
 	state._remove_lost_items()
+	state._read_plans(d)
 	if line.is_empty():
 		state._give_line()
 	elif state.internet.plan_id.is_empty():
@@ -1662,6 +1666,50 @@ func _offer_hall() -> void:
 	_events.append({"type": "hall_offer"})
 
 
+# ---------------------------------------------------------------- the server plans
+
+## Why the player cannot save these parts as a plan, or an empty text.
+func save_plan_problem(build: PcBuild, name: String) -> String:
+	return _no_site(Site.HALL) if not has_hall() else plan_book.save_problem(build, name)
+
+
+## Saves the parts of a PC as a plan. The plan stays as it is when the PC changes later.
+func save_plan(build: PcBuild, name: String) -> String:
+	var problem: String = save_plan_problem(build, name)
+	if not problem.is_empty():
+		return problem
+	var plan: ServerPlan = ServerPlan.new()
+	plan.id = _take_id()
+	plan.name = ServerPlan.clean(name)
+	plan.part_ids = ServerPlan.ids_of(build)
+	plan_book.plans.append(plan)
+	return _done()
+
+
+## The copies that exist keep their names.
+func rename_plan(plan_id: int, name: String) -> String:
+	var plan: ServerPlan = plan_book.find(plan_id)
+	if plan == null:
+		return _no_plan(plan_id)
+	var problem: String = plan_book.name_problem(name, plan)
+	if not problem.is_empty():
+		return problem
+	plan.name = ServerPlan.clean(name)
+	return _done()
+
+
+func delete_plan(plan_id: int) -> String:
+	var plan: ServerPlan = plan_book.find(plan_id)
+	if plan == null:
+		return _no_plan(plan_id)
+	plan_book.plans.erase(plan)
+	return _done()
+
+
+func _no_plan(plan_id: int) -> String:
+	return "There is no plan with the number %d." % plan_id
+
+
 # ---------------------------------------------------------------- the contracts
 
 func offers() -> Array[Contract]:
@@ -2581,6 +2629,14 @@ func _read_items(d: Dictionary, read: Reader) -> void:
 	var looks: Dictionary = read.dictionary(d, "active")
 	for kind: String in ItemCatalog.STANDARD_LOOKS:
 		active[kind] = read.text(looks, kind)
+
+
+## The plans of a save. A plan that is damaged goes away.
+func _read_plans(d: Dictionary) -> void:
+	plan_book = PlanBook.from_lists(d.get("plans"), self)
+	if plan_book.lost_text.is_empty():
+		return
+	load_notice = (load_notice + " " + plan_book.lost_text).strip_edges()
 
 
 ## Takes the items out that the game does not have any more, and gives their price back.
