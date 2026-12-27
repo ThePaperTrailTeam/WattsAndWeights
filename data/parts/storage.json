@@ -259,5 +259,44 @@
 		"specs": {
 			"size_gb": 250
 		}
+	},
+	{
+		"id": "kingston_a400_240gb",
+		"type": "storage",
+		"name": "A400 240 GB",
+		"maker": "Kingston",
+		"launch": "2017-03-01",
+		"price": 35,
+		"watts": 0.6,
+		"source": "https://www.kingston.com/en/ssd/a400-solid-state-drive",
+		"specs": {
+			"size_gb": 240
+		}
+	},
+	{
+		"id": "kingston_a400_480gb",
+		"type": "storage",
+		"name": "A400 480 GB",
+		"maker": "Kingston",
+		"launch": "2017-03-01",
+		"price": 60,
+		"watts": 0.6,
+		"source": "https://www.kingston.com/en/ssd/a400-solid-state-drive",
+		"specs": {
+			"size_gb": 480
+		}
+	},
+	{
+		"id": "kingston_a400_960gb",
+		"type": "storage",
+		"name": "A400 960 GB",
+		"maker": "Kingston",
+		"launch": "2017-03-01",
+		"price": 105,
+		"watts": 0.6,
+		"source": "https://www.kingston.com/en/ssd/a400-solid-state-drive",
+		"specs": {
+			"size_gb": 960
+		}
 	}
 ]
