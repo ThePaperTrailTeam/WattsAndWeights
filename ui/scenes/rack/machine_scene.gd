@@ -152,6 +152,8 @@ func go_back() -> bool:
 		return true
 	if _open == Open.NONE:
 		return false
+	if _open == Open.FORM and form.go_back():
+		return true
 	_show(Open.NONE if _open == Open.KEYS else Open.KEYS)
 	return true
 

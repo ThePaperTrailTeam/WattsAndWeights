@@ -2,7 +2,8 @@ class_name TrainForm
 extends VBoxContainer
 ## The choices before a training run: the name, the size, and the tokens. It shows the
 ## memory, the time, the cost, and the expected quality before the start. Its look comes from
-## `PaperTheme`. The form is for one machine and its helpers, or for a rack of the hall that trains at night.
+## `PaperTheme`. The form is for one machine and its helpers, or for a rack of the hall that trains at night. After
+## the first model, it has two more pages, and `RecipeForm` makes them.
 
 signal started
 
@@ -30,6 +31,9 @@ const NAMES: Array[String] = [
 ]
 
 var name_field: LineEdit
+## The names of the pages: `run`, `kind`, and `text`.
+var pages: PaperMarks
+var recipe_form: RecipeForm
 var size_slider: HSlider
 var tokens_slider: HSlider
 ## The PCs in the same place for this run. The line and the slider show only if another PC is free.
@@ -39,6 +43,8 @@ var memory_label: Label
 var time_label: Label
 var real_label: Label
 var cost_label: Label
+## The price of the text. It hides for free text.
+var text_cost_label: Label
 var quality_label: Label
 ## Names the processor when it feeds less than the speed of the cards.
 var slow_label: Label
@@ -56,13 +62,27 @@ var _rack: int = 0
 var _size_label: Label
 var _tokens_label: Label
 var _next_name: int = 0
+## The page with the name, the size, and the values.
+var _run_page: VBoxContainer
+## What the run makes, as `LabRules.expected` says.
+var _plan: AiModel
 
 
 func _init() -> void:
 	add_theme_constant_override("separation", Palette.S8)
-	add_child(UiKit.label("Name of the model", "CapsLabel"))
+	pages = PaperMarks.new()
+	pages.set_marks(PackedStringArray(["run", "kind", "text"]), PackedStringArray(["Run", "Recipe", "Training text"]), "run")
+	pages.mark_chosen.connect(func(_id: String) -> void: refresh())
+	add_child(pages)
+	_run_page = UiKit.column(Palette.S8)
+	add_child(_run_page)
+	recipe_form = RecipeForm.new()
+	recipe_form.changed.connect(refresh)
+	add_child(recipe_form.kind_page)
+	add_child(recipe_form.text_page)
+	_run_page.add_child(UiKit.label("Name of the model", "CapsLabel"))
 	var name_row: HBoxContainer = UiKit.row()
-	add_child(name_row)
+	_run_page.add_child(name_row)
 	name_field = LineEdit.new()
 	name_field.max_length = 24
 	name_field.placeholder_text = "Name of the model"
@@ -85,20 +105,21 @@ func _init() -> void:
 	team_slider = _slider(1.0, 2.0, 1.0)
 
 	var well: PanelContainer = UiKit.panel("Well")
-	add_child(well)
+	_run_page.add_child(well)
 	var values: VBoxContainer = UiKit.column(Palette.S4)
 	well.add_child(values)
 	memory_label = _value(values, "Memory")
 	time_label = _value(values, "Game time")
 	real_label = _value(values, "You wait at 1x")
 	cost_label = _value(values, "Electricity")
-	quality_label = _value(values, "Expected quality")
+	text_cost_label = _value(values, "Training text")
 
-	slow_label = _note()
-	network_label = _note()
-	better_label = _note()
-	warning_label = _note()
-	reason_label = _note()
+	slow_label = _note(_run_page)
+	network_label = _note(_run_page)
+	warning_label = _note(_run_page)
+	quality_label = _value(self, "Expected quality")
+	better_label = _note(self)
+	reason_label = _note(self)
 	start_button = UiKit.button("Start training", "", "PrimaryButton")
 	start_button.pressed.connect(_start)
 	add_child(start_button)
@@ -109,6 +130,7 @@ func show_machine(state: GameState, machine_id: int) -> void:
 	_state = state
 	_rack = 0
 	_machine_id = machine_id
+	_reset_recipe()
 	start_button.text = "Start training"
 	var machine: Machine = state.find_machine(machine_id)
 	var hours: float = FIRST_HOURS if state.models.is_empty() else LATER_HOURS
@@ -128,6 +150,7 @@ func show_machine(state: GameState, machine_id: int) -> void:
 func show_rack(state: GameState, rack: int) -> void:
 	_state = state
 	_rack = rack
+	_reset_recipe()
 	start_button.text = "Train at night"
 	size_slider.max_value = RACK_SIZE_MAX
 	tokens_slider.max_value = RACK_TOKENS_MAX
@@ -141,6 +164,22 @@ func show_rack(state: GameState, rack: int) -> void:
 		tokens_slider.set_value_no_signal(start.y)
 	_suggest_name()
 	refresh()
+
+
+## The first run has no recipe to think about, so the form shows only one page.
+func _reset_recipe() -> void:
+	recipe_form.reset(_state)
+	pages.selected = "run"
+	pages.visible = not _state.models.is_empty()
+
+
+## Goes to the first page. False if it shows already.
+func go_back() -> bool:
+	if pages.selected == "run":
+		return false
+	pages.selected = "run"
+	refresh()
+	return true
 
 
 ## The size and the tokens that give a good model on this machine in about `hours`.
@@ -158,17 +197,31 @@ static func first_values(machine: Machine, hours: float) -> Vector2:
 
 ## The quality that a person can expect, as whole numbers from low to high.
 static func quality_range(params_b: float, tokens_b: float) -> Vector2i:
-	var real: float = ModelMath.quality(ModelMath.loss(params_b, tokens_b, 1.0))
+	return range_of(ModelMath.quality(ModelMath.loss(params_b, tokens_b, 1.0)))
+
+
+static func range_of(real: float) -> Vector2i:
 	return Vector2i(
 			floori(real * (1.0 - GUESS)), mini(ceili(real * (1.0 + GUESS)) + 1, 100))
 
 
 func refresh() -> void:
-	var machine: Machine = null if _state == null else _shown_machine()
+	if _state == null:
+		return
+	var recipe: Recipe = recipe_form.recipe
+	_plan = LabRules.expected(_state, recipe, size_slider.value, tokens_slider.value)
+	var machine: Machine = _shown_machine()
 	if machine == null:
 		return
-	var size: float = size_slider.value
-	var tokens: float = tokens_slider.value
+	_run_page.visible = pages.selected == "run"
+	recipe_form.kind_page.visible = pages.selected == "kind"
+	recipe_form.text_page.visible = pages.selected == "text"
+	# A fine-tune has the size of its first model, and its text is a part of the text of that model.
+	size_slider.editable = not recipe.is_tune()
+	tokens_slider.editable = not recipe.is_tune()
+	var size: float = _run_size().x
+	var tokens: float = _run_size().y
+	recipe_form.refresh(tokens)
 	_size_label.text = "%.2f billion parameters" % size
 	_tokens_label.text = "%.1f billion tokens" % tokens
 	_show_team(machine)
@@ -178,17 +231,35 @@ func refresh() -> void:
 	else:
 		_show_time(machine, size, tokens)
 	_show_slow(machine)
-	var guess: Vector2i = quality_range(size, tokens)
+	var price: float = recipe.price(tokens)
+	text_cost_label.text = UiKit.money(price)
+	(text_cost_label.get_parent() as Control).visible = price > 0.0
+	var guess: Vector2i = range_of(_plan.quality)
 	quality_label.text = "%d to %d of 100" % [guess.x, guess.y]
-	_show_best(ModelMath.quality(ModelMath.loss(size, tokens, 1.0)))
-	UiKit.tip(quality_label, "A guess from the size and the text of the model.\n"
-			+ "The run shows the exact quality at its end.")
-	var problem: String = _state.night_problem(_rack, name_field.text, size, tokens) if _rack > 0 \
-			else _state.training_problem(_machine_id, name_field.text, size, tokens, others())
+	_show_best(_plan.quality)
+	UiKit.tip(quality_label, "A guess from the size, the text, and the recipe of the model.\n"
+			+ "The run shows the exact quality at its end.\n\n%s" % score_words(_plan))
+	var problem: String = _state.night_problem(_rack, name_field.text, size_slider.value, tokens_slider.value, recipe) if _rack > 0 \
+			else _state.training_problem(_machine_id, name_field.text, size_slider.value, tokens_slider.value, others(), recipe)
 	reason_label.text = problem
 	reason_label.visible = not problem.is_empty()
 	start_button.disabled = not problem.is_empty()
 	start_button.tooltip_text = problem
+
+
+## The parameters and the tokens of the run.
+func _run_size() -> Vector2:
+	if not recipe_form.recipe.is_tune():
+		return Vector2(size_slider.value, tokens_slider.value)
+	return LabRules.size_of(_state, recipe_form.recipe, size_slider.value, tokens_slider.value)
+
+
+## The five scores of a model in one line for each.
+static func score_words(model: AiModel) -> String:
+	var lines: PackedStringArray = PackedStringArray()
+	for score: String in Scores.ALL:
+		lines.append("%s: %d" % [Scores.NAMES[score], roundi(model.score(score))])
+	return "\n".join(lines)
 
 
 ## The machine whose memory the form shows. For a rack, it is the first server that can train this model, or
@@ -206,7 +277,7 @@ func _shown_machine() -> Machine:
 
 
 func _crew() -> Array[int]:
-	return _state.shift_plan.crew(_state, _rack, size_slider.value, tokens_slider.value)
+	return _state.shift_plan.crew(_state, _rack, _run_size().x, _run_size().y, recipe_form.recipe)
 
 
 ## All machines of the run.
@@ -254,7 +325,7 @@ func _show_team(machine: Machine) -> void:
 func _show_best(quality: float) -> void:
 	var best: AiModel = null
 	for model: AiModel in _state.models:
-		if best == null or model.quality > best.quality:
+		if model.recipe.type == recipe_form.recipe.type and (best == null or model.quality > best.quality):
 			best = model
 	better_label.visible = best != null and roundi(quality) <= roundi(best.quality)
 	if better_label.visible:
@@ -263,13 +334,14 @@ func _show_best(quality: float) -> void:
 
 
 func _show_memory(machine: Machine, size: float) -> void:
-	var need: float = ModelMath.train_memory_gb(size)
+	var recipe: Recipe = recipe_form.recipe
+	var need: float = recipe.train_memory_gb(size)
 	# The messages of the game round the need up in the same way.
 	memory_label.text = "%s of %s GB" % [
 		UiKit.number(ceilf(need * 10.0 - 0.0001) / 10.0, 1), UiKit.number(machine.usable_memory_gb())]
 	UiKit.tint(memory_label, Tone.NIGHT_0 if need <= machine.usable_memory_gb() else Tone.RED_PRINT)
 	UiKit.tip(memory_label, "%.2f billion parameters x %s GB = %s GB\n" % [
-		size, UiKit.number(ModelMath.train_memory_gb(1.0)), UiKit.number(need)]
+		size, UiKit.number(recipe.train_memory_gb(1.0)), UiKit.number(need)]
 			+ "%s has %s GB of card memory.\nIts %s GB of PC memory feed %s GB of card memory. The smaller one counts." % [
 				machine.name, UiKit.number(machine.memory_gb), UiKit.number(machine.pc_memory_gb),
 				UiKit.number(machine.pc_memory_gb / ModelMath.PC_GB_FOR_CARD_GB)])
@@ -368,11 +440,11 @@ func _show_rack_time(machine: Machine, size: float, tokens: float) -> void:
 
 func _start() -> void:
 	if _rack > 0:
-		if _state.start_night_training(_rack, name_field.text, size_slider.value, tokens_slider.value).is_empty():
+		if _state.start_night_training(_rack, name_field.text, size_slider.value, tokens_slider.value, recipe_form.recipe).is_empty():
 			started.emit()
 		return
 	if _state.start_training(
-			_machine_id, name_field.text, size_slider.value, tokens_slider.value, others()).is_empty():
+			_machine_id, name_field.text, size_slider.value, tokens_slider.value, others(), recipe_form.recipe).is_empty():
 		started.emit()
 
 
@@ -394,7 +466,7 @@ func _suggest_name() -> void:
 
 func _slider_head(name: String, help: String) -> Label:
 	var line: HBoxContainer = UiKit.row()
-	add_child(line)
+	_run_page.add_child(line)
 	line.add_child(UiKit.label(name, "", help))
 	line.add_child(UiKit.spring())
 	var value: Label = UiKit.label("", "NumberLabel", help)
@@ -409,7 +481,7 @@ func _slider(low: float, high: float, step: float) -> HSlider:
 	made.step = step
 	made.custom_minimum_size.y = 20.0
 	made.value_changed.connect(func(_value: float) -> void: refresh())
-	add_child(made)
+	_run_page.add_child(made)
 	return made
 
 
@@ -419,9 +491,9 @@ func _value(parent: Container, name: String) -> Label:
 	return line.get_child(-1) as Label
 
 
-func _note() -> Label:
+func _note(parent: Container) -> Label:
 	var made: Label = UiKit.paragraph("", "SmallLabel")
 	UiKit.tint(made, Metal.PEN)
 	made.visible = false
-	add_child(made)
+	parent.add_child(made)
 	return made
