@@ -64,6 +64,12 @@ var _quality_bar: ProgressBar
 var _words_label: Label
 var _size_label: Label
 var _tokens_label: Label
+var _recipe_label: Label
+## The number and the bar of each score, by its id.
+var score_labels: Dictionary[String, Label] = {}
+var score_bars: Dictionary[String, ProgressBar] = {}
+var test_button: Button
+var test_label: Label
 var _market: Control
 var _step_machine: int = 0
 var _step_room_button: Button
@@ -151,12 +157,30 @@ func enter_price(text: String) -> void:
 	_has_draft = false
 	var clean: String = text.strip_edges().trim_prefix("$").strip_edges()
 	var value: float = clean.to_float() if clean.is_valid_float() else NAN
-	var problem: String = _state.set_price(value)
+	var product: Products.Product = _product(_state.find_model(selected_id))
+	var problem: String = _state.set_price(value) if product == null else _state.products().set_price(_state, product.type, value)
 	price_error.text = problem
 	price_error.visible = not problem.is_empty()
 	_write_price()
 	if problem.is_empty():
 		price_chosen.emit()
+
+
+## The product that this model is on sale as. Null for a chat model, and for a model that is not on sale.
+func _product(model: AiModel) -> Products.Product:
+	if model == null or model.recipe.type == ModelType.CHAT:
+		return null
+	var product: Products.Product = _state.products().find(model.recipe.type)
+	return product if product != null and product.model_id == model.id else null
+
+
+func _is_on_sale(model: AiModel) -> bool:
+	return model.id == _state.live_model_id or _product(model) != null
+
+
+func _price() -> float:
+	var product: Products.Product = _product(_state.find_model(selected_id))
+	return _state.price if product == null else product.price
 
 
 ## A larger model answers fewer users with the same PCs. The player reads it before the release. The count holds
@@ -251,7 +275,7 @@ func _show_list() -> void:
 	for index: int in range(_state.models.size() - 1, -1, -1):
 		var model: AiModel = _state.models[index]
 		rows.append(OsList.Row.make(str(model.id), PackedStringArray([
-			model.name, "On sale" if model.id == _state.live_model_id else "Not on sale",
+			model.name, "On sale" if _is_on_sale(model) else "Not on sale",
 			"%d" % roundi(model.quality)])))
 	var shown: String = "run/%d" % run_id if run_id != 0 else str(selected_id)
 	if _has_same(rows) and list.selected == shown:
@@ -280,15 +304,18 @@ func _show_run(run: TrainingRun) -> void:
 
 
 func _show_model(model: AiModel) -> void:
-	var is_live: bool = model.id == _state.live_model_id
+	var is_live: bool = _is_on_sale(model)
 	_name_label.text = model.name
 	_sale_label.visible = is_live
 	_quality_label.text = "%d of 100" % roundi(model.quality)
-	UiKit.tip(_quality_label, "The loss at the end of the training was %.2f.\n" % \
-			ModelMath.loss(model.params_b, model.tokens_b, 1.0)
-			+ "100 x (1 - (loss - 1.5) / 2) = %d of 100" % roundi(model.quality))
+	UiKit.tip(_quality_label, _quality_help(model))
 	_quality_bar.value = model.quality
 	_words_label.text = quality_words(model.quality)
+	for score: String in Scores.ALL:
+		score_bars[score].value = model.score(score)
+		score_labels[score].text = str(roundi(model.score(score)))
+	_recipe_label.text = recipe_words(_state, model)
+	_show_test(model)
 	_size_label.text = "%s billion parameters" % UiKit.number(model.params_b)
 	_tokens_label.text = "%s billion tokens" % UiKit.number(model.tokens_b)
 	chat_button.text = "Talk to %s" % OsWindow.short(ArtFonts.sans_medium(), model.name, 14, 150.0)
@@ -296,51 +323,103 @@ func _show_model(model: AiModel) -> void:
 	release_button.visible = not is_live
 	release_button.disabled = not problem.is_empty()
 	release_button.text = "Release %s" % OsWindow.short(ArtFonts.sans_bold(), model.name, 14, 200.0)
-	var live: AiModel = _state.live_model()
+	var live: AiModel = _state.live_model() if model.recipe.type == ModelType.CHAT else _state.products().model_of(_state, model.recipe.type)
+	var more: String = room_words(_state, model) if problem.is_empty() and live != null and model.recipe.type == ModelType.CHAT else ""
 	reason_label.visible = not is_live
 	reason_label.text = problem
 	if problem.is_empty():
 		reason_label.text = "Then users can pay for it each month." if live == null else \
-				"It takes the place of %s. Your users stay.%s" % [live.name, room_words(_state, model)]
+				"It takes the place of %s. Your users stay.%s" % [live.name, more]
 	reason_label.theme_type_variation = "DimLabel" if problem.is_empty() else "BadLabel"
 
 
+## How the quality comes out of the loss, or out of the scores.
+static func _quality_help(model: AiModel) -> String:
+	if model.recipe.is_usual():
+		return "The loss at the end of the training was %.2f.\n100 x (1 - (loss - 1.5) / 2) = %d of 100" % [
+			ModelMath.loss(model.params_b, model.tokens_b, model.text_quality), roundi(model.quality)]
+	var parts: PackedStringArray = PackedStringArray()
+	var weights: Dictionary[String, float] = ModelType.of(model.recipe.type).weights
+	for score: String in weights:
+		parts.append("%s: %d percent" % [Scores.NAMES[score], roundi(weights[score] * 100.0)])
+	return "The scores count like this for the type %s.\n%s" % [ModelType.of(model.recipe.type).name, "\n".join(parts)]
+
+
+## How the model was made, in two sentences.
+static func recipe_words(state: GameState, model: AiModel) -> String:
+	var recipe: Recipe = model.recipe
+	var start: String = "from zero"
+	if recipe.base_id > 0:
+		var base: AiModel = state.find_model(recipe.base_id)
+		start = "from %s" % (base.name if base != null else "an older model")
+	elif not recipe.base_rival.is_empty():
+		start = "from the open model of a rival"
+		for rival: Rival in state.rivals().list:
+			if rival.company.id == recipe.base_rival:
+				start = "from the open model of %s" % rival.company.name
+	var sources: PackedStringArray = PackedStringArray()
+	for id: String in recipe.data:
+		sources.append(DataSource.find(id).name)
+	return "Type: %s, %s, with %d bits.\nText: %s." % [ModelType.of(recipe.type).name, start, recipe.bits, ", ".join(sources)]
+
+
+func _show_test(model: AiModel) -> void:
+	var score: int = Claims.result_of(model)
+	var problem: String = _state.claims().test_problem(_state, model.id)
+	test_button.visible = problem.is_empty()
+	test_label.text = problem
+	if problem.is_empty():
+		test_label.text = "%s gets %d of 100. The usual model of the market has about %d. A good result makes you famous." % [
+			model.name, score, roundi(_state.rivals().usual)]
+		if model.recipe.has_test:
+			test_label.text += " It knows the questions already, and people may find out."
+
+
 func _show_market(model: AiModel) -> void:
-	var is_live: bool = model.id == _state.live_model_id
+	var is_live: bool = _is_on_sale(model)
 	_market.visible = is_live
 	_show_step(model, is_live)
 	if not is_live:
 		return
-	var paying: float = _state.paying_users()
+	var product: Products.Product = _product(model)
+	var all: Products = _state.products()
+	var paying: float = _state.paying_users() if product == null else all.paying_users(_state, product)
+	var target: float = _state.target_users() if product == null else all.target_users(_state, product)
+	var capacity: float = _state.capacity() if product == null else all.capacity(_state, product)
+	var line: float = _state.line_users() if product == null else all.line_room(_state, product)
+	var price: float = _price()
 	users_label.text = UiKit.count(floori(paying))
 	UiKit.tip(users_label, "The users move toward the smallest of the three numbers below.\n"
 			+ "Up: %s percent of the gap each day. Down: 20 percent of the gap each day." % \
 			UiKit.number(5.0 * (1.0 + _state.user_growth()), 2))
-	target_label.text = UiKit.count(floori(_state.target_users()))
+	target_label.text = UiKit.count(floori(target))
 	UiKit.tip(target_label, "Better models attract more users. A higher price attracts fewer users.")
-	capacity_label.text = UiKit.count(floori(_state.capacity()))
-	UiKit.tip(capacity_label, "The sum for all machines that serve:\n"
+	capacity_label.text = UiKit.count(floori(capacity))
+	var work: float = ModelType.of(model.recipe.type).work
+	UiKit.tip(capacity_label, "The sum for all machines that serve this model:\n"
 			+ "memory speed in GB/s / (2 x %s billion parameters) x %s" % [
-				UiKit.number(model.params_b), Market.SERVE_SHARE])
-	line_label.text = UiKit.count(floori(_state.line_users()))
+				UiKit.number(model.params_b), Market.SERVE_SHARE]
+			+ ("" if work == 1.0 else "\n/ %s, the work for one user of this type" % UiKit.number(work)))
+	line_label.text = UiKit.count(floori(line))
 	UiKit.tip(line_label, InternetApp.state_text(_state) + " Each user needs a part of its speed.")
-	var limit: String = _state.user_limit()
+	var limit: String = _state.user_limit() if product == null else \
+			("demand" if target <= minf(capacity, line) else ("pcs" if capacity <= line else "line"))
 	limit_label.text = LIMITS[limit]
 	line_button.visible = limit == "line"
-	var income: float = _state.income_per_hour * 24.0
+	var income: float = (_state.income_per_hour if product == null else Market.income(paying, price)) * 24.0
 	income_label.text = "%s a day" % UiKit.money(income)
 	UiKit.tip(income_label, "%s users x %s / 30 days = %s a day" % [
-		UiKit.number(paying, 1), UiKit.money(_state.price), UiKit.money(income)])
+		UiKit.number(paying, 1), UiKit.money(price), UiKit.money(income)])
 	if not _has_draft and not _is_typing():
 		_write_price()
-	var hint: String = price_words(_state.price, _state.fair_price())
+	var hint: String = price_words(price, _state.fair_price() if product == null else Products.fair_price(model))
 	if limit == "line" and _state.internet.is_out():
 		hint += " The internet is out, so not all users can reach it."
 	elif limit == "line":
 		hint += " More users want it than your line carries. A better line helps."
-	elif limit == "pcs" and _state.capacity() > 0.0:
+	elif limit == "pcs" and capacity > 0.0:
 		hint += " More users want it than your machines can serve."
-	elif limit == "demand" and paying < _state.target_users() * 0.9:
+	elif limit == "demand" and paying < target * 0.9:
 		hint += " More users arrive each day."
 	price_hint.text = hint
 
@@ -353,15 +432,17 @@ func _show_step(model: AiModel, is_live: bool) -> void:
 	var problem: String = ""
 	# Why a PC that can hold the model has no power, if no PC with power can serve it.
 	var dark: String = ""
+	var product: Products.Product = _product(model)
 	for machine: Machine in _state.machines:
-		is_served = is_served or machine.job == Machine.Job.SERVE
+		is_served = is_served or (machine.job == Machine.Job.SERVE if product == null
+				else machine.job == Machine.Job.HOST and machine.product == product.type)
 		can_hold = can_hold or (
 				machine.has_card() and machine.usable_memory_gb() >= ModelMath.serve_memory_gb(model.params_b))
 		if dark.is_empty() and machine.has_card() and machine.job == Machine.Job.IDLE:
 			dark = PowerWords.long(_state, machine)
 		if machine.has_card() and machine.job == Machine.Job.IDLE:
-			problem = _state.serve_problem(machine.id)
-		if _state.serve_problem(machine.id).is_empty() and (
+			problem = _serve_problem(machine, product)
+		if _serve_problem(machine, product).is_empty() and (
 				best == null or machine.bandwidth_gbs > best.bandwidth_gbs):
 			best = machine
 	step_card.visible = is_live and not is_served
@@ -375,7 +456,7 @@ func _show_step(model: AiModel, is_live: bool) -> void:
 		step_label.text = start + "A PC must serve it to your users."
 		serve_button.text = "Serve it on %s" % best.name
 		serve_button.tooltip_text = "This PC can serve %s users. While it serves, it cannot train." % \
-				UiKit.count(floori(Market.capacity(best.bandwidth_gbs, model.params_b)))
+				UiKit.count(floori(Products.room_on(model, best)))
 	elif not dark.is_empty():
 		step_label.text = start + dark
 	elif can_hold:
@@ -387,12 +468,16 @@ func _show_step(model: AiModel, is_live: bool) -> void:
 		step_label.text = start + "A PC with a graphics card must serve it. Build one first."
 
 
+func _serve_problem(machine: Machine, product: Products.Product) -> String:
+	return _state.serve_problem(machine.id) if product == null else _state.products().host_problem(_state, machine.id, product.type)
+
+
 func _is_typing() -> bool:
 	return price_field.is_inside_tree() and price_field.is_editing()
 
 
 func _write_price() -> void:
-	var text: String = "%.2f" % _state.price
+	var text: String = "%.2f" % _price()
 	if price_field.text != text:
 		price_field.text = text
 
@@ -400,7 +485,7 @@ func _write_price() -> void:
 ## A click next to the field takes the new price. But if the window went away, the player did
 ## not finish: then the text stays, and the price does not change.
 func _on_price_left() -> void:
-	if price_field.text == "%.2f" % _state.price:
+	if price_field.text == "%.2f" % _price():
 		return
 	if price_field.is_visible_in_tree():
 		enter_price(price_field.text)
@@ -411,7 +496,7 @@ func _on_price_left() -> void:
 
 
 func _step_price(change: float) -> void:
-	enter_price(str(clampf(_state.price + change, GameState.PRICE_MIN, GameState.PRICE_MAX)))
+	enter_price(str(clampf(_price() + change, GameState.PRICE_MIN, GameState.PRICE_MAX)))
 
 
 # ---------------------------------------------------------------- the controls
@@ -437,6 +522,9 @@ func _make_model() -> Control:
 	body.add_child(_quality_bar)
 	_words_label = UiKit.paragraph("", "DimLabel")
 	body.add_child(_words_label)
+	body.add_child(_make_scores())
+	_recipe_label = UiKit.paragraph("", "DimLabel")
+	body.add_child(_recipe_label)
 	chat_button = UiKit.button("")
 	chat_button.pressed.connect(func() -> void: go_wanted.emit("computer/chat/%d" % selected_id))
 	body.add_child(chat_button)
@@ -447,6 +535,12 @@ func _make_model() -> Control:
 	body.add_child(release_button)
 	body.add_child(_make_step())
 	body.add_child(_make_market())
+	body.add_child(HSeparator.new())
+	test_button = UiKit.button("Show the result of the public test")
+	test_button.pressed.connect(func() -> void: _state.claims().publish_test(_state, selected_id))
+	body.add_child(test_button)
+	test_label = UiKit.paragraph("", "DimLabel")
+	body.add_child(test_label)
 	var scroll: ScrollContainer = UiKit.scroll(body)
 	scroll.theme_type_variation = "PlainScroll"
 	return scroll
@@ -465,6 +559,29 @@ func _add_values(parent: Container, names: Array[String]) -> Array[Label]:
 	return labels
 
 
+## One line for each score: its name, a bar, and the number.
+func _make_scores() -> Control:
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 3)
+	for score: String in Scores.ALL:
+		grid.add_child(UiKit.label(Scores.NAMES[score]))
+		var bar: ProgressBar = ProgressBar.new()
+		bar.show_percentage = false
+		bar.custom_minimum_size.y = 12.0
+		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		grid.add_child(bar)
+		var value: Label = UiKit.label("", "NumberLabel")
+		value.custom_minimum_size.x = 26.0
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		grid.add_child(value)
+		score_bars[score] = bar
+		score_labels[score] = value
+	return grid
+
+
 func _make_step() -> Control:
 	step_card = UiKit.panel("Well")
 	var body: VBoxContainer = UiKit.column(6)
@@ -472,7 +589,12 @@ func _make_step() -> Control:
 	step_label = UiKit.paragraph("")
 	body.add_child(step_label)
 	serve_button = UiKit.button("", "", "PrimaryButton")
-	serve_button.pressed.connect(func() -> void: _state.serve(_step_machine))
+	serve_button.pressed.connect(func() -> void:
+		var product: Products.Product = _product(_state.find_model(selected_id))
+		if product == null:
+			_state.serve(_step_machine)
+		else:
+			_state.products().host(_state, _step_machine, product.type))
 	body.add_child(serve_button)
 	_step_room_button = UiKit.button("Go to the rack")
 	_step_room_button.pressed.connect(func() -> void: go_wanted.emit("rack"))

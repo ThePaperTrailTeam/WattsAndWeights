@@ -74,7 +74,7 @@ func capacity(state: GameState, product: Product) -> float:
 
 
 ## The room of the internet line that the users of the chat and of the other products leave.
-func _line_room(state: GameState, product: Product) -> float:
+func line_room(state: GameState, product: Product) -> float:
 	var used: float = state.users
 	for other: Product in list:
 		if other != product:
@@ -87,7 +87,7 @@ func paying_users(state: GameState, product: Product) -> float:
 
 
 func _limit(state: GameState, product: Product) -> float:
-	return minf(minf(target_users(state, product), _capacity_now(state, product)), _line_room(state, product))
+	return minf(minf(target_users(state, product), _capacity_now(state, product)), line_room(state, product))
 
 
 func step(state: GameState) -> void:

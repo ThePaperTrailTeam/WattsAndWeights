@@ -21,6 +21,8 @@ var run_key: PaperButton
 ## Puts this PC on a run that other PCs in the same place work on.
 var join_key: PaperButton
 var serve_key: PaperButton
+## Serves the model of a type that is not a chat, by the id of the type. It shows only while such a model is on sale.
+var host_keys: Dictionary[String, PaperButton] = {}
 var rent_key: PaperButton
 var stop_key: PaperButton
 var models_key: PaperButton
@@ -60,6 +62,9 @@ func _init() -> void:
 	run_key = _key("Show the training", func() -> void: run_wanted.emit())
 	join_key = _key("Help with a training", func() -> void: _state.join_training(machine_id, _join_id))
 	serve_key = _key("Serve", func() -> void: _state.serve(machine_id))
+	for type: ModelType in ModelType.all():
+		if type.id != ModelType.CHAT:
+			host_keys[type.id] = _key("Serve", func() -> void: _state.products().host(_state, machine_id, type.id))
 	rent_key = _key("Rent out", func() -> void: _state.rent_out(machine_id))
 	stop_key = _key("Stop", _on_stop)
 	models_key = _key("Go to the models", func() -> void: models_wanted.emit())
@@ -120,17 +125,27 @@ func refresh() -> void:
 	rent_key.visible = train_key.visible
 	stop_key.visible = not is_idle
 	run_key.visible = run != null
-	models_key.visible = machine.job == Machine.Job.SERVE
+	models_key.visible = machine.job in [Machine.Job.SERVE, Machine.Job.HOST]
 	_show_join(machine)
 	train_key.reason = short_reason(_state, machine, false)
 	train_key.tooltip_text = _state.training_problem(
 			machine_id, "Model", TrainForm.SIZE_MIN, TrainForm.TOKENS_MIN)
 	_show_serve(machine)
+	for type: String in host_keys:
+		_show_host(host_keys[type], type, machine)
 	_show_rent(machine)
 	stop_key.caption = "Leave the training" if run != null and run.machine_ids.size() > 1 else "Stop the training" if run != null else (
 			"Stop the rental" if machine.job == Machine.Job.RENT else "Stop serving")
 	stop_key.tooltip_text = _shift_help(machine)
-	if models_key.visible and _state.live_model() != null:
+	models_key.detail = ""
+	var product: Products.Product = _state.products().find(machine.product) if machine.job == Machine.Job.HOST else null
+	if product != null:
+		var users: String = UiKit.count(floori(_state.products().paying_users(_state, product)))
+		models_key.detail = "%s users" % users
+		models_key.tooltip_text = "%s users pay for %s now, on all of its PCs. This PC can serve %s users." % [
+			users, _state.find_model(product.model_id).name,
+			UiKit.count(floori(Products.room_on(_state.find_model(product.model_id), machine)))]
+	elif models_key.visible and _state.live_model() != null:
 		var paying: String = UiKit.count(floori(_state.paying_users()))
 		models_key.detail = "%s users" % paying
 		models_key.tooltip_text = "%s users pay now, on all of your PCs. This PC can serve %s users." % [
@@ -190,7 +205,8 @@ func catch_focus() -> bool:
 
 
 ## Why a machine cannot train or serve, in a few words for the paper. An empty text if it can.
-static func short_reason(state: GameState, machine: Machine, is_serve: bool) -> String:
+## `served` is the model to serve, and the live one is the usual one.
+static func short_reason(state: GameState, machine: Machine, is_serve: bool, served: AiModel = null) -> String:
 	if machine.job != Machine.Job.IDLE:
 		return "stop the job first"
 	if not machine.has_card():
@@ -199,7 +215,7 @@ static func short_reason(state: GameState, machine: Machine, is_serve: bool) -> 
 		return PowerWords.short(state, machine)
 	var need: float = ModelMath.train_memory_gb(TrainForm.SIZE_MIN)
 	if is_serve:
-		var model: AiModel = state.live_model()
+		var model: AiModel = state.live_model() if served == null else served
 		if model == null:
 			return "release a model first"
 		if machine.site_id == Site.GARAGE and state.ports_used() >= state.ports():
@@ -243,6 +259,20 @@ func _show_serve(machine: Machine) -> void:
 		help = "The power supply gives %d W, but this PC needs %d W at work. It turns off.\n" % [
 			roundi(machine.supply_watts), roundi(machine.load_watts)] + help
 	serve_key.tooltip_text = help
+
+
+func _show_host(key: PaperButton, type: String, machine: Machine) -> void:
+	var model: AiModel = _state.products().model_of(_state, type)
+	key.visible = train_key.visible and model != null
+	if not key.visible:
+		return
+	key.caption = "Serve %s" % model.name
+	key.reason = short_reason(_state, machine, true, model)
+	key.tooltip_text = _state.products().host_problem(_state, machine_id, type)
+	key.detail = "%s users" % UiKit.count(floori(Products.room_on(model, machine)))
+	if key.tooltip_text.is_empty():
+		key.tooltip_text = "This PC can serve %s users of the type %s." % [
+			UiKit.count(floori(Products.room_on(model, machine))), ModelType.of(type).name]
 
 
 ## The dollars that a rental brings in one day, after the electricity of the PC at work.
