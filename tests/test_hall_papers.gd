@@ -270,3 +270,31 @@ func test_the_models_program_names_the_breaker_that_is_off() -> void:
 	app.bind(s)
 	check(app.step_label.text.ends_with("The main breaker of the hall is off."), app.step_label.text)
 	app.free()
+
+
+## The API can fill all servers. The paper of a server must not say then that nobody uses it.
+func test_the_paper_counts_the_users_of_the_api() -> void:
+	var s: GameState = _state(1)
+	equal(s.served_users(), 0.0, "no model")
+	var model: AiModel = AiModel.new()
+	model.id = s._take_id()
+	model.name = "Kevin"
+	model.params_b = 0.1
+	model.tokens_b = 1.0
+	model.quality = 50.0
+	s.models.append(model)
+	s.live_model_id = model.id
+	s.machines[1].job = Machine.Job.SERVE
+	s.hour = 24 * 40 + ApiDesk.NOON
+	s.api.is_open = true
+	s.api.reach = 1000000.0
+	s.users = 500.0
+	equal(s.paying_users(), 0.0, "the API takes the full server")
+	check(s.served_users() > 1.0, "the users of the API: %f" % s.served_users())
+	equal(s.served_users(), s.api_users(), "only the API")
+	var paper: JobPaper = JobPaper.new()
+	paper.bind(s)
+	paper.show_machine(s.machines[1].id)
+	equal(paper.models_key.detail, "%s users" % UiKit.count(floori(s.served_users())), "the paper")
+	check(paper.models_key.tooltip_text.contains("from contracts and the API"), paper.models_key.tooltip_text)
+	paper.free()

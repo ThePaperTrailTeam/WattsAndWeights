@@ -150,10 +150,13 @@ func refresh() -> void:
 			users, _state.find_model(product.model_id).name,
 			UiKit.count(floori(Products.room_on(_state.find_model(product.model_id), machine)))]
 	elif models_key.visible and _state.live_model() != null:
-		var paying: String = UiKit.count(floori(_state.paying_users()))
-		models_key.detail = "%s users" % paying
-		models_key.tooltip_text = "%s users pay now, on all of your PCs. This PC can serve %s users." % [
-			paying, UiKit.count(floori(Market.capacity(
+		var served: int = floori(_state.served_users())
+		var paying: int = floori(_state.paying_users())
+		models_key.detail = "%s users" % UiKit.count(served)
+		models_key.tooltip_text = "%s on all of your PCs. This PC can serve %s users." % [
+			"%s users pay now," % UiKit.count(paying) if served == paying else
+			"%s users now, %s of them from contracts and the API," % [UiKit.count(served), UiKit.count(served - paying)],
+			UiKit.count(floori(Market.capacity(
 				machine.bandwidth_gbs, _state.live_model().work_b()) * _state.effect("serve_users")))]
 	run_key.detail = "" if run == null else "%d %%" % floori(run.progress() * 100.0)
 	var busy: String = "" if is_idle else "stop the job first"

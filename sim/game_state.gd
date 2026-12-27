@@ -520,6 +520,13 @@ func paying_users() -> float:
 	return minf(users, _user_limit())
 
 
+## All users that the live model serves now: the ones that pay, those of the contracts, and those of the API.
+func served_users() -> float:
+	if live_model() == null:
+		return 0.0
+	return paying_users() + ContractRules._contract_users_now(self, _racks_capacity()) + ApiRules._api_users_now(self)
+
+
 ## The profit for each real second at 1x, at each speed of the clock.
 func net_per_second() -> float:
 	return net_per_hour() * SimClock.HOURS_PER_SECOND
