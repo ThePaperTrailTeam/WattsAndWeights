@@ -197,6 +197,8 @@ is slow, lower the light in the video options.
   stand in the racks on the second morning, and one click gives all of them work
 - An API: other companies pay for each million tokens. They want much at noon and
   little at night, and they leave if too many requests get no answer
+- Shifts: the servers of a rack serve your model in the day and train the next one at
+  night. The training waits in the morning and goes on in the evening
 - Contracts with 12 companies. They pay more for a better model, and they want
   money back if the service is down for too long
 - Dead parts and power cuts in the office. A spare part on the shelf ends a
@@ -220,7 +222,7 @@ is slow, lower the light in the video options.
 ## What is not there yet
 
 - The full catalog of parts. The design plans 720, and this version has 228
-- The rest of the data center: more power, water cooling, and shifts
+- The rest of the data center: more power and water cooling
 - Rivals and research
 - A run on Windows and Linux. We only checked the files
 
