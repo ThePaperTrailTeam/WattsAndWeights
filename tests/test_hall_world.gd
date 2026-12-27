@@ -261,3 +261,26 @@ func _first_hit(world: HallWorld, from: Vector3, way: Vector3) -> Vector3:
 			if from.distance_to(point) < from.distance_to(best):
 				best = point
 	return best
+
+
+func test_a_change_during_a_move_keeps_the_light() -> void:
+	var world: HallWorld = _world(_state([1]))
+	var weights: Dictionary[String, Color] = {"day": Color.WHITE, "dusk": Color.BLACK, "night": Color.BLACK, "power": Color.WHITE}
+	world.show_layer("power")
+	world.show_live(weights)
+	var before: Array[int] = _lit(world)
+	check(before[0] > 0 and before[1] > 0, "the lamps of two layers are on while the camera moves")
+	world.set_state(_state([2]))
+	equal(_lit(world), before, "a new server changes nothing in the light")
+	world.show_layer("power")
+	world.set_state(_state([3]))
+	equal(_lit(world)[0], 0, "a still picture has the lamps of one layer")
+	world.free()
+
+
+## The numbers of the lit lamps of the day and of the power.
+func _lit(world: HallWorld) -> Array[int]:
+	var out: Array[int] = []
+	for layer: String in ["day", "power"]:
+		out.append((world._lights[layer] as Array).filter(func(light: Light3D) -> bool: return light.visible).size())
+	return out

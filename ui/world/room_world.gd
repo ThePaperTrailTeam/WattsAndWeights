@@ -42,6 +42,8 @@ var _mirrors: Dictionary[String, ReflectionProbe] = {}
 var _mirrors_done: int = 0
 var _mirror_frames: int = 0
 var _layer: String = "power"
+## The weights of all layers while the camera moves. Empty while only `_layer` shows.
+var _live: Dictionary[String, Color] = {}
 ## The parts of the room that come from the state: the text of what each one shows, and its node.
 var _shown: Dictionary[String, String] = {}
 var _pieces: Dictionary[String, Node3D] = {}
@@ -104,7 +106,7 @@ func _find_work() -> void:
 	for name: String in wanted:
 		if _shown.get(name, "?") != wanted[name] or not _pieces.has(name):
 			_todo.append(name)
-	show_layer(_layer)
+	_show_again()
 
 
 func _drop(name: String) -> void:
@@ -129,7 +131,7 @@ func has_work() -> bool:
 func do_work() -> void:
 	if not _steps.is_empty():
 		(_steps.pop_front() as Callable).call()
-		show_layer(_layer)
+		_show_again()
 		return
 	if _todo.is_empty():
 		return
@@ -142,7 +144,7 @@ func do_work() -> void:
 	_pieces[name] = piece
 	_shown[name] = _wanted()[name]
 	_make_piece(piece, name.split(" "))
-	show_layer(_layer)
+	_show_again()
 
 
 ## The names of the parts that show now. A test reads them.
@@ -392,7 +394,7 @@ func apply_quality() -> void:
 				light.light_size = soft
 	for name: String in _mirrors:
 		_mirrors[name].visible = not is_low
-	show_layer(_layer)
+	_show_again()
 
 
 func use_view(view: String) -> void:
@@ -439,11 +441,21 @@ func _show_lamps(part: Dictionary[String, float]) -> void:
 	WorldMats.masking_tape().emission_energy_multiplier = WorldMats.NOTE_GLOW * 0.25 * float(part.get("night", 0.0))
 
 
+## Gives the lights of a new part or of a new state what the room shows now. A change of the game can come while
+## the camera moves, and then all layers must stay.
+func _show_again() -> void:
+	if _live.is_empty():
+		show_layer(_layer)
+	else:
+		show_live(_live)
+
+
 ## Shows the room in one light only.
 func show_layer(layer: String) -> void:
 	if not _is_built:
 		return
 	_layer = layer
+	_live = {}
 	for name: String in _lights:
 		for light: Light3D in _lights[name]:
 			light.visible = name == layer and _burns(light, name)
@@ -470,6 +482,7 @@ func show_layer(layer: String) -> void:
 func show_live(weights: Dictionary[String, Color]) -> void:
 	if not _is_built:
 		return
+	_live = weights
 	if _mirror_frames > 0:
 		_mirror_frames = 0
 		_mirrors[MIRRORS[_mirrors_done]].layers = 0
