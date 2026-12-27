@@ -177,13 +177,14 @@ func test_each_computer_has_the_power_of_its_room() -> void:
 	_close(main)
 
 
-func test_the_task_bar_shows_the_power_of_its_room() -> void:
+func test_the_task_bar_shows_the_place_that_draws_the_most_in_each_room() -> void:
 	var main: Main = _open()
+	var office: String = StatusBar.power_text(main.state.power_watts(Site.OFFICE), 30000.0)
 	main.go("computer")
-	equal(main.status_bar.number("power"), "0 / 3,680 W", "the garage")
+	equal(main.status_bar.number("power"), office, "on the PC of the garage")
 	main.go("office")
 	main.go("computer")
-	equal(main.status_bar.number("power"), "%s / 30,000 W" % UiKit.count(roundi(main.state.power_watts(Site.OFFICE))), "the office")
+	equal(main.status_bar.number("power"), office, "on the PC of the office")
 	var tip: String = main.status_bar.value_tip("power")
 	check(tip.begins_with("Rack 1: ") and tip.contains("of 7,300 W"), tip)
 	_close(main)
