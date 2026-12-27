@@ -408,7 +408,7 @@ func step_hour() -> void:
 		_set_rates(_all_watts(), _user_limit())
 		_check_goals()
 	LineRules._step_internet(self)
-	_step_repairs()
+	StaffRules._step_repairs(self)
 	FaultRules._step_faults(self)
 	_send()
 
@@ -551,102 +551,6 @@ func has_hall() -> bool:
 
 func _live_quality() -> float:
 	return 0.0 if live_model() == null else live_model().quality
-
-
-# ---------------------------------------------------------------- the people
-
-## The person with this job. Null if the desk is free.
-func person(job: String) -> Staff.Person:
-	for one: Staff.Person in staff:
-		if one.job == job:
-			return one
-	return null
-
-
-## The key of the person who wants this job now.
-func applicant(job: String) -> String:
-	return Staff.applicant(rng.seed, job, _left_count)
-
-
-func wages_per_hour() -> float:
-	var total: float = 0.0
-	for one: Staff.Person in staff:
-		total += one.wage_per_hour()
-	return total
-
-
-## Why nobody can start in this job, or an empty text.
-func hire_problem(job: String) -> String:
-	if not Staff.all_jobs().has(job):
-		return "There is no job with the name %s." % job
-	if not has_office():
-		return "The garage has no desk for another person."
-	if Staff.HALL_JOBS.has(job) and not has_hall():
-		return "This job is in a hall, and you have no hall."
-	if person(job) != null:
-		return "This desk is not free."
-	return ""
-
-
-## The days between two offers of contracts, before the spread.
-func _offer_days() -> int:
-	return ContractBook.EVERY_DAYS if person(Staff.SALES) == null else Staff.OFFER_DAYS
-
-
-## The person starts at once. The wages are a part of the costs of each hour.
-func hire(job: String) -> String:
-	var problem: String = hire_problem(job)
-	if not problem.is_empty():
-		return problem
-	var made: Staff.Person = Staff.Person.new()
-	made.job = job
-	made.key = applicant(job)
-	made.since = hour
-	staff.append(made)
-	if job == Staff.SALES and _offer_count > 0:
-		_next_offer = mini(_next_offer, hour + ContractBook.days_to_next(rng.seed, _offer_count - 1, _offer_days()) * 24)
-	return _done()
-
-
-## The player pays the last wages also with no cash, because a person who stays costs more.
-func let_go(job: String) -> String:
-	var one: Staff.Person = person(job)
-	if one == null:
-		return "This desk is free."
-	staff.erase(one)
-	_left_count += 1
-	_pay("wages", -Staff.WAGES[job] * Staff.NOTICE_DAYS)
-	return _done()
-
-
-## One hour of the repairs. `RepairCrew` knows who can start which PC.
-func _step_repairs() -> void:
-	for id: String in RepairCrew.missing(self):
-		if buy_problem(id).is_empty():
-			ShopRules._order(self, id)
-	for one: Staff.Person in staff:
-		_step_repair(one)
-
-
-## The work on one PC goes on until it is complete, if the spare part stays.
-func _step_repair(one: Staff.Person) -> void:
-	if not RepairCrew.can_go_on(self, one):
-		var next: Machine = RepairCrew.next_repair(self, one)
-		one.machine_id = 0 if next == null else next.id
-		one.work_hours = 0
-	var machine: Machine = find_machine(one.machine_id)
-	if machine == null:
-		return
-	one.work_hours += 1
-	if one.work_hours < Staff.REPAIR_HOURS:
-		return
-	var part: Part = catalog.find(machine.dead_part)
-	MachineRules._swap(self, machine)
-	one.machine_id = 0
-	one.work_hours = 0
-	_events.append({
-		"type": "pc_fixed", "machine": machine.name, "machine_id": machine.id, "part": part.name, "person": one.key})
-	_set_rates(_all_watts(), _user_limit())
 
 
 ## The machines of one place, in the order of the player.
@@ -1733,3 +1637,29 @@ func pay_back_problem() -> String:
 
 func pay_back_loan() -> String:
 	return BankRules.pay_back_loan(self)
+
+
+# ---------------------------------------------------------------- the people: `StaffRules`
+
+func person(job: String) -> Staff.Person:
+	return StaffRules.person(self, job)
+
+
+func applicant(job: String) -> String:
+	return StaffRules.applicant(self, job)
+
+
+func wages_per_hour() -> float:
+	return StaffRules.wages_per_hour(self)
+
+
+func hire_problem(job: String) -> String:
+	return StaffRules.hire_problem(self, job)
+
+
+func hire(job: String) -> String:
+	return StaffRules.hire(self, job)
+
+
+func let_go(job: String) -> String:
+	return StaffRules.let_go(self, job)

@@ -99,7 +99,7 @@ static func _offer_contract(state: GameState) -> void:
 	made.id = state._take_id()
 	made.until = 0 if state._offer_count == 0 else state.hour + ContractBook.OPEN_DAYS * 24
 	state.contracts.append(made)
-	state._next_offer = state.hour + ContractBook.days_to_next(state.rng.seed, state._offer_count, state._offer_days()) * 24
+	state._next_offer = state.hour + ContractBook.days_to_next(state.rng.seed, state._offer_count, StaffRules._offer_days(state)) * 24
 	state._offer_count += 1
 	state._events.append({
 		"type": "contract_offer", "customer": made.customer, "users": made.users, "quality": made.quality})
