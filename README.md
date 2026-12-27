@@ -209,21 +209,27 @@ is slow, lower the light in the video options.
   money back if the service is down for too long
 - Dead parts and power cuts in the office. A spare part on the shelf ends a
   fault sooner
-- Seven jobs, from a technician who changes dead parts to a lawyer who reads the
-  sources of your text. The people have a skill, a mood, and offers of your rivals
+- Eight jobs, from a technician who changes dead parts to a security person who
+  reads the mails that nobody should open. The people have a skill, a mood, and offers of your rivals
 - Research with five branches of five steps, such as 8-bit serving, a mixture of
   experts, and liquid cooling
 - Power for the hall: a contract in steps up to 100 kW, water cooling, a second
   line, and a generator
 - Six rival companies that train, sell, and go broke with the same formulas as
   you. They start price wars, copy your product, and send very polite lawyers
+- 42 events, from a mouse in the case to a flood of questions. Most of them
+  let you choose, some have a cause in your own rooms, and the Logbook keeps all
+- Prices that change through the years, and a market for used parts. Some of them
+  die soon, and the advert does not say which ones
+- Dust that makes the room warm and the parts weak, until you blow it out
 - Fame, trust, and six groups of users, with a free plan, partners, and models
   that you give to everybody
 - A bank with one loan for the hall, and with letters that get less polite
 - 32 goals on the sticky note
 - Shutters 99: shop, inventory, finances, models, chat, mail, news, store,
   odd jobs, internet, goals, and display settings. The office adds contracts,
-  the network, people, and research, and your first dollar adds the rivals
+  the network, people, and research, and your first dollar adds the rivals.
+  The Logbook comes with the first event
 - 28 things in the store, 121 news items, and 72 mails. Most jokes are dry
 - 7 speeds, from paused to 100 times
 - A garage door as the main menu. It rolls up, and you walk in. The light below

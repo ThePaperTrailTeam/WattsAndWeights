@@ -718,8 +718,8 @@ hand. New work replaces it, so the player always has something to build.
   fine-tunes, and two builds for the training paper. All steps together change no value by more than two times.
 - **The builds:** "Experts" needs 1.4 times the memory and 0.55 of the work for each user. "Thinking" needs 1.7 times the
   work and has better reasoning. Only a run from zero has a build.
-- **Seven jobs.** The technician, the salesperson, and the night technician work as before. A researcher, a data engineer, a
-  support person, and a lawyer have a skill from 1 to 5. Each one changes one part of the company for each point.
+- **Eight jobs.** The technician, the salesperson, and the night technician work as before. A researcher, a data engineer, a
+  support person, a lawyer, and a security person have a skill from 1 to 5. Each one changes one part of the company for each point.
 - **Three people** want each job. The player reads their letters and hires one. Each person has one trait: calm,
   proud, loyal, modest, or a fast learner.
 - **The skill** grows by one point in 150 days, or 75 for a fast learner. The usual wage grows with it, but the
@@ -795,6 +795,37 @@ Garage 2 carries the story. The friend can become a partner, a rival, or a warni
 
 An event has a cause when possible. Dust causes a dead fan, and bad data causes a
 lawsuit. An incident report shows the chain of causes after each large failure.
+
+### What the events do now
+
+- **The file** `data/events.json` has 42 events of the five kinds. Each one has its needs (users, PCs, a place, a season, a
+  date), a cause, and one to three answers. `EventBook` reads it, and an entry with a wrong value is not in the game.
+- **The time:** no event comes in the first 12 days. After an event, the garage is quiet for 10 days, the office for 7, and
+  the hall for 5. Then each day has a chance of 20 percent. The same event does not come again in 120 days.
+- **A cause** makes its event three times as probable, and the player reads it: dust, a hot room, used parts, fame, low
+  trust, or text from a source that nobody asked.
+- **An answer** can cost money, change the trust, the fame, and the users, stop the line for some hours, and change values of
+  `GameState.EFFECTS` for some days. The last answer is always free, and it counts after 72 hours with no answer.
+  An event with one answer only happens.
+- **A price** is the larger one of a fixed sum and the profit of some hours, so it counts in each stage. A loss takes
+  half of the cash or less.
+- **The Logbook** is a program with the events, the effects of now, and the incident reports. A report has three to five
+  lines: what happened, why, and what helps.
+- **The luck** comes from the seed of the game and the day, so the same game has the same events.
+
+### The dust, the prices, and the used parts
+
+- **Dust** comes slowly: a garage is full after 150 days, an office after 220, and a hall after 300. A hot room is faster.
+  More than 20 percent makes the room up to 6 degrees warmer, and parts die up to two times as often. Compressed
+  air costs $8, $35, or $140. A technician learns it from the player.
+- **Electricity** has one price in the garage. A company with an office pays 20 percent more at 18:00 and 20 percent less at
+  06:00, and 8 percent more in the winter. The mean of a year is the usual price.
+- **Parts** lose 10 percent of their price each year after the first one, down to a half. Graphics cards are rare from
+  September 2020 to June 2022, with 45 percent more at the top. Memory and drives are rare from September 2025, with 50
+  percent more. Cards for data centers keep their price.
+- **Used parts** come from four sellers in adverts that end. They cost 25 to 78 percent of the new price. A part with many
+  hours dies sooner, and 5 to 30 percent of them die in the first weeks. A test shows which ones. One seller takes a
+  part back for 14 days.
 
 ## 12. Progress and endings
 
