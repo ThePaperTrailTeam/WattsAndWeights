@@ -79,6 +79,8 @@ static func _mail_event(state: GameState, event: Dictionary) -> void:
 			state.mailbox.add("hall_load", {"percent": event["percent"], "kw": event["kw"]}, state.hour)
 		"water_leak":
 			state.mailbox.add("water_leak", {"hours": event["hours"], "until": event["until"], "cost": event["cost"]}, state.hour)
+		"driver_letter":
+			state.mailbox.add("driver_letter", {"cards": event["cards"], "cost": event["cost"]}, state.hour)
 		"generator_test":
 			state.mailbox.add("generator_test", {"cost": event["cost"]}, state.hour)
 		"goal_done":

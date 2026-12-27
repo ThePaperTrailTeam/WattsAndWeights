@@ -6,7 +6,7 @@ extends RefCounted
 ## `power_cut`: `hours`, `until` as a time of the day, and `site`. `power_back`: `site`.
 ## The hall only: `power_line_cut`: `hours`, `until`, while the second line carries it. `generator_on`. `generator_test`:
 ## `cost`. `power_work_done`: `work` as an id of `HallPower.WORKS`, and its `name`. `water_leak`: `hours`, `until`, `cost`.
-## `leak_fixed`. `hall_load`: `percent` of the contract of `kw`.
+## `leak_fixed`. `hall_load`: `percent` of the contract of `kw`. `driver_letter`: `cards` and `cost`, from `DriverLicense`.
 
 
 ## The faults and the power cuts of the places with racks, at the end of the hour.
@@ -28,12 +28,16 @@ static func _step_faults(state: GameState) -> void:
 		state._set_rates(state._all_watts(), state._user_limit())
 
 
-## The works, the leaks, and the test run of the hall.
+## The works, the leaks, the test run, and the letters of the hall.
 static func _step_hall_power(state: GameState, site: Site) -> void:
 	for event: Dictionary in site.power.step(state.hour, state.rng.seed):
 		state._events.append(event)
 		if event.has("cost"):
 			state._pay("power", -event["cost"])
+	var letter: Dictionary = DriverLicense.letter(state)
+	if not letter.is_empty():
+		state._events.append(letter)
+		state._pay("penalties", -letter["cost"])
 
 
 ## All batteries are full again, and each PC with a good breaker and good parts is on.

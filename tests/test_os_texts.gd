@@ -16,6 +16,7 @@ const MAIL_FIELDS: Dictionary = {
 	"hall_load": ["percent", "kw"],
 	"water_leak": ["hours", "until", "cost"],
 	"generator_test": ["cost"],
+	"driver_letter": ["cards", "cost"],
 	"line_start": ["provider", "users"],
 	"line_gift": ["provider", "users"],
 	"line_gift_switch": ["provider", "users"],

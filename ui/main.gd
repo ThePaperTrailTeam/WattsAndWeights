@@ -72,6 +72,7 @@ const NOTES: Dictionary[String, Array] = {
 	"power_work_done": ["{name} is ready.", "Show the power", "computer/power"],
 	"water_leak": ["A pipe in the hall leaks until {until}.", "Show the power", "computer/power"],
 	"leak_fixed": ["The water in the hall runs again.", "Show the power", "computer/power"],
+	"driver_letter": ["A lawyer wrote to you, very politely.", "Read the mail", "computer/mail"],
 	"hall_load": ["The hall uses {percent}% of its power.", "Show the power", "computer/power"],
 	"copies_here": ["New servers in the hall: {count}.", "", ""],
 }

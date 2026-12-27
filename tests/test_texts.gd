@@ -43,6 +43,7 @@ const EVENT_FIELDS: Dictionary = {
 	"power_line_cut": ["hours", "until"],
 	"generator_on": [],
 	"generator_test": ["cost"],
+	"driver_letter": ["cards", "cost"],
 	"power_work_done": ["name"],
 	"water_leak": ["hours", "until", "cost"],
 	"leak_fixed": [],

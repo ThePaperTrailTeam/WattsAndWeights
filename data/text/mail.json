@@ -684,6 +684,28 @@
 			"body": "We opened the pipe that leaks and found a very small fish. Your loop is closed, and it has no way in. We did not write this in the official part.\n\nOfficial part: the seal is broken. We need {hours} hours, until {until}. It costs {cost} dollars.\n\nThe fish is fine. It is now in the harbor, and it has a story.\n\nBasalt & Daughter"
 		}
 	],
+	"driver_letter": [
+		{
+			"from": "Whitlock, Finch & Whitlock",
+			"subject": "A very small matter",
+			"body": "We hope that this letter finds you well, and that it does not spoil your morning.\n\nOur client makes the driver of your GeForce cards. The license permits games, homework, and joy. It does not permit a data center. We counted {cards} cards on Harbor Road, and we did it with great respect.\n\nMay we kindly suggest a fee of {cost} dollars? We already took the liberty.\n\nPlease keep the cards. They look happy.\n\nWhitlock, Finch & Whitlock"
+		},
+		{
+			"from": "Whitlock, Finch & Whitlock",
+			"subject": "With our warmest regards, again",
+			"body": "It is us. We are so sorry.\n\nWe walked past your hall, quite by accident, with a counting machine. It said {cards}. These are cards for games, and nobody in there plays. We listened at the door for some time.\n\nThe fee is {cost} dollars. A card for a workstation or a server costs you no letter from us, but we would miss you.\n\nWhitlock, Finch & Whitlock"
+		},
+		{
+			"from": "Whitlock, Finch & Whitlock",
+			"subject": "Is it a data center? A friendly question",
+			"body": "You may say that your hall is not a data center. You may say that it is a cold store with a hobby. We love this, and we read it aloud in the office.\n\nThe judge did not love it. So we must ask for {cost} dollars, for {cards} GeForce cards.\n\nMr. Finch asks if one of them runs the game with the horse. If so, please take that card off the bill and tell us how it ends.\n\nWhitlock, Finch & Whitlock"
+		},
+		{
+			"from": "Whitlock, Finch & Whitlock",
+			"subject": "We would never say 'final notice'",
+			"body": "Some lawyers write in red. We think that red is rude, so we chose a soft green.\n\nYour {cards} GeForce cards still work in a data center, and the license still says that they do not. One of the two must be wrong, and only one of the two has a lawyer.\n\nThe fee is {cost} dollars. Thank you for your patience, your cards, and your excellent handwriting.\n\nWhitlock, Finch & Whitlock"
+		}
+	],
 	"generator_test": [
 		{
 			"from": "Dale, Voltwell Power",

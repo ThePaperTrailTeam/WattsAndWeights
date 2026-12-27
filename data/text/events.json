@@ -565,6 +565,19 @@
 			"The seagulls now have the test in their calendar."
 		]
 	},
+	"driver_letter": {
+		"fact": "A lawyer found {cards} GeForce cards in your hall. The fee for the driver is ${cost}.",
+		"dry": [
+			"The license says 'not in a data center'. It does not say what a cold store is.",
+			"The letter says 'kindly' five times. The number is in the sixth sentence.",
+			"The cards did nothing wrong. They only came to work with the others.",
+			"You agreed to the license in 2020. You pressed 'Next' in less than a second."
+		],
+		"absurd": [
+			"The lawyer adds a pressed flower. It is also under license.",
+			"One card now wears a tie. It hopes to pass as a workstation."
+		]
+	},
 	"power_work_done": {
 		"fact": "{name} is ready in the hall.",
 		"dry": [
