@@ -3,7 +3,7 @@ extends TestCase
 ## savers, and the things on the desk. The ids are written here, and no test reads `data/`.
 
 const PROGRAMS: Array[String] = [
-	"shop", "inventory", "finances", "models", "chat", "mail", "news", "store", "jobs", "internet", "network", "contracts", "people", "plans", "goals", "display",
+	"shop", "inventory", "finances", "models", "chat", "mail", "news", "store", "jobs", "internet", "network", "contracts", "people", "plans", "api", "goals", "display",
 	"bin", "shut_down",
 ]
 const SCHEMES: Array[String] = ["scheme_slat", "scheme_condiment", "scheme_teal", "scheme_contrast"]
