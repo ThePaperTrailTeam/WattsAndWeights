@@ -143,7 +143,7 @@ func load_game(number: int, without_save: bool = false) -> String:
 	var store: SaveStore = _slots.store(number)
 	var state: GameState = store.load_latest(_main.catalog)
 	if state == null:
-		return "The game cannot use this save."
+		return store.notice if not store.lost_part.is_empty() else "The game cannot use this save."
 	if number != _slot and not without_save:
 		var problem: String = _save_before_change()
 		if not problem.is_empty():
@@ -220,6 +220,8 @@ func start(is_at_door: bool) -> void:
 			# At the door, the player can go on with an older game and not know why.
 			_tell([_slots.notice, store.notice] + (_reasons(bad) if is_at_door else []))
 			return
+		if not store.lost_part.is_empty():
+			info.reason = store.notice
 		bad.append(info)
 	var number: int = 0 if is_at_door else _slots.first_empty()
 	_take(number, _slots.store(maxi(number, 1)), _main.make_game())

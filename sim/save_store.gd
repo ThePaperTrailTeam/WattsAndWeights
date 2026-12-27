@@ -28,6 +28,8 @@ const MAX_INTEGER: int = 9007199254740992
 var notice: String = ""
 ## The internet lines for a load. With null, these are the lines of the game.
 var lines: LineCatalog = null
+## The id of a part that the last load did not find, or an empty text.
+var lost_part: String = ""
 
 var _folder: String
 ## Why `_read_state` gave null.
@@ -162,11 +164,17 @@ func has_files() -> bool:
 
 func _load(parts: Catalog, shop: ItemCatalog) -> GameState:
 	var reason: String = "The newest save is missing."
+	lost_part = ""
 	if _exists(FILE):
 		var state: GameState = _read_state(FILE, parts, shop)
 		if state != null:
 			return state
 		reason = _fault
+		# The save is good, and only a mod is absent. An older save in its place would lose the newer days.
+		lost_part = _find_lost_part(_read_values(FILE), parts)
+		if not lost_part.is_empty():
+			notice = "The save has the part %s, which this game does not have. It is from a mod: put the mod back." % lost_part
+			return null
 	if _exists(TEMPORARY):
 		var state: GameState = _read_state(TEMPORARY, parts, shop)
 		if state != null:
@@ -179,6 +187,21 @@ func _load(parts: Catalog, shop: ItemCatalog) -> GameState:
 	if _exists(FILE) or _exists(BACKUP):
 		notice = reason + " There is no good backup, so a new game starts."
 	return null
+
+
+## The id of the first part of a save that no data file has, or an empty text.
+static func _find_lost_part(values: Dictionary, parts: Catalog) -> String:
+	var lists: Array = [values.get("inventory")]
+	if values.get("machines") is Array:
+		for machine: Variant in values["machines"]:
+			if machine is Dictionary:
+				lists.append(machine.get("parts"))
+	for list: Variant in lists:
+		if list is Array:
+			for id: Variant in list:
+				if id is String and parts.find(id) == null:
+					return id
+	return ""
 
 
 ## Copies a good save of an older version, one time for each version. `_read_state` read this

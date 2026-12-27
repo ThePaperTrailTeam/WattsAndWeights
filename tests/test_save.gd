@@ -699,6 +699,22 @@ func _old_catalog() -> Catalog:
 
 
 ## Saves hour 1, then hour 2.
+func test_a_save_with_a_part_of_an_absent_mod_waits_for_it() -> void:
+	var s: GameState = _two_saves()
+	s.catalog.add(TestParts.make("gpu", {"id": "toaster_9000"}))
+	s.inventory.append("toaster_9000")
+	equal(_store.save(s), "", "save")
+	var less: Catalog = Catalog.new()
+	for part: Part in s.catalog.all():
+		if part.id != "toaster_9000":
+			less.add(part)
+	equal(_store.load_latest(less, s.item_catalog), null, "not the older backup")
+	equal(_store.lost_part, "toaster_9000", "the part")
+	check(_store.notice.contains("toaster_9000") and _store.notice.contains("mod"), _store.notice)
+	check(_store.load_latest(s.catalog, s.item_catalog) != null, "the mod is back")
+	equal(_store.lost_part, "", "no lost part")
+
+
 func _two_saves() -> GameState:
 	var s: GameState = _game()
 	s.step_hour()
