@@ -81,6 +81,9 @@ class State:
 
 
 var _state: State = State.new()
+## How much of each row of tubes is on, from 0 to 1, while the lamps go on for the first time. The row 0 is at
+## the back wall. It is empty when all rows follow their layer.
+var _rows: Array[float] = []
 
 
 func _init() -> void:
@@ -811,6 +814,27 @@ func _has_light(layer: String) -> bool:
 
 func _burns(light: Light3D, layer: String) -> bool:
 	return super(light, layer) and (has_power() or not light.has_meta("is_cable"))
+
+
+## Gives each row of tubes its own part of the light of a camera that moves. The still pictures do not use it.
+func set_rows(rows: Array[float]) -> void:
+	_rows = rows
+
+
+func show_live(weights: Dictionary[String, Color]) -> void:
+	super(weights)
+	if not _is_built or _rows.is_empty():
+		return
+	for light: Light3D in _lights["day"]:
+		if light.has_meta("row"):
+			var part: float = _rows[int(light.get_meta("row"))]
+			light.visible = part > 0.0 and _burns(light, "day")
+			light.light_energy = float(light.get_meta("energy")) * part
+			light.light_color = light.get_meta("color")
+	for row: int in _rows.size():
+		if _lamps.has("tube %d" % row):
+			var lamp: StandardMaterial3D = _lamps["tube %d" % row]
+			lamp.emission_energy_multiplier = float(lamp.get_meta("energy")) * _rows[row] if has_power() else 0.0
 
 
 ## By day the reflection of the tubes shows, and at night that of the small lights.

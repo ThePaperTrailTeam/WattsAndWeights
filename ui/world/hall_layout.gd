@@ -71,6 +71,9 @@ const EMERGENCY_AT: Vector3 = Vector3(4.2, 2.3, 0.0)
 const DOOR_AT: Vector3 = Vector3(-1.6, 0.0, 11.0)
 const DOOR: Vector2 = Vector2(2.1, 2.55)
 
+## A person who comes in for the first time stands here, and looks to the same point as the camera of the hall.
+const FIRST_AT: Vector3 = Vector3(-1.3, 1.62, 10.3)
+
 ## The mat at the way to the office: its middle, its size, and its turn.
 const MAT_AT: Vector3 = Vector3(2.05, 0.0, 2.3)
 const MAT: Vector2 = Vector2(0.9, 0.55)

@@ -164,3 +164,78 @@ func test_the_black_way_ends_a_turn_of_the_camera() -> void:
 	stage.advance(0.016)
 	check(not still.is_live(), "behind the black, the turn is over")
 	stage.free()
+
+
+## Moves the stage until it stands. Gives the seconds of the way.
+func _wait(stage: WorldStage) -> float:
+	var spent: float = 0.0
+	while stage.is_moving() and spent < 10.0:
+		stage.advance(0.02)
+		spent += 0.02
+	return spent
+
+
+func test_the_lamps_go_on_row_after_row_on_the_first_walk() -> void:
+	var stage: WorldStage = _stage(true, true)
+	var lit: Array[float] = []
+	stage.lamps_lit.connect(func() -> void: lit.append(stage._eye_now.origin.z))
+	stage.go_to("hall", false, true)
+	var still: StillView = stage.here.still()
+	check(stage.is_moving() and still.is_live(), "the player walks")
+	check(still.eye().origin.is_equal_approx(HallLayout.FIRST_AT), "from the old door")
+	equal([still.weight("day").r, stage.hall.world()._rows], [0.0, [0.0, 0.0, 0.0] as Array[float]], "no lamp is on")
+	var most: Array[float] = []
+	var last: float = 0.0
+	var spent: float = 0.0
+	while stage.is_moving() and spent < 10.0:
+		stage.advance(0.02)
+		spent += 0.02
+		var rows: Array[float] = stage.hall.world()._rows
+		if not rows.is_empty():
+			check(rows[2] >= rows[1] and rows[1] >= rows[0], "the row at the door goes on first: %s" % [rows])
+			check(still.weight("day").r >= last, "the hall never gets darker")
+			last = still.weight("day").r
+			most = rows
+	equal(most, [1.0, 1.0, 1.0] as Array[float], "all rows are on")
+	equal(lit.size(), 3, "one signal for each row")
+	check(spent > 4.0 and spent < 6.0, "some seconds: %.2f" % spent)
+	equal([stage.place, still.shown_place(), still.is_live()], ["hall", "hall", false], "the usual view of the hall")
+	check(stage.hall.world()._rows.is_empty(), "the rows follow their layer again")
+	check(still.weight("day").r >= 1.0, "and the lamps stay on")
+	stage.free()
+
+
+func test_the_end_of_the_first_walk_can_come_at_once() -> void:
+	var stage: WorldStage = _stage(true, true)
+	var count: Array[int] = [0]
+	stage.arrived.connect(func(_place: String) -> void: count[0] += 1)
+	stage.go_to("hall", false, true)
+	stage.advance(0.02)
+	stage.skip()
+	equal([stage.is_moving(), stage.hall.still().is_live(), count[0]], [false, false, 1], "the walk is over")
+	check(stage.hall.still().weight("day").r >= 1.0 and stage.hall.world()._rows.is_empty(), "all lamps are on")
+	stage.free()
+
+
+func test_a_way_out_of_the_first_walk_leaves_no_dark_hall() -> void:
+	for goal: String in ["hall_1", "garage"]:
+		var stage: WorldStage = _stage(true, true)
+		stage.go_to("hall", false, true)
+		stage.advance(0.02)
+		stage.go_to(goal)
+		_wait(stage)
+		equal(stage.place, goal, "the new goal")
+		check(stage.hall.world()._rows.is_empty() and not stage._is_first_walk, "no walk is left")
+		stage.free()
+
+
+func test_with_less_motion_the_first_visit_has_no_walk() -> void:
+	var stage: WorldStage = _stage(true, true)
+	stage.use_settings(false, false)
+	stage.go_to("hall", false, true)
+	equal([stage.is_moving(), stage.place, stage.hall.still().is_live()], [false, "hall", false], "the hall shows at once")
+	stage.free()
+	stage = _stage(true, true)
+	stage.go_to("hall", true, true)
+	check(not stage.is_moving(), "and also in a way at once")
+	stage.free()

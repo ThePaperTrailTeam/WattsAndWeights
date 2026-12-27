@@ -2,6 +2,12 @@ class_name HallRoom
 extends WorkRoom
 ## The hall as a 3D room of the stage: it gives `HallWorld` the state of the game.
 
+## How strong the weak light of the night is before the first lamp goes on.
+const DARK: float = 0.45
+
+## True while the lamps go on for the first time. Then the hour does not change the light.
+var _has_rows: bool = false
+
 
 ## What the room shows for a game with a hall.
 static func state_of(game: GameState) -> HallWorld.State:
@@ -51,6 +57,35 @@ func _make_world() -> RoomWorld:
 
 func _show_state() -> void:
 	(_world as HallWorld).set_state(state_of(_state))
+
+
+## Shows the hall with a part of each row of tubes, from 0 to 1. The row 0 is at the back wall.
+func show_rows(rows: Array[float]) -> void:
+	_has_rows = true
+	(_world as HallWorld).set_rows(rows)
+	var part: float = 0.0
+	for one: float in rows:
+		part += one / float(rows.size())
+	var dark: Dictionary[String, Color] = RoomWorld.mix(0.0)
+	var bright: Dictionary[String, Color] = RoomWorld.mix(12.0)
+	var mix: Dictionary[String, Color] = {}
+	for layer: String in bright:
+		mix[layer] = (dark[layer] * (DARK if layer == "night" else 1.0)).lerp(bright[layer], part)
+	_still.set_mix(mix, lerpf(GarageLight.exposure(0.0), GarageLight.exposure(12.0), part), true)
+
+
+## All lamps are on. They stay on until the next hour, also at night.
+func end_rows() -> void:
+	if not _has_rows:
+		return
+	show_rows([1.0, 1.0, 1.0])
+	_has_rows = false
+	(_world as HallWorld).set_rows([])
+
+
+func _show_light(at_once: bool = false) -> void:
+	if not _has_rows:
+		super(at_once)
 
 
 func _site_id() -> String:

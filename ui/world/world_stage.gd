@@ -27,6 +27,8 @@ signal note_hidden
 signal door_started(is_opening: bool)
 ## The player ended the move of the door with a key or a click, before its end.
 signal door_cut
+## A row of lamps in the hall goes on, on the first walk into it.
+signal lamps_lit
 
 const PLACES: Array[String] = ["garage", "computer", "rack", "workshop", "door"]
 ## The places of the office. The places `computer` and `workshop` are in each of the two rooms.
@@ -49,6 +51,13 @@ const TURN_SECONDS: float = 0.48
 const FADE_SECONDS: float = 0.1
 const FADE_IN_SECONDS: float = 0.06
 
+## The first walk into the hall. The seconds of the full way, when the player walks, when each row of lamps
+## goes on, and how long a row needs. The rows go from the door to the back wall.
+const FIRST_SECONDS: float = 4.8
+const FIRST_WALK: Vector2 = Vector2(0.9, 4.6)
+const FIRST_LAMPS: Array[float] = [0.8, 1.9, 3.0]
+const LAMP_SECONDS: float = 0.12
+
 ## The longest time that the last picture of the camera stays while the still pictures
 ## of a new place come.
 const WAIT_SECONDS: float = 2.0
@@ -64,7 +73,8 @@ const WARM_PICTURES: int = 2
 
 ## READY: the door waits for the pictures of the goal. DOOR: the door and the player move.
 ## SOFT: with less motion, the goal comes with a short fade. TRAVEL: the way to a different room, behind black.
-enum Move { NONE, TURN, WAIT, FADE, CUT, READY, DOOR, SOFT, TRAVEL }
+## FIRST: the first walk into the dark hall.
+enum Move { NONE, TURN, WAIT, FADE, CUT, READY, DOOR, SOFT, TRAVEL, FIRST }
 
 ## The place where the player is. During a move, it is the goal of the move.
 var place: String = "garage"
@@ -118,6 +128,10 @@ var _step: DrawnFrame = DrawnFrame.new()
 ## True from the start of a move to the door or from the door, until the view arrives.
 var _is_door_move: bool = false
 var _opens: bool = false
+## True from the start of the way to the hall until the end of the first walk into it, and the number of the
+## rows of lamps that are on.
+var _is_first_walk: bool = false
+var _lit_rows: int = 0
 ## The part of the door that is up now.
 var _open: float = 0.0
 ## The light below the door, from the last save.
@@ -212,6 +226,7 @@ func bind(state: GameState) -> void:
 			place = "garage"
 		site_id = Site.GARAGE
 		_move = Move.NONE
+		_end_first_walk()
 		_swap()
 	_show_veil(0.0)
 	fit()
@@ -278,7 +293,10 @@ func has_place(new_place: String) -> bool:
 ## this game, and then `door_started` comes. To the door, the player walks out, and the
 ## door closes. With less motion or with `at_once`, a short fade replaces the two moves.
 ## A key or a click ends a move of the door at once.
-func go_to(new_place: String, at_once: bool = false) -> void:
+##
+## With `is_first`, the player walks through the dark hall, and its lamps go on. A key or a click ends this
+## walk too. With less motion or with `at_once`, it is a usual way.
+func go_to(new_place: String, at_once: bool = false, is_first: bool = false) -> void:
 	if not has_place(new_place):
 		return
 	if new_place == place and _move == Move.NONE:
@@ -286,6 +304,8 @@ func go_to(new_place: String, at_once: bool = false) -> void:
 		return
 	# The scene of the place goes now, and the system on the monitor with it.
 	here.has_system = false
+	_end_first_walk()
+	_is_first_walk = is_first and new_place == "hall" and not at_once and here.motion
 	var is_far: bool = _move == Move.TRAVEL or site_of(new_place) != site_id
 	if is_far:
 		site_id = site_of(new_place)
@@ -316,11 +336,56 @@ func _travel() -> void:
 	_is_door_move = false
 	_time = 0.0
 	if not here.still().can_draw():
-		_finish()
+		if _is_first_walk:
+			_swap()
+			_begin_first_walk()
+		else:
+			_finish()
 		return
 	_move = Move.TRAVEL
 	if not here.motion:
 		_show_veil(1.0)
+
+
+## The hall is ready behind the black. The player stands at its old door, and it is dark.
+func _begin_first_walk() -> void:
+	_use_near()
+	_show_place()
+	_eye_to = here.world().view_eye(view_name())
+	_fov_to = here.world().view_fov(view_name())
+	_eye_from = Transform3D(Basis.IDENTITY, HallLayout.FIRST_AT).looking_at(HallLayout.CAMERA_TO)
+	_eye_now = _eye_from
+	_fov_now = _fov_to
+	_time = 0.0
+	_lit_rows = 0
+	_is_first_frame = true
+	_move = Move.FIRST
+	hall.show_rows([0.0, 0.0, 0.0])
+	here.still().set_eye(_eye_now, _fov_now)
+	here.still().set_live(true)
+	here.still().set_live_alpha(1.0)
+	_start_bench()
+
+
+## One frame of the first walk into the hall.
+func _walk_first() -> void:
+	var rows: Array[float] = []
+	for start: float in FIRST_LAMPS:
+		rows.push_front(clampf((_time - start) / LAMP_SECONDS, 0.0, 1.0))
+	hall.show_rows(rows)
+	while _lit_rows < FIRST_LAMPS.size() and _time >= FIRST_LAMPS[_lit_rows]:
+		_lit_rows += 1
+		lamps_lit.emit()
+	_eye_now = eye_between(_eye_from, _eye_to, smoothstep(FIRST_WALK.x, FIRST_WALK.y, _time))
+	here.still().set_eye(_eye_now, _fov_now)
+	if _time >= FIRST_SECONDS:
+		_come_to_goal(FIRST_SECONDS)
+
+
+func _end_first_walk() -> void:
+	_is_first_walk = false
+	if hall != null:
+		hall.end_rows()
 
 
 ## True until the room of `place` is in the tree.
@@ -440,7 +505,7 @@ func _turn() -> void:
 	var still: StillView = here.still()
 	here.set_active(false)
 	here.set_note_active(false)
-	var is_turning: bool = _move == Move.TURN or _move == Move.WAIT or _move == Move.FADE
+	var is_turning: bool = _move in [Move.TURN, Move.WAIT, Move.FADE, Move.FIRST]
 	_eye_from = _eye_now if is_turning else still.eye()
 	_fov_from = _fov_now if is_turning else still.fov()
 	_use_near()
@@ -632,7 +697,7 @@ func _use_near() -> void:
 func advance(delta: float) -> void:
 	if _move == Move.TRAVEL:
 		_show_veil(_veil_alpha + delta / VEIL_OUT)
-	elif _veil_alpha > 0.0 and _move == Move.NONE:
+	elif _veil_alpha > 0.0 and (_move == Move.NONE or (_move == Move.FIRST and not _is_first_frame)):
 		_show_veil(_veil_alpha - delta / VEIL_IN if here.motion else 0.0)
 	_move_view(delta)
 	if _move != Move.NONE:
@@ -711,7 +776,7 @@ func _move_view(delta: float) -> void:
 	if _move == Move.NONE:
 		return
 	var still: StillView = here.still()
-	if (_move == Move.TURN or _move == Move.DOOR) and _is_first_frame:
+	if (_move == Move.TURN or _move == Move.DOOR or _move == Move.FIRST) and _is_first_frame:
 		_is_first_frame = false
 		if _move == Move.DOOR and still.live_alpha() >= 1.0:
 			door_started.emit(_opens)
@@ -743,7 +808,12 @@ func _move_view(delta: float) -> void:
 				_use_near()
 				_show_place()
 			elif here.still().is_ready() or _time > TRAVEL_SECONDS:
-				_end()
+				if _is_first_walk:
+					_begin_first_walk()
+				else:
+					_end()
+		Move.FIRST:
+			_walk_first()
 		Move.READY:
 			if still.has_view(view_name()) or _time > WAIT_SECONDS:
 				_begin_door()
@@ -810,6 +880,7 @@ func _show_place() -> void:
 ## Ends the move: the view is at `place`. With no move, the old picture stays for some
 ## frames if the pictures of the place are not ready.
 func _finish() -> void:
+	_end_first_walk()
 	_swap()
 	var still: StillView = here.still()
 	_use_near()
@@ -827,6 +898,7 @@ func _finish() -> void:
 
 func _end() -> void:
 	_move = Move.NONE
+	_end_first_walk()
 	_warm_left = 0
 	_is_door_move = false
 	_has_bench = place == "workshop"
@@ -848,15 +920,19 @@ func _end() -> void:
 	arrived.emit(place)
 
 
-## A key or a click ends a move of the door at once.
+## A key or a click ends a move of the door and the first walk into the hall at once.
 func _input(event: InputEvent) -> void:
-	if not _is_door_move or _move == Move.NONE:
+	if not (_is_door_move or _is_first_walk) or _move == Move.NONE:
 		return
 	var is_key: bool = event is InputEventKey and event.is_pressed() and not event.is_echo()
 	var is_click: bool = event is InputEventMouseButton and event.is_pressed()
 	if is_key or is_click:
 		get_viewport().set_input_as_handled()
-		skip()
+		if _move == Move.TRAVEL:
+			# The hall still makes its pictures behind the black. Then it shows with its lamps on.
+			_is_first_walk = false
+		else:
+			skip()
 
 
 ## The near view of the rack changed: the camera goes to the PC, or back.
