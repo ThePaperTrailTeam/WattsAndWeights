@@ -76,6 +76,8 @@ static func _known(games: Array, group: String, key: String) -> String:
 
 static func _purchases(lines: Array[Dictionary]) -> String:
 	var rows: Dictionary[String, Array] = {}
+	lines.sort_custom(func(one: Dictionary, other: Dictionary) -> bool:
+		return [one["servers"], one["purchase"], one["seed"]] < [other["servers"], other["purchase"], other["seed"]])
 	for line: Dictionary in lines:
 		var key: String = "| %d | %s | %d |" % [int(line["servers"]), line["purchase"], int(line["price"])]
 		if not rows.has(key):
@@ -93,4 +95,6 @@ static func _purchases(lines: Array[Dictionary]) -> String:
 static func _middle(values: Array) -> String:
 	var sorted: Array = values.duplicate()
 	sorted.sort()
-	return "-" if sorted.is_empty() else str(roundi(sorted[sorted.size() / 2]))
+	if sorted.is_empty():
+		return "-"
+	return str(roundi((float(sorted[(sorted.size() - 1) / 2]) + float(sorted[sorted.size() / 2])) / 2.0))
