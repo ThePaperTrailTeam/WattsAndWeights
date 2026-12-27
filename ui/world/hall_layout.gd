@@ -66,8 +66,9 @@ const DRAIN_TO: float = 3.0
 const BREAKER: AABB = AABB(Vector3(3.97, 1.43, 0.0), Vector3(0.48, 0.5, 0.1))
 const EMERGENCY_AT: Vector3 = Vector3(4.2, 2.3, 0.0)
 
-## The door of the cold store in the left wall: the middle of its low edge, and its size.
-const DOOR_AT: Vector3 = Vector3(-4.5, 0.0, 7.0)
+## The door of the cold store is in the wall behind the camera, and the window of the control room shows it:
+## the middle of its low edge, and its size.
+const DOOR_AT: Vector3 = Vector3(-1.6, 0.0, 11.0)
 const DOOR: Vector2 = Vector2(2.1, 2.55)
 
 ## The mat at the way to the office: its middle, its size, and its turn.
