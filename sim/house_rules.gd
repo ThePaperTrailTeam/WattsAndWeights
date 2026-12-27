@@ -122,7 +122,7 @@ func _read_month(state: GameState) -> void:
 
 ## Why this challenge does not permit a part, or an empty text.
 func part_problem(part: Part) -> String:
-	if challenge == "serious_cards" and part.type == "gpu" and PLAY_CARDS.any(func(word: String) -> bool: return part.name.contains(word)):
+	if challenge == "serious_cards" and part.type == "gpu" and PLAY_CARDS.any(func(word: String) -> bool: return part.real_name.contains(word)):
 		return "This challenge permits no cards for players. %s has too much fun in it." % part.name
 	return ""
 

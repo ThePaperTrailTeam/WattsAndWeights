@@ -35,6 +35,7 @@ const CHOICES: Dictionary[String, Array] = {
 	"temperature": ["celsius", "fahrenheit"],
 	# The profit on the task bar is for one real second at 1x, or for one day of the company.
 	"profit_time": ["second", "day"],
+	"invented_names": [false, true],
 }
 ## The part of the file for a setting. All others are in `game`.
 const PARTS: Dictionary[String, String] = {"mute_in_background": "sound"}
@@ -93,6 +94,8 @@ var volumes: Dictionary[String, float] = {"music": 1.0, "effects": 1.0, "machine
 var mute_in_background: bool = false
 var temperature: String = "celsius"
 var profit_time: String = "second"
+## True if the parts and their makers have the names of `PartNames`.
+var invented_names: bool = false
 ## The events of `PAUSES` that pause the game.
 var pauses: Array[String] = ["breaker_tripped"]
 ## The keys that the player changed, by the action. See `KeyMap`.
@@ -123,6 +126,7 @@ static func open(folder: String) -> GameSettings:
 ## Gives the values to the classes that know nothing of the settings.
 func _share() -> void:
 	Units.is_fahrenheit = temperature == "fahrenheit"
+	PartNames.is_invented = invented_names
 
 
 func _read(file: ConfigFile) -> void:

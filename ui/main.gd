@@ -887,7 +887,7 @@ func _use_setting(key: String) -> void:
 			speed_sign.propagate_call("queue_redraw")
 		"volumes":
 			sound.use_volumes(settings)
-		"temperature", "profit_time":
+		"temperature", "profit_time", "invented_names":
 			_is_changed = true
 
 

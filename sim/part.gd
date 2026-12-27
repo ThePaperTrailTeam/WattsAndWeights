@@ -4,8 +4,20 @@ extends RefCounted
 
 var id: String
 var type: String
-var name: String
-var maker: String
+## The name and the maker that the player reads. `PartNames` can give them invented words.
+var name: String:
+	get:
+		return PartNames.of_part(real_name)
+	set(value):
+		real_name = value
+var maker: String:
+	get:
+		return PartNames.of_maker(real_maker)
+	set(value):
+		real_maker = value
+## The words of the data file. A rule that looks for a word in a name reads these.
+var real_name: String
+var real_maker: String
 ## The launch date as `YYYY-MM-DD`, so the order of the text is the order of time.
 var launch: String
 var source: String
@@ -51,7 +63,7 @@ static func from_dict(d: Dictionary) -> Part:
 func copy(new_id: String) -> Part:
 	var part: Part = Part.new()
 	for field: String in [
-			"type", "name", "maker", "launch", "source", "price", "base_price", "watts", "is_starter",
+			"type", "real_name", "real_maker", "launch", "source", "price", "base_price", "watts", "is_starter",
 			"is_marked_server"]:
 		part.set(field, get(field))
 	part.id = new_id

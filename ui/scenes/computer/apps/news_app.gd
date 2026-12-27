@@ -55,7 +55,7 @@ func open(_topic: String) -> void:
 
 func show_entry(id: String) -> void:
 	var news: Dictionary = _shown[id]
-	show_text(news["headline"], "%s, %s" % [news["source"], date_of(news["hour"])], news["text"])
+	show_text(PartNames.in_text(news["headline"]), "%s, %s" % [news["source"], date_of(news["hour"])], PartNames.in_text(news["text"]))
 
 
 ## The id of a row never changes: a general news has its number from the first day on, and one about a company
@@ -78,7 +78,7 @@ func _show_list() -> void:
 	_shown.clear()
 	for one: Dictionary in news.slice(0, MOST):
 		_shown[one["id"]] = one
-		rows.append(OsList.Row.make(one["id"], PackedStringArray([one["headline"], one["source"], date_of(one["hour"])])))
+		rows.append(OsList.Row.make(one["id"], PackedStringArray([PartNames.in_text(one["headline"]), one["source"], date_of(one["hour"])])))
 	list.show_rows(rows)
 	if not _shown.has(list.selected):
 		list.selected = ""

@@ -9,6 +9,18 @@ func test_a_temperature_has_two_units() -> void:
 	Units.is_fahrenheit = false
 
 
+func test_a_part_can_have_an_invented_name() -> void:
+	var part: Part = TestParts.make("gpu", {"name": "GeForce RTX 3090 Triple Fan"})
+	PartNames.is_invented = true
+	var shown: String = part.name
+	var copied: Part = part.copy("used")
+	var text: String = PartNames.in_text("Your GeForce cards")
+	PartNames.is_invented = false
+	check(not shown.contains("GeForce") and shown.contains("3090"), shown)
+	check(not text.contains("GeForce"), text)
+	equal([part.name, copied.name, part.real_name], [part.real_name, part.real_name, part.real_name], "the real name is still there")
+
+
 func test_a_choice_reaches_the_classes_at_once() -> void:
 	var before: GameSettings = GameSettings.active
 	var settings: GameSettings = GameSettings.new()

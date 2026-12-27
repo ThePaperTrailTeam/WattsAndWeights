@@ -19,7 +19,7 @@ static func cards(state: GameState) -> int:
 	var count: int = 0
 	for machine: Machine in state.machines_in(Site.HALL):
 		for card: Part in machine.build.parts_in("gpu"):
-			count += int(card.name.contains(NAME))
+			count += int(card.real_name.contains(NAME))
 	return count
 
 

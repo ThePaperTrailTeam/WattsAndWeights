@@ -28,12 +28,12 @@ func draw(key: String, values: Dictionary, rng: RandomNumberGenerator) -> String
 	if not _entries.has(key):
 		return ""
 	var entry: Dictionary = _entries[key]
-	var text: String = _fill(entry["fact"], values)
+	var text: String = PartNames.in_text(_fill(entry["fact"], values))
 	var kind: String = _choose_kind(entry, rng)
 	if kind.is_empty():
 		return text
 	var joke: String = _pick(key, kind, entry[kind], rng)
-	return text + "\n" + _fill(joke, values)
+	return text + "\n" + PartNames.in_text(_fill(joke, values))
 
 
 ## The data that a save keeps: the jokes that the player saw.
