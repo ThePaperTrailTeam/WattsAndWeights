@@ -699,6 +699,23 @@ Electricity prices change by hour and by season.
   you.
 - Zero cash starts a 30-day rescue: sell parts, take a loan, or sell the company.
 
+What the investors do now (`sim/investors.gd`, `data/investors.json`, the program Shares):
+
+- **An investor writes when the profit is large enough** for its place: an aunt in the garage, an angel and a seed
+  fund in the office, and two large funds in the hall. One offer is open at a time, for 21 days, with a fixed sum.
+- **The worth of the company** is the cash, less the debt, plus the resale of the parts, plus 150 days of profit.
+- **New shares make the part of each older owner smaller.** The money is `capital` and no income.
+- **Each month, the other owners get their part of a half of the profit.** This is `shares` in the ledger, and
+  `daily_profit` does not count it.
+- **Each investor wants one thing until a date:** a profit, a quality, or a trust. The first missed date gives 60
+  more days and costs trust. After the second one, the board votes if the player owns less than a half.
+- **The player can buy a part back** for 1.25 times its worth.
+- **Each investor helps a little,** for example with more users. This is an effect of the area.
+
+What the rescue does now (`sim/rescue.gd`): each hour below zero takes one of 720 hours, and each hour above zero
+gives one back. A letter comes after one day. A hard investor then offers to pay the debt for a large part. With no
+hour left, a company that is only a garage gets help from the mother of the player, one time. Each other one closes.
+
 ## 9. Research and people
 
 **Five research branches:** hardware, training, serving, data, and safety.
@@ -842,6 +859,28 @@ lawsuit. An incident report shows the chain of causes after each large failure.
 
 **Endings:** market leader, public company, sale to Omnivast, free open lab, safe
 superintelligence, unsafe superintelligence, or a return to the garage by choice.
+
+### What the story does now
+
+- **The question of Robin** (`sim/story.gd`): the last mail of the first year has a key for each of three answers.
+  Robin takes the desk at Omnivast, stays across the street, or joins the company with a part of 10 percent. With no
+  answer in 30 days, Robin stays. Each way has five more letters and one small effect.
+- **The program Future** comes with the hall and shows each way and its checks (`sim/endings.gd`). The player
+  chooses the end, so no end comes as a surprise.
+
+| End | Needs | After it |
+|---|---|---|
+| The best model | The best true quality of all companies for 30 days, fame 70, $10,000 a day | The player can continue |
+| The stock market | $8,000 a day, fame 50, trust 55, a half of the company | The player can continue |
+| The open lab | 3 open models, trust 75, $3,000 a day | The player can continue |
+| Sell to Omnivast | $4,000 a day | The game ends |
+| The last run | Quality 65, two steps of the research, 20 days of profit or $150,000, then 90 days | Safe: the player can continue. Unsafe: the game ends |
+| Back to the garage | $50,000 and no debt | The game ends |
+
+- **The last run is safe** with the red-team tests and a trust of 70 on its last day. The program says so before the start.
+- **Two bad ends** come with no choice: the board votes, or the rescue has no hour left.
+- **The page of an end** is the front page of The Street Gazette (`ui/front/ending_page.gd`), with a photo of the room
+  of the player, the numbers of the company, and a line of Robin that follows the answer. The time stands behind it.
 
 ## 13. Screens
 
