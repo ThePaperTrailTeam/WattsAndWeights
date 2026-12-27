@@ -261,5 +261,83 @@
 		"specs": {
 			"capacity_w": 2500
 		}
+	},
+	{
+		"id": "bequiet_pure_power_11_300",
+		"type": "psu",
+		"name": "Pure Power 11 300W",
+		"maker": "be quiet!",
+		"launch": "2018-11-06",
+		"price": 50,
+		"watts": 0,
+		"source": "https://wccftech.com/be-quiet-announces-pure-power-11-series-psus/",
+		"specs": {
+			"capacity_w": 300
+		}
+	},
+	{
+		"id": "bequiet_pure_power_11_350",
+		"type": "psu",
+		"name": "Pure Power 11 350W",
+		"maker": "be quiet!",
+		"launch": "2018-11-06",
+		"price": 55,
+		"watts": 0,
+		"source": "https://wccftech.com/be-quiet-announces-pure-power-11-series-psus/",
+		"specs": {
+			"capacity_w": 350
+		}
+	},
+	{
+		"id": "bequiet_pure_power_11_400",
+		"type": "psu",
+		"name": "Pure Power 11 400W",
+		"maker": "be quiet!",
+		"launch": "2018-11-06",
+		"price": 60,
+		"watts": 0,
+		"source": "https://wccftech.com/be-quiet-announces-pure-power-11-series-psus/",
+		"specs": {
+			"capacity_w": 400
+		}
+	},
+	{
+		"id": "bequiet_pure_power_11_500",
+		"type": "psu",
+		"name": "Pure Power 11 500W",
+		"maker": "be quiet!",
+		"launch": "2018-11-06",
+		"price": 70,
+		"watts": 0,
+		"source": "https://wccftech.com/be-quiet-announces-pure-power-11-series-psus/",
+		"specs": {
+			"capacity_w": 500
+		}
+	},
+	{
+		"id": "bequiet_pure_power_11_600",
+		"type": "psu",
+		"name": "Pure Power 11 600W",
+		"maker": "be quiet!",
+		"launch": "2018-11-06",
+		"price": 80,
+		"watts": 0,
+		"source": "https://wccftech.com/be-quiet-announces-pure-power-11-series-psus/",
+		"specs": {
+			"capacity_w": 600
+		}
+	},
+	{
+		"id": "bequiet_pure_power_11_700",
+		"type": "psu",
+		"name": "Pure Power 11 700W",
+		"maker": "be quiet!",
+		"launch": "2018-11-06",
+		"price": 100,
+		"watts": 0,
+		"source": "https://wccftech.com/be-quiet-announces-pure-power-11-series-psus/",
+		"specs": {
+			"capacity_w": 700
+		}
 	}
 ]
