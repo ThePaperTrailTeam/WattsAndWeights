@@ -902,5 +902,120 @@
 			"subject": "{company} likes me. I was surprised too.",
 			"body": "Hello,\n\ntoday I got a letter from {company}. It says that I am a 'rare talent', and that I earn {wage} dollars a day if I come.\n\nI showed it to my mother. She asked what you pay.\n\nYou have until {until}. The answer goes into the program People, and my mother would like a copy.\n\nYour {job}"
 		}
+	],
+	"share_offer_aunt": [
+		{
+			"from": "Aunt Philippa",
+			"subject": "I sold the boat",
+			"body": "Dear, I sold the boat. It was a good boat, but it wanted to live under water.\n\nSo now I have money and nothing that leaks. Your mother says that you have a company with fans. I want {percent} percent of it for {cash} dollars. I read that this is how people do it.\n\nI do not need to understand it. I only want you to make the thing a little more clever, so that I can say so on the bus.\n\nThe paper is in the program Shares. Tell me until {until}, dear.\n\nAunt Philippa"
+		}
+	],
+	"share_offer_angel": [
+		{
+			"from": "Winslow Tarr",
+			"subject": "Lunch?",
+			"body": "We do not know each other, and I like that in a company.\n\nI built a website about lamps. I sold it, and now I have more money than lamps. I offer you {cash} dollars for {percent} percent.\n\nYou keep the keys, and I get an opinion. I have good ones on Tuesdays. I also want the profit to grow, with a date, because a wish with no date is a birthday card.\n\nThe paper is in the program Shares. It is good until {until}.\n\nWinslow Tarr"
+		}
+	],
+	"share_offer_seed": [
+		{
+			"from": "Patience Ventures",
+			"subject": "We love what you do. What do you do?",
+			"body": "Hello founder,\n\nour system found you. It looks for young companies with a large bill for electricity.\n\nWe offer {cash} dollars for {percent} percent. We are patient. It is in the name. After that we look at the numbers each day, on a screen in the kitchen, and one of us sighs.\n\nPlease answer until {until}. The program Shares has the full paper, and the full paper has the date of the first sigh.\n\nPatience Ventures"
+		}
+	],
+	"share_offer_growth": [
+		{
+			"from": "Steep Curve Partners",
+			"subject": "A chart for you",
+			"body": "We made a chart of your company. It goes up and to the right. Then the paper ends, and we got a larger paper.\n\nFor {percent} percent we pay {cash} dollars. You buy servers with it. The servers make the line go up, and the line makes us happy. This is the full plan. We also have it with 60 slides.\n\nThe offer ends on {until}. Read the part about the goal in the program Shares. We do like to talk about the goal.\n\nSteep Curve Partners"
+		}
+	],
+	"share_offer_fund": [
+		{
+			"from": "The Northern Pension Fund",
+			"subject": "Re: Re: Your company (corrected)",
+			"body": "Dear Sir or Madam,\n\nwe care for the money of 400,000 retired teachers. They voted for your company, after a discussion about its commas.\n\nWe offer {cash} dollars for {percent} percent. We do not ask for more profit. We ask that people trust you on the day that we name. The teachers find this normal.\n\nThe papers are in the program Shares until {until}. Please write your name on each page, and in the correct line this time.\n\nThe Northern Pension Fund"
+		}
+	],
+	"share_offer_hard": [
+		{
+			"from": "Lastlight Capital",
+			"subject": "We heard",
+			"body": "We heard that you have a bad month. We hear such things early.\n\nWe send {cash} dollars today, and we take {percent} percent of the company. This is not a good price. We know, because we made it.\n\nYou have other ways. Sell parts that do nothing. Ask your bank. We only say that our way takes one minute, and that it ends on {until}.\n\nThe program Shares has the paper. The pen is included.\n\nLastlight Capital"
+		}
+	],
+	"share_goal": [
+		{
+			"from": "{name}",
+			"subject": "You did it",
+			"body": "We looked at the number, and it was there. We looked again, because we are not used to this.\n\nYou reached what you promised, and before the date. We told some people, and they told more people. This is the part of the work that we are good at.\n\nWe ask for nothing more. We keep our shares, and we smile at them.\n\n{name}"
+		},
+		{
+			"from": "{name}",
+			"subject": "A short happy mail",
+			"body": "The goal is done. A person here rang a bell. We did not know that we have a bell.\n\nFrom now on, we only want our part of the profit each month, and a card at the end of the year.\n\nGood work. We mean this, and we do not add a 'but'.\n\n{name}"
+		},
+		{
+			"from": "{name}",
+			"subject": "About the number",
+			"body": "You said a number, and then you made it. Do you know how rare this is? We have a drawer full of numbers that people said.\n\nWe took yours out of the drawer. It hangs on the wall now.\n\nThere is no new goal. Please continue to be this company.\n\n{name}"
+		},
+		{
+			"from": "{name}",
+			"subject": "No complaints",
+			"body": "This is our first mail with no complaints, so excuse the form.\n\nThe goal is done. The meeting about it took four minutes. The other 56 minutes were cake.\n\nWe want nothing else from you. This feels strange for all of us.\n\n{name}"
+		}
+	],
+	"share_missed": [
+		{
+			"from": "{name}",
+			"subject": "The date was today",
+			"body": "Today is the date, and the number is not there. We looked behind it too.\n\nYou own more than a half of the company, so we can do nothing except write this mail. We wrote it slowly.\n\nThe new date is {until}. People heard about the old one, and some of them trust you a little less.\n\n{name}"
+		},
+		{
+			"from": "{name}",
+			"subject": "We are not angry",
+			"body": "We are not angry. We are only very quiet at lunch.\n\nThe goal is not done. You have until {until} to do it. After that comes the next date, and then the one after it, because you hold the most votes.\n\nIf you want us to stop, you can buy our part back. We are attached to it, so it costs more than before.\n\n{name}"
+		},
+		{
+			"from": "{name}",
+			"subject": "A question about the plan",
+			"body": "There was a plan. It had a date, and the date is today. What the plan did not have is a second page.\n\nWe give you until {until}. We cannot do more, as you own the larger part. Our disappointment is included in the price.\n\n{name}"
+		},
+		{
+			"from": "{name}",
+			"subject": "Minutes of the meeting",
+			"body": "Item 1: the goal. It is not done.\nItem 2: what we can do about it. Nothing, because the founder has the most votes.\nItem 3: a new date. It is {until}.\nItem 4: other things. The coffee was cold too.\n\nThe meeting ended early, and everybody looked at the floor.\n\n{name}"
+		}
+	],
+	"share_warning": [
+		{
+			"from": "{name}",
+			"subject": "This is the last date",
+			"body": "The goal is not done, and today was the date.\n\nPlease count your shares. You own less than a half of the company. The others own the rest, and they talk to each other. We know, because we sit beside them.\n\nThe new date is {until}. If the number is not there, the board votes about who leads the company.\n\nReach the goal, or buy a part of the shares back until you own a half again.\n\n{name}"
+		},
+		{
+			"from": "{name}",
+			"subject": "The board has a calendar",
+			"body": "We put a meeting into the calendar. It is on {until}, and it is about you.\n\nIt does not need to happen. If the goal is done before that day, we cancel it and eat the sandwiches.\n\nBut you own less than a half now. If the goal is not done, a vote decides, and we can count.\n\nYou can also buy shares back. A founder with a half has no such meetings.\n\n{name}"
+		},
+		{
+			"from": "{name}",
+			"subject": "Please read this one",
+			"body": "We know that you do not read each mail of ours. Read this one.\n\nYou missed the date. The others own more of the company than you. On {until} we look again, and with no result the board elects a new boss. He has a tie and no idea.\n\nTwo things stop this: the goal, or a half of the shares in your hand.\n\n{name}"
+		},
+		{
+			"from": "{name}",
+			"subject": "Second try, and no third one",
+			"body": "The first date is over. The second one is {until}. In this company there is no third one, because you sold the part that gives you a third one.\n\nWork on the goal, or buy shares back until you own a half.\n\nWe do not like to write this. The template made it easier.\n\n{name}"
+		}
+	],
+	"board_vote": [
+		{
+			"from": "{name}",
+			"subject": "The result of the vote",
+			"body": "The board voted today. It took less time than the sandwiches.\n\nThe company gets a new boss. He brought his own chair. Thank you for the servers, the models, and the plant.\n\nNobody wanted the garage. It is not in the papers, and so it is still yours. The light in it works.\n\n{name}"
+		}
 	]
 }

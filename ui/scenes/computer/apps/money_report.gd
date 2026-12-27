@@ -59,7 +59,7 @@ static func kinds(state: GameState) -> Array[String]:
 		return not kind in ["office", "contracts", "penalties", "wages"] or state.has_office()) \
 			.filter(func(kind: String) -> bool: return not kind in ["api", "power"] or state.has_hall()) \
 			.filter(func(kind: String) -> bool: return not kind in ["interest", "capital"] or has_bank_money(state)) \
-			.filter(func(kind: String) -> bool: return not kind in ["rivals", "data", "products", "events"] or _has_money(state, kind)) \
+			.filter(func(kind: String) -> bool: return not kind in ["rivals", "data", "products", "events", "shares"] or _has_money(state, kind)) \
 			.filter(func(kind: String) -> bool: return not state.has_hall() or kind in ["interest", "capital"] or _has_money(state, kind))
 
 
@@ -172,9 +172,9 @@ static func days_left_text(state: GameState) -> String:
 
 
 ## The API earns much at noon and little at night, so its part is the mean of the day. The payments of a loan
-## take more from the cash than its interest.
+## take more from the cash than its interest, and the other owners get their part of the profit.
 static func _net_per_hour(state: GameState) -> float:
-	return state.net_per_hour() - state.api_money_per_hour() + state.api_money_per_day() / float(DAY) \
+	return state.net_per_hour() - state.investors().payout(state) / float(Investors.MONTH) - state.api_money_per_hour() + state.api_money_per_day() / float(DAY) \
 			+ state.bank.interest_per_hour() - state.bank.payment_per_hour()
 
 

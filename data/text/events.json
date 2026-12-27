@@ -861,5 +861,70 @@
 			"The keyboard is proud of you.",
 			"The logbook sighs, and then it turns its own page."
 		]
+	},
+	"share_offer": {
+		"fact": "{name} offers ${cash} for {percent} percent of the company, until {until}.",
+		"dry": [
+			"It is a lot of money. That is how you know that it is not a gift.",
+			"They use the word 'partner' four times on one page.",
+			"They want a part of the company and all of the reports.",
+			"The paper has a line for your name. The line is already very friendly."
+		],
+		"absurd": [
+			"The pen in the envelope is heavier than your keyboard.",
+			"The cactus was listed as an asset. It grew a little."
+		]
+	},
+	"share_goal": {
+		"fact": "{name} got what they wanted. They ask for nothing more.",
+		"dry": [
+			"An investor with no question. The office is very quiet.",
+			"They sent flowers. The flowers have a chart on them.",
+			"The promise came true. You both act as if this was normal.",
+			"They call it a success story. You call it a Tuesday."
+		],
+		"absurd": [
+			"Somebody framed the number. It is a six, a two, and some zeros.",
+			"The bell rang by itself. It only wanted to be a part of it."
+		]
+	},
+	"share_missed": {
+		"fact": "{name} wanted more by today. The new date is {until}.",
+		"dry": [
+			"They are disappointed, and it is in a table.",
+			"They ask what you learned from this. You learned the date.",
+			"The mail starts with 'As friends'. It does not end like that.",
+			"They changed the color of your line in the chart to a sad one."
+		],
+		"absurd": [
+			"Their logo looks at the floor now.",
+			"A person came, sighed in the room, and left again."
+		]
+	},
+	"share_paid": {
+		"fact": "The other owners got their part of the profit: ${cost}.",
+		"dry": [
+			"They did not carry one server. They carried the risk, they say.",
+			"It is their money now. It always was, a little.",
+			"The transfer took one second. The servers took a month.",
+			"This is the price of the money from before."
+		],
+		"absurd": [
+			"Each of them got a coin with your face on it. It looks tired.",
+			"Aunt or fund, they all said 'oh, nice' at the same time."
+		]
+	},
+	"board_vote": {
+		"fact": "The board voted. {name} asked for a new boss, and the others said yes.",
+		"dry": [
+			"It was a short meeting. You were item 3.",
+			"The new boss likes the word 'focus'. He wrote it on your chair.",
+			"You sold a half of the votes, one good offer after the other.",
+			"They thank you for your vision. They keep the servers."
+		],
+		"absurd": [
+			"The plant voted against it. It is not in the protocol.",
+			"Your badge still opens the door of the kitchen. Nobody knows why."
+		]
 	}
 }
