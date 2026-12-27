@@ -823,5 +823,39 @@
 			"pcie_slots": 2,
 			"memory_slots": 4
 		}
+	},
+	{
+		"id": "asrock_trx40_creator",
+		"type": "motherboard",
+		"name": "TRX40 Creator",
+		"maker": "ASRock",
+		"launch": "2019-11-25",
+		"price": 460,
+		"watts": 0,
+		"source": "https://www.asrock.com/mb/AMD/TRX40%20Creator/index.asp",
+		"specs": {
+			"socket": "sTRX4",
+			"ddr": 4,
+			"form": "ATX",
+			"pcie_slots": 4,
+			"memory_slots": 8
+		}
+	},
+	{
+		"id": "asrock_trx40_taichi",
+		"type": "motherboard",
+		"name": "TRX40 Taichi",
+		"maker": "ASRock",
+		"launch": "2019-11-25",
+		"price": 500,
+		"watts": 0,
+		"source": "https://www.asrock.com/mb/AMD/TRX40%20Taichi/index.asp",
+		"specs": {
+			"socket": "sTRX4",
+			"ddr": 4,
+			"form": "ATX",
+			"pcie_slots": 3,
+			"memory_slots": 8
+		}
 	}
 ]
