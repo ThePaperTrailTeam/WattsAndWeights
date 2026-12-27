@@ -346,6 +346,16 @@ func test_a_change_during_a_move_keeps_the_light() -> void:
 	world.free()
 
 
+func test_a_camera_that_moves_has_a_faster_shadow_filter() -> void:
+	var world: HallWorld = _world(_state([1]))
+	world.show_live({"day": Color.WHITE, "power": Color.WHITE} as Dictionary[String, Color])
+	equal(world.shadow_filter, RoomWorld.LIVE_FILTER, "the camera moves")
+	check(RoomWorld.LIVE_FILTER < RoomWorld.STILL_FILTER, "the filter is faster")
+	world.show_layer("day")
+	equal(world.shadow_filter, RoomWorld.STILL_FILTER, "a still picture")
+	world.free()
+
+
 ## The numbers of the lit lamps of the day and of the power.
 func _lit(world: HallWorld) -> Array[int]:
 	var out: Array[int] = []

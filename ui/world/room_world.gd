@@ -14,8 +14,13 @@ const LAMP_AMBIENT: Color = Color(0.93, 0.97, 1.0)
 const MIRROR_FRAMES: int = 10
 ## A thing out of the window has this layer only, and a light of its own.
 const STREET_LAYER: int = 64
+## The filter of the soft shadows, for the still pictures and for a camera that moves.
+const STILL_FILTER: RenderingServer.ShadowQuality = RenderingServer.SHADOW_QUALITY_SOFT_ULTRA
+const LIVE_FILTER: RenderingServer.ShadowQuality = RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM
 
 var camera: Camera3D
+## The filter that the engine uses now.
+var shadow_filter: RenderingServer.ShadowQuality = STILL_FILTER
 
 ## False for a room that does not show the sky.
 var _has_window: bool = true
@@ -69,14 +74,20 @@ var _steps: Array[Callable] = []
 
 
 ## The ceiling lamps are wide, and their soft shadows show a grid of dots at the usual quality. The office
-## draws still pictures, so the best quality costs little. The usual quality comes back when the room goes.
+## draws still pictures, so the best quality costs little. A camera that moves uses a faster one. The usual quality
+## comes back when the room goes.
 func _enter_tree() -> void:
-	RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_ULTRA)
+	_use_filter(STILL_FILTER)
 
 
 func _exit_tree() -> void:
 	var usual: RenderingServer.ShadowQuality = ProjectSettings.get_setting("rendering/lights_and_shadows/positional_shadow/soft_shadow_filter_quality")
 	RenderingServer.positional_soft_shadow_filter_set_quality(usual)
+
+
+func _use_filter(quality: RenderingServer.ShadowQuality) -> void:
+	shadow_filter = quality
+	RenderingServer.positional_soft_shadow_filter_set_quality(quality)
 
 
 func layers() -> Array[String]:
@@ -466,6 +477,7 @@ func show_layer(layer: String) -> void:
 		return
 	_layer = layer
 	_live = {}
+	_use_filter(STILL_FILTER)
 	for name: String in _lights:
 		for light: Light3D in _lights[name]:
 			light.visible = name == layer and _burns(light, name)
@@ -493,6 +505,7 @@ func show_live(weights: Dictionary[String, Color]) -> void:
 	if not _is_built:
 		return
 	_live = weights
+	_use_filter(LIVE_FILTER)
 	if _mirror_frames > 0:
 		_mirror_frames = 0
 		_mirrors[MIRRORS[_mirrors_done]].layers = 0
