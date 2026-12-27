@@ -68,6 +68,8 @@ const EVENT_FIELDS: Dictionary = {
 	"rescue_mom": ["cash"],
 	"company_closed": ["cash"],
 	"robin_choice": [],
+	"ending": [],
+	"last_run": ["cost", "until"],
 	"test_result": ["name", "score"],
 	"test_cheat": ["name", "score"],
 	"partner_end": ["name", "cost"],

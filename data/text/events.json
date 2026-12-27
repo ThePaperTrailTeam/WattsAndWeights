@@ -991,5 +991,31 @@
 			"Pebble says that this is a type of weather.",
 			"The curtain across the street moved. It is a towel."
 		]
+	},
+	"ending": {
+		"fact": "The Street Gazette prints a new front page.",
+		"dry": [
+			"It is about you. They spelled the name almost right.",
+			"The photo is of a different garage.",
+			"There is a crossword on the back.",
+			"The baker has kept a copy for you."
+		],
+		"absurd": [
+			"The cactus gave an interview.",
+			"The horoscope says 'electricity'."
+		]
+	},
+	"last_run": {
+		"fact": "The last run has started. It ends on {until}. Cost: ${cost}.",
+		"dry": [
+			"Nobody in the room says what it is for.",
+			"The fans have a new tone. It is lower.",
+			"Somebody has put a chair in front of the plug.",
+			"The form asks for the expected result. The field is empty."
+		],
+		"absurd": [
+			"The cactus has turned to the servers.",
+			"The first model sends its regards. It says 'lamp'."
+		]
 	}
 }

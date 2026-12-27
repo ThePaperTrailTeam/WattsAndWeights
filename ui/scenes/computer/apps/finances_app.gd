@@ -10,7 +10,7 @@ const NAMES: Dictionary[String, String] = {
 	"contracts": "Contracts", "penalties": "Penalties", "wages": "Wages", "api": "API",
 	"interest": "Interest and fees of the bank", "capital": "Loans and investors",
 	"power": "Power of the hall", "rivals": "Reports, partners, lawyers", "data": "Training text", "products": "Code, images, voice, video",
-	"events": "Surprises", "shares": "Paid to the other owners",
+	"events": "Surprises", "shares": "Paid to the other owners", "last_run": "The last run",
 	"total": "Change of the cash",
 }
 

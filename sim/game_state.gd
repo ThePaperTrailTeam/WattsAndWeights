@@ -406,6 +406,14 @@ func story() -> Story:
 	return null
 
 
+## The ends of the story.
+func endings() -> Endings:
+	for area: GameArea in areas:
+		if area is Endings:
+			return area
+	return null
+
+
 ## The 30 days of a company with less than no cash.
 func rescue() -> Rescue:
 	for area: GameArea in areas:
