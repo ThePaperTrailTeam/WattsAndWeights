@@ -61,9 +61,40 @@ mods/
 - **To remove a thing**, give it `"remove": true`.
 - **A list with no `id`**, such as the tips in `text/os.json`, takes the place of the full old list.
 - **The names of the folders give the order.** The game reads `10_cards` before `20_more_cards`, and the last one wins.
-- **A new file** is only for the folder `parts`. In all other places, use the name of the file of the game.
+- **A new file** is only for the folders `parts` and `languages`. In all other places, use the name of the file of the game.
 - A file has at most 4 MB.
 
 The files of the game are the best examples. A part needs all fields of the example, and `source` is an https address
 of your choice. If a field is absent, the game does not use the part, and the log says why. The log is in the folder
 `logs` beside the folder `mods`.
+
+## Add a language
+
+The game speaks English and Albanian. A language is one file in the folder `languages`, and its name is the code of
+the language: `de.json` is German.
+
+```json
+{
+	"title": "Deutsch",
+	"words": {
+		"Options": "Optionen",
+		"%s users pay now": "{1} Nutzer zahlen jetzt",
+		"{name} wants {wage} dollars a day.": "{2} Dollar am Tag will {1}."
+	}
+}
+```
+
+- A key is the English text, as it is in the code or in the data.
+- `%s`, `%d`, `%.1f`, and `{name}` are places for a value. In your words, `{1}` is the first place of the English text,
+  `{2}` is the second one. The order can change.
+- A text that is not in the file stays English, so a small file works too.
+- Select the language in the options, on the page Game.
+
+This command writes all texts that a language does not have into a file. A new language needs a file with an empty
+`words` first:
+
+```bash
+godot --headless --path . --script tools/language/words.gd -- de missing.json
+```
+
+The Albanian file, [`data/languages/sq.json`](../data/languages/sq.json), has all texts.

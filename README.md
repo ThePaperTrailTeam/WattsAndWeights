@@ -254,6 +254,7 @@ is slow, lower the light in the video options.
   important sounds
 - Mods: a folder with small data files adds or changes parts, texts, and events. See
   the [guide for mods](docs/mods.md)
+- English and Albanian. The options have the line "Language", and a new language is one file
 - Original music that grows with your profit, a fan that hums for each PC, and
   silence when the breaker trips
 
@@ -326,7 +327,7 @@ this file and `tools/ci/install_godot.sh`.
 | `ui/` | The 3D garage, the office, the rack, the workshop, and Shutters 99 |
 | `data/` | The parts, the items, the repairs, and all texts, as JSON |
 | `tests/` | The tests, with their own parts and texts |
-| `tools/` | `check.sh`, `release.sh`, the games for the balance, and the code that makes the sounds |
+| `tools/` | `check.sh`, `release.sh`, the games for the balance, the list of the texts to translate, and the code that makes the sounds |
 | `assets/` | The CC0 3D files and the sound files |
 | `docs/` | The design, the guide for mods, and the pictures |
 
