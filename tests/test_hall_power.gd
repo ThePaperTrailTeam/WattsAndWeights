@@ -147,7 +147,7 @@ func test_each_kind_of_cut_comes() -> void:
 		var short: Vector2i = FaultBook.cut(SEED, hour, Site.HALL)
 		var is_long: bool = HallPower.is_harbor_cut(SEED, time.x)
 		harbor += int(is_long)
-		equal(time.y - short.y, HallPower.HARBOR_HOURS if is_long else 0, "the hours")
+		equal(time.y - short.y, HallPower.MORE_HOURS + (HallPower.HARBOR_HOURS if is_long else 0), "the hours")
 	check(harbor > 70 and harbor < 130, "one of four cuts: %d of 400" % harbor)
 
 

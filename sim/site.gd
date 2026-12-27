@@ -193,7 +193,7 @@ static func from_dict(d: Dictionary, now: int, read: SaveReader) -> Site:
 	made.switch_gb = read.integer(d, "switch_gb", 1, SWITCH_SPEEDS[-1])
 	var longest: int = FaultBook.CUT_HIGH
 	if site_id == HALL:
-		longest += HallPower.HARBOR_HOURS
+		longest += HallPower.MORE_HOURS + HallPower.HARBOR_HOURS
 		made.power = HallPower.from_dict(d.get("power"), now)
 	made.cut_until = read.integer(d, "cut_until", 0, now + longest)
 	made.since = read.integer(d, "since", 0, now)

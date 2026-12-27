@@ -38,7 +38,10 @@ const LEAK_COST: float = 600.0
 ## This part of the power cuts takes the whole harbor, and a second line is no help then. Such a cut is
 ## longer by these hours.
 const HARBOR_PART: float = 0.25
-const HARBOR_HOURS: int = 8
+const HARBOR_HOURS: int = 14
+## Each cut of Harbor Road is longer than one in the street of the office by these hours, because its cable
+## is old and lies under a tram that nobody finds. A UPS is empty before the end of such a cut.
+const MORE_HOURS: int = 4
 
 ## The dollars for one kWh from the generator, four times the price of the line. It also burns fuel for
 ## `LEAST_W` when the hall needs less.
@@ -79,7 +82,7 @@ var limits: PackedFloat64Array = ApiDesk._empty()
 ## The power cut of the hall in the part of the time that has this hour.
 static func cut(seed_value: int, hour: int) -> Vector2i:
 	var time: Vector2i = FaultBook.cut(seed_value, hour, Site.HALL)
-	return time + Vector2i(0, HARBOR_HOURS) if is_harbor_cut(seed_value, time.x) else time
+	return time + Vector2i(0, MORE_HOURS + (HARBOR_HOURS if is_harbor_cut(seed_value, time.x) else 0))
 
 
 ## True if the cut that starts in this hour takes the whole harbor.
@@ -236,7 +239,7 @@ static func from_dict(entry: Variant, now: int) -> HallPower:
 	made.has_generator = read.flag(d, "generator")
 	made.water_since = read.integer(d, "water_since", 0, now)
 	made.leak_until = read.integer(d, "leak_until", 0, now + LEAK_HIGH)
-	made.line_out_until = read.integer(d, "line_out_until", 0, now + FaultBook.CUT_HIGH)
+	made.line_out_until = read.integer(d, "line_out_until", 0, now + FaultBook.CUT_HIGH + MORE_HOURS)
 	made.told_w = read.number(d, "told_w", 0.0, MOST_W)
 	made.is_running = read.flag(d, "running")
 	var ordered: Dictionary = read.dictionary(d, "works")

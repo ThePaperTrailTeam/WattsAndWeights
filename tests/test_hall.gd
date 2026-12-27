@@ -354,7 +354,7 @@ func test_each_street_has_its_own_power_cut() -> void:
 		_add(s, site_id)
 	equal(s.buy_ups(1, Site.HALL), "", "a UPS for the first rack")
 	var length: int = FaultBook.CUT_DAYS * 24
-	var time: Vector2i = FaultBook.cut(s.rng.seed, length, Site.HALL)
+	var time: Vector2i = HallPower.cut(s.rng.seed, length)
 	check(time != FaultBook.cut(s.rng.seed, length), "two streets")
 	s.hour = time.x - 1
 	s.step_hour()
@@ -374,7 +374,7 @@ func test_each_street_has_its_own_power_cut() -> void:
 
 func test_a_new_hall_has_no_cut_in_its_first_days() -> void:
 	var s: GameState = _hall(1)
-	var time: Vector2i = FaultBook.cut(s.rng.seed, FaultBook.CUT_DAYS * 24, Site.HALL)
+	var time: Vector2i = HallPower.cut(s.rng.seed, FaultBook.CUT_DAYS * 24)
 	s.hour = time.x - 1
 	s.find_site(Site.HALL).since = time.x - 24
 	s.step_hour()
