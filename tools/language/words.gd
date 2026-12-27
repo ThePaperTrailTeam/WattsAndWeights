@@ -10,8 +10,8 @@ const FOLDERS: Array[String] = ["res://sim", "res://ui"]
 ## The fields of the data with words for the player. All other fields are ids and numbers.
 const FIELDS: Array[String] = ["name", "text", "title", "subject", "body", "from", "headline", "about", "label", "line",
 		"lines", "words", "note", "detail", "result", "effect", "question", "story", "joke", "description", "answer", "reason"]
-## The names of real parts and of files with no words for the player.
-const NOT: Array[String] = ["parts", "languages", "sources.json"]
+## The names of real parts, and the languages.
+const NOT: Array[String] = ["parts", "languages"]
 
 
 func _initialize() -> void:
@@ -71,7 +71,7 @@ static func every_text() -> Dictionary[String, String]:
 static func of_code(code: String) -> Array[String]:
 	var string: String = "\"(?:[^\"\\\\\\n]|\\\\.)*\""
 	var comment: RegEx = RegEx.create_from_string("(?m)^\\s*(#|class_name|extends|const [A-Z_]+: String = \"(res|user):).*$")
-	var literal: RegEx = RegEx.create_from_string("&?%s(?:\\s*\\+\\s*\\\\?\\s*%s)*" % [string, string])
+	var literal: RegEx = RegEx.create_from_string("&?%s(?:[\\s\\\\]*\\+[\\s\\\\]*%s)*" % [string, string])
 	var one: RegEx = RegEx.create_from_string(string)
 	var made: Array[String] = []
 	for found: RegExMatch in literal.search_all(comment.sub(code, "", true)):
