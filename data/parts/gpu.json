@@ -1177,5 +1177,62 @@
 			"efficiency": 0.154,
 			"fans": 0
 		}
+	},
+	{
+		"id": "nvidia_h100_80gb_pcie",
+		"type": "gpu",
+		"name": "H100 80 GB PCIe",
+		"maker": "NVIDIA",
+		"launch": "2022-09-20",
+		"price": 30000,
+		"watts": 350,
+		"source": "https://www.edomtech.com/en/product-detail/nvidia-h100/",
+		"specs": {
+			"vram_gb": 80,
+			"tflops": 378,
+			"bandwidth_gbs": 2000,
+			"length_mm": 267,
+			"slots": 2,
+			"efficiency": 0.154,
+			"fans": 0
+		}
+	},
+	{
+		"id": "nvidia_h100_nvl",
+		"type": "gpu",
+		"name": "H100 NVL",
+		"maker": "NVIDIA",
+		"launch": "2023-03-21",
+		"price": 31000,
+		"watts": 400,
+		"source": "https://www.nvidia.com/en-us/data-center/h100/",
+		"specs": {
+			"vram_gb": 94,
+			"tflops": 417.5,
+			"bandwidth_gbs": 3900,
+			"length_mm": 267,
+			"slots": 2,
+			"efficiency": 0.154,
+			"fans": 0
+		}
+	},
+	{
+		"id": "nvidia_h200_nvl",
+		"type": "gpu",
+		"name": "H200 NVL",
+		"maker": "NVIDIA",
+		"launch": "2024-11-18",
+		"price": 32000,
+		"watts": 600,
+		"source": "https://www.nvidia.com/en-us/data-center/h200/",
+		"specs": {
+			"vram_gb": 141,
+			"tflops": 417.5,
+			"bandwidth_gbs": 4800,
+			"length_mm": 267,
+			"slots": 2,
+			"efficiency": 0.154,
+			"fans": 0
+		}
 	}
 ]
