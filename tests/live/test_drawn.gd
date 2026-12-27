@@ -286,3 +286,27 @@ func test_the_place_that_shows_gets_its_pictures_first() -> void:
 	_draw_all(view)
 	check(not view.world.has_mirror_work() and view.has_view("garage"), "then the garage comes, with its reflection")
 	await _close_view(view)
+
+
+## With fewer places than its lamps need, the engine draws the shadows again in each frame of a move.
+func test_each_lamp_has_a_place_for_its_shadow_while_the_camera_moves() -> void:
+	for world: StillWorld in [HallWorld.new(), OfficeWorld.new(), GarageWorld.new()] as Array[StillWorld]:
+		var name: String = world.get_script().get_global_name()
+		var view: StillView = StillView.new()
+		view.size = Vector2(640.0, 360.0)
+		view.set_world(world)
+		tree.root.add_child(view)
+		view._set_up()
+		while world.has_work():
+			world.do_work()
+		var wanted: int = 0
+		for light: Light3D in world.find_children("*", "Light3D", true, false):
+			if light.shadow_enabled and light is not DirectionalLight3D:
+				# The engine uses two places for a lamp that shines to each side.
+				wanted += 2
+		for quarter: int in 4:
+			equal(view._live_view.get_positional_shadow_atlas_quadrant_subdiv(quarter), Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_16, "%s: a quarter has 16 places" % name)
+		check(wanted > 0 and wanted <= 64, "%s: the lamps need %d places" % [name, wanted])
+		equal(view._live_view.positional_shadow_atlas_size, StillView.LIVE_SHADOWS, "%s: the size" % name)
+		view.queue_free()
+		await frames(1)

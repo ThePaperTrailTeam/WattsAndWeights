@@ -17,6 +17,10 @@ const PACK: Shader = preload("res://ui/world/still_pack.gdshader")
 const STORE_BYTES: int = 4
 ## The number of the light layers of a room.
 const LAYER_COUNT: int = 4
+## The shadow maps of the camera that moves, in pixels, and at the low quality. Each quarter has 16 places,
+## and a lamp uses two. With fewer places than lamps need, the engine draws the shadows again in each frame.
+const LIVE_SHADOWS: int = 4096
+const LOW_LIVE_SHADOWS: int = 2048
 ## The weights go to their new values at this speed, in parts of the way in one second.
 const FADE: float = 4.0
 ## The seconds in which a new room comes in, and the wait after the last change of the size.
@@ -653,7 +657,8 @@ func _set_up() -> void:
 		_live_view.use_hdr_2d = true
 		_live_view.msaa_3d = Viewport.MSAA_DISABLED
 		_live_view.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
-		_live_view.positional_shadow_atlas_size = 2048
+		for quarter: int in 4:
+			_live_view.set_positional_shadow_atlas_quadrant_subdiv(quarter, Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_16)
 		_live_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		add_child(_live_view)
 		_live_camera = Camera3D.new()
@@ -677,7 +682,7 @@ func _set_up() -> void:
 	_view.msaa_3d = Viewport.MSAA_DISABLED if is_low else (Viewport.MSAA_2X if is_large else Viewport.MSAA_4X)
 	_view.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
 	_view.positional_shadow_atlas_size = 2048
-	_live_view.positional_shadow_atlas_size = 2048
+	_live_view.positional_shadow_atlas_size = LOW_LIVE_SHADOWS if is_low else LIVE_SHADOWS
 	_view.size = pixels
 	_size_live()
 	# A place that the player did not see yet has no pictures, and its stores stay small.
