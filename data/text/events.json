@@ -757,5 +757,70 @@
 			"The model wrote its name on the answer sheet of a different model.",
 			"Even the cactus turned to the window."
 		]
+	},
+	"research_done": {
+		"fact": "The research '{name}' is ready. Select the next step.",
+		"dry": [
+			"It worked on the first try. The first 40 tries had other names.",
+			"The whiteboard has a new line, and the line has a box around it.",
+			"Nobody can explain it in one sentence. It has a very good chart.",
+			"The branch {branch} is one step longer. The road is the same."
+		],
+		"absurd": [
+			"The whiteboard asked for its own desk.",
+			"Somebody shouted a Greek word and ran out. The coffee was ready too."
+		]
+	},
+	"person_unhappy": {
+		"fact": "{person}, your {job}, is not happy, and leaves in {days} days if nothing gets better.",
+		"dry": [
+			"The answer to 'how are you' took nine minutes today.",
+			"The door closed at a normal volume. It was the look before it.",
+			"The People program knows the reasons. It is a short list.",
+			"There is now a photo of a beach on the desk. It was not there before."
+		],
+		"absurd": [
+			"The stapler is already in a box. It is not even their stapler.",
+			"Somebody drew a door on the whiteboard. It has a handle."
+		]
+	},
+	"person_left": {
+		"fact": "{person}, your {job}, left the company. The desk is free.",
+		"dry": [
+			"The farewell mail had two sentences. One was the date.",
+			"The chair still turns a little.",
+			"Three people already wrote a letter for this job. News is fast.",
+			"The mug stayed. It says 'best team'."
+		],
+		"absurd": [
+			"The coffee machine now makes one cup less, and nobody told it.",
+			"The plant leans to the door."
+		]
+	},
+	"person_grew": {
+		"fact": "{person}, your {job}, is better at the work now: skill {skill}.",
+		"dry": [
+			"Other companies see this too. The usual wage went up.",
+			"The same work now takes half of the sighs.",
+			"It is the result of time, patience, and one very bad Thursday.",
+			"Questions now get an answer, and no longer a 'hm'."
+		],
+		"absurd": [
+			"A small bell rang. We have no bell.",
+			"The keyboard tries to keep up."
+		]
+	},
+	"person_offer": {
+		"fact": "{company} wants {person}, your {job}, for {wage} dollars a day. You can answer until {until}.",
+		"dry": [
+			"They also have free fruit. It is always the fruit.",
+			"They found the profile, the number, and the weak moment.",
+			"You can pay the same, or you can buy a farewell card.",
+			"The word 'family' is in their letter four times."
+		],
+		"absurd": [
+			"They sent a cake with a contract inside. The cake was dry.",
+			"Their recruiter came in through the window. It was open, he says."
+		]
 	}
 }

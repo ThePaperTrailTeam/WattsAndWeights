@@ -31,6 +31,9 @@ const MAIL_FIELDS: Dictionary = {
 	"rival_letter": ["name", "cost", "until"],
 	"data_case": ["name", "source", "cost"],
 	"test_cheat": ["name", "score"],
+	"person_unhappy": ["job", "days"],
+	"person_left": ["job"],
+	"person_offer": ["job", "company", "wage", "until"],
 }
 const MAIL_VERSIONS: int = 4
 ## These mails come one time in a game, so one version is enough.

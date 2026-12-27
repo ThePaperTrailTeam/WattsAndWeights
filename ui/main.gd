@@ -33,7 +33,7 @@ const CARD_SEEN_SECONDS: float = 1.5
 const IMPORTANT: Array[String] = [
 	"breaker_tripped", "supply_overload", "training_done", "first_dollar", "cash_negative",
 	"office_tripped", "power_cut", "contract_offer", "contract_down", "copies_here", "api_slow",
-	"loan_late", "rival_letter",
+	"loan_late", "rival_letter", "person_unhappy", "person_offer", "research_done",
 	"water_leak",
 ]
 ## A dead part is important only for the first times. Later, the player knows it, and an office with
@@ -77,6 +77,10 @@ const NOTES: Dictionary[String, Array] = {
 	"hall_load": ["The hall uses {percent}% of its power.", "Show the power", "computer/power"],
 	"rival_war": ["{name} started a price war.", "Show the rivals", "computer/rivals"],
 	"rival_copy": ["{name} copied your product.", "Show the rivals", "computer/rivals"],
+	"research_done": ["{name} is ready.", "Show the research", "computer/research"],
+	"person_unhappy": ["Your {job} is not happy.", "Show the people", "computer/people"],
+	"person_left": ["Your {job} left.", "Show the people", "computer/people"],
+	"person_offer": ["{company} wants your {job}.", "Show the people", "computer/people"],
 	"rival_letter": ["The lawyers of {name} wrote to you.", "Show the letter", "computer/rivals"],
 	"rival_won": ["You won against {name}.", "Show the rivals", "computer/rivals"],
 	"rival_lost": ["You lost against {name}. It cost ${cost}.", "Show the rivals", "computer/rivals"],
@@ -971,7 +975,7 @@ func _on_happened(event: Dictionary) -> void:
 	elif type.begins_with("contract_"):
 		var computer: ComputerScene = scenes["computer"] as ComputerScene
 		values = event.merged({"company": computer.contracts.company_of(event["customer"])})
-	elif type == "pc_fixed":
+	elif event.has("person"):
 		values = event.merged({"person": (scenes["computer"] as ComputerScene).people.person_name(event["person"])}, true)
 	var text: String = deck.draw(HALL_TEXTS.get(type, type) if event.get("site") == Site.HALL else type, values, _text_rng)
 	_remember_texts()
@@ -981,6 +985,8 @@ func _on_happened(event: Dictionary) -> void:
 		var action: String = note[1]
 		if type == "training_done":
 			path += "/%d" % event.get("model_id", 0)
+		elif type.begins_with("person_") and not path.is_empty():
+			path += "/%s" % Staff.TITLES.find_key(event["job"])
 		elif type == "pc_fault":
 			path = PowerWords.path(state.find_machine(event["machine_id"]))
 		elif event.has("site"):

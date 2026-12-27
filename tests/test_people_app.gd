@@ -183,7 +183,7 @@ func test_the_night_shift_comes_with_the_hall() -> void:
 func test_the_program_comes_with_the_office_and_the_text_has_the_name() -> void:
 	var main: Main = (load("res://ui/main.tscn") as PackedScene).instantiate() as Main
 	main.catalog = Catalog.new()
-	main.deck = TextDeck.from_text('{"pc_fixed":{"fact":"{person} is done.","dry":["Oh."],"absurd":["Moths."]}}')
+	main.deck = TextDeck.from_text('{"pc_fixed":{"fact":"{person} is done.","dry":["Oh."],"absurd":["Moths."]},"person_offer":{"fact":"Your {job} has an offer.","dry":["Oh."],"absurd":["Moths."]}}')
 	main.save_folder = SAVES
 	main.starts_at_door = false
 	main.start()
@@ -197,5 +197,9 @@ func test_the_program_comes_with_the_office_and_the_text_has_the_name() -> void:
 	main.state.happened.emit({
 		"type": "pc_fixed", "hour": 1, "machine": "PC 1", "machine_id": 1, "part": "A card", "person": "bram"})
 	equal(main.notices.card(0).fact, "Bram K. is done.", "the name in the text")
+	main.state.hire(Staff.LAWYER, "priya")
+	main.state.crew().job_offer(main.state, main.state.person(Staff.LAWYER), "Everdawn", 900.0)
+	main.state.step_hour()
+	check(main.notices.card(main.notices.card_count() - 1).fact.contains("Your lawyer has an offer"), "the job in the text")
 	main.free()
 	remove_folder(SAVES)

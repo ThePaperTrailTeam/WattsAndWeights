@@ -836,5 +836,71 @@
 			"subject": "An invitation",
 			"body": "Dear company,\n\nwe teach our students not to learn the answers by heart. For this we need a good example, and you are in all the news.\n\nCan {name} visit us? It can tell the class how it got {score} points, and what happened later.\n\nThere is cake.\n\nSchool Number 12"
 		}
+	],
+	"person_unhappy": [
+		{
+			"from": "Your {job}",
+			"subject": "Do you have five minutes?",
+			"body": "Hello,\n\nI do not write this mail with joy. I wrote it four times, and this is the friendly one.\n\nIt is not good at the moment. The program People shows you why, and you can change most of it. I look at my wage there more often than I should.\n\nIf nothing is better in {days} days, I go. I would tidy my desk first.\n\nYour {job}"
+		},
+		{
+			"from": "Your {job}",
+			"subject": "About my work, and the rest of it",
+			"body": "Hello,\n\nI like the work. I like it less than last month, and next month I can do the math.\n\nYou find the reasons in the program People. A better wage helps. So does a company that people speak well of.\n\nI give it {days} more days. I wrote the date on the calendar in the kitchen, but small.\n\nYour {job}"
+		},
+		{
+			"from": "Your {job}",
+			"subject": "This is not a resignation. Not yet.",
+			"body": "Hello,\n\nplease sit down. If you already sit, good, so do I.\n\nMy mood is low. I did not make this up: the program People has a number for it. The reasons are next to the number.\n\nIn {days} days, I will read the number again. If it is still so small, I take my cup and go.\n\nYour {job}"
+		},
+		{
+			"from": "Your {job}",
+			"subject": "The cactus says I should write to you",
+			"body": "Hello,\n\nI told the cactus everything. It was quiet for a long time. Then I understood that I must tell you.\n\nI am not happy here. Open the program People, and you see what is wrong. It is nothing that you cannot repair.\n\nYou have {days} days. The cactus knows about this.\n\nYour {job}"
+		}
+	],
+	"person_left": [
+		{
+			"from": "Your old {job}",
+			"subject": "Goodbye, and where the keys are",
+			"body": "Hello,\n\ntoday was my last day. The keys are below the plant. The plant is below the window. The window does not close, but you know that.\n\nThank you for the time. Some of it was good, and I will tell people about that part.\n\nYou can find a new {job} in the program People. Be nice in the first week. And in the others.\n\nYour old {job}"
+		},
+		{
+			"from": "Your old {job}",
+			"subject": "My last mail from this address",
+			"body": "Hello,\n\nI am gone. I took my cup, my chair pillow, and one cable that was always mine.\n\nThe work is on the desk, in the order in which it will become a problem.\n\nOther people already want this job. Their letters are in the program People. One of them asked me how it is here. I said: warm.\n\nYour old {job}"
+		},
+		{
+			"from": "Your old {job}",
+			"subject": "It is not you. It is a little bit you.",
+			"body": "Hello,\n\nI start somewhere else tomorrow. They have a second window, and a door between the people and the fans.\n\nI wish you well. I really do. I still have your number for the case that I miss the noise.\n\nThe next {job} waits in the program People.\n\nYour old {job}"
+		},
+		{
+			"from": "Your old {job}",
+			"subject": "Handover",
+			"body": "Hello,\n\nthis is my handover. Point one: the third drawer sticks. Point two: never ask the router why. Point three: I do not work here any more.\n\nThe third point is the important one. The program People has letters from others who want to be your {job}.\n\nIt was an honor. It was also very loud.\n\nYour old {job}"
+		}
+	],
+	"person_offer": [
+		{
+			"from": "Your {job}",
+			"subject": "Somebody called me at lunch",
+			"body": "Hello,\n\n{company} called. They offer me {wage} dollars a day. I said that I must think, and then I ate my soup very slowly.\n\nI would like to stay. But my landlord does not take 'would like to'.\n\nIf you pay the same, I say no to them. The program People has the key for it. They want an answer on {until}.\n\nYour {job}"
+		},
+		{
+			"from": "Your {job}",
+			"subject": "An offer, and I am honest about it",
+			"body": "Hello,\n\nI tell you this because you would see it on my face: {company} wants me. The number is {wage} dollars a day. They wrote it in bold.\n\nYou can pay it in the program People. You can also say goodbye there. Please do not just wait, because on {until} I must tell them something.\n\nYour {job}"
+		},
+		{
+			"from": "Your {job}",
+			"subject": "They have a slide. In the office.",
+			"body": "Hello,\n\n{company} showed me their building. There is a slide between the floors. I am an adult, and I used it twice.\n\nThey pay {wage} dollars a day. For the same number, I stay here and take the stairs.\n\nThe program People waits for your answer until {until}.\n\nYour {job}"
+		},
+		{
+			"from": "Your {job}",
+			"subject": "{company} likes me. I was surprised too.",
+			"body": "Hello,\n\ntoday I got a letter from {company}. It says that I am a 'rare talent', and that I earn {wage} dollars a day if I come.\n\nI showed it to my mother. She asked what you pay.\n\nYou have until {until}. The answer goes into the program People, and my mother would like a copy.\n\nYour {job}"
+		}
 	]
 }

@@ -58,6 +58,11 @@ const EVENT_FIELDS: Dictionary = {
 	"test_result": ["name", "score"],
 	"test_cheat": ["name", "score"],
 	"partner_end": ["name", "cost"],
+	"research_done": ["name", "branch"],
+	"person_unhappy": ["person", "job", "days"],
+	"person_left": ["person", "job"],
+	"person_grew": ["person", "job", "skill"],
+	"person_offer": ["person", "job", "company", "wage", "until"],
 }
 const CHAT_RANGES: Array[String] = ["0", "20", "40", "60", "80"]
 const REPAIRS_FILE: String = "res://data/text/repairs.json"
