@@ -9,7 +9,7 @@ var _answers: Array[Callable] = []
 ## Each person has a name and texts with the key in them.
 func _app(state: GameState) -> PeopleApp:
 	var app: PeopleApp = PeopleApp.new()
-	for job: String in Staff.JOBS:
+	for job: String in Staff.all_jobs():
 		for key: String in Staff.PEOPLE[job]:
 			app.texts[key] = {"name": "The " + key, "letter": "Letter of " + key, "desk": "Desk of " + key}
 	_answers.clear()
@@ -69,7 +69,7 @@ func test_the_technician_says_what_is_missing() -> void:
 	machine.dead_part = state.catalog.of_type("gpu")[0].id
 	machine.site_id = Site.OFFICE
 	var app: PeopleApp = _app(state)
-	check(app.state_label.text.contains("No PC has a dead part"), app.state_label.text)
+	check(app.state_label.text.contains("No PC waits for a repair"), app.state_label.text)
 	state.machines.append(machine)
 	app.refresh()
 	check(app.state_label.text.contains("PC 7 waits for a spare part"), app.state_label.text)
@@ -81,6 +81,37 @@ func test_the_technician_says_what_is_missing() -> void:
 	app.refresh()
 	check(app.state_label.text.contains("hour 2 of 4"), app.state_label.text)
 	equal(app.list.rows[0].cells[3], "Repairs a PC", "the state")
+	app.free()
+
+
+func test_the_night_shift_comes_with_the_hall() -> void:
+	var state: GameState = _state()
+	var app: PeopleApp = _app(state)
+	equal(app.list.rows.size(), 2, "the office")
+	check(not app.job_label.text.contains("hall"), app.job_label.text)
+	state.open_hall()
+	app.refresh()
+	equal([app.list.rows.size(), app.list.rows[2].cells[0]], [3, "Night technician"], "the hall")
+	check(app.job_label.text.contains("In the hall"), app.job_label.text)
+	app.list.select(Staff.NIGHT)
+	app._show_desk()
+	state.hour = 24 * 3 + 12
+	app.hire_button.pressed.emit()
+	check(state.person(Staff.NIGHT) != null, "the player hires")
+	equal(app.list.rows[2].cells[3], "At home", "at noon")
+	state.catalog.add(TestParts.make("gpu"))
+	var machine: Machine = Machine.new()
+	machine.id = state._take_id()
+	machine.name = "Server 3"
+	machine.dead_part = state.catalog.of_type("gpu")[0].id
+	machine.site_id = Site.HALL
+	state.machines.append(machine)
+	app.refresh()
+	check(app.state_label.text.contains("Server 3 waits until 20:00"), app.state_label.text)
+	state.hour += 9
+	app.refresh()
+	check(app.state_label.text.contains("Server 3 waits for a spare part"), app.state_label.text)
+	equal(app.list.rows[2].cells[3], "Ready", "at night")
 	app.free()
 
 
