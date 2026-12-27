@@ -1367,5 +1367,43 @@
 			"efficiency": 0.24,
 			"fans": 0
 		}
+	},
+	{
+		"id": "amd_instinct_mi100",
+		"type": "gpu",
+		"name": "Instinct MI100",
+		"maker": "AMD",
+		"launch": "2020-11-16",
+		"price": 6400,
+		"watts": 300,
+		"source": "https://www.amd.com/en/products/accelerators/instinct/mi100.html",
+		"specs": {
+			"vram_gb": 32,
+			"tflops": 46.1,
+			"bandwidth_gbs": 1228.8,
+			"length_mm": 267,
+			"slots": 2,
+			"efficiency": 0.3,
+			"fans": 0
+		}
+	},
+	{
+		"id": "amd_instinct_mi210",
+		"type": "gpu",
+		"name": "Instinct MI210",
+		"maker": "AMD",
+		"launch": "2022-03-22",
+		"price": 9300,
+		"watts": 300,
+		"source": "https://www.amd.com/en/products/accelerators/instinct/mi200/mi210.html",
+		"specs": {
+			"vram_gb": 64,
+			"tflops": 45.3,
+			"bandwidth_gbs": 1638.4,
+			"length_mm": 267,
+			"slots": 2,
+			"efficiency": 0.3,
+			"fans": 0
+		}
 	}
 ]
