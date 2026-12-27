@@ -11,7 +11,7 @@ real parts, build a PC that works, and train a small AI model on it. Sell
 access to the model, and pay the power bill. The simulation is serious. The
 world around it is not.
 
-| 292 | 8 | 18 | 32 | 12 | 32 |
+| 452 | 8 | 18 | 32 | 12 | 32 |
 |:---:|:---:|:---:|:---:|:---:|:---:|
 | real parts | PCs in the garage | PCs in the office | servers in the hall | repair jobs | goals |
 
@@ -97,7 +97,7 @@ The game is free, offline, and has no account. It sends nothing to anyone.
 1. **Open the garage.** Select New game on the sheet on the door.
 2. **Look at the sticky note** on the monitor. It holds the guide and your
    next goal.
-3. **Buy parts** in the shop on the PC. It sells 77 real parts at the start.
+3. **Buy parts** in the shop on the PC. It sells 110 real parts at the start.
    Each later part goes on sale on its real launch date.
 4. **Build a PC** at the workshop, and test it on the bench. The sheet on the
    wall shows a value in red if another part limits the cards.
@@ -172,9 +172,9 @@ is slow, lower the light in the video options.
 
 - A 3D garage with a PC, a rack, a workshop, and a breaker box, seen as
   a person who stands there sees it
-- 292 real parts, with real names and specifications: 74 graphics cards, 72
-  processors, 37 motherboards, 27 memory kits, 20 drives, 20 power supplies, 21
-  cases, and 21 coolers. The newest part is from September 2025
+- 452 real parts, with real names and specifications: 127 graphics cards, 97
+  processors, 66 motherboards, 30 memory kits, 38 drives, 27 power supplies, 35
+  cases, and 32 coolers. The newest part is from September 2025
 - The real rules: socket, memory type, card length, thick cards, cooler height,
   case form, and power
 - The other parts limit the cards. In training and rental, each processor core
@@ -225,7 +225,7 @@ is slow, lower the light in the video options.
 
 ## What is not there yet
 
-- The full catalog of parts. The design plans 720, and this version has 292
+- The full catalog of parts. The design plans 720, and this version has 452
 - Rivals and research
 - A run on Windows and Linux. We only checked the files
 
