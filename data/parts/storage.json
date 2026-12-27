@@ -298,5 +298,57 @@
 		"specs": {
 			"size_gb": 960
 		}
+	},
+	{
+		"id": "kingston_kc600_256gb",
+		"type": "storage",
+		"name": "KC600 256 GB",
+		"maker": "Kingston",
+		"launch": "2019-09-01",
+		"price": 50,
+		"watts": 1.3,
+		"source": "https://www.kingston.com/en/ssd/kc600-sata-solid-state-drive",
+		"specs": {
+			"size_gb": 256
+		}
+	},
+	{
+		"id": "kingston_kc600_512gb",
+		"type": "storage",
+		"name": "KC600 512 GB",
+		"maker": "Kingston",
+		"launch": "2019-09-01",
+		"price": 80,
+		"watts": 1.3,
+		"source": "https://www.kingston.com/en/ssd/kc600-sata-solid-state-drive",
+		"specs": {
+			"size_gb": 512
+		}
+	},
+	{
+		"id": "kingston_kc600_1tb",
+		"type": "storage",
+		"name": "KC600 1 TB",
+		"maker": "Kingston",
+		"launch": "2019-09-01",
+		"price": 140,
+		"watts": 1.3,
+		"source": "https://www.kingston.com/en/ssd/kc600-sata-solid-state-drive",
+		"specs": {
+			"size_gb": 1024
+		}
+	},
+	{
+		"id": "kingston_kc600_2tb",
+		"type": "storage",
+		"name": "KC600 2 TB",
+		"maker": "Kingston",
+		"launch": "2019-09-01",
+		"price": 280,
+		"watts": 1.3,
+		"source": "https://www.kingston.com/en/ssd/kc600-sata-solid-state-drive",
+		"specs": {
+			"size_gb": 2048
+		}
 	}
 ]
