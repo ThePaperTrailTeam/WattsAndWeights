@@ -181,7 +181,7 @@ func _show_event() -> void:
 		var answer: EventBook.Answer = event.answers[one.answer]
 		note_label.text = "%s. %s" % [area.text_of(one, answer.text), area.text_of(one, answer.note)]
 		if one.money != 0.0:
-			note_label.text += " It %s %s." % ["brought" if one.money > 0.0 else "cost", Money.text(absf(one.money))]
+			note_label.text += (" It brought %s." if one.money > 0.0 else " It cost %s.") % Money.text(absf(one.money))
 	for number: int in answer_buttons.size():
 		var button: Button = answer_buttons[number]
 		button.visible = one.until > 0 and number < event.answers.size()

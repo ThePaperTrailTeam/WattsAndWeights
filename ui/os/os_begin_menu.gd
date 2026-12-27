@@ -96,7 +96,7 @@ func next_tip() -> void:
 	if tips.is_empty():
 		return
 	_tip = (_tip + 1) % tips.size()
-	tip_label.text = "Tip: " + tips[_tip]
+	tip_label.text = "%s %s" % [Language.of("Tip:"), Language.of(tips[_tip])]
 
 
 func take_focus() -> void:
