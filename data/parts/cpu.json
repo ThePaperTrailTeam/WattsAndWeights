@@ -987,5 +987,50 @@
 			"socket": "LGA4189",
 			"cores": 40
 		}
+	},
+	{
+		"id": "xeon_silver_4410y",
+		"type": "cpu",
+		"name": "Xeon Silver 4410Y",
+		"maker": "Intel",
+		"launch": "2023-01-10",
+		"price": 563,
+		"watts": 150,
+		"source": "https://en.wikipedia.org/wiki/Sapphire_Rapids",
+		"server": true,
+		"specs": {
+			"socket": "LGA4677",
+			"cores": 12
+		}
+	},
+	{
+		"id": "xeon_gold_6430",
+		"type": "cpu",
+		"name": "Xeon Gold 6430",
+		"maker": "Intel",
+		"launch": "2023-01-10",
+		"price": 2128,
+		"watts": 270,
+		"source": "https://en.wikipedia.org/wiki/Sapphire_Rapids",
+		"server": true,
+		"specs": {
+			"socket": "LGA4677",
+			"cores": 32
+		}
+	},
+	{
+		"id": "xeon_platinum_8480_plus",
+		"type": "cpu",
+		"name": "Xeon Platinum 8480+",
+		"maker": "Intel",
+		"launch": "2023-01-10",
+		"price": 10710,
+		"watts": 350,
+		"source": "https://en.wikipedia.org/wiki/Sapphire_Rapids",
+		"server": true,
+		"specs": {
+			"socket": "LGA4677",
+			"cores": 56
+		}
 	}
 ]
