@@ -263,6 +263,30 @@ func _first_hit(world: HallWorld, from: Vector3, way: Vector3) -> Vector3:
 	return best
 
 
+func test_the_bars_follow_the_load_and_no_part_is_new() -> void:
+	var state: HallWorld.State = _state([2])
+	state.racks[0].servers[1].show = HallWorld.Show.TRAIN
+	var world: HallWorld = _world(state)
+	world.show_layer("power")
+	var serve: StandardMaterial3D = world._leds["bar 2"]
+	var train: StandardMaterial3D = world._leds["bar 3"]
+	var full: Array[float] = [serve.emission_energy_multiplier, train.emission_energy_multiplier]
+	var key: String = world.key()
+	var low: HallWorld.State = _state([2])
+	low.racks[0].servers[1].show = HallWorld.Show.TRAIN
+	low.load_step = 0
+	world.set_state(low)
+	check(not world.has_work(), "the same shapes")
+	check(world.key() != key, "but new pictures")
+	near(serve.emission_energy_multiplier, full[0] * HallWorld.LOADS[0], 0.001, "a server that serves is dark at night")
+	near(train.emission_energy_multiplier, full[1], 0.001, "a training is always at work")
+	low.racks[0].servers[0].show = HallWorld.Show.TRAIN
+	key = world.key()
+	low.load_step = 1
+	equal(world.key(), key, "with no server that serves, the load needs no picture")
+	world.free()
+
+
 func test_a_change_during_a_move_keeps_the_light() -> void:
 	var world: HallWorld = _world(_state([1]))
 	var weights: Dictionary[String, Color] = {"day": Color.WHITE, "dusk": Color.BLACK, "night": Color.BLACK, "power": Color.WHITE}

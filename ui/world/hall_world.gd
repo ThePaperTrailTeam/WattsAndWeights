@@ -34,6 +34,9 @@ const LEDS: Dictionary[String, Array] = {
 	"rim 1": [Color(0.4, 0.6, 0.85), 0.05], "rim 2": [Color(0.4, 0.7, 1.0), 0.4], "rim 3": [Color(1.0, 0.45, 0.07), 0.4], "rim 4": [Color(0.62, 0.17, 1.0), 0.5], "rim 5": [Color(1.0, 0.05, 0.02), 0.6], "status": [Color(0.2, 1.0, 0.4), 3.5], "fault": [Color(1.0, 0.07, 0.03), 5.0],
 }
 
+## How bright the bars of a server that serves are, for each step of the load.
+const LOADS: Array[float] = [0.3, 0.65, 1.0]
+
 
 ## One server in a rack: the number of its machine, its name, its case, and what it shows with power.
 class Server:
@@ -75,6 +78,8 @@ class State:
 	## True while the street gives no power.
 	var is_power_cut: bool = false
 	var racks: Array[RackState] = []
+	## How much work the customers give to the servers now: a step of `LOADS`.
+	var load_step: int = LOADS.size() - 1
 
 	## True if the cables of the room have power.
 	func has_power() -> bool:
@@ -123,6 +128,22 @@ func shown(rack: int, place: int) -> Show:
 	if rack >= _state.racks.size() or _state.racks[rack].servers[place] == null or not rack_runs(rack):
 		return Show.OFF
 	return _state.racks[rack].servers[place].show
+
+
+## The load needs new pictures only while a server serves, and it builds no part again.
+func key() -> String:
+	for rack: int in mini(_state.racks.size(), HallLayout.RACKS):
+		for place: int in HallLayout.PLACES:
+			if shown(rack, place) == Show.SERVE:
+				return "%s | load %d" % [super(), _state.load_step]
+	return super()
+
+
+func _show_lamps(part: Dictionary[String, float]) -> void:
+	super(part)
+	for name: String in ["bar %d" % Show.SERVE, "rim %d" % Show.SERVE]:
+		if _leds.has(name):
+			_leds[name].emission_energy_multiplier *= LOADS[_state.load_step]
 
 
 ## The parts of the room that the state asks for, and a text for the state of each part.

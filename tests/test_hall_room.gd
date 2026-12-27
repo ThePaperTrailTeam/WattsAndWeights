@@ -136,3 +136,64 @@ func test_only_a_change_of_the_hall_needs_new_pictures() -> void:
 	room.refresh()
 	equal(room.still().requests, before + 1, "a new job does")
 	room.free()
+
+
+func test_the_load_of_the_api_has_a_few_steps() -> void:
+	var s: GameState = _state(1)
+	equal(HallRoom.load_step(s, 2), 2, "with no API, the load is the same all day")
+	s.api.is_open = true
+	var steps: Array[int] = []
+	for hour: int in 24:
+		steps.append(HallRoom.load_step(s, hour))
+	equal([steps[2], steps[ShiftPlan.night_end()], steps[ApiDesk.NOON], steps[20]], [0, 1, 2, 1], "the night, the morning, the peak, and the evening")
+	var changes: int = 0
+	for hour: int in 24:
+		changes += int(steps[hour] != steps[hour - 1])
+	equal(changes, 4, "each change needs new pictures")
+
+
+## Fast, the light of the room moves in slow steps, and the servers must go with it.
+func test_a_shift_shows_the_job_of_the_light() -> void:
+	var s: GameState = _state(2)
+	s.cash = 1000000.0
+	s.hour = 24 * 40 + 12
+	var model: AiModel = AiModel.new()
+	model.id = s._take_id()
+	model.name = "Kevin"
+	model.params_b = 0.1
+	model.tokens_b = 1.0
+	model.quality = 50.0
+	s.models.append(model)
+	s.live_model_id = model.id
+	equal(s.start_shift(1) + s.start_night_training(1, "Owl", 0.1, 5.0), "", "the shift")
+	s.machines[1].dead_part = "gpu"
+	var shows: Callable = func(hour: int) -> Array:
+		return HallRoom.state_of(s, [], [], hour).racks[0].servers.slice(0, 2).map(func(one: HallWorld.Server) -> HallWorld.Show: return one.show)
+	equal(shows.call(-1), [HallWorld.Show.SERVE, HallWorld.Show.BAD], "now")
+	equal(shows.call(2), [HallWorld.Show.TRAIN, HallWorld.Show.BAD], "the light of the night")
+	while not ShiftPlan.is_night(s.hour):
+		s.step_hour()
+	equal(shows.call(-1), [HallWorld.Show.TRAIN, HallWorld.Show.BAD], "the night of the game")
+	equal(shows.call(12), [HallWorld.Show.SERVE, HallWorld.Show.BAD], "the light of the day")
+
+
+func test_the_pictures_follow_the_light_and_not_each_hour() -> void:
+	var s: GameState = _state(1)
+	s.machines[0].job = Machine.Job.SERVE
+	s.api.is_open = true
+	s.hour = 24 * 40 + 14
+	var room: HallRoom = HallRoom.new()
+	room.bind(s)
+	room.set_clock_speed(100.0)
+	var before: int = room.still().requests
+	for hour: int in 48:
+		s.hour += 1
+		room.refresh()
+		room.advance(0.01)
+	check(room.still().requests <= before + 1, "two fast days in half a second: %d" % (room.still().requests - before))
+	room.set_clock_speed(1.0)
+	s.hour = 24 * 50 + 23
+	room.refresh()
+	room.advance(0.01)
+	check(room.world().key().ends_with("load 0"), room.world().key())
+	room.free()

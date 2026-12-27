@@ -5,6 +5,8 @@ extends WorkRoom
 ## The weak light of the night before the first lamp goes on. It takes the strong blue away, because the camera
 ## at the door sees the ceiling.
 const DARK: Color = Color(0.4, 0.34, 0.18)
+## Above this part of the peak, the load of the day is at its highest step.
+const HIGH_LOAD: float = 0.9
 
 ## The numbers of the new servers that still have no light. The stage takes them out one after another.
 var dark: Array[int] = []
@@ -15,8 +17,9 @@ var _has_rows: bool = false
 
 
 ## What the room shows for a game with a hall. The servers of `no_light` show as off, and the ones of
-## `first_light` show their start until they have a job.
-static func state_of(game: GameState, no_light: Array[int] = [], first_light: Array[int] = []) -> HallWorld.State:
+## `first_light` show their start until they have a job. The shifts and the load are the ones of `hour`, or of
+## now with -1.
+static func state_of(game: GameState, no_light: Array[int] = [], first_light: Array[int] = [], hour: int = -1) -> HallWorld.State:
 	var out: HallWorld.State = HallWorld.State.new()
 	var site: Site = game.find_site(Site.HALL)
 	if site == null:
@@ -25,6 +28,9 @@ static func state_of(game: GameState, no_light: Array[int] = [], first_light: Ar
 	out.is_first_day = servers.is_empty()
 	out.breaker_on = site.breaker_on
 	out.is_power_cut = site.is_cut()
+	hour = game.hour if hour < 0 else hour
+	out.load_step = load_step(game, hour)
+	var other: Dictionary[int, HallWorld.Show] = _other_shift(game, hour)
 	for rack: Site.Rack in site.racks:
 		var shown: HallWorld.RackState = HallWorld.RackState.new()
 		shown.breaker_on = rack.breaker_on
@@ -38,9 +44,34 @@ static func state_of(game: GameState, no_light: Array[int] = [], first_light: Ar
 		if machine.rack < 1 or machine.rack > out.racks.size() or box.is_empty():
 			continue
 		var show: HallWorld.Show = HallWorld.Show.OFF if no_light.has(machine.id) else show_of(machine)
+		if show == HallWorld.Show.SERVE or show == HallWorld.Show.TRAIN:
+			show = other.get(machine.id, show)
 		if show == HallWorld.Show.IDLE and first_light.has(machine.id):
 			show = HallWorld.Show.START
 		out.racks[machine.rack - 1].servers[machine.slot - 1] = HallWorld.Server.new(machine.id, machine.name, box[0], show)
+	return out
+
+
+## The step of `HallWorld.LOADS` for an hour. The customers of the API sleep at night, and the other users of the
+## racks always do the same.
+static func load_step(game: GameState, hour: int) -> int:
+	if not game.api.is_open:
+		return HallWorld.LOADS.size() - 1
+	if ShiftPlan.is_night(hour):
+		return 0
+	return 2 if ApiDesk.curve(hour) > HIGH_LOAD else 1
+
+
+## At a high speed, the light of the room shows a different hour than the game. Then the servers of a shift show
+## the job of that hour, so the room does not flicker.
+static func _other_shift(game: GameState, hour: int) -> Dictionary[int, HallWorld.Show]:
+	var out: Dictionary[int, HallWorld.Show] = {}
+	if ShiftPlan.is_night(hour) == ShiftPlan.is_night(game.hour):
+		return out
+	for shift: ShiftPlan.Shift in game.shift_plan.shifts:
+		if shift.run != null:
+			for id: int in game.shift_plan.crew(game, shift.rack, shift.run.model.params_b, shift.run.model.tokens_b):
+				out[id] = HallWorld.Show.TRAIN if ShiftPlan.is_night(hour) else HallWorld.Show.SERVE
 	return out
 
 
@@ -65,7 +96,7 @@ func _make_world() -> RoomWorld:
 
 
 func _show_state() -> void:
-	(_world as HallWorld).set_state(state_of(_state, dark, starting))
+	(_world as HallWorld).set_state(state_of(_state, dark, starting, _light_hour))
 
 
 ## Shows the hall with a part of each row of tubes, from 0 to 1. The row 0 is at the back wall.
@@ -93,8 +124,13 @@ func end_rows() -> void:
 
 
 func _show_light(at_once: bool = false) -> void:
-	if not _has_rows:
-		super(at_once)
+	if _has_rows:
+		return
+	super(at_once)
+	if _state != null:
+		# The load and the shifts follow the hour of the light.
+		_show_state()
+		_still.refresh()
 
 
 func _site_id() -> String:
