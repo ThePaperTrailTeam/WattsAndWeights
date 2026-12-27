@@ -138,7 +138,7 @@ func show_machine(state: GameState, machine_id: int) -> void:
 	size_slider.max_value = RACK_SIZE_MAX if is_in_rack else SIZE_MAX
 	tokens_slider.max_value = RACK_TOKENS_MAX if is_in_rack else TOKENS_MAX
 	team_slider.set_value_no_signal(1.0)
-	var start: Vector2 = first_values(machine, hours)
+	var start: Vector2 = first_values(machine, hours, _state.effect("train_memory"))
 	size_slider.set_value_no_signal(start.x)
 	tokens_slider.set_value_no_signal(start.y)
 	_suggest_name()
@@ -159,7 +159,7 @@ func show_rack(state: GameState, rack: int) -> void:
 	var machine: Machine = _shown_machine()
 	if machine != null:
 		var hours: float = float(NIGHTS * ShiftPlan.night_hours()) * _state.team_tflops(_ids()) / machine.work_tflops()
-		var start: Vector2 = first_values(machine, hours)
+		var start: Vector2 = first_values(machine, hours, _state.effect("train_memory"))
 		size_slider.set_value_no_signal(start.x)
 		tokens_slider.set_value_no_signal(start.y)
 	_suggest_name()
@@ -182,12 +182,13 @@ func go_back() -> bool:
 	return true
 
 
-## The size and the tokens that give a good model on this machine in about `hours`.
-static func first_values(machine: Machine, hours: float) -> Vector2:
+## The size and the tokens that give a good model on this machine in about `hours`. `memory` is the part of the
+## usual memory that a run needs.
+static func first_values(machine: Machine, hours: float, memory: float = 1.0) -> Vector2:
 	var one: float = ModelMath.train_hours(1.0, 1.0, machine.work_tflops())
 	if not is_finite(one):
 		return Vector2(SIZE_MIN, TOKENS_MIN)
-	var room: float = machine.usable_memory_gb() / ModelMath.train_memory_gb(1.0)
+	var room: float = machine.usable_memory_gb() / (ModelMath.train_memory_gb(1.0) * memory)
 	var size: float = minf(sqrt(hours / (one * TOKENS_FOR_SIZE)), room)
 	size = clampf(floorf(size * 100.0 + 0.0001) / 100.0, SIZE_MIN, SIZE_MAX)
 	var tokens: float = minf(hours / (one * size), machine.most_tokens_b())
@@ -335,13 +336,13 @@ func _show_best(quality: float) -> void:
 
 func _show_memory(machine: Machine, size: float) -> void:
 	var recipe: Recipe = recipe_form.recipe
-	var need: float = recipe.train_memory_gb(size)
+	var need: float = _state.train_memory_gb(size, recipe)
 	# The messages of the game round the need up in the same way.
 	memory_label.text = "%s of %s GB" % [
 		UiKit.number(ceilf(need * 10.0 - 0.0001) / 10.0, 1), UiKit.number(machine.usable_memory_gb())]
 	UiKit.tint(memory_label, Tone.NIGHT_0 if need <= machine.usable_memory_gb() else Tone.RED_PRINT)
 	UiKit.tip(memory_label, "%.2f billion parameters x %s GB = %s GB\n" % [
-		size, UiKit.number(recipe.train_memory_gb(1.0)), UiKit.number(need)]
+		size, UiKit.number(_state.train_memory_gb(1.0, recipe)), UiKit.number(need)]
 			+ "%s has %s GB of card memory.\nIts %s GB of PC memory feed %s GB of card memory. The smaller one counts." % [
 				machine.name, UiKit.number(machine.memory_gb), UiKit.number(machine.pc_memory_gb),
 				UiKit.number(machine.pc_memory_gb / ModelMath.PC_GB_FOR_CARD_GB)])

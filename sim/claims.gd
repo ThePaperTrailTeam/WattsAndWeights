@@ -66,12 +66,17 @@ func _look_at_the_text(state: GameState) -> void:
 	for model: AiModel in on_sale(state):
 		if settled.has(model.id) or model.quality < LEAST_QUALITY:
 			continue
-		if _random(state, "case %d" % model.id) < CHANCE * model.recipe.risk():
+		if _random(state, "case %d" % model.id) < case_chance(state, model):
 			settled.append(model.id)
 			var cost: float = Rivals._price(state, CASE_DAYS, LEAST_CASE)
 			state._pay("rivals", -cost)
 			state.standing().add_trust(state, -CASE_TRUST, "A court looked at the text of %s." % model.name)
 			state._events.append({"type": "data_case", "name": model.name, "source": _worst(model.recipe), "cost": roundi(cost)})
+
+
+## The chance of a court case about the text of this model in one month.
+static func case_chance(state: GameState, model: AiModel) -> float:
+	return CHANCE * model.recipe.risk() * state.effect("case_risk")
 
 
 ## The name of the source with the largest risk.

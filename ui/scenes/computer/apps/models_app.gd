@@ -443,7 +443,7 @@ func _show_step(model: AiModel, is_live: bool) -> void:
 		is_served = is_served or (machine.job == Machine.Job.SERVE if product == null
 				else machine.job == Machine.Job.HOST and machine.product == product.type)
 		can_hold = can_hold or (
-				machine.has_card() and machine.usable_memory_gb() >= ModelMath.serve_memory_gb(model.params_b))
+				machine.has_card() and machine.usable_memory_gb() >= _state.serve_memory_gb(model))
 		if dark.is_empty() and machine.has_card() and machine.job == Machine.Job.IDLE:
 			dark = PowerWords.long(_state, machine)
 		if machine.has_card() and machine.job == Machine.Job.IDLE:

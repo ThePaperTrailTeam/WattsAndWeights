@@ -37,7 +37,7 @@ static func of(state: GameState, plan: ServerPlan) -> PlanFacts:
 	facts.memory_gb = copy.memory_gb
 	facts.work_tflops = copy.work_tflops()
 	var now: float = state.rack_watts(0, Site.HALL)
-	var room_c: float = hall.temperature_at(now + copy.load_watts)
+	var room_c: float = state.site_temperature(hall, now + copy.load_watts)
 	facts.speed = RoomPower.speed_factor(copy.busy_temperature(room_c))
 	facts._find_weak_points(state, copy)
 	if copy.load_watts > copy.supply_watts:
@@ -152,8 +152,8 @@ static func outlook(state: GameState, plan: ServerPlan, count: int) -> Outlook:
 	if made.hall_watts > made.hall_limit_w:
 		made.warnings.append("The main breaker of the hall trips when all servers work." \
 				+ ("" if hall.power.contract_w >= HallPower.MOST_W else " The program Power has a larger contract."))
-	var hot_c: float = copy.busy_temperature(hall.temperature_at(total))
+	var hot_c: float = copy.busy_temperature(state.site_temperature(hall, total))
 	if hot_c > RoomPower.HOT_C:
 		made.warnings.append("The hall gets %d °C when all servers work, and the copies slow down to %d percent. Buy a cooling unit." % [
-			ceili(hall.temperature_at(total)), floori(100.0 * RoomPower.speed_factor(hot_c))])
+			ceili(state.site_temperature(hall, total)), floori(100.0 * RoomPower.speed_factor(hot_c))])
 	return made

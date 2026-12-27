@@ -49,13 +49,13 @@ static func sell_share(state: GameState) -> float:
 	return GameState.SELL_SHARE * (1.0 + state.buff("sell_share"))
 
 
-## The change of the heat that the watts of the PCs add to the room, from the items and the
-## equipment together. -0.325 is 32.5 percent less.
+## The change of the heat that the watts of the PCs add to the room, from the items, the
+## equipment, and the areas together. -0.325 is 32.5 percent less.
 static func heat_change(state: GameState, site_id: String = Site.GARAGE) -> float:
 	var kind: SiteKind = SiteKind.of(site_id)
 	if kind.has_racks():
-		return kind.c_per_watt / RoomPower.C_PER_WATT - 1.0
-	return (1.0 + state.buff("room_heat")) * (1.0 - state._equipment.room_cut) - 1.0
+		return kind.c_per_watt / RoomPower.C_PER_WATT * state.effect("heat") - 1.0
+	return (1.0 + state.buff("room_heat")) * (1.0 - state._equipment.room_cut) * state.effect("heat") - 1.0
 
 
 ## The share that the equipment, or a rack, takes from the heat of the watts of each PC.

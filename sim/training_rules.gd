@@ -59,8 +59,7 @@ static func _hours_problem(state: GameState, params_b: float, tokens_b: float, i
 ## full model and all of its text.
 static func _runfit_problem(state: GameState, name: String, params_b: float, tokens_b: float, machine: Machine,
 		recipe: Recipe = null) -> String:
-	var need: float = ModelMath.train_memory_gb(params_b) if recipe == null else recipe.train_memory_gb(params_b)
-	var problem: String = JobRules._memory_problem(name, "train", need, machine)
+	var problem: String = JobRules._memory_problem(name, "train", state.train_memory_gb(params_b, recipe), machine)
 	if not problem.is_empty():
 		return problem
 	if tokens_b > machine.most_tokens_b():
@@ -104,7 +103,7 @@ static func team_tflops(state: GameState, ids: Array[int]) -> float:
 ## The speed of the network between these machines, which stand in one place. The garage has none.
 static func _network_gbit(state: GameState, ids: Array[int]) -> float:
 	var site: Site = null if ids.is_empty() else state.find_site(state.find_machine(ids[0]).site_id)
-	return float(site.switch_gb) if site != null and site.has_racks() else 0.0
+	return float(site.switch_gb) * state.effect("network") if site != null and site.has_racks() else 0.0
 
 
 ## What a run of these PCs in one place with racks is like, with all of them at work:
@@ -123,7 +122,7 @@ static func team_outlook(state: GameState, ids: Array[int]) -> Dictionary:
 		watts += machine.load_watts
 		pc_watts += more
 		of_racks[machine.rack - 1] += more
-	var room_c: float = site.temperature_at(pc_watts)
+	var room_c: float = state.site_temperature(site, pc_watts)
 	var hottest: float = room_c
 	var speeds: Array[float] = []
 	for id: int in ids:

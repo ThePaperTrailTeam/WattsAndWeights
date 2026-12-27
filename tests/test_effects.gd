@@ -28,6 +28,9 @@ func test_each_effect_changes_its_value() -> void:
 		"contract_pay": s.contract_pay(_contract()), "power_price": s.electricity(1000.0),
 		"api_demand": _customers(s),
 		"data_quality": LabRules.text_quality(s, Recipe.new()), "quality": LabRules.expected(s, Recipe.new(), 0.1, 2.0).quality,
+		"train_memory": s.train_memory_gb(1.0), "serve_memory": s.serve_memory_gb(s.models[0]),
+		"heat": s.temperature_at(1000.0) - RoomPower.ROOM_C, "network": _network(s),
+		"case_risk": Claims.case_chance(s, _risky()),
 	}
 	var before: Dictionary = values.call()
 	equal(before.keys(), Array(GameState.EFFECTS), "each key has a test")
@@ -58,6 +61,36 @@ func test_the_contracts_pay_what_the_rate_says() -> void:
 func _customers(s: GameState) -> float:
 	var most: float = ApiDesk.goal(80.0, ApiDesk.market_price(80.0), s.effect("api_demand"))
 	return most
+
+
+## The network of the first PC, as if it stood in the office.
+func _network(s: GameState) -> float:
+	s.sites.append(Site.office())
+	s.machines[0].site_id = Site.OFFICE
+	var gbit: float = TrainingRules._network_gbit(s, [s.machines[0].id])
+	s.machines[0].site_id = Site.GARAGE
+	s.sites.pop_back()
+	return gbit
+
+
+func _risky() -> AiModel:
+	var model: AiModel = _model()
+	model.recipe.use_sources(["forum"])
+	return model
+
+
+func test_the_heat_is_the_same_effect_in_each_place() -> void:
+	var s: GameState = _state()
+	var office: Site = Site.office()
+	s.sites.append(office)
+	var before: Array[float] = [s.heat_change(), s.heat_change(Site.OFFICE), s.site_temperature(office, 5000.0)]
+	var push: Push = Push.new()
+	push.keys = ["heat"]
+	push.by = 0.5
+	s.areas.append(push)
+	near(1.0 + s.heat_change(), (1.0 + before[0]) * 0.5, 1e-9, "the garage")
+	near(1.0 + s.heat_change(Site.OFFICE), (1.0 + before[1]) * 0.5, 1e-9, "one watt in the office")
+	near(s.site_temperature(office, 5000.0) - 20.0, (before[2] - 20.0) * 0.5, 1e-9, "the room of the office")
 
 
 func _state() -> GameState:

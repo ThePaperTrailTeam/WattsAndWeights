@@ -136,7 +136,7 @@ static func _job_problem(state: GameState, machine_id: int) -> String:
 
 ## Why the machine cannot hold the model to serve it, or an empty text.
 static func fit_problem(state: GameState, model: AiModel, machine: Machine) -> String:
-	return _memory_problem(model.name, "serve", ModelMath.serve_memory_gb(model.params_b), machine)
+	return _memory_problem(model.name, "serve", state.serve_memory_gb(model), machine)
 
 
 static func _start_job(state: GameState, machine: Machine, job: Machine.Job) -> void:

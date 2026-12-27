@@ -35,8 +35,10 @@ const PROFIT_KINDS: Array[String] = ["income", "rent", "electricity", "internet"
 ## subscribers, `contract_pay`, `power_price`, and `api_demand` as the size of its customers. A new key needs its place first.
 const EFFECTS: Array[String] = [
 	"train_speed", "serve_users", "user_growth", "users_wanted", "fair_price", "contract_pay", "power_price",
-	"api_demand", "data_quality", "quality",
+	"api_demand", "data_quality", "quality", "train_memory", "serve_memory", "heat", "network", "case_risk",
 ]
+## All areas together leave at least this part of the memory that a model needs.
+const LEAST_MEMORY: float = 0.5
 const PRICE_MIN: float = 1.0
 const PRICE_MAX: float = 1000.0
 ## 1 January 2020, 00:00 UTC.
@@ -216,13 +218,28 @@ func temperature_at(watts: float) -> float:
 	return RoomPower.temperature(watts - equipment_watts(), heat_change())
 
 
+## The temperature of a place with racks, if its PCs draw this many watts.
+func site_temperature(site: Site, pc_watts: float) -> float:
+	return RoomPower.ROOM_C + (site.temperature_at(pc_watts) - RoomPower.ROOM_C) * effect("heat")
+
+
+## Gigabytes of card memory that a run of this size needs. No recipe is the usual one.
+func train_memory_gb(params_b: float, recipe: Recipe = null) -> float:
+	return (ModelMath.train_memory_gb(params_b) if recipe == null else recipe.train_memory_gb(params_b)) * effect("train_memory")
+
+
+## Gigabytes of card memory that a PC needs to serve this model.
+func serve_memory_gb(model: AiModel) -> float:
+	return ModelMath.serve_memory_gb(model.params_b) * effect("serve_memory")
+
+
 ## The temperature of a place without one of its PCs.
 func temperature_without(machine_id: int, site_id: String = Site.GARAGE) -> float:
 	var one: Machine = find_machine(machine_id)
 	var own: float = one.watts() if one != null and one.site_id == site_id else 0.0
 	var site: Site = find_site(site_id)
 	if site != null and site.has_racks():
-		return site.temperature_at(_pc_watts(site_id) - own)
+		return site_temperature(site, _pc_watts(site_id) - own)
 	return temperature_at(power_watts() - own)
 
 
@@ -449,7 +466,7 @@ func rack_watts(rack: int, site_id: String = Site.OFFICE) -> float:
 func temperature(site_id: String = Site.GARAGE) -> float:
 	if site_id != Site.GARAGE:
 		var site: Site = find_site(site_id)
-		return site.temperature_at(_pc_watts(site_id)) if site != null else RoomPower.ROOM_C
+		return site_temperature(site, _pc_watts(site_id)) if site != null else RoomPower.ROOM_C
 	return temperature_at(power_watts())
 
 

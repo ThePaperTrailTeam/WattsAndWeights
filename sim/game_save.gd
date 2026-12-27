@@ -402,8 +402,9 @@ static func _is_consistent(state: GameState) -> bool:
 			if run == null or run.done_hours >= run.total_hours:
 				return false
 		# An older game had no rule for the PC memory, so a server with too little of it goes on.
+		# The areas are not here yet, so the check uses the smallest memory that they can ask for.
 		elif machine.job == Machine.Job.SERVE and (state.live_model() == null \
-				or ModelMath.serve_memory_gb(state.live_model().params_b) > machine.memory_gb):
+				or ModelMath.serve_memory_gb(state.live_model().params_b) * GameState.LEAST_MEMORY > machine.memory_gb):
 			return false
 	return training == working.size()
 

@@ -213,14 +213,14 @@ static func short_reason(state: GameState, machine: Machine, is_serve: bool, ser
 		return "no graphics card"
 	if not state.has_power(machine):
 		return PowerWords.short(state, machine)
-	var need: float = ModelMath.train_memory_gb(TrainForm.SIZE_MIN)
+	var need: float = state.train_memory_gb(TrainForm.SIZE_MIN)
 	if is_serve:
 		var model: AiModel = state.live_model() if served == null else served
 		if model == null:
 			return "release a model first"
 		if machine.site_id == Site.GARAGE and state.ports_used() >= state.ports():
 			return "no free port"
-		need = ModelMath.serve_memory_gb(model.params_b)
+		need = state.serve_memory_gb(model)
 	elif machine.most_tokens_b() < TrainForm.TOKENS_MIN:
 		return "needs a larger drive"
 	if need > machine.memory_gb:
