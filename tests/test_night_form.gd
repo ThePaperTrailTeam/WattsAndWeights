@@ -61,7 +61,7 @@ func _hall(servers: int) -> GameState:
 	s.hour = 40 * 24 + 10
 	s.open_office()
 	s.open_hall()
-	var model: AiModel = s._new_model("Test", 0.1, 1.0)
+	var model: AiModel = TrainingRules._new_model(s, "Test", 0.1, 1.0)
 	model.quality = 60.0
 	s.models.append(model)
 	s.live_model_id = model.id

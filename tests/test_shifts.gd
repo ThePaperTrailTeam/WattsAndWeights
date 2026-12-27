@@ -423,7 +423,7 @@ func _add(s: GameState, count: int, card_id: String = "gpu") -> void:
 
 
 func _model(s: GameState, params_b: float) -> AiModel:
-	var model: AiModel = s._new_model("Test", params_b, 1.0)
+	var model: AiModel = TrainingRules._new_model(s, "Test", params_b, 1.0)
 	model.quality = 60.0
 	s.models.append(model)
 	return model

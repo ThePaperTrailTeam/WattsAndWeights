@@ -137,7 +137,7 @@ func is_on_shift(state: GameState, machine: Machine) -> bool:
 func crew(state: GameState, rack: int, params_b: float, tokens_b: float) -> Array[int]:
 	var ids: Array[int] = []
 	for machine: Machine in servers(state, rack):
-		if is_on_shift(state, machine) and state._runfit_problem("", params_b, tokens_b, machine).is_empty():
+		if is_on_shift(state, machine) and TrainingRules._runfit_problem(state, "", params_b, tokens_b, machine).is_empty():
 			ids.append(machine.id)
 	return ids
 
@@ -154,7 +154,7 @@ func work(state: GameState, shift: Shift) -> void:
 		shift.run.machine_ids = team
 		if not team.is_empty():
 			state.runs.append(shift.run)
-			state._read_run(shift.run)
+			TrainingRules._read_run(state, shift.run)
 	var live: AiModel = state.live_model()
 	for machine: Machine in on_shift:
 		machine.job = Machine.Job.IDLE
@@ -210,15 +210,15 @@ func night_problem(state: GameState, rack: int, name: String, params_b: float, t
 		return problem
 	if find(rack).run != null:
 		return "Rack %d trains %s at night. End this training first." % [rack, find(rack).run.model.name]
-	problem = state._model_problem(name, params_b, tokens_b)
+	problem = TrainingRules._model_problem(name, params_b, tokens_b)
 	if not problem.is_empty():
 		return problem
 	var ids: Array[int] = crew(state, rack, params_b, tokens_b)
 	if not ids.is_empty():
-		return state._hours_problem(params_b, tokens_b, ids)
+		return TrainingRules._hours_problem(state, params_b, tokens_b, ids)
 	for machine: Machine in servers(state, rack):
 		if is_on_shift(state, machine):
-			return state._runfit_problem(name.strip_edges(), params_b, tokens_b, machine)
+			return TrainingRules._runfit_problem(state, name.strip_edges(), params_b, tokens_b, machine)
 	return "Rack %d has no server that is free for the night." % rack
 
 
@@ -278,7 +278,7 @@ func _read(entry: Dictionary, state: GameState) -> void:
 	var waits: Dictionary = read.dictionary(entry, "waits")
 	if not read.ok or not _rack_problem(state, rack).is_empty() or find(rack) != null:
 		return
-	var run: TrainingRun = state._run_of(model_id)
+	var run: TrainingRun = TrainingRules._run_of(state, model_id)
 	if run != null:
 		# All servers of the run stand in this rack, and no other rack has this run.
 		if of_model(model_id) != null or run.machine_ids.any(func(id: int) -> bool:
