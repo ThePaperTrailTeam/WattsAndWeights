@@ -1364,7 +1364,16 @@ func _capacity_now() -> float:
 	var model: AiModel = live_model()
 	if model == null:
 		return 0.0
-	return _capacity_in(Site.GARAGE) + _capacity_in(Site.OFFICE) - _contract_users_now()
+	return _capacity_in(Site.GARAGE) + _racks_capacity() - _contract_users_now()
+
+
+## The users that all PCs in racks can serve now: those of the office and of the hall together.
+func _racks_capacity() -> float:
+	var total: float = 0.0
+	for site: Site in sites:
+		if site.has_racks():
+			total += _capacity_in(site.id)
+	return total
 
 
 ## The users that the PCs of one place can serve now, with the temperature of the present step.
@@ -1630,12 +1639,13 @@ func promised_users() -> int:
 	return total
 
 
-## The users that the PCs of the office can serve now. A contract counts only these PCs.
+## The users that the PCs in the racks of the office and of the hall can serve now. A contract counts
+## only these PCs.
 func office_capacity() -> float:
 	if live_model() == null:
 		return 0.0
 	_read_rooms()
-	return _capacity_in(Site.OFFICE)
+	return _racks_capacity()
 
 
 ## The money that the contracts bring or cost in one hour, as they are now.
@@ -1708,21 +1718,21 @@ func _offer_contract() -> void:
 		"type": "contract_offer", "customer": made.customer, "users": made.users, "quality": made.quality})
 
 
-## The users of the contracts that the office serves now. The contracts come in their order, and one
+## The users of the contracts that the racks serve now. The contracts come in their order, and one
 ## that does not fit leaves its room to the next one.
 func _contract_users_now() -> float:
 	var total: float = 0.0
 	for one: Contract in contracts:
 		if one.is_running(hour) and not one.is_down:
 			total += float(one.users)
-	return minf(total, _capacity_in(Site.OFFICE))
+	return minf(total, _racks_capacity())
 
 
 ## One hour of all contracts: which ones are up, their money, and their end.
 func _step_contracts() -> void:
 	if contracts.is_empty():
 		return
-	var room: float = 0.0 if live_model() == null else _capacity_in(Site.OFFICE)
+	var room: float = 0.0 if live_model() == null else _racks_capacity()
 	for one: Contract in contracts.duplicate():
 		if one.start == 0 or hour < one.start:
 			continue

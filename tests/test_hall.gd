@@ -262,6 +262,29 @@ func test_the_outlook_reads_the_racks_of_the_hall() -> void:
 	equal(s.team_outlook(ids)["rack"], 1, "7,400 W are too many")
 
 
+func test_the_servers_of_the_hall_carry_users_and_contracts() -> void:
+	var s: GameState = _hall(1)
+	for site_id: String in [Site.GARAGE, Site.OFFICE, Site.HALL, Site.HALL]:
+		_add(s, site_id)
+	_model(s)
+	equal(s.serve(s.machines[0].id) + s.serve(s.machines[1].id), "", "the garage and the office")
+	var one: float = s.office_capacity()
+	near(s.capacity(), one * 2.0, 0.001, "two PCs")
+	equal(s.serve(s.machines[2].id) + s.serve(s.machines[3].id), "", "the hall")
+	near(s.office_capacity(), one * 3.0, 0.001, "a contract counts the office and the hall")
+	near(s.capacity(), one * 4.0, 0.001, "all PCs")
+	equal(s.ports_used(), 1, "a rack has its own switch")
+	var contract: Contract = ContractBook.offer(7, 0, 50.0)
+	contract.id = s._take_id()
+	contract.users = floori(one * 2.5)
+	contract.start = 1
+	contract.end = 10000
+	s.contracts.append(contract)
+	s.step_hour()
+	s.step_hour()
+	check(not contract.is_down, "the office alone is too small, but both together are not")
+
+
 # --------------------------------------------------------------------------------- helpers
 
 func _read(s: GameState, d: Dictionary) -> GameState:
