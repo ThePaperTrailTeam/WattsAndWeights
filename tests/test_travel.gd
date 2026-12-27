@@ -122,14 +122,21 @@ func test_the_hall_has_only_the_racks_that_are_there() -> void:
 	stage.free()
 
 
-func test_the_view_does_not_go_through_the_wall_of_the_control_room() -> void:
+func test_the_camera_walks_between_the_control_room_and_the_hall() -> void:
 	var stage: WorldStage = _stage(true, true)
-	stage.go_to("hall", true)
-	for pair: Array in [["hall", "control", true], ["hall_1", "computer", true], ["hall", "hall_1", false],
-			["control", "computer", false], ["workshop", "hall", false]]:
-		equal(stage._has_wall(pair[0], pair[1]), pair[2], "%s to %s" % [pair[0], pair[1]])
-	stage.go_to("office", true)
-	check(not stage._has_wall("office", "computer"), "the office has one room")
+	for pair: Array in [["computer", "hall_1"], ["hall_1", "computer"], ["control", "hall"], ["workshop", "computer"]]:
+		var what: String = "%s to %s" % pair
+		stage.go_to("hall", true)
+		stage.go_to(pair[0], true)
+		stage.go_to(pair[1])
+		var still: StillView = stage.here.still()
+		check(stage.is_moving() and still.is_live(), "the camera really moves, " + what)
+		var spent: float = 0.0
+		while stage.is_moving() and spent < 3.0:
+			stage.advance(0.02)
+			spent += 0.02
+		check(spent > 1.0 and spent < 1.6, "%s takes a little more than one second: %.2f" % [what, spent])
+		equal([stage.place, still.shown_place(), still.is_live()], [pair[1], pair[1], false], "the end, " + what)
 	stage.free()
 
 

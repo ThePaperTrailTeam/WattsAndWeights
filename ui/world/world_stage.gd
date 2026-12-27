@@ -104,6 +104,8 @@ var _time: float = 0.0
 var _eye_from: Transform3D
 var _eye_to: Transform3D
 var _eye_now: Transform3D
+## The way of the camera in the hall, or null in a room where the camera goes straight.
+var _walk: HallWalk
 var _fov_from: float = GarageLayout.FOV
 var _fov_to: float = GarageLayout.FOV
 var _fov_now: float = GarageLayout.FOV
@@ -267,15 +269,6 @@ func has_place(new_place: String) -> bool:
 	return found != null and maxi(OfficeLayout.rack_of(new_place), HallLayout.rack_of(new_place)) < found.racks.size()
 
 
-## True if a wall is between two places of the hall: one of them is in the control room, and the other is not.
-func _has_wall(from: String, to: String) -> bool:
-	return site_id == Site.HALL and _is_in_control(from) != _is_in_control(to)
-
-
-static func _is_in_control(one: String) -> bool:
-	return one == "control" or one == "computer"
-
-
 ## Goes to a place of `PLACES`, `OFFICE_PLACES`, or `HALL_PLACES`. A call during a move changes the goal at once. With
 ## `at_once`, or with the setting for less motion, there is no move. A name that is not a
 ## place does nothing.
@@ -293,7 +286,7 @@ func go_to(new_place: String, at_once: bool = false) -> void:
 		return
 	# The scene of the place goes now, and the system on the monitor with it.
 	here.has_system = false
-	var is_far: bool = _move == Move.TRAVEL or site_of(new_place) != site_id or _has_wall(place, new_place)
+	var is_far: bool = _move == Move.TRAVEL or site_of(new_place) != site_id
 	if is_far:
 		site_id = site_of(new_place)
 		place = new_place
@@ -453,6 +446,7 @@ func _turn() -> void:
 	_use_near()
 	_eye_to = here.world().view_eye(view_name())
 	_fov_to = here.world().view_fov(view_name())
+	_walk = HallWalk.new(_eye_from, _eye_to) if here == hall else null
 	_eye_now = _eye_from
 	_fov_now = _fov_from
 	_time = 0.0
@@ -666,6 +660,9 @@ func _show_bench() -> void:
 			# picture, and then it comes with the new one.
 			alpha = absf(cover * 2.0 - 1.0)
 			uses_cover = cover > 0.5
+	if is_moving and here == hall:
+		# The wall of the control room hides the bench.
+		alpha *= smoothstep(HallWalk.GLASS_AT.z, 0.5, still.eye().origin.z)
 	bench.visible = alpha > 0.0 or (is_moving and (_has_bench or bench.has_things()))
 	bench.modulate.a = alpha
 	bench.light_source = still
@@ -758,15 +755,16 @@ func _move_view(delta: float) -> void:
 				else:
 					_end()
 		Move.TURN:
-			var part: float = clampf(_time / TURN_SECONDS, 0.0, 1.0)
+			var seconds: float = TURN_SECONDS if _walk == null else _walk.seconds()
+			var part: float = clampf(_time / seconds, 0.0, 1.0)
 			var eased: float = smoothstep(0.0, 1.0, part)
-			_eye_now = eye_between(_eye_from, _eye_to, eased)
+			_eye_now = eye_between(_eye_from, _eye_to, eased) if _walk == null else _walk.eye(eased)
 			_fov_now = lerpf(_fov_from, _fov_to, eased)
 			still.set_eye(_eye_now, _fov_now)
 			if part >= 1.0:
 				# The camera is at its goal. The still pictures of the goal come below it.
 				still.want_view(view_name())
-				_time -= TURN_SECONDS
+				_time -= seconds
 				if still.can_draw() and not still.has_view(view_name()):
 					# The first visit of this place: the last picture of the camera stays
 					# while the view makes the still pictures.
