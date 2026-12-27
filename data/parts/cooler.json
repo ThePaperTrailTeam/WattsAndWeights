@@ -833,5 +833,53 @@
 			],
 			"height_mm": 159
 		}
+	},
+	{
+		"id": "phantom_spirit_120_se",
+		"type": "cooler",
+		"name": "Phantom Spirit 120 SE",
+		"maker": "Thermalright",
+		"launch": "2022-11-22",
+		"price": 40,
+		"watts": 4.8,
+		"source": "https://www.thermalright.com/product/phantom-spirit-120-se/",
+		"specs": {
+			"sockets": [
+				"LGA1150",
+				"LGA1151",
+				"LGA1155",
+				"LGA1156",
+				"LGA1200",
+				"LGA1700",
+				"LGA1851",
+				"AM4",
+				"AM5"
+			],
+			"height_mm": 154
+		}
+	},
+	{
+		"id": "hyper_212_halo_white",
+		"type": "cooler",
+		"name": "Hyper 212 Halo White",
+		"maker": "Cooler Master",
+		"launch": "2023-02-07",
+		"price": 50,
+		"watts": 3.36,
+		"source": "https://www.coolermaster.com/en-global/products/hyper-212-halo-white.html",
+		"specs": {
+			"sockets": [
+				"LGA1851",
+				"LGA1700",
+				"LGA1200",
+				"LGA1151",
+				"LGA1150",
+				"LGA1155",
+				"LGA1156",
+				"AM5",
+				"AM4"
+			],
+			"height_mm": 154
+		}
 	}
 ]
