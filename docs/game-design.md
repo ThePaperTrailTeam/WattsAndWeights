@@ -447,15 +447,21 @@ for each real part.
 | GTX 10 and GTX 16 | 0.30 |
 | RTX 20 and T4 | 0.35 |
 | RTX 30, RTX 40 and RTX 50 | 0.24 |
-| RTX A and RTX Ada (workstation) | 0.24 |
-| RX 6000 | 0.30 |
-| RX 7000 | 0.18 |
+| RTX A, RTX Ada, and RTX PRO Blackwell (workstation) | 0.24 |
+| RX 5000 | 0.25 |
+| RX 6000 and Radeon PRO W6800 | 0.30 |
+| RX 7000 and Radeon PRO W7000 | 0.18 |
+| RX 9000 | 0.20 |
+| Arc | 0.18 |
 | A10, A40, L4, L40, L40S, and RTX PRO Blackwell (server) | 0.24 |
 | Instinct MI100 and MI210 (server) | 0.30 |
 | A100, A30, H100, and H200 (server) | 0.154 |
 
   From the RTX 30 and the RX 7000 on, the value is lower, because the makers count
   operations that a card seldom does at the same time.
+  The RX 5000 cards have no units for matrix work, and their software is weak. The RX 9000
+  cards count two operations at a time, but their matrix units are better than those of the
+  RX 7000. The software of the Arc cards is young.
   A workstation card has the same chips as the RTX 30 and RTX 40 cards. The server cards
   with graphics chips also have these chips.
   The Instinct cards have the 32-bit matrix number of the AMD page, 46.1 TFLOPS for the
@@ -477,7 +483,8 @@ for each real part.
   drives lie on the bottom sheet.
 - **Estimated prices:** the makers of server parts give few prices. These prices come from
   shops and from the news: each server card, each server board, the two server cases, each
-  server memory, the server coolers, and the Cannon Pro 2500W.
+  server memory, the server coolers, and the Cannon Pro 2500W. Also the workstation cards
+  of NVIDIA and PNY, and the ASRock and Gigabyte boards.
 - **Dates of server parts:** a server board has the launch day of its processor platform.
   The J12 cooler has the date of its specification sheet.
 
