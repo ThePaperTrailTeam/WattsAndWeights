@@ -908,5 +908,22 @@
 			"pcie_slots": 3,
 			"memory_slots": 4
 		}
+	},
+	{
+		"id": "asrock_x299_taichi_clx",
+		"type": "motherboard",
+		"name": "X299 Taichi CLX",
+		"maker": "ASRock",
+		"launch": "2019-11-25",
+		"price": 300,
+		"watts": 0,
+		"source": "https://www.asrock.com/mb/Intel/X299%20Taichi%20CLX/index.asp",
+		"specs": {
+			"socket": "LGA2066",
+			"ddr": 4,
+			"form": "ATX",
+			"pcie_slots": 4,
+			"memory_slots": 8
+		}
 	}
 ]
