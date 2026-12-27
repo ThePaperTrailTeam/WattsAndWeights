@@ -62,7 +62,9 @@ func test_a_volume_of_the_menu_is_in_the_settings() -> void:
 	var main: Main = await start()
 	main.menu.open_page("sound")
 	await settle(main)
-	equal(focused(), "Music", "the first line")
+	equal(focused(), "All sound", "the first line")
+	await press(KEY_DOWN)
+	equal(focused(), "Music", "the line below it")
 	await press(KEY_LEFT)
 	near(main.settings.volumes["music"], 0.95, 0.001, "one step down")
 	for step: int in 20:

@@ -49,7 +49,7 @@ func test_the_menu_works_with_the_keyboard_alone() -> void:
 	await press(KEY_S)
 	await press(KEY_ESCAPE)
 	await settle(main)
-	for words: String in ["Continue", "Save", "Load", "Options", "To the door", "Quit", "Continue", "Save", "Load"]:
+	for words: String in ["Continue", "Save", "Load", "Options", "Records", "To the door", "Quit", "Continue", "Save", "Load"]:
 		equal(focused(), words, "the next line, and after the last one the first one")
 		await press(KEY_DOWN)
 	equal(focused(), "Options", "the options")

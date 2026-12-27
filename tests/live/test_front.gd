@@ -58,7 +58,7 @@ func test_the_first_start_has_four_choices_and_a_new_game() -> void:
 func test_continue_loads_first_and_a_second_press_only_skips() -> void:
 	write_slot(3, 777.0)
 	var main: Main = await start_at_door()
-	equal(_choices(main).size(), 6, "with a save, six choices")
+	equal(_choices(main).size(), 7, "with a save, seven choices")
 	equal(main.stage.door_sheet.marked(), "continue", "the first one")
 	var heard: Array[String] = []
 	main.sound.played.connect(func(effect: String) -> void: heard.append(effect))
