@@ -56,7 +56,7 @@ func _init() -> void:
 	margin.add_child(body)
 	list = OsList.new()
 	list.columns = [
-		OsList.Column.make("Plan", 140.0, 1.0), OsList.Column.make("One copy", 92.0, 0.0, true),
+		OsList.Column.make("Plan", 140.0, 1.0), OsList.Column.make("One copy", 112.0, 0.0, true),
 		OsList.Column.make("Watts", 80.0, 0.0, true), OsList.Column.make("In the hall", 92.0, 0.0, true),
 		OsList.Column.make("Work", 130.0, 0.0)]
 	list.custom_minimum_size.y = OsList.EDGE * 2.0 + OsList.HEAD + OsList.LINE * 4.0
