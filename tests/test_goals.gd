@@ -128,7 +128,9 @@ func test_an_old_save_with_eight_pcs_gets_no_mail() -> void:
 	var again: GameState = GameState.from_dict(d, s.catalog, s.item_catalog)
 	equal(again.goals_done, ["second_pc", "full_shelf"] as Array[String], "the goals")
 	var events: Array[Dictionary] = []
-	again.happened.connect(func(event: Dictionary) -> void: events.append(event))
+	again.happened.connect(func(event: Dictionary) -> void:
+		if event["type"] != "record":
+			events.append(event))
 	for i: int in 48:
 		again.step_hour()
 	equal(events, [] as Array[Dictionary], "no event")

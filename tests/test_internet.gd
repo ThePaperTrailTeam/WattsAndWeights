@@ -67,7 +67,7 @@ func test_a_fee_with_no_cash() -> void:
 	for i: int in 3 * DAY:
 		s.step_hour()
 	near(s.cash, -7.2, 1e-6, "a debt")
-	equal(events.map(func(e: Dictionary) -> String: return e["type"]), ["cash_negative"], "one warning")
+	equal(events.map(func(e: Dictionary) -> String: return e["type"]), ["cash_negative", "rescue_start"], "one warning")
 	equal(s.line_problem("small"), "You already have the line of Test small.", "the present line")
 	check(s.line_problem("middle").contains("50"), "no money for the installation")
 
@@ -339,7 +339,7 @@ func test_the_goal_of_the_better_line() -> void:
 func _listen(s: GameState) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
 	s.happened.connect(func(event: Dictionary) -> void:
-		if event["type"] != "goal_done":
+		if not event["type"] in ["goal_done", "record"]:
 			events.append(event))
 	return events
 

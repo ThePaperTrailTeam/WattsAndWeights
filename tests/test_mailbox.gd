@@ -272,6 +272,8 @@ func test_a_trip() -> void:
 	var seen: Array[Dictionary] = []
 	var box: Mailbox = s.mailbox
 	s.happened.connect(func(event: Dictionary) -> void:
+		if event["type"] == "record":
+			return
 		equal(box.mails()[-1]["values"], {"watts": event["watts"], "limit": event["limit"]},
 				"the values of the event")
 		seen.append(event))

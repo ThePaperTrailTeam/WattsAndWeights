@@ -535,10 +535,10 @@ func test_the_game_continues_with_negative_cash() -> void:
 	s.catalog.add(TestParts.make("gpu", {"id": "cheap", "price": 1, "launch": "2019-01-01"}))
 	_add(s)
 	s.cash = 0.01
-	_steps(s, 1000)
-	equal(s.hour, 1000, "1,000 hours")
+	_steps(s, Rescue.HOURS - 1)
+	equal(s.hour, Rescue.HOURS - 1, "the hours before the help")
 	check(s.cash < 0.0, "negative cash")
-	equal(_events.size(), 1, "one event")
+	equal(_count("cash_negative"), 1, "one event")
 	equal(_events[0]["type"], "cash_negative", "type")
 	equal(_events[0]["cash"], -1, "a whole number below zero")
 	check(s.buy("cheap") != "", "no purchase")
@@ -554,13 +554,13 @@ func test_negative_cash_can_come_again_after_it_was_above_zero() -> void:
 	s.sell_part("junk")
 	check(s.cash < 0.0, "still negative")
 	_steps(s, 24)
-	equal(_events.size(), 1, "no second event while the cash stays below zero")
+	equal(_count("cash_negative"), 1, "no second event while the cash stays below zero")
 	s.sell_machine(s.machines[0].id)
 	check(s.cash > 0.0, "above zero")
 	_add(s)
 	s.cash = 0.0
 	_steps(s, 24)
-	equal(_events.size(), 2, "a second event")
+	equal(_count("cash_negative"), 2, "a second event")
 
 
 func test_first_model_pays() -> void:
@@ -614,6 +614,11 @@ func _strong(count: int) -> GameState:
 	return s
 
 
+## The number of events of one type.
+func _count(type: String) -> int:
+	return _events.filter(func(event: Dictionary) -> bool: return event["type"] == type).size()
+
+
 func _steps(s: GameState, count: int) -> void:
 	for i: int in count:
 		s.step_hour()
@@ -623,9 +628,9 @@ func _state() -> GameState:
 	var s: GameState = GameState.create(Catalog.new(), 1, null, TestLines.unlimited())
 	s.cash = 1000.0
 	s.changed.connect(func() -> void: _changed += 1)
-	# The goals have tests of their own.
+	# The goals and the achievements have tests of their own.
 	s.happened.connect(func(event: Dictionary) -> void:
-		if event["type"] != "goal_done":
+		if not event["type"] in ["goal_done", "record"]:
 			_events.append(event))
 	return s
 
