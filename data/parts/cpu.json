@@ -1242,5 +1242,47 @@
 			"socket": "sTR5",
 			"cores": 64
 		}
+	},
+	{
+		"id": "core_i5_10600k",
+		"type": "cpu",
+		"name": "Core i5-10600K",
+		"maker": "Intel",
+		"launch": "2020-05-20",
+		"price": 262,
+		"watts": 125,
+		"source": "https://en.wikipedia.org/wiki/List_of_Intel_processors",
+		"specs": {
+			"socket": "LGA1200",
+			"cores": 6
+		}
+	},
+	{
+		"id": "core_i7_11700k",
+		"type": "cpu",
+		"name": "Core i7-11700K",
+		"maker": "Intel",
+		"launch": "2021-03-30",
+		"price": 399,
+		"watts": 125,
+		"source": "https://en.wikipedia.org/wiki/List_of_Intel_processors",
+		"specs": {
+			"socket": "LGA1200",
+			"cores": 8
+		}
+	},
+	{
+		"id": "core_i9_11900k",
+		"type": "cpu",
+		"name": "Core i9-11900K",
+		"maker": "Intel",
+		"launch": "2021-03-30",
+		"price": 539,
+		"watts": 125,
+		"source": "https://en.wikipedia.org/wiki/List_of_Intel_processors",
+		"specs": {
+			"socket": "LGA1200",
+			"cores": 8
+		}
 	}
 ]
