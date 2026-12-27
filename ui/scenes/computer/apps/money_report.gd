@@ -53,17 +53,22 @@ static func cash_by_day(state: GameState) -> PackedFloat64Array:
 
 ## The kinds of money that this company has. The office has a rent only after the move, and the API
 ## and the power contract come with the hall. The loan shows while it runs, and while the ledger has some of its money.
+## A company with a hall has so many kinds that a kind with no money in the ledger does not show.
 static func kinds(state: GameState) -> Array[String]:
 	return Ledger.KINDS.filter(func(kind: String) -> bool:
 		return not kind in ["office", "contracts", "penalties", "wages"] or state.has_office()) \
 			.filter(func(kind: String) -> bool: return not kind in ["api", "power"] or state.has_hall()) \
-			.filter(func(kind: String) -> bool: return not kind in ["interest", "capital"] or has_bank_money(state))
+			.filter(func(kind: String) -> bool: return not kind in ["interest", "capital"] or has_bank_money(state)) \
+			.filter(func(kind: String) -> bool: return not state.has_hall() or kind in ["interest", "capital"] or _has_money(state, kind))
 
 
 ## True if the company has a loan, or if the ledger has money of one.
 static func has_bank_money(state: GameState) -> bool:
-	return state.bank.has_loan() or Array(state.ledger.days()).any(func(day: int) -> bool:
-		return state.ledger.day_total(day, "capital") != 0.0 or state.ledger.day_total(day, "interest") != 0.0)
+	return state.bank.has_loan() or _has_money(state, "capital") or _has_money(state, "interest")
+
+
+static func _has_money(state: GameState, kind: String) -> bool:
+	return Array(state.ledger.days()).any(func(day: int) -> bool: return state.ledger.day_total(day, kind) != 0.0)
 
 
 ## The machines that earn money now. The users share the machines, so each one that serves

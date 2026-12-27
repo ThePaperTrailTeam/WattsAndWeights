@@ -126,6 +126,17 @@ func test_the_finances_show_the_loan_only_if_there_is_one() -> void:
 	check(not "capital" in MoneyReport.kinds(s), "after 90 days it is gone")
 
 
+func test_a_company_with_a_hall_does_not_see_the_kinds_with_no_money() -> void:
+	var s: GameState = _state(3000.0)
+	check(s.has_hall(), "a hall")
+	check(not "repairs" in MoneyReport.kinds(s), "no repair")
+	s.ledger.add(s.hour / 24, "repairs", 80.0)
+	check("repairs" in MoneyReport.kinds(s), "one repair")
+	for kind: String in Ledger.KINDS:
+		s.ledger.add(s.hour / 24, kind, 1.0)
+	equal(MoneyReport.kinds(s), Ledger.KINDS, "all kinds")
+
+
 func _earn(s: GameState, profit: float) -> void:
 	s.ledger = Ledger.new()
 	for day: int in GameState.PROFIT_DAYS:
