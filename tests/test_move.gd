@@ -104,7 +104,7 @@ func test_the_mail_of_the_offer_pays_for_the_move() -> void:
 	app.show_entry(_id(s, "story_01"))
 	check(not app.rent_button.visible, "another mail has no key")
 	s.cash = 10.0
-	app.show_entry(_id(s, Mailbox.KEPT))
+	app.show_entry(_id(s, Mailbox.OFFICE_OFFER))
 	check(app.rent_button.visible and app.rent_button.disabled, "no money")
 	check(app.rent_reason.visible and not app.rent_reason.text.is_empty(), "the reason")
 	s.cash = Site.MOVE_PRICE
@@ -128,7 +128,7 @@ func _is_offer(event: Dictionary) -> bool:
 
 func _offers(s: GameState) -> int:
 	return s.mailbox.mails().filter(
-			func(mail: Dictionary) -> bool: return mail["key"] == Mailbox.KEPT).size()
+			func(mail: Dictionary) -> bool: return mail["key"] == Mailbox.OFFICE_OFFER).size()
 
 
 func _id(s: GameState, key: String) -> String:

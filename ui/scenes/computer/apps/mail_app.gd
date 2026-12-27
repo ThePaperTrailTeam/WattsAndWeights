@@ -99,7 +99,7 @@ func text_of(mail: Dictionary) -> Dictionary:
 
 ## The key for the move is there with the text of the offer, until the player has the office.
 func _show_offer() -> void:
-	var is_offer: bool = _shown == Mailbox.KEPT and _state != null and not _state.has_office()
+	var is_offer: bool = _shown == Mailbox.OFFICE_OFFER and _state != null and not _state.has_office()
 	rent_button.visible = is_offer
 	rent_reason.visible = false
 	if not is_offer:

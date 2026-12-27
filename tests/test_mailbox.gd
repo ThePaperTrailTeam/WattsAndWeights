@@ -37,17 +37,21 @@ func test_it_keeps_60_mails() -> void:
 	equal([mails[0]["hour"], mails[-1]["hour"]], [10, 69], "the oldest mails are gone")
 
 
-## The player pays for the office in this mail.
-func test_it_never_removes_the_offer_of_the_office() -> void:
+## The player pays for a place in each of these mails.
+func test_it_never_removes_the_offer_of_a_place() -> void:
 	var box: Mailbox = Mailbox.create(1)
 	box.add("item", {}, 0)
-	box.add(Mailbox.KEPT, {}, 1)
-	for i: int in 130:
+	box.add(Mailbox.OFFICE_OFFER, {}, 1)
+	for i: int in 30:
 		box.add("item", {}, 2 + i)
+	box.add(Mailbox.HALL_OFFER, {}, 32)
+	for i: int in 100:
+		box.add("item", {}, 33 + i)
 	var mails: Array[Dictionary] = box.mails()
 	equal(mails.size(), 60, "60 mails")
-	equal([mails[0]["key"], mails[0]["hour"]], [Mailbox.KEPT, 1], "the offer stays")
-	equal([mails[1]["hour"], mails[-1]["hour"]], [73, 131], "the other old mails are gone")
+	equal([mails[0]["key"], mails[0]["hour"]], [Mailbox.OFFICE_OFFER, 1], "the first offer stays")
+	equal([mails[1]["key"], mails[1]["hour"]], [Mailbox.HALL_OFFER, 32], "the second offer stays")
+	equal([mails[2]["hour"], mails[-1]["hour"]], [75, 132], "the other old mails are gone")
 
 
 func test_a_change_from_outside_does_not_change_a_mail() -> void:
