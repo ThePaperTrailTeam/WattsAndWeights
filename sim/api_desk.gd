@@ -20,7 +20,7 @@ const USERS_PER_POINT: float = 100.0
 const START: float = 300.0
 ## The customers grow by this part each day at the market price. Half of the price brings them four times as
 ## fast, up to `FASTEST`, so a low price fills a new hall, and a higher one earns more in a full hall.
-const GROWTH: float = 0.012
+const GROWTH: float = 0.006
 const SLOWEST: float = 0.4
 const FASTEST: float = 3.0
 ## The customers stay away faster above the market price than they come below it.
