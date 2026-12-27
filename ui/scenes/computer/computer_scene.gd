@@ -41,6 +41,7 @@ var internet: InternetApp
 var network: NetworkApp
 var contracts: ContractsApp
 var people: PeopleApp
+var plans: PlansApp
 var goals: GoalsApp
 var display: DisplayApp
 ## The programs of the store, by the id of the item.
@@ -112,6 +113,9 @@ func _init() -> void:
 	_add_app(contracts)
 	people = PeopleApp.new()
 	_add_app(people)
+	plans = PlansApp.new()
+	plans.ordered.connect(func() -> void: shopping.emit())
+	_add_app(plans)
 	goals = GoalsApp.new()
 	_add_app(goals)
 	desktop.saver.ended.connect(_on_saver_ended)
@@ -288,10 +292,11 @@ func _show_looks() -> void:
 		OsCursor.use(cursor_id)
 
 
-## Each program that the player owns is on the computer. The ones of the office come with the office, and the second monitor gives space.
+## Each program that the player owns is on the computer. The ones of the office and of the hall come with their place, and the second monitor gives space.
 func _use_items() -> void:
 	for app: OsApp in [network, contracts, people] as Array[OsApp]:
 		desktop.set_installed(app.app_id, _state.has_office())
+	desktop.set_installed(plans.app_id, _state.has_hall())
 	for id: String in programs:
 		desktop.set_installed(id, _state.items.has(id))
 	var count: int = MORE_WINDOWS if _state.items.has("desk_monitor") else WINDOWS
