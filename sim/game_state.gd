@@ -231,7 +231,8 @@ func _no_site(site_id: String) -> String:
 func step_hour() -> void:
 	# A run that ends in this hour used its power for the full hour.
 	for machine: Machine in machines:
-		JobRules._check_supply(self, machine)
+		if machine.is_overloaded():
+			JobRules._check_supply(self, machine)
 	var watts: float = 0.0
 	for site: Site in sites:
 		watts += PowerRules._step_racks_power(self, site) if site.has_racks() else PowerRules._step_power(self)

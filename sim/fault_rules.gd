@@ -12,6 +12,9 @@ extends RefCounted
 ## The faults and the power cuts of the places with racks, at the end of the hour.
 static func _step_faults(state: GameState) -> void:
 	var count: int = state._events.size()
+	# The loop reads each PC, so it does not ask the state for these values each time.
+	var seed_value: int = state.rng.seed
+	var hour: int = state.hour
 	for site: Site in state.sites:
 		if not site.has_racks():
 			continue
@@ -19,7 +22,7 @@ static func _step_faults(state: GameState) -> void:
 			_step_hall_power(state, site)
 		_step_cut(state, site)
 		for machine: Machine in state.machines:
-			if machine.site_id == site.id and machine.is_on and FaultBook.is_fault(state.rng.seed, machine.id, state.hour):
+			if machine.site_id == site.id and machine.is_on and FaultBook.is_fault(seed_value, machine.id, hour):
 				_break_part(state, machine)
 	if state._events.size() > count:
 		state._set_rates(state._all_watts(), state._user_limit())
