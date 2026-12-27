@@ -254,12 +254,7 @@ static func from_dict(d: Dictionary, parts: Catalog, shop: ItemCatalog = null,
 	for entry: Dictionary in read.dictionaries(d, "models"):
 		state.models.append(_model_from_dict(entry, read))
 	for entry: Dictionary in read.dictionaries(d, "runs"):
-		var run: TrainingRun = TrainingRun.new()
-		run.model = _model_from_dict(read.dictionary(entry, "model"), read)
-		run.machine_ids = read.integers(entry, "machines", 1, MAX_COUNT)
-		run.total_hours = read.number(entry, "total_hours", 0.0, INF)
-		run.done_hours = read.number(entry, "done_hours", 0.0, INF)
-		state.runs.append(run)
+		state.runs.append(_run_from_dict(entry, read))
 	state.text_memory = read.dictionary(d, "text_memory").duplicate(true)
 	state._read_items(d, read)
 	state.mailbox = Mailbox.from_dict(read.dictionary(d, "mailbox"), state.hour, read)
@@ -872,20 +867,30 @@ func training_problem(machine_id: int, name: String, params_b: float, tokens_b: 
 			problem = _job_problem(id)
 	if not problem.is_empty():
 		return problem
+	problem = _model_problem(name, params_b, tokens_b)
+	if not problem.is_empty():
+		return problem
+	for id: int in ids:
+		problem = _runfit_problem(name.strip_edges(), params_b, tokens_b, find_machine(id))
+		if not problem.is_empty():
+			return problem
+	return _hours_problem(params_b, tokens_b, ids)
+
+
+## Why no machine at all can train such a model, or an empty text.
+static func _model_problem(name: String, params_b: float, tokens_b: float) -> String:
 	if name.strip_edges().is_empty():
 		return "Give the model a name."
 	if not (is_finite(params_b) and params_b > 0.0):
 		return "The size of the model must be a number above zero."
 	if not (is_finite(tokens_b) and tokens_b > 0.0):
 		return "The number of tokens must be above zero."
-	for id: int in ids:
-		problem = _runfit_problem(name.strip_edges(), params_b, tokens_b, find_machine(id))
-		if not problem.is_empty():
-			return problem
-	var hours: float = ModelMath.train_hours(params_b, tokens_b, team_tflops(ids))
-	if not (is_finite(hours) and hours > 0.0):
-		return "This run is too long or too short to calculate."
 	return ""
+
+
+func _hours_problem(params_b: float, tokens_b: float, ids: Array[int]) -> String:
+	var hours: float = ModelMath.train_hours(params_b, tokens_b, team_tflops(ids))
+	return "" if is_finite(hours) and hours > 0.0 else "This run is too long or too short to calculate."
 
 
 ## Why the memory or the drives of this machine are too small for a run. Each PC of a run holds the
@@ -1029,13 +1034,8 @@ func start_training(machine_id: int, name: String, params_b: float, tokens_b: fl
 	var problem: String = training_problem(machine_id, name, params_b, tokens_b, others)
 	if not problem.is_empty():
 		return problem
-	var model: AiModel = AiModel.new()
-	model.id = _take_id()
-	model.name = name.strip_edges()
-	model.params_b = params_b
-	model.tokens_b = tokens_b
 	var run: TrainingRun = TrainingRun.new()
-	run.model = model
+	run.model = _new_model(name, params_b, tokens_b)
 	run.machine_ids = _with(machine_id, others)
 	run.total_hours = ModelMath.train_hours(params_b, tokens_b, team_tflops(run.machine_ids))
 	runs.append(run)
@@ -1043,6 +1043,15 @@ func start_training(machine_id: int, name: String, params_b: float, tokens_b: fl
 	for id: int in run.machine_ids.duplicate():
 		_start_job(find_machine(id), Machine.Job.TRAIN)
 	return _done()
+
+
+func _new_model(name: String, params_b: float, tokens_b: float) -> AiModel:
+	var model: AiModel = AiModel.new()
+	model.id = _take_id()
+	model.name = name.strip_edges()
+	model.params_b = params_b
+	model.tokens_b = tokens_b
+	return model
 
 
 ## Why this machine cannot serve, or an empty text.
@@ -2914,6 +2923,15 @@ static func _run_to_dict(run: TrainingRun) -> Dictionary:
 		"model": _model_to_dict(run.model), "machines": run.machine_ids.duplicate(),
 		"total_hours": run.total_hours, "done_hours": run.done_hours,
 	}
+
+
+static func _run_from_dict(entry: Dictionary, read: Reader) -> TrainingRun:
+	var run: TrainingRun = TrainingRun.new()
+	run.model = _model_from_dict(read.dictionary(entry, "model"), read)
+	run.machine_ids = read.integers(entry, "machines", 1, MAX_COUNT)
+	run.total_hours = read.number(entry, "total_hours", 0.0, INF)
+	run.done_hours = read.number(entry, "done_hours", 0.0, INF)
+	return run
 
 
 static func _machine_from_dict(d: Dictionary, parts: Catalog, read: Reader) -> Machine:
