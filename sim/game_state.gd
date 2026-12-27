@@ -374,50 +374,6 @@ func _no_site(site_id: String) -> String:
 	return "There is no place with the name %s." % site_id if kind == null else "You do not have %s." % kind.a_title
 
 
-## Why the API cannot open now, or an empty text.
-func api_problem() -> String:
-	if not has_hall():
-		return _no_site(Site.HALL)
-	var model: AiModel = live_model()
-	if model == null:
-		return "Release a model first. The API sells its answers."
-	if roundf(model.quality) < ApiDesk.MIN_QUALITY:
-		return "%s has the quality %d. Other companies want %d or more." % [
-				model.name, roundi(model.quality), roundi(ApiDesk.MIN_QUALITY)]
-	if not machines_in(Site.HALL).any(func(machine: Machine) -> bool: return machine.job == Machine.Job.SERVE):
-		return "No PC in the hall serves users. Give one this job first."
-	return ""
-
-
-func open_api() -> String:
-	if api.is_open:
-		return "The API is open."
-	var problem: String = api_problem()
-	if not problem.is_empty():
-		return problem
-	api.open(_live_quality())
-	return _done()
-
-
-## The customers go away after some days, and until then the API can open again for them.
-func close_api() -> String:
-	if not api.is_open:
-		return "The API is closed."
-	api.is_open = false
-	return _done()
-
-
-## The price for each million tokens.
-func set_api_price(value: float) -> String:
-	if not has_hall():
-		return _no_site(Site.HALL)
-	if not (is_finite(value) and value >= ApiDesk.PRICE_MIN and value <= ApiDesk.PRICE_MAX):
-		return "The price must be a number from %s to %s." % [
-			Money.text(ApiDesk.PRICE_MIN), Money.text(ApiDesk.PRICE_MAX)]
-	api.price = value
-	return _done()
-
-
 ## Moves the game by one hour.
 func step_hour() -> void:
 	# A run that ends in this hour used its power for the full hour.
@@ -430,7 +386,7 @@ func step_hour() -> void:
 	# The rooms are the same for the users and for the rentals, so the step reads them one time.
 	_read_rooms()
 	ContractRules._step_contracts(self)
-	_step_api()
+	ApiRules._step_api(self)
 	var limit: float = minf(minf(target_users(), _capacity_now()), line_users())
 	users = Market.next_users(users, limit, buff("user_growth"))
 	_step_money(watts, limit, JobRules._rent_now(self))
@@ -439,7 +395,7 @@ func step_hour() -> void:
 		_send_bill()
 		_send_story()
 		_send_new_cards()
-		_end_api_day()
+		ApiRules._end_api_day(self)
 		_check_goals()
 	if hour % 24 == DELIVERY_HOUR:
 		SiteRules._offer_office(self)
@@ -488,7 +444,7 @@ func _capacity_now() -> float:
 	if model == null:
 		return 0.0
 	var of_racks: float = _racks_capacity()
-	return _capacity_in(Site.GARAGE) + of_racks - ContractRules._contract_users_now(self, of_racks) - _api_users_now()
+	return _capacity_in(Site.GARAGE) + of_racks - ContractRules._contract_users_now(self, of_racks) - ApiRules._api_users_now(self)
 
 
 ## The users that all PCs in racks can serve now: those of the office and of the hall together.
@@ -597,84 +553,6 @@ func has_hall() -> bool:
 
 func _live_quality() -> float:
 	return 0.0 if live_model() == null else live_model().quality
-
-
-# ---------------------------------------------------------------- the API
-
-## The users of the API that the hall can serve now. The contracts work in the office first, and the hall
-## holds the ones that do not fit there.
-func api_room() -> float:
-	if live_model() == null or not has_hall():
-		return 0.0
-	_read_rooms()
-	return _api_room_now()
-
-
-## The users of the API that the hall serves now.
-func api_users() -> float:
-	return minf(api.demand(hour), api_room()) if api.is_open else 0.0
-
-
-## The money of one hour with the requests of now. It changes with the hour of the day.
-func api_money_per_hour() -> float:
-	return ApiDesk.income(api_users(), api.price)
-
-
-## The money of a full day and night with the customers, the price, and the servers of now.
-func api_money_per_day() -> float:
-	if not api.is_open:
-		return 0.0
-	var rooms: PackedFloat64Array = api_rooms()
-	var total: float = 0.0
-	for of_day: int in ApiDesk.DAY:
-		total += ApiDesk.income(minf(api.demand(of_day), rooms[of_day]), api.price)
-	return total
-
-
-## The users of the API that the hall can serve in each hour of a day. At night, some racks can train.
-func api_rooms() -> PackedFloat64Array:
-	var rooms: PackedFloat64Array = PackedFloat64Array()
-	rooms.resize(ApiDesk.DAY)
-	rooms.fill(api_room())
-	if shift_plan.shifts.any(func(one: ShiftPlan.Shift) -> bool: return one.run != null):
-		var outlook: ShiftOutlook = ShiftOutlook.of(self)
-		for of_day: int in ApiDesk.DAY:
-			rooms[of_day] = outlook.api_room(of_day)
-	return rooms
-
-
-func _api_room_now() -> float:
-	var hall: float = _capacity_in(Site.HALL)
-	var others: float = 0.0
-	for site: Site in sites:
-		if site.has_racks() and site.id != Site.HALL:
-			others += _capacity_in(site.id)
-	return hall - maxf(ContractRules._contract_users_now(self, others + hall) - others, 0.0)
-
-
-func _api_users_now() -> float:
-	return minf(api.demand(hour), _api_room_now()) if api.is_open else 0.0
-
-
-## One hour of the API: its requests, and their money.
-func _step_api() -> void:
-	if not has_hall():
-		return
-	var room: float = 0.0
-	if api.is_open and live_model() != null:
-		room = _api_room_now()
-	var answered: float = minf(api.demand(hour), room)
-	var money: float = ApiDesk.income(answered, api.price)
-	api.record(hour, answered, room, money)
-	if money > 0.0:
-		_pay("api", money)
-
-
-func _end_api_day() -> void:
-	if api.is_open or api.reach > 0.0:
-		var part: float = api.answered()
-		if api.end_day(_live_quality()):
-			_events.append({"type": "api_slow", "part": roundi(part * 100.0)})
 
 
 # ---------------------------------------------------------------- the bank
@@ -1884,3 +1762,41 @@ func sign_contract(id: int) -> String:
 
 func decline_contract(id: int) -> String:
 	return ContractRules.decline_contract(self, id)
+
+
+# ---------------------------------------------------------------- the API: `ApiRules`
+
+func api_problem() -> String:
+	return ApiRules.api_problem(self)
+
+
+func open_api() -> String:
+	return ApiRules.open_api(self)
+
+
+func close_api() -> String:
+	return ApiRules.close_api(self)
+
+
+func set_api_price(value: float) -> String:
+	return ApiRules.set_api_price(self, value)
+
+
+func api_room() -> float:
+	return ApiRules.api_room(self)
+
+
+func api_users() -> float:
+	return ApiRules.api_users(self)
+
+
+func api_money_per_hour() -> float:
+	return ApiRules.api_money_per_hour(self)
+
+
+func api_money_per_day() -> float:
+	return ApiRules.api_money_per_day(self)
+
+
+func api_rooms() -> PackedFloat64Array:
+	return ApiRules.api_rooms(self)
