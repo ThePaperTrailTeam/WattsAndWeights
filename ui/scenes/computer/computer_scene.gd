@@ -41,6 +41,7 @@ var internet: InternetApp
 var network: NetworkApp
 var contracts: ContractsApp
 var people: PeopleApp
+var research: ResearchApp
 var plans: PlansApp
 var api: ApiApp
 var bank: BankApp
@@ -117,6 +118,8 @@ func _init() -> void:
 	_add_app(contracts)
 	people = PeopleApp.new()
 	_add_app(people)
+	research = ResearchApp.new()
+	_add_app(research)
 	plans = PlansApp.new()
 	plans.ordered.connect(func() -> void: shopping.emit())
 	_add_app(plans)
@@ -307,7 +310,7 @@ func _show_looks() -> void:
 
 ## Each program that the player owns is on the computer. The ones of the office and of the hall come with their place, and the second monitor gives space.
 func _use_items() -> void:
-	for app: OsApp in [network, contracts, people] as Array[OsApp]:
+	for app: OsApp in [network, contracts, people, research] as Array[OsApp]:
 		desktop.set_installed(app.app_id, _state.has_office())
 	for app: OsApp in [plans, api, power] as Array[OsApp]:
 		desktop.set_installed(app.app_id, _state.has_hall())

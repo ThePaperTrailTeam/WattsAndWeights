@@ -14,7 +14,7 @@
 	{
 		"id": "checkpoints",
 		"branch": "training",
-		"name": "Memory checkpoints",
+		"name": "Checkpoints",
 		"cost": 20,
 		"about": "The run forgets its middle steps and calculates them again. People do the same with names.",
 		"effects": {
@@ -268,7 +268,7 @@
 	{
 		"id": "aisles",
 		"branch": "machines",
-		"name": "A cold side and a warm side",
+		"name": "Cold and warm aisles",
 		"cost": 80,
 		"about": "All servers look in the same direction. It is much cooler, and a little like a church.",
 		"effects": {
