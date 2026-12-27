@@ -281,12 +281,26 @@ for each real part.
 | RTX A and RTX Ada (workstation) | 0.24 |
 | RX 6000 | 0.30 |
 | RX 7000 | 0.18 |
+| A100 (server) | 0.154 |
 
   From the RTX 30 and the RX 7000 on, the value is lower, because the makers count
   operations that a card seldom does at the same time.
   A workstation card has the same chips as the RTX 30 and RTX 40 cards.
-- **Server cards:** a card with no fan of its own is not in the garage. It needs a case that
-  blows air through it, and the garage has no such case.
+  The A100 has special units for training, so its speed is the number for these units
+  (TF32), 156 TFLOPS. Its usual number, 19.5 TFLOPS, is less than the 24 TFLOPS of work that
+  the card does in the game, and no efficiency is more than 1.
+- **Server parts:** a server part is for the data center only. The shop of the garage and the
+  office does not show it. A server case, a card with no fan, and each part with the field
+  `server` are server parts.
+- **Server cards:** a card with no fan of its own needs a case that blows air through it.
+  Only a server case does this.
+- **Power supplies:** a server case has places for one or two power supplies. Their watts add
+  up. Each other case holds one.
+- **Drives of a server:** the page of the two server cases gives no holder for a drive. Two
+  drives lie on the bottom sheet.
+- **Estimated prices:** the makers of server parts give few prices. These prices come from
+  shops and from the news: the A100, the two server cases, the ROMED8-2T, and the two RDIMM
+  kits of Samsung.
 
 - **Start:** the shop shows the parts of the guide first until the player has a PC.
 - **On sale:** the shop hides a part before its launch date. A mail tells the player about
