@@ -16,7 +16,7 @@ static func training_problem(state: GameState, machine_id: int, name: String, pa
 	var problem: String = _team_problem(state, ids)
 	for id: int in ids:
 		if problem.is_empty():
-			problem = state._job_problem(id)
+			problem = JobRules._job_problem(state, id)
 	if not problem.is_empty():
 		return problem
 	problem = _model_problem(name, params_b, tokens_b)
@@ -48,7 +48,7 @@ static func _hours_problem(state: GameState, params_b: float, tokens_b: float, i
 ## Why the memory or the drives of this machine are too small for a run. Each PC of a run holds the
 ## full model and all of its text.
 static func _runfit_problem(state: GameState, name: String, params_b: float, tokens_b: float, machine: Machine) -> String:
-	var problem: String = GameState._memory_problem(name, "train", ModelMath.train_memory_gb(params_b), machine)
+	var problem: String = JobRules._memory_problem(name, "train", ModelMath.train_memory_gb(params_b), machine)
 	if not problem.is_empty():
 		return problem
 	if tokens_b > machine.most_tokens_b():
@@ -136,14 +136,14 @@ static func team_mates(state: GameState, machine_id: int) -> Array[int]:
 	var site: Site = state.find_site(state.find_machine(machine_id).site_id)
 	if site.has_racks():
 		for machine: Machine in state.machines_in(site.id):
-			if machine.id != machine_id and state._job_problem(machine.id).is_empty():
+			if machine.id != machine_id and JobRules._job_problem(state, machine.id).is_empty():
 				ids.append(machine.id)
 	return ids
 
 
 ## Why this machine cannot join the run of this model, or an empty text.
 static func join_problem(state: GameState, machine_id: int, model_id: int) -> String:
-	var problem: String = state._job_problem(machine_id)
+	var problem: String = JobRules._job_problem(state, machine_id)
 	if not problem.is_empty():
 		return problem
 	var run: TrainingRun = _run_of(state, model_id)
@@ -166,7 +166,7 @@ static func join_training(state: GameState, machine_id: int, model_id: int) -> S
 	var run: TrainingRun = _run_of(state, model_id)
 	run.machine_ids.append(machine_id)
 	_read_run(state, run)
-	state._start_job(state.find_machine(machine_id), Machine.Job.TRAIN)
+	JobRules._start_job(state, state.find_machine(machine_id), Machine.Job.TRAIN)
 	return state._done()
 
 
@@ -196,7 +196,7 @@ static func start_training(state: GameState, machine_id: int, name: String, para
 	state.runs.append(run)
 	# A machine with a weak supply leaves the run at once, so the loop reads a copy.
 	for id: int in run.machine_ids.duplicate():
-		state._start_job(state.find_machine(id), Machine.Job.TRAIN)
+		JobRules._start_job(state, state.find_machine(id), Machine.Job.TRAIN)
 	return state._done()
 
 
@@ -250,7 +250,7 @@ static func _finish_run(state: GameState, run: TrainingRun) -> void:
 	state.models.append(model)
 	state.runs.erase(run)
 	for id: int in run.machine_ids:
-		state._end_job(state.find_machine(id))
+		JobRules._end_job(state, state.find_machine(id))
 	state._events.append({
 		"type": "training_done", "name": model.name, "quality": roundi(model.quality),
 		"model_id": model.id,

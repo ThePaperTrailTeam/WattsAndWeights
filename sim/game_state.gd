@@ -380,98 +380,6 @@ func _no_site(site_id: String) -> String:
 	return "There is no place with the name %s." % site_id if kind == null else "You do not have %s." % kind.a_title
 
 
-## Why this machine cannot serve, or an empty text.
-func serve_problem(machine_id: int) -> String:
-	var problem: String = _job_problem(machine_id)
-	if not problem.is_empty():
-		return problem
-	var model: AiModel = live_model()
-	if model == null:
-		return "You must release a model first."
-	if find_machine(machine_id).site_id == Site.GARAGE and ports_used() >= ports():
-		return "The router has no free port. Buy a network switch in the store, or stop a PC that serves."
-	return fit_problem(model, find_machine(machine_id))
-
-
-## If the power supply is too small, the command succeeds, but the machine turns off at once
-## with the event `supply_overload`.
-func serve(machine_id: int) -> String:
-	var problem: String = serve_problem(machine_id)
-	if not problem.is_empty():
-		return problem
-	_start_job(find_machine(machine_id), Machine.Job.SERVE)
-	return _done()
-
-
-## Why this machine cannot rent its card out, or an empty text.
-func rent_problem(machine_id: int) -> String:
-	var machine: Machine = find_machine(machine_id)
-	if machine != null and not machine.has_card():
-		return "%s has no graphics card to rent out." % machine.name
-	return _job_problem(machine_id)
-
-
-## A company uses the card until `stop`. If the power supply is too small, the command succeeds,
-## but the machine turns off at once with the event `supply_overload`.
-func rent_out(machine_id: int) -> String:
-	var problem: String = rent_problem(machine_id)
-	if not problem.is_empty():
-		return problem
-	_start_job(find_machine(machine_id), Machine.Job.RENT)
-	return _done()
-
-
-## The money that all rentals give in one hour now. A hot machine gives less.
-func rent_per_hour() -> float:
-	_read_rooms()
-	return _rent_now()
-
-
-func _rent_now() -> float:
-	var total: float = 0.0
-	for machine: Machine in machines:
-		if machine.is_on and machine.job == Machine.Job.RENT:
-			total += Market.rent(machine.work_tflops()) \
-					* RoomPower.speed_factor(machine.temperature(find_site(machine.site_id).room_c))
-	return total
-
-
-## Why this model cannot go on sale, or an empty text.
-func release_problem(model_id: int) -> String:
-	var model: AiModel = find_model(model_id)
-	if model == null:
-		return "There is no model with the number %d." % model_id
-	if model_id == live_model_id:
-		return "%s is already released." % model.name
-	for machine: Machine in machines:
-		# A server that trains at night serves again in the morning.
-		if machine.job == Machine.Job.SERVE or find_run(machine.id) != null and shift_plan.is_on_shift(self, machine):
-			var problem: String = fit_problem(model, machine)
-			if not problem.is_empty():
-				return problem + " You must stop this machine first."
-	for one: Contract in signed_contracts():
-		if roundf(model.quality) < float(one.quality):
-			return "%s has the quality %d. A contract needs %d." % [model.name, roundi(model.quality), one.quality]
-	return ""
-
-
-## Puts a model on sale in place of the old one. The machines that serve continue.
-func release(model_id: int) -> String:
-	var problem: String = release_problem(model_id)
-	if not problem.is_empty():
-		return problem
-	live_model_id = model_id
-	return _done()
-
-
-func set_price(value: float) -> String:
-	if not (is_finite(value) and value >= PRICE_MIN and value <= PRICE_MAX):
-		return "The price must be a number from %s to %s." % [
-			Money.text(PRICE_MIN), Money.text(PRICE_MAX)]
-	price = value
-	return _done()
-
-
 ## Why the API cannot open now, or an empty text.
 func api_problem() -> String:
 	if not has_hall():
@@ -513,17 +421,6 @@ func set_api_price(value: float) -> String:
 		return "The price must be a number from %s to %s." % [
 			Money.text(ApiDesk.PRICE_MIN), Money.text(ApiDesk.PRICE_MAX)]
 	api.price = value
-	return _done()
-
-
-## Ends the job of a machine. A run that is not complete gives no model.
-func stop(machine_id: int) -> String:
-	var machine: Machine = find_machine(machine_id)
-	if machine == null:
-		return MachineRules._no_machine(self, machine_id)
-	if machine.job == Machine.Job.IDLE:
-		return "%s has no job to stop." % machine.name
-	_end_job(machine)
 	return _done()
 
 
@@ -704,7 +601,7 @@ func reset_breaker(site_id: String = Site.GARAGE, rack: int = 0) -> String:
 func step_hour() -> void:
 	# A run that ends in this hour used its power for the full hour.
 	for machine: Machine in machines:
-		_check_supply(machine)
+		JobRules._check_supply(self, machine)
 	var watts: float = 0.0
 	for site: Site in sites:
 		watts += _step_racks_power(site) if site.has_racks() else _step_power()
@@ -715,7 +612,7 @@ func step_hour() -> void:
 	_step_api()
 	var limit: float = minf(minf(target_users(), _capacity_now()), line_users())
 	users = Market.next_users(users, limit, buff("user_growth"))
-	_step_money(watts, limit, _rent_now())
+	_step_money(watts, limit, JobRules._rent_now(self))
 	hour += 1
 	if hour % 24 == 0:
 		_send_bill()
@@ -1282,7 +1179,7 @@ func serve_copies(plan_id: int) -> String:
 		return problem
 	for machine: Machine in copies_of(plan_book.find(plan_id)):
 		if machine.job == Machine.Job.IDLE and serve_problem(machine.id).is_empty():
-			_start_job(machine, Machine.Job.SERVE)
+			JobRules._start_job(self, machine, Machine.Job.SERVE)
 	return _done()
 
 
@@ -1303,7 +1200,7 @@ func stop_copies(plan_id: int) -> String:
 		return problem
 	for machine: Machine in copies_of(plan_book.find(plan_id)):
 		if machine.job == Machine.Job.SERVE:
-			_end_job(machine)
+			JobRules._end_job(self, machine)
 	return _done()
 
 
@@ -2120,82 +2017,6 @@ func _price_text(name: String, amount: float) -> String:
 		name, Money.text(amount), Money.missing(amount, cash)]
 
 
-## Why this machine cannot start a job, or an empty text.
-func _job_problem(machine_id: int) -> String:
-	var machine: Machine = find_machine(machine_id)
-	if machine == null:
-		return MachineRules._no_machine(self, machine_id)
-	if machine.job != Machine.Job.IDLE:
-		return "%s is busy. You must stop it first." % machine.name
-	if not machine.has_card():
-		return "%s has no graphics card, so it cannot train or serve a model." % machine.name
-	if not machine.dead_part.is_empty():
-		return "A part of %s is dead: %s. Change it first." % [machine.name, catalog.find(machine.dead_part).name]
-	if not has_power(machine):
-		if find_site(machine.site_id).is_cut():
-			return "The street has no power now."
-		return "The breaker is off. Reset it first."
-	return ""
-
-
-## Why the machine cannot hold the model to serve it, or an empty text.
-func fit_problem(model: AiModel, machine: Machine) -> String:
-	return _memory_problem(model.name, "serve", ModelMath.serve_memory_gb(model.params_b), machine)
-
-
-func _start_job(machine: Machine, job: Machine.Job) -> void:
-	machine.is_on = true
-	machine.job = job
-	_check_supply(machine)
-
-
-## A run goes on with its other machines. With no machine, it ends.
-func _end_job(machine: Machine) -> void:
-	machine.job = Machine.Job.IDLE
-	var run: TrainingRun = find_run(machine.id)
-	if run == null:
-		return
-	run.machine_ids.erase(machine.id)
-	if run.machine_ids.is_empty():
-		runs.erase(run)
-	else:
-		TrainingRules._read_run(self, run)
-
-
-func _check_supply(machine: Machine) -> void:
-	if not machine.is_overloaded():
-		return
-	_end_job(machine)
-	machine.is_on = false
-	_events.append({
-		"type": "supply_overload", "machine": machine.name,
-		"watts": ceili(machine.load_watts), "capacity": floori(machine.supply_watts),
-	})
-
-
-## The need of each memory that is too small for the work, or an empty text. A need is rounded
-## up, so it never looks equal to the memory of the machine.
-static func _memory_problem(model_name: String, work: String, needed: float,
-		machine: Machine) -> String:
-	var needs: PackedStringArray = PackedStringArray()
-	var has: PackedStringArray = PackedStringArray()
-	if needed > machine.memory_gb:
-		needs.append("%.1f GB of card memory" % _rounded_up(needed))
-		has.append("%.1f GB" % machine.memory_gb)
-	var pc_needed: float = needed * ModelMath.PC_GB_FOR_CARD_GB
-	if pc_needed > machine.pc_memory_gb:
-		needs.append("%.1f GB of PC memory" % _rounded_up(pc_needed))
-		has.append("%.1f GB" % machine.pc_memory_gb)
-	if needs.is_empty():
-		return ""
-	return "%s needs %s to %s, but %s has %s." % [
-		model_name, " and ".join(needs), work, machine.name, " and ".join(has)]
-
-
-static func _rounded_up(gigabytes: float) -> float:
-	return ceilf(gigabytes * 10.0 - 0.0001) / 10.0
-
-
 ## The end of each command that succeeds.
 func _done() -> String:
 	_set_rates(_all_watts(), _user_limit())
@@ -2720,3 +2541,45 @@ func start_training(machine_id: int, name: String, params_b: float, tokens_b: fl
 
 func run_speed(run: TrainingRun) -> float:
 	return TrainingRules.run_speed(self, run)
+
+
+# ---------------------------------------------------------------- the jobs: `JobRules`
+
+func serve_problem(machine_id: int) -> String:
+	return JobRules.serve_problem(self, machine_id)
+
+
+func serve(machine_id: int) -> String:
+	return JobRules.serve(self, machine_id)
+
+
+func rent_problem(machine_id: int) -> String:
+	return JobRules.rent_problem(self, machine_id)
+
+
+func rent_out(machine_id: int) -> String:
+	return JobRules.rent_out(self, machine_id)
+
+
+func rent_per_hour() -> float:
+	return JobRules.rent_per_hour(self)
+
+
+func release_problem(model_id: int) -> String:
+	return JobRules.release_problem(self, model_id)
+
+
+func release(model_id: int) -> String:
+	return JobRules.release(self, model_id)
+
+
+func set_price(value: float) -> String:
+	return JobRules.set_price(self, value)
+
+
+func stop(machine_id: int) -> String:
+	return JobRules.stop(self, machine_id)
+
+
+func fit_problem(model: AiModel, machine: Machine) -> String:
+	return JobRules.fit_problem(self, model, machine)
