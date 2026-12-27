@@ -225,18 +225,29 @@ is slow, lower the light in the video options.
 - Fame, trust, and six groups of users, with a free plan, partners, and models
   that you give to everybody
 - A bank with one loan for the hall, and with letters that get less polite
+- Seven investors with money, conditions, and opinions about your company. If the
+  cash stays below zero for 30 days, somebody has to help you, or the company closes
+- Seven ends for the story, each with its own front page, and the game goes on after most of them
+- Three grades of difficulty, a free game with your own rules, and five challenges, such
+  as a garage with one circuit or power that only comes from the sun
+- 51 records to find, from the first PC to a front page
 - 32 goals on the sticky note
 - Shutters 99: shop, inventory, finances, models, chat, mail, news, store,
   odd jobs, internet, goals, and display settings. The office adds contracts,
   the network, people, and research, and your first dollar adds the rivals.
-  The Logbook comes with the first event
-- 28 things in the store, 121 news items, and 72 mails. Most jokes are dry
+  The Logbook comes with the first event, and the program Blueprint shows the
+  power, the heat, and the network of the hall on one drawing
+- 28 things in the store, 121 news items, and 100 kinds of mail. Most jokes are dry
 - 7 speeds, from paused to 100 times
 - A garage door as the main menu. It rolls up, and you walk in. The light below
   it grows with the number of your PCs
 - Five save slots with names, autosave, and a backup of each save
 - A clipboard as the menu in the game, with options for the video, the game, the
   keys, the sound, large text, and less motion
+- Lights for color-blind players, a mode with no flashes, and captions for the
+  important sounds
+- Mods: a folder with small data files adds or changes parts, texts, and events. See
+  the [guide for mods](docs/mods.md)
 - Original music that grows with your profit, a fan that hums for each PC, and
   silence when the breaker trips
 
@@ -311,7 +322,7 @@ this file and `tools/ci/install_godot.sh`.
 | `tests/` | The tests, with their own parts and texts |
 | `tools/` | `check.sh`, `release.sh`, the games for the balance, and the code that makes the sounds |
 | `assets/` | The CC0 3D files and the sound files |
-| `docs/` | The design and the pictures |
+| `docs/` | The design, the guide for mods, and the pictures |
 
 ## Support
 
