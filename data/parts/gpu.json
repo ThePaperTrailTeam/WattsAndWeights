@@ -1956,5 +1956,81 @@
 			"efficiency": 0.24,
 			"fans": 2
 		}
+	},
+	{
+		"id": "amd_radeon_pro_w6800",
+		"type": "gpu",
+		"name": "Radeon PRO W6800",
+		"maker": "AMD",
+		"launch": "2021-06-08",
+		"price": 2249,
+		"watts": 250,
+		"source": "https://www.amd.com/en/products/graphics/workstations/radeon-pro/w6800.html",
+		"specs": {
+			"vram_gb": 32,
+			"tflops": 17.8,
+			"bandwidth_gbs": 512,
+			"length_mm": 267,
+			"slots": 2,
+			"efficiency": 0.3,
+			"fans": 1
+		}
+	},
+	{
+		"id": "amd_radeon_pro_w7800",
+		"type": "gpu",
+		"name": "Radeon PRO W7800",
+		"maker": "AMD",
+		"launch": "2023-04-13",
+		"price": 2499,
+		"watts": 260,
+		"source": "https://www.amd.com/en/products/graphics/workstations/radeon-pro/w7800.html",
+		"specs": {
+			"vram_gb": 32,
+			"tflops": 45.2,
+			"bandwidth_gbs": 576,
+			"length_mm": 280,
+			"slots": 2,
+			"efficiency": 0.18,
+			"fans": 1
+		}
+	},
+	{
+		"id": "amd_radeon_pro_w7900",
+		"type": "gpu",
+		"name": "Radeon PRO W7900",
+		"maker": "AMD",
+		"launch": "2023-04-13",
+		"price": 3999,
+		"watts": 295,
+		"source": "https://www.amd.com/en/products/graphics/workstations/radeon-pro/w7900.html",
+		"specs": {
+			"vram_gb": 48,
+			"tflops": 61.3,
+			"bandwidth_gbs": 864,
+			"length_mm": 280,
+			"slots": 2,
+			"efficiency": 0.18,
+			"fans": 1
+		}
+	},
+	{
+		"id": "amd_radeon_pro_w7700",
+		"type": "gpu",
+		"name": "Radeon PRO W7700",
+		"maker": "AMD",
+		"launch": "2023-11-13",
+		"price": 999,
+		"watts": 190,
+		"source": "https://www.amd.com/en/products/graphics/workstations/radeon-pro/w7700.html",
+		"specs": {
+			"vram_gb": 16,
+			"tflops": 28.3,
+			"bandwidth_gbs": 576,
+			"length_mm": 241,
+			"slots": 2,
+			"efficiency": 0.18,
+			"fans": 1
+		}
 	}
 ]
