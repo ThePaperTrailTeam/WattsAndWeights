@@ -537,5 +537,65 @@
 			"gpu_max_mm": 405,
 			"cooler_max_mm": 170
 		}
+	},
+	{
+		"id": "fractal_torrent",
+		"type": "case",
+		"name": "Torrent",
+		"maker": "Fractal Design",
+		"launch": "2021-08-01",
+		"price": 190,
+		"watts": 0,
+		"source": "https://www.fractal-design.com/products/cases/torrent/torrent/torrent-black-tg-light-tint/",
+		"specs": {
+			"forms": [
+				"EATX",
+				"ATX",
+				"mATX",
+				"ITX"
+			],
+			"gpu_max_mm": 461,
+			"cooler_max_mm": 188
+		}
+	},
+	{
+		"id": "fractal_meshify_2",
+		"type": "case",
+		"name": "Meshify 2",
+		"maker": "Fractal Design",
+		"launch": "2021-01-01",
+		"price": 160,
+		"watts": 0,
+		"source": "https://www.fractal-design.com/products/cases/meshify-series/meshify-2/meshify-2-black-tg-light-tint/",
+		"specs": {
+			"forms": [
+				"EATX",
+				"ATX",
+				"mATX",
+				"ITX"
+			],
+			"gpu_max_mm": 470,
+			"cooler_max_mm": 185
+		}
+	},
+	{
+		"id": "fractal_meshify_3",
+		"type": "case",
+		"name": "Meshify 3",
+		"maker": "Fractal Design",
+		"launch": "2025-05-01",
+		"price": 160,
+		"watts": 0,
+		"source": "https://www.fractal-design.com/products/cases/meshify-series/meshify-3/meshify-3-black-tg-light-tint/",
+		"specs": {
+			"forms": [
+				"EATX",
+				"ATX",
+				"mATX",
+				"ITX"
+			],
+			"gpu_max_mm": 349,
+			"cooler_max_mm": 173
+		}
 	}
 ]
