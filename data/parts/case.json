@@ -388,5 +388,59 @@
 			"front_fans": 3,
 			"front_bays": 0
 		}
+	},
+	{
+		"id": "inter_tech_4w2",
+		"type": "case",
+		"name": "4W2 Mining-Rack",
+		"maker": "Inter-Tech",
+		"launch": "2020-11-11",
+		"price": 150,
+		"watts": 0,
+		"source": "https://www.inter-tech.de/produktdetails-7/4W2_MINING-RACK.html",
+		"specs": {
+			"kind": "server",
+			"rack_units": 4,
+			"forms": [
+				"ATX",
+				"mATX",
+				"ITX"
+			],
+			"gpu_max_mm": 280,
+			"cooler_max_mm": 155,
+			"depth_mm": 688,
+			"card_slots": 12,
+			"drive_places": 0,
+			"front_fans": 3,
+			"front_bays": 0,
+			"supply_places": 1
+		}
+	},
+	{
+		"id": "inter_tech_4w40",
+		"type": "case",
+		"name": "4W40 Mining-Rack",
+		"maker": "Inter-Tech",
+		"launch": "2022-07-22",
+		"price": 150,
+		"watts": 0,
+		"source": "https://www.inter-tech.de/produktdetails-7/4W40_MINING-RACK.html",
+		"specs": {
+			"kind": "server",
+			"rack_units": 4,
+			"forms": [
+				"ATX",
+				"mATX",
+				"ITX"
+			],
+			"gpu_max_mm": 350,
+			"cooler_max_mm": 155,
+			"depth_mm": 705,
+			"card_slots": 14,
+			"drive_places": 0,
+			"front_fans": 3,
+			"front_bays": 0,
+			"supply_places": 2
+		}
 	}
 ]
