@@ -872,13 +872,13 @@ The page for a new game asks for one of three kinds (`sim/game_setup.gd`, `ui/fr
 - **A challenge** has its own start, one rule, and a daily profit to reach before a date. The program Goals shows both.
   The newspaper has a page for a win and for a loss, and the company can go on after each one.
 
-| Challenge | Start | Rule |
-|---|---|---|
-| One circuit | January 2020, $850 | No second circuit and no office |
-| Small budget | January 2020, $600 | None |
-| Only the sun | March 2020, $850 | The price of the power follows the sun of each month |
-| Empty shelf | February 2021, $1,000 | None. The shortage is the rule |
-| Serious cards | December 2021, $3,000 | No cards for players |
+| Challenge | Start | Goal for each day | Rule |
+|---|---|---|---|
+| One circuit | January 2020, $850 | $300 in 365 days | No second circuit and no office |
+| Small budget | January 2020, $600 | $300 in 300 days | None |
+| Only the sun | March 2020, $850 | $400 in 365 days | The price of the power follows the sun of each month |
+| Empty shelf | February 2021, $1,000 | $300 in 365 days | None. The shortage is the rule |
+| Serious cards | December 2021, $3,000 | $100 in 365 days | No cards for players |
 
 ### The records
 
@@ -1202,14 +1202,19 @@ flat, simple rows, so that they are fast to read.
   the button and the key of the system. A download opens in the right mode at once: the game writes
   the mode to `user://window.cfg`, and the engine reads this file before it makes the window. A
   start from the source opens a window first, and `--resolution` keeps it.
-- **Sound:** master, music, machines, interface, and mute when in the background.
+- **Sound:** all sound, music, effects, machines, and mute when in the background.
 - **The size of the interface** has a largest value at each place, because some texts stand on
   things of the room. The rack has 125 percent, the clipboard has 110, and the PC and the workshop have 100.
-- **Game:** difficulty, automatic pause on an event, auto-save time, units for
-  temperature and currency, $/s or daily, tutorial hints, invented part names.
-- **Controls:** all keys can change, mouse sensitivity, controller support later.
-- **Accessibility:** color-blind palettes, large text, less motion, no flashes, click to
-  place instead of drag, captions for important sounds.
+- **Game:** automatic pause on an event, auto-save time, the unit for temperature (`sim/units.gd`), the profit of
+  one second or of one day on the task bar, tutorial hints, invented part names. The player selects the difficulty
+  with a new game, and it does not change later.
+- **Invented part names** (`sim/part_names.gd`, `data/text/invented_names.json`) change what the player reads. The
+  rules and the saves always use the real names, so the setting can change at each moment.
+- **There is no setting for the currency.** The story is in one country, and many texts have a price in dollars.
+- **Controls:** all keys can change. There is no mouse sensitivity, because the mouse moves no camera. Controller
+  support comes later.
+- **Accessibility:** lights for color-blind players (`ui/theme/lamp_look.gd`), large text, less motion, no flashes,
+  click to place instead of drag, captions for important sounds (`ui/sound/sound_caption.gd`).
 - **Language:** English first, and all text in translation files. Albanian second.
 - **Privacy:** no telemetry and no network use.
 
