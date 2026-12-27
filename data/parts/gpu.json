@@ -1405,5 +1405,81 @@
 			"efficiency": 0.3,
 			"fans": 0
 		}
+	},
+	{
+		"id": "asrock_rx_5700",
+		"type": "gpu",
+		"name": "Radeon RX 5700 Challenger D",
+		"maker": "ASRock",
+		"launch": "2019-07-07",
+		"price": 349,
+		"watts": 180,
+		"source": "https://www.asrock.com/Graphics-Card/AMD/Radeon%20RX%205700%20Challenger%20D%208G%20OC/",
+		"specs": {
+			"vram_gb": 8,
+			"tflops": 8.06,
+			"bandwidth_gbs": 448,
+			"length_mm": 281,
+			"slots": 2.1,
+			"efficiency": 0.25,
+			"fans": 2
+		}
+	},
+	{
+		"id": "asrock_rx_5700_xt",
+		"type": "gpu",
+		"name": "Radeon RX 5700 XT Challenger D",
+		"maker": "ASRock",
+		"launch": "2019-07-07",
+		"price": 399,
+		"watts": 225,
+		"source": "https://www.asrock.com/Graphics-Card/AMD/Radeon%20RX%205700%20XT%20Challenger%20D%208G%20OC/",
+		"specs": {
+			"vram_gb": 8,
+			"tflops": 9.75,
+			"bandwidth_gbs": 448,
+			"length_mm": 281,
+			"slots": 2.1,
+			"efficiency": 0.25,
+			"fans": 2
+		}
+	},
+	{
+		"id": "asrock_rx_5500_xt",
+		"type": "gpu",
+		"name": "Radeon RX 5500 XT Challenger D",
+		"maker": "ASRock",
+		"launch": "2019-12-12",
+		"price": 199,
+		"watts": 130,
+		"source": "https://www.asrock.com/Graphics-Card/AMD/Radeon%20RX%205500%20XT%20Challenger%20D%208G%20OC/",
+		"specs": {
+			"vram_gb": 8,
+			"tflops": 5.2,
+			"bandwidth_gbs": 224,
+			"length_mm": 241,
+			"slots": 2.1,
+			"efficiency": 0.25,
+			"fans": 2
+		}
+	},
+	{
+		"id": "asrock_rx_5600_xt",
+		"type": "gpu",
+		"name": "Radeon RX 5600 XT Challenger D",
+		"maker": "ASRock",
+		"launch": "2020-01-21",
+		"price": 279,
+		"watts": 160,
+		"source": "https://www.asrock.com/Graphics-Card/AMD/Radeon%20RX%205600%20XT%20Challenger%20D%206G%20OC/",
+		"specs": {
+			"vram_gb": 6,
+			"tflops": 7.46,
+			"bandwidth_gbs": 336,
+			"length_mm": 240.5,
+			"slots": 2.6,
+			"efficiency": 0.25,
+			"fans": 2
+		}
 	}
 ]
