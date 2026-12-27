@@ -823,7 +823,7 @@ func _make_generator(piece: Node3D) -> void:
 	HallProps.note(b, side, Vector2(0.24, 0.17))
 	b.node(piece)
 	_print(piece, "DRUMLIN 100", front * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.835, 0.0012)), 0.00052, Color(0.05, 0.045, 0.04))
-	_text(piece, "test run: day 1.\near plugs: in\nthe fuel tank.", side * Transform3D(Basis.IDENTITY, Vector3(0.0, -0.008, 0.0014)), 0.00031)
+	_text(piece, "test run: day 1.\near plugs: in\nthe fuel tank.", side * Transform3D(Basis.IDENTITY, Vector3(0.0, -0.008, 0.0014)), 0.00036)
 
 
 func _make_pump(piece: Node3D) -> void:
