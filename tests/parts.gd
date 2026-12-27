@@ -40,7 +40,7 @@ static func server_case(changes: Dictionary = {}) -> Part:
 ## The ids of one default part of each type, for a PC of this place.
 static func ids(site_id: String = Site.GARAGE) -> Array[String]:
 	var made: Array[String] = PcBuild.SLOTS.duplicate()
-	if site_id == Site.OFFICE:
+	if site_id != Site.GARAGE:
 		made[made.find("case")] = "case_rack"
 	return made
 

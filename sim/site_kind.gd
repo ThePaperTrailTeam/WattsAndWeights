@@ -3,6 +3,19 @@ extends RefCounted
 ## The values in which the places of the company differ: the space, the power, the heat, and the
 ## rent. `GameState` asks the kind of a place, so it does not ask which place it is.
 
+## The hall holds 8 racks with 4 servers each.
+const HALL_RACKS: int = 8
+const HALL_RACK_PLACES: int = 4
+## The first power contract of the hall, with the cooling.
+const HALL_LIMIT_W: float = 50000.0
+## One 32 A circuit at 230 V for each rack. Four servers of 1,750 W leave 360 W.
+const HALL_RACK_LIMIT_W: float = 7360.0
+const HALL_RENT_PER_DAY: float = 400.0
+## A server of 1,750 W stays below `RoomPower.HOT_C` in a room of up to 28 degrees.
+const HALL_RACK_CUT: float = 0.75
+## The hall is larger than the office. One full rack with no cooling makes it 7 degrees warmer.
+const HALL_C_PER_WATT: float = 0.001
+
 var id: String = ""
 ## The name of the place in a sentence, and the same name with its article.
 var title: String = ""
@@ -41,6 +54,16 @@ static func of(site_id: String) -> SiteKind:
 			made.rent_per_day = Site.OFFICE_RENT_PER_DAY
 			made.rack_cut = Site.RACK_CUT
 			made.c_per_watt = Site.OFFICE_C_PER_WATT
+		Site.HALL:
+			made.title = "hall"
+			made.a_title = "a hall"
+			made.max_racks = HALL_RACKS
+			made.rack_places = HALL_RACK_PLACES
+			made.limit_w = HALL_LIMIT_W
+			made.rack_limit_w = HALL_RACK_LIMIT_W
+			made.rent_per_day = HALL_RENT_PER_DAY
+			made.rack_cut = HALL_RACK_CUT
+			made.c_per_watt = HALL_C_PER_WATT
 		_:
 			return null
 	return made

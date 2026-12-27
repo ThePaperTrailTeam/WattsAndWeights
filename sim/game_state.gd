@@ -9,7 +9,8 @@ signal changed
 ## Comes before `changed`, when the state is complete. A listener can send a command.
 ## An event has `type`, `hour`, and the values for its text:
 ## `breaker_tripped`: `watts`, `limit`. It is the breaker of the garage.
-## `office_tripped`: `watts`, `limit`, and `rack`, which is 0 for the main breaker of the office.
+## `office_tripped`: `watts`, `limit`, `site`, and `rack`, which is 0 for the main breaker. It is a
+## breaker of the office or of the hall, and `site` is the id of the place.
 ## `supply_overload`: `machine`, `watts`, `capacity`.
 ## `training_done`: `name`, `quality`, `model_id`.
 ## `first_dollar`: `name` of the model.
@@ -17,7 +18,7 @@ signal changed
 ## `pc_fault`: a part of a PC in the office died. `machine`, `machine_id`, `part`, and `has_spare`.
 ## `pc_fixed`: the technician changed the dead part. `machine`, `machine_id`, `part`, and `person` as a key.
 ## `power_cut`: `hours`, and `until` as a time of the day. `power_back` has no values.
-## `ups_empty`: `rack`.
+## `ups_empty`: `rack` and `site`.
 ## `contract_offer`: `customer` as a key, `users`, `quality`. `contract_down`: `customer`, `free` as
 ## the free hours of this month. `contract_penalty`: `customer`, `cost` of each hour, one time in a
 ## month. `contract_left` and `contract_done`: `customer`.
@@ -1455,6 +1456,20 @@ func open_office() -> String:
 	return _done()
 
 
+func has_hall() -> bool:
+	return find_site(Site.HALL) != null
+
+
+## Opens the hall with one empty rack. It takes no money. The hall comes after the office.
+func open_hall() -> String:
+	if has_hall():
+		return "You have a hall already."
+	if not has_office():
+		return _no_site(Site.OFFICE)
+	sites.append(Site.hall(hour))
+	return _done()
+
+
 ## Why the player cannot buy one more rack, or an empty text.
 func rack_problem(site_id: String = Site.OFFICE) -> String:
 	var site: Site = find_site(site_id)
@@ -1838,6 +1853,7 @@ func _next_repair() -> Machine:
 	return null
 
 
+## The rent of the office and of the hall. Both are in the kind `office` of the ledger.
 func office_rent_per_hour() -> float:
 	var total: float = 0.0
 	for site: Site in sites:
@@ -1942,7 +1958,7 @@ func _step_racks_power(site: Site) -> float:
 			site.rack(number).breaker_on = false
 			_turn_off(site.id, number)
 			_events.append({
-				"type": "office_tripped", "rack": number,
+				"type": "office_tripped", "site": site.id, "rack": number,
 				"watts": ceili(of_rack), "limit": floori(site.kind.rack_limit_w),
 			})
 	var watts: float = power_watts(site.id)
@@ -1950,7 +1966,7 @@ func _step_racks_power(site: Site) -> float:
 		site.breaker_on = false
 		_turn_off(site.id)
 		_events.append({
-			"type": "office_tripped", "rack": 0,
+			"type": "office_tripped", "site": site.id, "rack": 0,
 			"watts": ceili(watts), "limit": floori(site.kind.limit_w),
 		})
 		watts = 0.0
@@ -1969,7 +1985,7 @@ func _use_ups(site: Site, number: int, watts: float) -> void:
 		return
 	one.ups_wh = 0.0
 	_turn_off(site.id, number)
-	_events.append({"type": "ups_empty", "rack": number})
+	_events.append({"type": "ups_empty", "site": site.id, "rack": number})
 
 
 ## The faults and the power cuts of the office, at the end of the hour.
@@ -2609,10 +2625,12 @@ func _is_consistent() -> bool:
 	return training == working.size()
 
 
-## True if each place comes one time, and each machine has its own place in one of them.
+## True if the places come in the order of the game, and each machine has its own place in one of them.
 func _is_placed() -> bool:
-	for index: int in sites.size():
-		if find_site(sites[index].id) != sites[index]:
+	if sites.size() > Site.LATER.size() + 1:
+		return false
+	for index: int in range(1, sites.size()):
+		if sites[index].id != Site.LATER[index - 1]:
 			return false
 	if _count_in(Site.GARAGE) > MAX_MACHINES:
 		return false

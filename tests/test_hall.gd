@@ -1,0 +1,287 @@
+extends TestCase
+## The hall: the third place of the company. It has racks as the office, with its own values.
+
+## A server with these watts for its card needs 1,750 W in all.
+const SERVER_CARD_W: int = 1595
+
+var _events: Array[Dictionary] = []
+
+
+func test_the_hall_opens_one_time_after_the_office() -> void:
+	var s: GameState = _state()
+	check(s.open_hall().contains("office"), "not before the office: " + s.open_hall())
+	equal(s.sites.size(), 1, "a refused command changes nothing")
+	s.open_office()
+	var cash: float = s.cash
+	equal(s.open_hall(), "", "it opens")
+	check(s.has_hall() and s.has_office(), "both are there")
+	equal(s.cash, cash, "the opening takes no money")
+	equal(s.find_site(Site.HALL).racks.size(), 1, "one rack")
+	check(not s.open_hall().is_empty(), "it cannot open two times")
+	equal(s.sites.size(), 3, "three places")
+
+
+func test_nothing_goes_to_the_hall_before_it_is_open() -> void:
+	var s: GameState = _state()
+	s.open_office()
+	equal([s.power_watts(Site.HALL), s.free_place(Site.HALL)], [0.0, Vector2i.ZERO], "no watts and no place")
+	_give_parts(s, Site.HALL)
+	for problem: String in [
+			s.assemble(_build(s, Site.HALL), "PC", Site.HALL), s.buy_rack(Site.HALL), s.buy_cooling(1, Site.HALL),
+			s.buy_ups(1, Site.HALL), s.buy_switch(10, Site.HALL), s.reset_breaker(Site.HALL)]:
+		equal(problem, "You do not have a hall.", "a command")
+
+
+func test_the_hall_holds_32_pcs_in_8_racks() -> void:
+	var s: GameState = _hall(1)
+	for i: int in 7:
+		equal(s.buy_rack(Site.HALL), "", "one more rack")
+	check(s.buy_rack(Site.HALL).contains("8 racks"), "no ninth one: " + s.buy_rack(Site.HALL))
+	equal(s.find_site(Site.OFFICE).racks.size(), 1, "the office gets none")
+	for i: int in 32:
+		_add(s, Site.HALL)
+	equal([s.machines[3].rack, s.machines[3].slot], [1, 4], "the last PC of the first rack")
+	equal([s.machines[4].rack, s.machines[4].slot], [2, 1], "the first PC of the second rack")
+	equal([s.machines[31].rack, s.machines[31].slot], [8, 4], "the last PC")
+	check(s.full_racks_problem(Site.HALL).contains("32"), "full: " + s.full_racks_problem(Site.HALL))
+	equal(s.free_place(), Vector2i(1, 1), "the office is empty")
+	equal(s.machine_at(1, 1), null, "and its first place too")
+	equal(s.machine_at(2, 1, Site.HALL), s.machines[4], "a place of the hall")
+
+
+func test_a_rack_case_with_no_named_place_goes_to_the_office() -> void:
+	var s: GameState = _hall(1)
+	_give_parts(s, Site.OFFICE)
+	equal(s.assemble(_build(s, Site.OFFICE), "PC"), "", "a PC")
+	equal(s.machines[0].site_id, Site.OFFICE, "its place")
+
+
+func test_a_new_pc_has_a_place_while_the_hall_has_space() -> void:
+	var s: GameState = _hall(1)
+	for i: int in GameState.MAX_MACHINES:
+		_add(s, Site.GARAGE)
+	for i: int in 6:
+		_add(s, Site.OFFICE)
+	equal(s.full_problem(), "", "the rack of the hall")
+	for i: int in 4:
+		_add(s, Site.HALL)
+	check(not s.full_problem().is_empty(), "all is full")
+
+
+func test_a_rack_holds_four_strong_servers() -> void:
+	var s: GameState = _hall(2)
+	for i: int in 5:
+		_add(s, Site.HALL, SERVER_CARD_W)
+	_rent_all(s)
+	near(s.rack_watts(1, Site.HALL), 7000.0, 0.001, "four servers of 1,750 W")
+	equal(s.rack_watts(1), 0.0, "the first rack of the office is another one")
+	s.step_hour()
+	check(s.machines.all(func(m: Machine) -> bool: return m.is_on), "the rack holds them")
+	for machine: Machine in s.machines:
+		machine.load_watts = 1850.0
+	s.step_hour()
+	var hall: Site = s.find_site(Site.HALL)
+	check(not hall.rack(1).breaker_on and hall.rack(2).breaker_on and hall.breaker_on, "7,400 W are too many")
+	check(not s.machines[0].is_on and s.machines[4].is_on, "only the first rack is off")
+	equal([_of("office_tripped").size(), _of("office_tripped")[0]["site"], _of("office_tripped")[0]["rack"]],
+			[1, Site.HALL, 1], "the event names the place and the rack")
+	equal(s.reset_breaker(Site.HALL, 1), "", "the reset")
+	check(s.machines[0].is_on, "on again")
+
+
+func test_the_main_breaker_of_the_hall_leaves_the_office_on() -> void:
+	var s: GameState = _hall(8)
+	_add(s, Site.OFFICE)
+	for i: int in 28:
+		_add(s, Site.HALL, SERVER_CARD_W)
+	_rent_all(s)
+	near(s.power_watts(Site.HALL), 49000.0, 0.001, "28 servers")
+	s.step_hour()
+	check(s.find_site(Site.HALL).breaker_on, "50 kW hold them")
+	s.find_site(Site.HALL).rack(1).has_cooling = true
+	s.step_hour()
+	check(not s.find_site(Site.HALL).breaker_on, "with a cooling unit, it is too much")
+	check(s.find_site(Site.OFFICE).breaker_on and s.machines[0].is_on, "the office goes on")
+	equal(s.power_watts(Site.HALL), 0.0, "the hall draws nothing")
+	equal(_of("office_tripped")[-1]["rack"], 0, "the main breaker")
+
+
+func test_the_hall_has_its_own_heat() -> void:
+	var s: GameState = _hall(2)
+	for i: int in 8:
+		_add(s, Site.HALL, SERVER_CARD_W)
+	_rent_all(s)
+	near(s.temperature(Site.HALL), 34.0, 0.001, "14 kW with no cooling")
+	equal(s.temperature(Site.OFFICE), RoomPower.ROOM_C, "the office stays cool")
+	check(s.machines[0].temperature(s.temperature(Site.HALL)) > RoomPower.HOT_C, "the servers are hot")
+	for rack: int in [1, 2]:
+		equal(s.buy_cooling(rack, Site.HALL), "", "a cooling unit")
+	near(s.temperature(Site.HALL), RoomPower.ROOM_C, 0.001, "two units take all of it")
+	check(s.machines[0].temperature(s.temperature(Site.HALL)) < RoomPower.HOT_C, "the servers have full speed")
+	near(s.temperature_without(s.machines[0].id, Site.HALL), RoomPower.ROOM_C, 0.001, "without one server")
+	near(s.machines[0].heat_cut, SiteKind.HALL_RACK_CUT, 0.0001, "the rack cools each server")
+	near(RoomPower.C_PER_WATT * (1.0 + s.heat_change(Site.HALL)), SiteKind.HALL_C_PER_WATT, 1e-9, "the heat of one watt")
+	near(s.power_limit(Site.HALL), 50000.0, 0.001, "the limit")
+
+
+func test_the_rent_of_the_hall_is_a_cost_of_each_hour() -> void:
+	var s: GameState = _hall(1)
+	for i: int in 24:
+		s.step_hour()
+	near(s.ledger.day_total(0, "office"), -490.0, 0.0001, "$90 for the office and $400 for the hall")
+	near(s.office_rent_per_hour(), 490.0 / 24.0, 0.0001, "the rate")
+
+
+func test_a_rack_of_the_hall_has_four_network_cards() -> void:
+	var s: GameState = _hall(1)
+	equal(s.buy_switch(10, Site.HALL), "", "a switch")
+	near(s.ledger.day_total(0, "items"), -1600.0 - 400.0, 0.0001, "with four cards")
+	equal([s.find_site(Site.HALL).switch_gb, s.find_site(Site.OFFICE).switch_gb], [10, 1], "only the hall has it")
+	near(s.find_site(Site.HALL).rack_price(), 900.0 + 400.0, 0.0001, "the next rack")
+
+
+func test_an_empty_hall_does_not_change_the_office() -> void:
+	var alone: GameState = _busy_office()
+	var both: GameState = _busy_office()
+	both.open_hall()
+	for i: int in 24 * 100:
+		alone.step_hour()
+		both.step_hour()
+	var want: Dictionary = alone.to_dict()
+	var got: Dictionary = both.to_dict()
+	near(both.cash, alone.cash - 400.0 * 100.0, 0.001, "only the rent is new")
+	for key: String in want:
+		if not key in ["cash", "sites", "ledger", "mailbox"]:
+			equal(got[key], want[key], key)
+	equal(got["sites"][0], want["sites"][0], "the office")
+
+
+func test_a_game_with_a_hall_saves_and_loads() -> void:
+	var s: GameState = _busy_office()
+	s.open_hall()
+	s.find_site(Site.HALL).racks.append(Site.Rack.new())
+	s.buy_ups(1, Site.HALL)
+	s.buy_cooling(2, Site.HALL)
+	s.buy_switch(10, Site.HALL)
+	for i: int in 7:
+		_add(s, Site.HALL)
+	for i: int in range(8, 11):
+		equal(s.rent_out(s.machines[i].id), "", "a rental")
+	for i: int in 30:
+		s.step_hour()
+	var folder: String = OS.get_cache_dir().path_join("ww_hall_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()])
+	var store: SaveStore = SaveStore.new(folder)
+	store.lines = s.internet.plans
+	equal(store.save(s), "", "save")
+	var again: GameState = store.load_latest(s.catalog, s.item_catalog)
+	remove_folder(folder)
+	equal(again.to_dict() if again else {}, s.to_dict(), "equal after the load")
+	if again != null:
+		for i: int in 24 * 50:
+			s.step_hour()
+			again.step_hour()
+		equal(again.to_dict(), s.to_dict(), "the same future")
+
+
+func test_a_hall_that_does_not_agree_makes_a_bad_save() -> void:
+	var s: GameState = _hall(1)
+	_add(s, Site.HALL)
+	check(_read(s, s.to_dict()) != null, "the state is good")
+	var d: Dictionary = s.to_dict()
+	d["sites"].reverse()
+	equal(_read(s, d), null, "the hall before the office")
+	d = s.to_dict()
+	d["sites"].remove_at(0)
+	equal(_read(s, d), null, "a hall with no office")
+	d = s.to_dict()
+	d["sites"].append(d["sites"][1].duplicate(true))
+	equal(_read(s, d), null, "two halls")
+	d = s.to_dict()
+	d["machines"][0]["slot"] = 5
+	equal(_read(s, d), null, "a fifth place in a rack")
+	d = s.to_dict()
+	for i: int in 8:
+		d["sites"][1]["racks"].append(d["sites"][1]["racks"][0].duplicate())
+	equal(_read(s, d), null, "nine racks")
+
+
+# --------------------------------------------------------------------------------- helpers
+
+func _read(s: GameState, d: Dictionary) -> GameState:
+	return GameState.from_dict(d, s.catalog, s.item_catalog, s.internet.plans)
+
+
+func _of(type: String) -> Array[Dictionary]:
+	return _events.filter(func(event: Dictionary) -> bool: return event["type"] == type)
+
+
+func _state() -> GameState:
+	var parts: Catalog = Catalog.new()
+	for type: String in PcBuild.SLOTS:
+		parts.add(TestParts.make(type))
+	parts.add(TestParts.rack_case())
+	parts.add(TestParts.make("psu", {"id": "psu_big", "capacity_w": 3000}))
+	parts.add(TestParts.make("gpu", {"id": "gpu_big", "watts": SERVER_CARD_W}))
+	var s: GameState = GameState.create(parts, 7, ItemCatalog.new(), TestLines.unlimited())
+	s.cash = 1000000.0
+	s.happened.connect(func(event: Dictionary) -> void: _events.append(event))
+	return s
+
+
+## A company with an office, and a hall with this many racks.
+func _hall(racks: int) -> GameState:
+	var s: GameState = _state()
+	s.open_office()
+	s.open_hall()
+	for i: int in racks - 1:
+		s.find_site(Site.HALL).racks.append(Site.Rack.new())
+	return s
+
+
+## An office with 8 PCs that serve, train, and rent, and with a contract and a technician.
+func _busy_office() -> GameState:
+	var s: GameState = _state()
+	s.open_office()
+	s.buy_rack()
+	for i: int in 8:
+		_add(s, Site.OFFICE)
+	_model(s)
+	for i: int in 4:
+		equal(s.serve(s.machines[i].id), "", "a server")
+	equal(s.start_training(s.machines[4].id, "Team", 0.1, 20.0, [s.machines[5].id]), "", "a run")
+	equal(s.rent_out(s.machines[6].id), "", "a rental")
+	equal(s.hire(Staff.TECHNICIAN), "", "a technician")
+	return s
+
+
+func _give_parts(s: GameState, site_id: String, card_watts: int = 0) -> void:
+	for part: Part in _build(s, site_id, card_watts).all_parts():
+		s.inventory.append(part.id)
+
+
+func _build(s: GameState, site_id: String, card_watts: int = 0) -> PcBuild:
+	var build: PcBuild = PcBuild.new()
+	for id: String in TestParts.ids(site_id):
+		build.place(s.catalog.find(id + "_big" if card_watts > 0 and id in ["gpu", "psu"] else id))
+	return build
+
+
+func _add(s: GameState, site_id: String, card_watts: int = 0) -> void:
+	_give_parts(s, site_id, card_watts)
+	equal(s.assemble(_build(s, site_id, card_watts), "PC", site_id), "", "a PC in the %s" % site_id)
+
+
+func _model(s: GameState) -> void:
+	var model: AiModel = AiModel.new()
+	model.id = s._take_id()
+	model.name = "Test"
+	model.params_b = 0.1
+	model.tokens_b = 1.0
+	model.quality = 50.0
+	s.models.append(model)
+	s.live_model_id = model.id
+
+
+func _rent_all(s: GameState) -> void:
+	for machine: Machine in s.machines:
+		equal(s.rent_out(machine.id), "", "a rental")

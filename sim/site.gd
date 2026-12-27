@@ -1,12 +1,13 @@
 class_name Site
 extends RefCounted
-## One place of the company: the garage, or the office. It has its own breaker, power limit, and
+## One place of the company: the garage, the office, or the hall. It has its own breaker, power limit, and
 ## heat. All places share the cash, the parts, the models, and the users.
 
 const GARAGE: String = "garage"
 const OFFICE: String = "office"
+const HALL: String = "hall"
 ## The places that a save can have after the garage. The order is the order of the game.
-const LATER: Array[String] = [OFFICE]
+const LATER: Array[String] = [OFFICE, HALL]
 
 ## The places for PCs in one rack, and the space for racks in the office.
 const RACK_PLACES: int = 6
@@ -71,6 +72,11 @@ static func garage() -> Site:
 ## The office on its first day: one empty rack with no cooling.
 static func office(hour: int = 0) -> Site:
 	return _with_racks(OFFICE, hour)
+
+
+## The hall on its first day: one empty rack with no cooling, as in the office.
+static func hall(hour: int = 0) -> Site:
+	return _with_racks(HALL, hour)
 
 
 static func _with_racks(site_id: String, hour: int) -> Site:
