@@ -538,17 +538,24 @@ func _move_door() -> void:
 	still.set_eye(_eye_now, _fov_now)
 	_show_door_light()
 	if _time >= maxf(door.y, walk.y):
-		# The same end as a turn: the still pictures of the goal come below the camera.
-		still.want_view(view_name())
-		_time -= maxf(door.y, walk.y)
-		if still.can_draw() and not still.has_view(view_name()):
-			still.pause_live()
-			_move = Move.WAIT
-		else:
-			_show_place()
-			_move = Move.FADE
-			if _time >= FADE_SECONDS:
-				_finish()
+		_come_to_goal(maxf(door.y, walk.y))
+
+
+## The camera is at its goal after some seconds. The still pictures of the goal come below it.
+func _come_to_goal(seconds: float) -> void:
+	var still: StillView = here.still()
+	still.want_view(view_name())
+	_time -= seconds
+	if still.can_draw() and not still.has_view(view_name()):
+		# The first visit of this place: the last picture of the camera stays while the view makes the
+		# still pictures.
+		still.pause_live()
+		_move = Move.WAIT
+	else:
+		_show_place()
+		_move = Move.FADE
+		if _time >= FADE_SECONDS:
+			_finish()
 
 
 ## The light of the night outside, and the light of the room inside: the light changes
@@ -762,19 +769,7 @@ func _move_view(delta: float) -> void:
 			_fov_now = lerpf(_fov_from, _fov_to, eased)
 			still.set_eye(_eye_now, _fov_now)
 			if part >= 1.0:
-				# The camera is at its goal. The still pictures of the goal come below it.
-				still.want_view(view_name())
-				_time -= seconds
-				if still.can_draw() and not still.has_view(view_name()):
-					# The first visit of this place: the last picture of the camera stays
-					# while the view makes the still pictures.
-					still.pause_live()
-					_move = Move.WAIT
-				else:
-					_show_place()
-					_move = Move.FADE
-					if _time >= FADE_SECONDS:
-						_finish()
+				_come_to_goal(seconds)
 		Move.WAIT:
 			if still.has_view(view_name()) or _time > WAIT_SECONDS:
 				_show_place()
