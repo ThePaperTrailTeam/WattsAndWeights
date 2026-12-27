@@ -11,6 +11,8 @@ const HALL_LIMIT_W: float = 50000.0
 ## One 32 A circuit at 230 V for each rack. Four servers of 1,750 W leave 360 W.
 const HALL_RACK_LIMIT_W: float = 7360.0
 const HALL_RENT_PER_DAY: float = 400.0
+## The deposit, the first rack, and the first power line.
+const HALL_MOVE_PRICE: float = 60000.0
 ## A server of 1,750 W stays below `RoomPower.HOT_C` in a room of up to 28 degrees.
 const HALL_RACK_CUT: float = 0.75
 ## The hall is larger than the office. One full rack with no cooling makes it 7 degrees warmer.

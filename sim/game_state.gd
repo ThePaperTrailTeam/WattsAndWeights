@@ -22,7 +22,8 @@ signal changed
 ## `contract_offer`: `customer` as a key, `users`, `quality`. `contract_down`: `customer`, `free` as
 ## the free hours of this month. `contract_penalty`: `customer`, `cost` of each hour, one time in a
 ## month. `contract_left` and `contract_done`: `customer`.
-## `office_offer`: the mail with the offer of the office is there. It has no values.
+## `office_offer`: the mail with the offer of the office is there. It has no values. `hall_offer` is the same
+## for the hall.
 ## `goal_done`: `goal`, an id of `Goals`. It comes one time for each goal.
 ## `delivery`: `count` of all parts of this morning, and `names` as one text.
 ## `line_out`: `provider`, `hours`, `until` as a time of the day. With a second line, it is
@@ -118,6 +119,8 @@ var repairs_done: int = 0
 var goals_done: Array[String] = []
 ## True from the mail with the offer of the office.
 var is_office_offered: bool = false
+## True after the mail with the offer of the hall.
+var is_hall_offered: bool = false
 ## The offers and the contracts, in the order in which they came.
 var contracts: Array[Contract] = []
 ## The people of the office, in the order in which they came.
@@ -183,7 +186,7 @@ func to_dict() -> Dictionary:
 		"mailbox": mailbox.to_dict(), "story": _story, "bills": _bills,
 		"repair": {} if repair == null else repair.to_dict(), "repair_day": _repair_day,
 		"repairs_done": repairs_done, "goals_done": goals_done.duplicate(),
-		"office_offered": is_office_offered,
+		"office_offered": is_office_offered, "hall_offered": is_hall_offered,
 		"contracts": contracts.map(func(one: Contract) -> Dictionary: return one.to_dict()),
 		"next_offer": _next_offer, "offer_count": _offer_count,
 		"staff": staff.map(func(one: Staff.Person) -> Dictionary: return one.to_dict()),
@@ -216,6 +219,7 @@ static func from_dict(d: Dictionary, parts: Catalog, shop: ItemCatalog = null,
 	state._can_warn = read.flag(d, "can_warn")
 	state.breaker_on = read.flag(d, "breaker_on")
 	state.is_office_offered = read.flag(d, "office_offered")
+	state.is_hall_offered = read.flag(d, "hall_offered")
 	for entry: Dictionary in read.dictionaries(d, "contracts"):
 		state.contracts.append(Contract.from_dict(entry, read))
 	state._next_offer = read.integer(d, "next_offer", 0, MAX_COUNT)
@@ -1342,6 +1346,7 @@ func step_hour() -> void:
 		_check_goals()
 	if hour % 24 == DELIVERY_HOUR:
 		_offer_office()
+		_offer_hall()
 		_offer_contract()
 	_take_delivery()
 	_step_internet()
@@ -1623,9 +1628,19 @@ func _offer_office() -> void:
 	if is_office_offered or not goals_done.has("day_200"):
 		return
 	is_office_offered = true
-	mailbox.add("office_offer", {
+	mailbox.add(Mailbox.OFFICE_OFFER, {
 		"price": roundi(Site.MOVE_PRICE), "rent": roundi(Site.OFFICE_RENT_PER_DAY * 30.0)}, hour)
 	_events.append({"type": "office_offer"})
+
+
+## The offer comes on the morning after the last goal of the office. An old save gets it too.
+func _offer_hall() -> void:
+	if is_hall_offered or not has_office() or not goals_done.has("day_2000"):
+		return
+	is_hall_offered = true
+	mailbox.add(Mailbox.HALL_OFFER, {
+		"price": roundi(SiteKind.HALL_MOVE_PRICE), "rent": roundi(SiteKind.HALL_RENT_PER_DAY)}, hour)
+	_events.append({"type": "hall_offer"})
 
 
 # ---------------------------------------------------------------- the contracts

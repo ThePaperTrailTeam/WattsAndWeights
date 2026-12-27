@@ -582,7 +582,9 @@ func test_a_save_of_version_6_loses_nothing() -> void:
 		return
 	equal(_store.notice, "", "no notice")
 	var old: Dictionary = JSON.parse_string(_old(6))
-	equal(s.to_dict(), _store._decode(old["state"]), "all values")
+	var want: Dictionary = _store._decode(old["state"])
+	want["hall_offered"] = false
+	equal(s.to_dict(), want, "all values")
 	check(s.has_office() and not s.has_hall(), "an office and no hall")
 	equal(s.machines_in(Site.OFFICE).size(), 8, "the PCs in the racks")
 	for i: int in 24 * 30:
@@ -626,6 +628,7 @@ func test_the_notice_names_an_item_that_does_not_exist_any_more() -> void:
 func _add_places(want: Dictionary) -> void:
 	want["sites"] = []
 	want["office_offered"] = false
+	want["hall_offered"] = false
 	want.merge({"contracts": [], "next_offer": 0, "offer_count": 0, "staff": [], "left_count": 0})
 	for machine: Dictionary in want["machines"]:
 		machine.merge({"site": "garage", "rack": 0, "slot": 0, "dead": ""})

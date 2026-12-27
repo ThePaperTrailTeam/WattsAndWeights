@@ -270,6 +270,9 @@ func _read_values(file: String) -> Dictionary:
 			if run is Dictionary:
 				(run as Dictionary)["machines"] = [(run as Dictionary).get("machine_id")]
 				(run as Dictionary).erase("machine_id")
+	# The first saves of version 7 are older than the offer of the hall.
+	if not values.has("hall_offered"):
+		values["hall_offered"] = false
 	_version = int(version)
 	var time: Variant = parser.data.get("saved_at")
 	_saved_at = int(time) if time is float and time > 0.0 else 0

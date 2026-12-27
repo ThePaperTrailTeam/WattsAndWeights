@@ -1,0 +1,66 @@
+extends TestCase
+## Tests of the way to the hall: the offer, the payment, and the goals after it.
+
+const TYPES: Array[String] = PcBuild.SLOTS
+
+var _events: Array[Dictionary] = []
+
+
+func test_the_offer_comes_on_the_morning_after_the_last_goal_of_the_office() -> void:
+	var s: GameState = _state()
+	s.open_office()
+	_run_to(s, 9)
+	check(not s.is_hall_offered, "no offer without the goal")
+	s.goals_done.append("day_2000")
+	_run_to(s, 7)
+	check(not s.is_hall_offered, "not before 08:00")
+	_run_to(s, 8)
+	check(s.is_hall_offered, "at 08:00")
+	equal(_mails(s, Mailbox.HALL_OFFER), 1, "one mail")
+	equal(_events.filter(_is_offer).size(), 1, "one event")
+	for i: int in 48:
+		s.step_hour()
+	equal(_mails(s, Mailbox.HALL_OFFER), 1, "it comes one time")
+
+
+func test_a_company_with_no_office_gets_no_offer_of_a_hall() -> void:
+	var s: GameState = _state()
+	s.goals_done.append("day_2000")
+	_run_to(s, 8)
+	check(not s.is_hall_offered, "the office is first")
+
+
+func test_the_offer_is_in_the_save() -> void:
+	var s: GameState = _state()
+	s.open_office()
+	s.is_hall_offered = true
+	var again: GameState = GameState.from_dict(s.to_dict(), s.catalog, s.item_catalog)
+	check(again != null and again.is_hall_offered, "after the load")
+
+
+# ---------------------------------------------------------------- helpers
+
+func _is_offer(event: Dictionary) -> bool:
+	return event["type"] == "hall_offer"
+
+
+func _mails(s: GameState, key: String) -> int:
+	return s.mailbox.mails().filter(func(mail: Dictionary) -> bool: return mail["key"] == key).size()
+
+
+## At least one hour, and then to this hour of the day.
+func _run_to(s: GameState, hour: int) -> void:
+	s.step_hour()
+	while s.hour % 24 != hour:
+		s.step_hour()
+
+
+func _state() -> GameState:
+	var parts: Catalog = Catalog.new()
+	for type: String in TYPES:
+		parts.add(TestParts.make(type))
+	parts.add(TestParts.rack_case())
+	parts.add(TestParts.server_case())
+	var s: GameState = GameState.create(parts, 7, ItemCatalog.new())
+	s.happened.connect(func(event: Dictionary) -> void: _events.append(event))
+	return s

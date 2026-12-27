@@ -59,6 +59,7 @@ const NOTES: Dictionary[String, Array] = {
 	"contract_left": ["{company} ended the contract.", "Show the contracts", "computer/contracts"],
 	"contract_done": ["The contract with {company} is complete.", "Show the contracts", "computer/contracts"],
 	"office_offer": ["Somebody has an office for you.", "Read the mail", "computer/mail"],
+	"hall_offer": ["Somebody has a hall for you.", "Read the mail", "computer/mail"],
 }
 
 ## The folder of the slots and of the settings. A test sets its own folder before `start`.

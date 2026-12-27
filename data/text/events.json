@@ -255,6 +255,19 @@
 			"The office asked about you first. It heard good things from the carpet."
 		]
 	},
+	"hall_offer": {
+		"fact": "There is a mail with an offer for a very large room.",
+		"dry": [
+			"It has 50,000 W. Nobody says why it had to be so cold.",
+			"The mail says 'solid' three times, and 'fresh' not one time.",
+			"The office did not hear about this yet. It just got a plant.",
+			"The walls are one meter thick. This is good for the neighbors."
+		],
+		"absurd": [
+			"The seagulls on the roof come with the building.",
+			"A cat from the harbor recommends it."
+		]
+	},
 	"office_tripped": {
 		"fact": "{place} tripped. It gives {limit} W, and the PCs wanted {watts} W. Reset it in the office, and give fewer PCs a job at one time.",
 		"dry": [
