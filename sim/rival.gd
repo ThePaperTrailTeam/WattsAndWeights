@@ -16,6 +16,9 @@ const PRICE_AFTER_YEAR: float = 0.8
 const SPENDING: float = 0.35
 ## A TFLOPS costs this each week, in use or not.
 const UPKEEP: float = 0.45
+## A town gives a company only so much power. It runs this many TFLOPS on the first day. New cards need less power
+## for the same speed, and this number grows as the price falls.
+const MOST_TFLOPS: float = 1500.0
 ## The users come and go with this part of the gap each week.
 const USERS_PER_WEEK: float = 0.35
 ## The market of one company is this many times the users that want a model for themselves.
@@ -74,6 +77,11 @@ static func pay_per_user(model_quality: float) -> float:
 
 static func price_of_tflops(day: int) -> float:
 	return TFLOPS_PRICE * pow(PRICE_AFTER_YEAR, float(day) / 365.0)
+
+
+## The TFLOPS that the power of its town can run.
+static func most_tflops(day: int) -> float:
+	return MOST_TFLOPS * TFLOPS_PRICE / price_of_tflops(day)
 
 
 func model_name() -> String:
@@ -140,6 +148,7 @@ func _buy_cards(day: int) -> void:
 	var money: float = maxf(cash - costs() * RESERVE_WEEKS, 0.0) * company.risk
 	if company.risk > 1.0:
 		money = maxf(cash, 0.0) + (company.risk - 1.0) * income()
+	money = minf(money, maxf(most_tflops(day) - tflops, 0.0) * price_of_tflops(day))
 	tflops += money / price_of_tflops(day)
 	cash -= money
 

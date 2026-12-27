@@ -49,6 +49,19 @@ func test_a_company_grows_and_releases() -> void:
 	check(one.quality > first and one.tflops > 3.0, "better, with more cards")
 
 
+func test_a_town_gives_a_company_only_so_much_power() -> void:
+	var one: Rival = _rival({"tflops": Rival.MOST_TFLOPS - 1.0})
+	one.cash = 1e9
+	one.week(0, 1.0, 0.0)
+	near(one.tflops, Rival.MOST_TFLOPS, 0.001, "it buys no more cards than it can run")
+	check(one.cash > 9e8, "it keeps the money")
+	one.week(365, 1.0, 0.0)
+	near(one.tflops, Rival.MOST_TFLOPS / Rival.PRICE_AFTER_YEAR, 0.001, "newer cards need less power")
+	one.tflops = 1e6
+	one.week(372, 1.0, 0.0)
+	equal(one.tflops, 1e6, "the cards of a closed company stay")
+
+
 func test_trouble_costs_users_and_debt_closes_a_company() -> void:
 	var one: Rival = _rival({})
 	var same: Rival = _rival({})
