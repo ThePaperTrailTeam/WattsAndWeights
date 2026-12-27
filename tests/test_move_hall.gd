@@ -97,7 +97,62 @@ func test_the_mail_of_the_offer_pays_for_the_hall() -> void:
 	app.free()
 
 
+func test_the_goals_of_the_hall_come_after_the_offer() -> void:
+	var s: GameState = _state()
+	s.is_office_offered = true
+	s.goals_done = Goals.LIST + Goals.OFFICE
+	equal(s.goal(), "", "no goal before the offer")
+	s.is_hall_offered = true
+	equal(s.goal(), "hall", "the hall")
+	s.open_office()
+	s.cash = SiteKind.HALL_MOVE_PRICE
+	equal(s.rent_hall(), "", "the payment")
+	equal(s.goal(), "first_server", "the next goal")
+	equal(_mails(s, "goal_hall"), 1, "one mail")
+	var again: GameState = GameState.from_dict(s.to_dict(), s.catalog, s.item_catalog)
+	check(again != null and again.goals_done.has("hall"), "the goal is in the save")
+
+
+## A PC with a rack case can stand in the hall, but it is no server.
+func test_the_goals_count_only_servers() -> void:
+	var s: GameState = _state()
+	s.open_office()
+	s.open_hall()
+	s.find_site(Site.HALL).racks.append(Site.Rack.new())
+	_add(s, "case_rack")
+	equal(Goals.progress("first_server", s), Vector2(0, 1), "a PC in a rack case")
+	for index: int in 7:
+		_add(s, "case_server")
+	check(Goals.is_done("first_server", s) and Goals.is_done("server_rack", s), "the first rack")
+	equal(Goals.progress("servers_8", s), Vector2(7, 8), "seven servers")
+	equal(s.sell_machine(s.machines[0].id), "", "sell")
+	_add(s, "case_server")
+	check(Goals.is_done("servers_8", s), "eight servers")
+
+
+func test_the_goals_of_the_profit() -> void:
+	for amount: float in [3000.0, 5000.0, 10000.0]:
+		var id: String = "day_%d" % roundi(amount)
+		check(Goals.HALL.has(id), "%s is a goal of the hall" % id)
+		var s: GameState = _state()
+		s.hour = 9 * 24
+		for day: int in 7:
+			s.ledger.add(2 + day, "income", amount - 1.0)
+		check(not Goals.is_done(id, s), "%s: too little" % id)
+		s.ledger.add(8, "income", 7.0)
+		check(Goals.is_done(id, s), "%s: enough" % id)
+
+
 # ---------------------------------------------------------------- helpers
+
+func _add(s: GameState, case_id: String) -> void:
+	var build: PcBuild = PcBuild.new()
+	for type: String in TYPES:
+		var id: String = case_id if type == "case" else type
+		build.place(s.catalog.find(id))
+		s.inventory.append(id)
+	equal(s.assemble(build, "PC", Site.HALL), "", "a PC")
+
 
 func _is_offer(event: Dictionary) -> bool:
 	return event["type"] == "hall_offer"

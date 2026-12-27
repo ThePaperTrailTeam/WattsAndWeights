@@ -1,6 +1,6 @@
 class_name Goals
 extends RefCounted
-## The goals of the garage and of the office, in the order in which they show. They are pure checks on the state.
+## The goals of the garage, the office, and the hall, in the order in which they show. They are pure checks on the state.
 ## All functions are static.
 
 const LIST: Array[String] = [
@@ -9,17 +9,24 @@ const LIST: Array[String] = [
 ]
 ## The goals after the offer of the office.
 const OFFICE: Array[String] = ["office", "first_rack", "first_contract", "first_hire", "team_run", "day_500", "day_1000", "quality_60", "day_2000"]
+## The goals after the offer of the hall.
+const HALL: Array[String] = ["hall", "first_server", "server_rack", "day_3000", "servers_8", "day_5000", "day_10000"]
 ## The PCs that must work at the same time for `cool_4`.
 const COOL_PCS: int = 4
 
 
 ## The goals that this company has now.
 static func of(state: GameState) -> Array[String]:
-	return LIST + OFFICE if state.is_office_offered else LIST.duplicate()
+	var ids: Array[String] = LIST.duplicate()
+	if state.is_office_offered:
+		ids.append_array(OFFICE)
+	if state.is_hall_offered:
+		ids.append_array(HALL)
+	return ids
 
 
 static func is_known(id: String) -> bool:
-	return LIST.has(id) or OFFICE.has(id)
+	return LIST.has(id) or OFFICE.has(id) or HALL.has(id)
 
 
 ## How much is done now (`x`), and how much is needed (`y`). An unknown goal gives 0 of 1.
@@ -69,12 +76,32 @@ static func progress(id: String, state: GameState) -> Vector2:
 			return Vector2(state.daily_profit(), 1000)
 		"day_2000":
 			return Vector2(state.daily_profit(), 2000)
+		"hall":
+			return Vector2(1.0 if state.has_hall() else 0.0, 1)
+		"first_server":
+			return Vector2(_servers(state), 1)
+		"server_rack":
+			return Vector2(_servers(state), SiteKind.HALL_RACK_PLACES)
+		"servers_8":
+			return Vector2(_servers(state), 2 * SiteKind.HALL_RACK_PLACES)
+		"day_3000":
+			return Vector2(state.daily_profit(), 3000)
+		"day_5000":
+			return Vector2(state.daily_profit(), 5000)
+		"day_10000":
+			return Vector2(state.daily_profit(), 10000)
 	return Vector2(0, 1)
 
 
 static func is_done(id: String, state: GameState) -> bool:
 	var now: Vector2 = progress(id, state)
 	return now.x >= now.y
+
+
+## The PCs with a server case. A PC with a rack case can stand in the hall too, but it is no server.
+static func _servers(state: GameState) -> int:
+	return state.machines_in(Site.HALL).filter(
+			func(machine: Machine) -> bool: return GameState.needs_hall(machine.build)).size()
 
 
 ## The screens show the quality with no fraction, so the goal uses the same number.

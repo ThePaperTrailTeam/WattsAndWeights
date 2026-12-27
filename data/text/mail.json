@@ -547,5 +547,54 @@
 			"subject": "A contract",
 			"body": "I saw that you signed a contract with a company. I would like to say that this is a big day for the bank.\n\nIncome from people goes up and down. Income from a contract is a straight line, and I put a straight line on my wall. It is next to the window, and it is the better view.\n\nPlease read the part about the hours down. I read it twice, once for me and once for you.\n\nGerald\nBrickwall Savings Bank"
 		}
+	],
+	"goal_hall": [
+		{
+			"from": "Desmond, Mill Road Rooms",
+			"subject": "My sister",
+			"body": "Maureen says that you took the hall. I am happy for you both, and a little for me, because now she calls you.\n\nYou keep the office, I hope. The carpet shop asked about the note in the ceiling, and they want it to stay.\n\nA word about the hall. If she asks if you notice something in the air, you say no. We all say no. It is the secret of a happy family.\n\nDesmond"
+		}
+	],
+	"goal_first_server": [
+		{
+			"from": "Robin, Garage 2",
+			"subject": "A server",
+			"body": "I saw the photo. That is not a PC. That is a PC that went to a gym and does not talk about anything else.\n\nI read that such a machine wants cold air at the front and nothing at the back. I want the same, but nobody builds me a hall.\n\nIt looks a bit lonely in there. Maybe buy it a friend.\n\nRobin"
+		}
+	],
+	"goal_server_rack": [
+		{
+			"from": "Voltwell Power",
+			"subject": "The line on Harbor Road",
+			"body": "The line on Harbor Road had no work for some years. Our technician looked at the meter there today. She called a second technician, and they looked at it together.\n\nIt turns. We are happy for the meter.\n\nIf you want to use more, please do it slowly. The line is thick, but it is out of practice.\n\nVoltwell Power"
+		}
+	],
+	"goal_day_3000": [
+		{
+			"from": "Gerald, Brickwall Savings Bank",
+			"subject": "A visit",
+			"body": "Your profit is now 3,000 dollars each day. I wanted to visit your new building, because a good bank knows its customers.\n\nI was in front of the door on Tuesday. I stood there for some time. Then I decided that a good bank also trusts its customers.\n\nI had to wash the coat two times. Please do not send me the bill, I send it to myself.\n\nGerald\nBrickwall Savings Bank"
+		}
+	],
+	"goal_servers_8": [
+		{
+			"from": "Mom",
+			"subject": "Your fish building",
+			"body": "Your father told everybody in the choir that you own a fish factory. I said that it is computers. He said that this is what a fish factory would say.\n\nIs it warm enough there? I made a hat for you. I also made one for the big machine at the front, because your father measured it on the photo.\n\nPlease air the coat before you visit.\n\nMom"
+		}
+	],
+	"goal_day_5000": [
+		{
+			"from": "Maureen, Harbor Road Cold Store",
+			"subject": "The snow",
+			"body": "It snowed on Harbor Road last night. There is snow on each roof, but not on yours.\n\nThe neighbours ask what you do in there. I said fish. They asked what kind of fish makes a roof warm, and I said a modern one.\n\nYou are a good tenant. The last one also had a warm roof, but only for one evening.\n\nMaureen"
+		}
+	],
+	"goal_day_10000": [
+		{
+			"from": "Robin, Garage 2",
+			"subject": "Ten thousand",
+			"body": "10,000 dollars each day. I did the sum on paper, because my calculator is in your old garage.\n\nDo you remember the first PC? It tripped the breaker and we both said 'interesting'. Today you have a hall that you can see from the harbor at night.\n\nI bought a fish and two chairs. Come out when you have an evening. Nobody will notice the smell.\n\nRobin"
+		}
 	]
 }
