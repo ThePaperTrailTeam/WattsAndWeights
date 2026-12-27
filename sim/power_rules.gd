@@ -25,14 +25,19 @@ static func reset_breaker(state: GameState, site_id: String = Site.GARAGE, rack:
 		return "The %s has no rack with the number %d." % [site.kind.title, rack]
 	if one.breaker_on if one != null else site.breaker_on:
 		return "The breaker is already on."
-	if one != null:
-		one.breaker_on = true
+	_turn_on(state, site, rack)
+	state.crew().did(Crew.BREAKER, state.hour)
+	return state._done()
+
+
+static func _turn_on(state: GameState, site: Site, rack: int) -> void:
+	if site.rack(rack) != null:
+		site.rack(rack).breaker_on = true
 	else:
 		site.breaker_on = true
 	for machine: Machine in state.machines:
-		if machine.site_id == site_id and (rack == 0 or machine.rack == rack):
+		if machine.site_id == site.id and (rack == 0 or machine.rack == rack):
 			machine.is_on = state.has_power(machine)
-	return state._done()
 
 
 ## The power of the hall, or null with no hall.

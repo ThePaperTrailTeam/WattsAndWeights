@@ -43,6 +43,21 @@ const OFFER_ANSWER_DAYS: int = 5
 ## A person in this mood stays with no answer of the player.
 const HAPPY_MOOD: float = 80.0
 
+## The tasks that a person can do after the player did them by hand, with the job of the person.
+const BREAKER: String = "breaker"
+const PRICE: String = "price"
+const TASKS: Dictionary[String, String] = {BREAKER: Staff.TECHNICIAN, PRICE: Staff.SALES}
+const BY_HAND: int = 10
+## The hour of the day in which the salesperson looks at the prices.
+const PRICE_HOUR: int = 9
+
+## How many times the player did each task.
+var by_hand: Dictionary[String, int] = {}
+## The tasks that a person does now.
+var helped: Array[String] = []
+
+## The last day on which the player changed a price.
+var _price_day: int = -1
 var _factors: Dictionary[String, float] = {}
 
 
@@ -57,6 +72,7 @@ func effect(name: String) -> float:
 func step(state: GameState) -> void:
 	if state.staff.is_empty():
 		return
+	_help(state)
 	if state.hour % DAY != 0:
 		return
 	# A person who leaves is not in the list any more, so the loop reads a copy.
@@ -200,6 +216,83 @@ func answer_offer(state: GameState, job: String, is_paid: bool) -> String:
 	return state._done()
 
 
+# ---------------------------------------------------------------- the tasks that a person can do
+
+## The player did this task by hand. The prices count one time each day, because each click changes them.
+func did(task: String, hour: int) -> void:
+	if task == PRICE:
+		if hour / DAY == _price_day:
+			return
+		_price_day = hour / DAY
+	by_hand[task] = mini(by_hand.get(task, 0) + 1, BY_HAND)
+
+
+## Why nobody can do this task for the player, or an empty text.
+func help_problem(state: GameState, task: String) -> String:
+	if state.person(TASKS[task]) == null:
+		return "You have no %s." % Staff.TITLES[TASKS[task]]
+	var left: int = BY_HAND - by_hand.get(task, 0)
+	return "" if left <= 0 else "Do it %d more times yourself. Then the %s knows how you want it." % [left, Staff.TITLES[TASKS[task]]]
+
+
+func set_help(state: GameState, task: String, is_on: bool) -> String:
+	if is_on:
+		var problem: String = help_problem(state, task)
+		if not problem.is_empty():
+			return problem
+		if not helped.has(task):
+			helped.append(task)
+	else:
+		helped.erase(task)
+	return state._done()
+
+
+func _help(state: GameState) -> void:
+	for task: String in helped:
+		if state.person(TASKS[task]) == null:
+			continue
+		if task == BREAKER:
+			_reset_breakers(state)
+		elif task == PRICE and state.hour % DAY == PRICE_HOUR:
+			_set_prices(state)
+
+
+## The technician turns off the newest PCs until the rest is not too much, and then resets the breaker.
+func _reset_breakers(state: GameState) -> void:
+	for site: Site in state.sites:
+		if not RepairCrew.is_on_duty(Staff.TECHNICIAN, site.id, state.hour) or site.is_cut():
+			continue
+		for number: int in range(1, site.racks.size() + 1):
+			if not site.rack(number).breaker_on:
+				_lower(state, site, number, site.kind.rack_limit_w)
+				PowerRules._turn_on(state, site, number)
+		if not site.breaker_on:
+			_lower(state, site, 0, site.limit_w() / (1.0 + Site.COOLING_DRAW))
+			PowerRules._turn_on(state, site, 0)
+
+
+static func _lower(state: GameState, site: Site, rack: int, limit_w: float) -> void:
+	var watts: float = 0.0
+	var busy: Array[Machine] = []
+	for machine: Machine in state.machines_in(site.id):
+		if rack == 0 or machine.rack == rack:
+			watts += machine.load_watts if machine.job != Machine.Job.IDLE else machine.idle_watts()
+			if machine.job != Machine.Job.IDLE:
+				busy.append(machine)
+	while watts > limit_w and not busy.is_empty():
+		var last: Machine = busy.pop_back()
+		watts -= last.load_watts - last.idle_watts()
+		JobRules._end_job(state, last)
+
+
+## The salesperson sets the fair price of all that is on sale.
+func _set_prices(state: GameState) -> void:
+	if state.live_model() != null:
+		state.price = clampf(roundf(state.fair_price()), GameState.PRICE_MIN, GameState.PRICE_MAX)
+	for product: Products.Product in state.products().list:
+		product.price = clampf(roundf(Products.fair_price(state.find_model(product.model_id))), GameState.PRICE_MIN, GameState.PRICE_MAX)
+
+
 static func _random(state: GameState, words: String) -> float:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = hash("crew %d %s %d" % [state.rng.seed, words, state.hour])
@@ -208,5 +301,21 @@ static func _random(state: GameState, words: String) -> float:
 
 # ---------------------------------------------------------------- the save
 
-func read(_data: Dictionary, state: GameState) -> void:
+func to_dict() -> Dictionary:
+	return {"by_hand": by_hand.duplicate(), "helped": helped.duplicate(), "price_day": _price_day}
+
+
+func read(data: Dictionary, state: GameState) -> void:
+	by_hand.clear()
+	helped.clear()
+	_price_day = -1
+	var reader: SaveReader = SaveReader.new()
+	if data.has("price_day"):
+		_price_day = reader.integer(data, "price_day", -1, state.hour / DAY)
+	var counts: Dictionary = reader.dictionary(data, "by_hand")
+	for task: String in TASKS:
+		if counts.has(task):
+			by_hand[task] = reader.integer(counts, task, 0, BY_HAND)
+		if data.has("helped") and reader.texts(data, "helped").has(task):
+			helped.append(task)
 	count(state)

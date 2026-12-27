@@ -142,6 +142,8 @@ func set_price(state: GameState, type_id: String, value: float) -> String:
 		return "No model of this type is on sale."
 	if not (is_finite(value) and value >= GameState.PRICE_MIN and value <= GameState.PRICE_MAX):
 		return "The price must be a number from %s to %s." % [Money.text(GameState.PRICE_MIN), Money.text(GameState.PRICE_MAX)]
+	if value != find(type_id).price:
+		state.crew().did(Crew.PRICE, state.hour)
 	find(type_id).price = value
 	return state._done()
 

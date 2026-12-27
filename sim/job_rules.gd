@@ -101,6 +101,8 @@ static func set_price(state: GameState, value: float) -> String:
 	if not (is_finite(value) and value >= GameState.PRICE_MIN and value <= GameState.PRICE_MAX):
 		return "The price must be a number from %s to %s." % [
 			Money.text(GameState.PRICE_MIN), Money.text(GameState.PRICE_MAX)]
+	if value != state.price:
+		state.crew().did(Crew.PRICE, state.hour)
 	state.price = value
 	return state._done()
 

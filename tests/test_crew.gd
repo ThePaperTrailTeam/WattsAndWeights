@@ -1,5 +1,5 @@
 extends TestCase
-## Tests of the days of the people: the mood, the skill, and the offers of rivals.
+## Tests of the days of the people: the mood, the skill, the offers of rivals, and the tasks that they do.
 
 var _events: Array[Dictionary] = []
 
@@ -161,11 +161,44 @@ func test_a_loyal_person_gets_no_offer() -> void:
 	check(not s.crew().job_offer(s, _hire(s, Staff.LAWYER, "gwendolyn", 5), "Everdawn", 900.0), "she stays")
 
 
-func test_a_save_keeps_the_people() -> void:
+func test_the_tasks_need_a_person_and_ten_times_by_hand() -> void:
+	var s: GameState = _office()
+	check(not s.crew().set_help(s, Crew.PRICE, true).is_empty(), "nobody is there")
+	_hire(s, Staff.SALES, "kit")
+	check(not s.crew().set_help(s, Crew.PRICE, true).is_empty(), "nobody knows how")
+	for day: int in Crew.BY_HAND:
+		s.set_price(20.0 + day)
+		s.set_price(30.0 + day)
+		equal(s.crew().by_hand.get(Crew.PRICE), day + 1, "one time a day")
+		s.hour += 24
+	equal(s.crew().set_help(s, Crew.PRICE, true), "", "now it works")
+
+
+func test_the_salesperson_sets_the_fair_price() -> void:
+	var s: GameState = _office()
+	_hire(s, Staff.SALES, "kit")
+	s.crew().by_hand[Crew.PRICE] = Crew.BY_HAND
+	s.crew().set_help(s, Crew.PRICE, true)
+	var model: AiModel = AiModel.new()
+	model.id = s._take_id()
+	model.name = "Test"
+	model.params_b = 1.0
+	model.tokens_b = 20.0
+	model.quality = 50.0
+	s.models.append(model)
+	s.live_model_id = model.id
+	s.price = 1.0
+	_days(s, 1)
+	near(s.price, roundf(s.fair_price()), 1.0, "the fair price")
+
+
+func test_a_save_keeps_the_people_and_the_tasks() -> void:
 	var s: GameState = _office()
 	var one: Staff.Person = _hire(s, Staff.RESEARCHER, "ingeborg", 4)
 	_hire(s, Staff.TECHNICIAN, "bram")
 	s.crew().job_offer(s, one, "Everdawn", 900.0)
+	s.crew().by_hand[Crew.BREAKER] = Crew.BY_HAND
+	s.crew().set_help(s, Crew.BREAKER, true)
 	one.mood = 41.5
 	var again: GameState = GameState.from_dict(s.to_dict(), s.catalog, s.item_catalog, s.internet.plans)
 	check(again != null, "it loads")
@@ -176,3 +209,36 @@ func test_a_save_keeps_the_people() -> void:
 		if key != "mailbox" and key != "story":
 			equal(new[key], old[key], key)
 	equal(again.person(Staff.RESEARCHER).offer.company, "Everdawn", "the offer")
+	equal(again.crew().helped, [Crew.BREAKER] as Array[String], "the task")
+
+
+## The technician turns off the newest work, resets the breaker, and the rest goes on.
+func test_the_technician_resets_a_breaker() -> void:
+	var s: GameState = _racks(6)
+	var site: Site = s.find_site(Site.OFFICE)
+	_hire(s, Staff.TECHNICIAN, "bram")
+	site.rack(1).breaker_on = false
+	s.crew().by_hand[Crew.BREAKER] = Crew.BY_HAND
+	_days(s, 1)
+	check(not site.rack(1).breaker_on, "nobody asked the technician")
+	equal(s.crew().set_help(s, Crew.BREAKER, true), "", "the player asks")
+	s.step_hour()
+	check(site.rack(1).breaker_on, "the rack has power again")
+	_days(s, 1)
+	check(site.rack(1).breaker_on, "and it stays on")
+
+
+## An office with PCs in its racks that rent out their cards.
+func _racks(count: int) -> GameState:
+	var s: GameState = _office()
+	for type: String in PcBuild.SLOTS:
+		s.catalog.add(TestParts.make(type, {"capacity_w": 900} if type == "psu" else {}))
+	s.catalog.add(TestParts.rack_case())
+	for index: int in count:
+		var build: PcBuild = PcBuild.new()
+		for id: String in TestParts.ids(Site.OFFICE):
+			build.place(s.catalog.find(id))
+			s.inventory.append(id)
+		equal(s.assemble(build, "PC %d" % index), "", "a PC")
+		equal(s.rent_out(s.machines[-1].id), "", "it earns money")
+	return s
