@@ -343,7 +343,10 @@ func _credits_page() -> void:
 		if section.get("lines") is Array:
 			for line: Variant in section["lines"]:
 				if line is String:
-					page.text(line)
+					var label: Label = page.text(line)
+					# A license and a name stay as they are.
+					if not Language.has_own_words(line):
+						label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		page.space(8.0)
 	page.line("back", "Back")
 

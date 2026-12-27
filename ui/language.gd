@@ -114,6 +114,11 @@ static func of(text: String) -> String:
 	return text if active == null else active.words_of(text)
 
 
+## False for a text that has no key of its own, such as the text of a license. Only its pieces can have words.
+static func has_own_words(text: String) -> bool:
+	return active != null and active._exact.has(text)
+
+
 func add(text: String, meaning: String) -> void:
 	# The game puts a space at the edge of a text to join it to the next one.
 	var key: String = text.strip_edges()

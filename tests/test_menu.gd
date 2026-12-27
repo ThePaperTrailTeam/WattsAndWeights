@@ -380,3 +380,23 @@ func test_the_credits_show_each_text() -> void:
 	_board.open_text("The door stays closed", "The save is damaged.")
 	check(_words().contains("The save is damaged."), "a page with one text")
 	_close()
+
+
+## A word of a language must not go into the text of a license.
+func test_a_license_in_the_credits_stays_as_it_is() -> void:
+	var words: Language = Language.new()
+	words.locale = "sq"
+	words.add("A game by us.", "Një lojë nga ne.")
+	words.add("%s of %s", "{1} nga {2}")
+	_open()
+	Language.active = words
+	var license: String = "Permission is granted, free of charge, to any person."
+	_board.credits = [{"title": "Made with", "lines": ["A game by us.", license]}]
+	_board.open_page("credits")
+	var modes: Dictionary[String, int] = {}
+	for label: Label in _board.page.find_children("*", "Label", true, false):
+		modes[label.text] = label.auto_translate_mode
+	Language.active = null
+	equal(modes.get("A game by us."), Node.AUTO_TRANSLATE_MODE_INHERIT, "a text with its own words")
+	equal(modes.get(license), Node.AUTO_TRANSLATE_MODE_DISABLED, "the text of a license")
+	_close()
