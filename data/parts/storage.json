@@ -402,5 +402,57 @@
 		"specs": {
 			"size_gb": 4096
 		}
+	},
+	{
+		"id": "samsung_980_pro_250gb",
+		"type": "storage",
+		"name": "980 PRO 250 GB",
+		"maker": "Samsung",
+		"launch": "2020-09-22",
+		"price": 90,
+		"watts": 5.0,
+		"source": "https://download.semiconductor.samsung.com/resources/data-sheet/Samsung-NVMe-SSD-980-PRO-Data-Sheet_Rev.2.1_230509_10129505081019.pdf",
+		"specs": {
+			"size_gb": 250
+		}
+	},
+	{
+		"id": "samsung_980_pro_500gb",
+		"type": "storage",
+		"name": "980 PRO 500 GB",
+		"maker": "Samsung",
+		"launch": "2020-09-22",
+		"price": 150,
+		"watts": 5.9,
+		"source": "https://download.semiconductor.samsung.com/resources/data-sheet/Samsung-NVMe-SSD-980-PRO-Data-Sheet_Rev.2.1_230509_10129505081019.pdf",
+		"specs": {
+			"size_gb": 500
+		}
+	},
+	{
+		"id": "samsung_980_pro_1tb",
+		"type": "storage",
+		"name": "980 PRO 1 TB",
+		"maker": "Samsung",
+		"launch": "2020-09-22",
+		"price": 230,
+		"watts": 6.2,
+		"source": "https://download.semiconductor.samsung.com/resources/data-sheet/Samsung-NVMe-SSD-980-PRO-Data-Sheet_Rev.2.1_230509_10129505081019.pdf",
+		"specs": {
+			"size_gb": 1000
+		}
+	},
+	{
+		"id": "samsung_980_pro_2tb",
+		"type": "storage",
+		"name": "980 PRO 2 TB",
+		"maker": "Samsung",
+		"launch": "2020-09-22",
+		"price": 430,
+		"watts": 6.1,
+		"source": "https://download.semiconductor.samsung.com/resources/data-sheet/Samsung-NVMe-SSD-980-PRO-Data-Sheet_Rev.2.1_230509_10129505081019.pdf",
+		"specs": {
+			"size_gb": 2000
+		}
 	}
 ]
