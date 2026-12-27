@@ -443,5 +443,57 @@
 		"specs": {
 			"capacity_w": 1000
 		}
+	},
+	{
+		"id": "v550_sfx_gold",
+		"type": "psu",
+		"name": "V550 SFX Gold",
+		"maker": "Cooler Master",
+		"launch": "2020-11-20",
+		"price": 110,
+		"watts": 0,
+		"source": "https://www.coolermaster.com/en-global/products/v550-sfx-gold.html",
+		"specs": {
+			"capacity_w": 550
+		}
+	},
+	{
+		"id": "v650_sfx_gold",
+		"type": "psu",
+		"name": "V650 SFX Gold",
+		"maker": "Cooler Master",
+		"launch": "2020-11-20",
+		"price": 120,
+		"watts": 0,
+		"source": "https://www.coolermaster.com/en-global/products/v650-sfx-gold.html",
+		"specs": {
+			"capacity_w": 650
+		}
+	},
+	{
+		"id": "v750_sfx_gold",
+		"type": "psu",
+		"name": "V750 SFX Gold",
+		"maker": "Cooler Master",
+		"launch": "2020-11-20",
+		"price": 130,
+		"watts": 0,
+		"source": "https://www.coolermaster.com/en-global/products/v750-sfx-gold.html",
+		"specs": {
+			"capacity_w": 750
+		}
+	},
+	{
+		"id": "v850_sfx_gold",
+		"type": "psu",
+		"name": "V850 SFX Gold",
+		"maker": "Cooler Master",
+		"launch": "2020-11-20",
+		"price": 140,
+		"watts": 0,
+		"source": "https://www.coolermaster.com/en-global/products/v850-sfx-gold.html",
+		"specs": {
+			"capacity_w": 850
+		}
 	}
 ]
