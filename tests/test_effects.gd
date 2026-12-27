@@ -26,6 +26,7 @@ func test_each_effect_changes_its_value() -> void:
 		"train_speed": TrainingRules.training_speed(s, 20.0), "serve_users": s.capacity(),
 		"user_growth": 1.0 + s.user_growth(), "users_wanted": s.target_users(), "fair_price": s.fair_price(),
 		"contract_pay": s.contract_pay(_contract()), "power_price": s.electricity(1000.0),
+		"api_demand": _customers(s),
 	}
 	var before: Dictionary = values.call()
 	equal(before.keys(), Array(GameState.EFFECTS), "each key has a test")
@@ -50,6 +51,12 @@ func test_the_contracts_pay_what_the_rate_says() -> void:
 	one.end = s.hour + 24 * 90
 	s.contracts.append(one)
 	near(s.contract_money_per_hour(), one.pay_per_hour() * 2.0, 1e-9, "the rate")
+
+
+## The customers that an API with many of them loses in one day, as the goal that they fall to.
+func _customers(s: GameState) -> float:
+	var most: float = ApiDesk.goal(80.0, ApiDesk.market_price(80.0), s.effect("api_demand"))
+	return most
 
 
 func _state() -> GameState:

@@ -145,7 +145,7 @@ static func outlook(state: GameState) -> String:
 	if not api.is_open:
 		return "" if api.reach <= 0.0 else "The customers of before look for another company. Each day, fewer of them come back."
 	var quality: float = state.live_model().quality if state.live_model() != null else 0.0
-	var goal: float = ApiDesk.goal(quality, api.price)
+	var goal: float = ApiDesk.goal(quality, api.price, state.effect("api_demand"))
 	if goal <= 0.0:
 		return "The customers want a model of quality %d or more. They leave." % roundi(ApiDesk.MIN_QUALITY)
 	var part: float = api.answered()

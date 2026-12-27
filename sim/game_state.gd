@@ -32,9 +32,10 @@ const PROFIT_DAYS: int = 7
 const PROFIT_KINDS: Array[String] = ["income", "rent", "electricity", "internet", "office", "contracts", "penalties", "wages", "api", "power"]
 ## The values that the areas change together, each one at one place in the rules:
 ## `train_speed`, `serve_users` as the room of all PCs, `user_growth`, `users_wanted` and `fair_price` of the
-## subscribers, `contract_pay`, and `power_price`. A new key needs its place first.
+## subscribers, `contract_pay`, `power_price`, and `api_demand` as the size of its customers. A new key needs its place first.
 const EFFECTS: Array[String] = [
 	"train_speed", "serve_users", "user_growth", "users_wanted", "fair_price", "contract_pay", "power_price",
+	"api_demand",
 ]
 const PRICE_MIN: float = 1.0
 const PRICE_MAX: float = 1000.0

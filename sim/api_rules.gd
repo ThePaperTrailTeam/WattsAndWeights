@@ -120,5 +120,5 @@ static func _step_api(state: GameState) -> void:
 static func _end_api_day(state: GameState) -> void:
 	if state.api.is_open or state.api.reach > 0.0:
 		var part: float = state.api.answered()
-		if state.api.end_day(state._live_quality()):
+		if state.api.end_day(state._live_quality(), state.effect("api_demand")):
 			state._events.append({"type": "api_slow", "part": roundi(part * 100.0)})

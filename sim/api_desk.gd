@@ -73,12 +73,12 @@ static func tokens(users: float) -> float:
 	return users * TOKENS_PER_USER / Market.HOURS_PER_MONTH
 
 
-## The largest size of all customers at this quality and price.
-static func goal(quality: float, price_now: float) -> float:
+## The largest size of all customers at this quality and price. `demand_now` is the effect `api_demand`.
+static func goal(quality: float, price_now: float, demand_now: float = 1.0) -> float:
 	if quality < MIN_QUALITY or not price_now > 0.0:
 		return 0.0
 	var over: float = price_now / market_price(quality) - 1.0
-	return USERS_PER_POINT * (quality - ZERO) * exp(-over * (DEAR if over > 0.0 else 1.0))
+	return demand_now * USERS_PER_POINT * (quality - ZERO) * exp(-over * (DEAR if over > 0.0 else 1.0))
 
 
 ## The users that the customers want to serve in this hour.
@@ -111,17 +111,17 @@ func answered() -> float:
 
 ## The end of a day: customers come, stay, or leave. True on the first day on which they leave because
 ## they get no answer.
-func end_day(quality: float) -> bool:
+func end_day(quality: float, demand_now: float = 1.0) -> bool:
 	var was_slow: bool = is_slow
 	var part: float = answered()
 	is_slow = is_open and part < BAD
-	reach = next_reach(quality, part)
+	reach = next_reach(quality, part, demand_now)
 	return is_slow and not was_slow
 
 
 ## The size of the customers after a day on which this part of the requests got an answer.
-func next_reach(quality: float, part: float) -> float:
-	var most: float = goal(quality, price) if is_open else 0.0
+func next_reach(quality: float, part: float, demand_now: float = 1.0) -> float:
+	var most: float = goal(quality, price, demand_now) if is_open else 0.0
 	var next: float = reach
 	if reach > most:
 		next = reach + (most - reach) * FALL
