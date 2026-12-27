@@ -36,6 +36,9 @@ var _talk: Array[Said] = []
 var _words: PackedStringArray = PackedStringArray()
 var _shown: float = 0.0
 var _question_list: VBoxContainer
+var _logo: ModelLogo
+var _head: HBoxContainer
+var _head_label: Label
 
 
 func _init() -> void:
@@ -53,6 +56,14 @@ func _init() -> void:
 	add_child(margin)
 	var body: VBoxContainer = UiKit.column(5)
 	margin.add_child(body)
+	_head = UiKit.row()
+	body.add_child(_head)
+	_logo = ModelLogo.new(28.0)
+	_head.add_child(_logo)
+	_head_label = UiKit.label("", "HeadLabel")
+	_head_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_head_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_head.add_child(_head_label)
 	var well: PanelContainer = UiKit.panel("Well")
 	well.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(well)
@@ -96,6 +107,16 @@ func refresh() -> void:
 		_make_questions()
 	if _model == null or _state.find_model(_model.id) == null:
 		_talk_to(_first_model())
+	_show_head()
+
+
+## The logo and the name of the model, and its personality if it has one.
+func _show_head() -> void:
+	_head.visible = _model != null
+	if _model == null:
+		return
+	_logo.model = _model
+	_head_label.text = _model.name if _model.card.mood == "plain" else "%s, %s" % [_model.name, ModelCard.MOODS[_model.card.mood].to_lower()]
 
 
 func open(topic: String) -> void:

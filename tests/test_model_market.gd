@@ -45,6 +45,23 @@ func test_the_program_shows_the_public_test() -> void:
 	app.free()
 
 
+func test_the_player_changes_the_card() -> void:
+	var s: GameState = _state()
+	var model: AiModel = _model(s, "Kevin", "chat", 40.0)
+	var app: ModelsApp = ModelsApp.new()
+	app.bind(s)
+	check(not app.card_editor.visible, "the choices are away")
+	app.card_button.pressed.emit()
+	app.card_editor.logos[4].pressed.emit()
+	app.card_editor.colors[2].pressed.emit()
+	app.card_editor.moods["poet"].pressed.emit()
+	equal(model.card.to_dict(), {"logo": 4, "color": 2, "mood": "poet"}, "the card")
+	check(app.card_editor.logos[4].is_on and not app.card_editor.logos[3].is_on, "one logo")
+	check(not s.set_card(model.id, 99, 0, "poet").is_empty(), "no such logo")
+	equal(GameState.from_dict(s.to_dict(), s.catalog, s.item_catalog, s.internet.plans).models[0].card.to_dict(), model.card.to_dict(), "a save keeps it")
+	app.free()
+
+
 func test_the_paper_serves_a_product() -> void:
 	var s: GameState = _state()
 	var paper: JobPaper = JobPaper.new()

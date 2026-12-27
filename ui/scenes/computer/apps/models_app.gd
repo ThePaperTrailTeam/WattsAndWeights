@@ -70,6 +70,10 @@ var score_labels: Dictionary[String, Label] = {}
 var score_bars: Dictionary[String, ProgressBar] = {}
 var test_button: Button
 var test_label: Label
+var logo: ModelLogo
+## Shows or hides the choices for the card.
+var card_button: Button
+var card_editor: CardEditor
 var _market: Control
 var _step_machine: int = 0
 var _step_room_button: Button
@@ -306,6 +310,8 @@ func _show_run(run: TrainingRun) -> void:
 func _show_model(model: AiModel) -> void:
 	var is_live: bool = _is_on_sale(model)
 	_name_label.text = model.name
+	logo.model = model
+	card_editor.show_model(_state, model)
 	_sale_label.visible = is_live
 	_quality_label.text = "%d of 100" % roundi(model.quality)
 	UiKit.tip(_quality_label, _quality_help(model))
@@ -506,6 +512,8 @@ func _make_model() -> Control:
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var head: HBoxContainer = UiKit.row()
 	body.add_child(head)
+	logo = ModelLogo.new(30.0)
+	head.add_child(logo)
 	_name_label = UiKit.label("", "HeadLabel")
 	_name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -528,6 +536,13 @@ func _make_model() -> Control:
 	chat_button = UiKit.button("")
 	chat_button.pressed.connect(func() -> void: go_wanted.emit("computer/chat/%d" % selected_id))
 	body.add_child(chat_button)
+	card_button = UiKit.button("Change the logo and the personality")
+	card_button.pressed.connect(func() -> void:
+		card_editor.visible = not card_editor.visible)
+	body.add_child(card_button)
+	card_editor = CardEditor.new()
+	card_editor.visible = false
+	body.add_child(card_editor)
 	reason_label = UiKit.paragraph("", "DimLabel")
 	body.add_child(reason_label)
 	release_button = UiKit.button("", "", "PrimaryButton")
