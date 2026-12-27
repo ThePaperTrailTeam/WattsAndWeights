@@ -1234,5 +1234,43 @@
 			"efficiency": 0.154,
 			"fans": 0
 		}
+	},
+	{
+		"id": "nvidia_a40",
+		"type": "gpu",
+		"name": "A40",
+		"maker": "NVIDIA",
+		"launch": "2020-10-05",
+		"price": 4500,
+		"watts": 300,
+		"source": "https://www.nvidia.com/en-us/data-center/a40/",
+		"specs": {
+			"vram_gb": 48,
+			"tflops": 37.4,
+			"bandwidth_gbs": 696,
+			"length_mm": 267,
+			"slots": 2,
+			"efficiency": 0.24,
+			"fans": 0
+		}
+	},
+	{
+		"id": "nvidia_a10",
+		"type": "gpu",
+		"name": "A10",
+		"maker": "NVIDIA",
+		"launch": "2021-04-12",
+		"price": 2800,
+		"watts": 150,
+		"source": "https://www.nvidia.com/en-us/data-center/products/a10-gpu/",
+		"specs": {
+			"vram_gb": 24,
+			"tflops": 31.2,
+			"bandwidth_gbs": 600,
+			"length_mm": 267,
+			"slots": 1,
+			"efficiency": 0.24,
+			"fans": 0
+		}
 	}
 ]
