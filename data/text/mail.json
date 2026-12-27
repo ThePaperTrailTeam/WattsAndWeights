@@ -463,6 +463,35 @@
 			"body": "The key hangs on a hook beside the door. There are many hooks. It is the one with the key.\n\nOpen the door and wait some minutes before you go in. This is only good manners.\n\nThe lamps go on row by row. They are old, and they want to be asked. Your rack stands in the first row. The electrician put it there fast, and then he went home fast.\n\nIf a cat comes in behind you, it means nothing.\n\nMaureen"
 		}
 	],
+	"loan_offer": [
+		{
+			"from": "Gerald, Brickwall Savings Bank",
+			"subject": "About the loan that we did not offer",
+			"body": "Some time ago, we wrote that the bank will not offer you a loan. The bank looked at the garage on a map.\n\nNow the bank looked at Harbor Road on a map. The bank likes walls that are one meter thick.\n\nSo here it is: up to {most} dollars at {rate} percent a year, back in {months} equal payments. How much you get depends on your profit. You can pay all of it back early, and we will only be a little sad.\n\nThe program Bank is on your computer. It shows the full cost before you sign. My manager wanted this part in small letters. I said no.\n\nGerald"
+		}
+	],
+	"loan_late": [
+		{
+			"from": "Gerald, Brickwall Savings Bank",
+			"subject": "A small thing about your payment",
+			"body": "Your payment was due today, and there was not enough cash in the account. We added a fee of {fee} dollars.\n\nThis happens to everybody. It happened to my cousin, and he is a dentist.\n\nWe try again on {until}. The payment is then {payment} dollars, with the fee and the interest. Nothing else changes, and nobody comes to your door.\n\nHave a nice day. I mean this.\n\nGerald"
+		},
+		{
+			"from": "Gerald, Brickwall Savings Bank",
+			"subject": "Your payment, a second time",
+			"body": "We tried again today. The cash was again not there. We added another fee of {fee} dollars.\n\nWe try again on {until}. The payment is then {payment} dollars.\n\nMy manager asked me who approved this loan. I looked at the plant for a long time.\n\nIf you sell a part that you do not use, the money is there at once. I say this as a friend. I am not allowed to say 'as a friend'.\n\nGerald"
+		},
+		{
+			"from": "Loans Department, Brickwall Savings Bank",
+			"subject": "Third notice",
+			"body": "This is the third payment day in a row with too little cash. The fee is {fee} dollars, as before. We try again on {until}, and the payment is then {payment} dollars.\n\nGerald does not write to you any more. He is fine. He now works with coins.\n\nWe do not take your servers. We asked what they are worth, and then we asked what it costs to carry them.\n\nLoans Department"
+		},
+		{
+			"from": "Loans Department, Brickwall Savings Bank",
+			"subject": "Notice",
+			"body": "Fee: {fee} dollars.\nNext try: {until}.\nPayment: {payment} dollars.\n\nThe bank had more words for this. They are used up.\n\nYour photo hangs in our kitchen. It is not the wall of the nice customers.\n\nLoans Department"
+		}
+	],
 	"goal_office": [
 		{
 			"from": "Mom",

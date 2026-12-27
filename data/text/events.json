@@ -268,6 +268,42 @@
 			"A cat from the harbor recommends it."
 		]
 	},
+	"loan_offer": {
+		"fact": "There is a mail with an offer from the bank.",
+		"dry": [
+			"The bank said that it would never do this. It said it in writing.",
+			"The bank gives money to people who need less of it than before.",
+			"The offer has no small letters. Somebody must have worked for that."
+		],
+		"absurd": [
+			"The envelope is made of a better paper than your contracts.",
+			"Gerald put a sticker on it. The sticker says 'yay'."
+		]
+	},
+	"loan_late": {
+		"fact": "The bank did not find enough cash for the payment. The fee is ${fee}, and it tries again on {until}.",
+		"dry": [
+			"The bank is not angry. It has a form for that.",
+			"The payment waits. The interest does not.",
+			"A letter is on its way. The number of kind words in it can change."
+		],
+		"absurd": [
+			"The brick in the logo of the bank looks at you.",
+			"The bank sighed. The whole branch heard it."
+		]
+	},
+	"loan_done": {
+		"fact": "The loan is paid back. It cost ${cost} in all.",
+		"dry": [
+			"You owe nothing to nobody. The bank finds this suspicious.",
+			"The company belongs to you again. It did before, but now it feels like it.",
+			"The bank thanks you, and it asks if you want another one."
+		],
+		"absurd": [
+			"Gerald rang a small bell. It is the only bell of the branch.",
+			"The debt left through the back door and took a chair with it."
+		]
+	},
 	"copies_here": {
 		"fact": "The order of {name} is here. Servers that now stand in the hall: {count}.",
 		"dry": [

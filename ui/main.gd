@@ -32,6 +32,7 @@ const CARD_SEEN_SECONDS: float = 1.5
 const IMPORTANT: Array[String] = [
 	"breaker_tripped", "supply_overload", "training_done", "first_dollar", "cash_negative",
 	"office_tripped", "power_cut", "contract_offer", "contract_down", "copies_here", "api_slow",
+	"loan_late",
 ]
 ## A dead part is important only for the first times. Later, the player knows it, and an office with
 ## many PCs would stop too often.
@@ -62,6 +63,9 @@ const NOTES: Dictionary[String, Array] = {
 	"api_slow": ["Customers of the API leave.", "Show the API", "computer/api"],
 	"office_offer": ["Somebody has an office for you.", "Read the mail", "computer/mail"],
 	"hall_offer": ["Somebody has a hall for you.", "Read the mail", "computer/mail"],
+	"loan_offer": ["The bank has a loan for you.", "Read the mail", "computer/mail"],
+	"loan_late": ["Too little cash for the bank. The fee is ${fee}.", "Read the mail", "computer/mail"],
+	"loan_done": ["The loan is paid back.", "Go to the finances", "computer/finances"],
 	"copies_here": ["New servers in the hall: {count}.", "", ""],
 }
 

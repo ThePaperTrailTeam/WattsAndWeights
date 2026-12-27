@@ -1,11 +1,13 @@
 class_name Ledger
 extends RefCounted
 ## The money of each day. An income is above zero, and a cost is below zero, so all entries
-## together are the change of the cash.
+## together are the change of the cash. `capital` is the money of a lender that comes and goes back. It is no
+## income and no cost.
 
 const KINDS: Array[String] = [
 	"income", "electricity", "parts", "sales", "items", "rent", "repairs", "internet", "office",
 	"contracts", "penalties", "wages", "api",
+	"interest", "capital",
 ]
 ## Older days are removed.
 const MAX_DAYS: int = 90
