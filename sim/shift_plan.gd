@@ -258,7 +258,7 @@ func to_list(state: GameState) -> Array:
 		var is_waiting: bool = one.run != null and not state.runs.has(one.run)
 		return {
 			"rack": one.rack, "model_id": 0 if one.run == null or is_waiting else one.run.model.id,
-			"waits": GameState._run_to_dict(one.run) if is_waiting else {}})
+			"waits": GameSave._run_to_dict(one.run) if is_waiting else {}})
 
 
 ## Reads the list of a save. An older save has none. A damaged entry goes away, and its run in `runs` goes
@@ -286,7 +286,7 @@ func _read(entry: Dictionary, state: GameState) -> void:
 				return machine.site_id != Site.HALL or machine.rack != rack):
 			run = null
 	elif not waits.is_empty():
-		run = state._run_from_dict(waits, read)
+		run = GameSave._run_from_dict(waits, read)
 		if not read.ok or not run.machine_ids.is_empty() or run.done_hours >= run.total_hours:
 			run = null
 		elif state._has_id(run.model.id) or of_model(run.model.id) != null:
