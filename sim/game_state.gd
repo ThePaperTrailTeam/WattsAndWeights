@@ -429,7 +429,7 @@ func step_hour() -> void:
 	TrainingRules._step_training(self)
 	# The rooms are the same for the users and for the rentals, so the step reads them one time.
 	_read_rooms()
-	_step_contracts()
+	ContractRules._step_contracts(self)
 	_step_api()
 	var limit: float = minf(minf(target_users(), _capacity_now()), line_users())
 	users = Market.next_users(users, limit, buff("user_growth"))
@@ -444,7 +444,7 @@ func step_hour() -> void:
 	if hour % 24 == DELIVERY_HOUR:
 		SiteRules._offer_office(self)
 		SiteRules._offer_hall(self)
-		_offer_contract()
+		ContractRules._offer_contract(self)
 		_offer_loan()
 	_step_bank()
 	ShopRules._take_delivery(self)
@@ -488,7 +488,7 @@ func _capacity_now() -> float:
 	if model == null:
 		return 0.0
 	var of_racks: float = _racks_capacity()
-	return _capacity_in(Site.GARAGE) + of_racks - _contract_users_now(of_racks) - _api_users_now()
+	return _capacity_in(Site.GARAGE) + of_racks - ContractRules._contract_users_now(self, of_racks) - _api_users_now()
 
 
 ## The users that all PCs in racks can serve now: those of the office and of the hall together.
@@ -595,154 +595,8 @@ func has_hall() -> bool:
 	return find_site(Site.HALL) != null
 
 
-# ---------------------------------------------------------------- the contracts
-
-func offers() -> Array[Contract]:
-	return contracts.filter(func(one: Contract) -> bool: return one.start == 0)
-
-
-## The contracts with a signature, also before their service starts.
-func signed_contracts() -> Array[Contract]:
-	return contracts.filter(func(one: Contract) -> bool: return one.start > 0)
-
-
-## Null if there is none.
-func find_contract(id: int) -> Contract:
-	for one: Contract in contracts:
-		if one.id == id:
-			return one
-	return null
-
-
-## The users of all contracts with a signature.
-func promised_users() -> int:
-	var total: int = 0
-	for one: Contract in signed_contracts():
-		total += one.users
-	return total
-
-
-## The users that the PCs in the racks of the office and of the hall can serve now. A contract counts
-## only these PCs.
-func office_capacity() -> float:
-	if live_model() == null:
-		return 0.0
-	_read_rooms()
-	return _racks_capacity()
-
-
-## The money that the contracts bring or cost in one hour, as they are now.
-func contract_money_per_hour() -> float:
-	var total: float = 0.0
-	for one: Contract in contracts:
-		if one.is_running(hour):
-			total += one.money_now(_live_quality())
-	return total
-
-
-## The money that this contract, or this offer, pays for one hour with the live model.
-func contract_pay(one: Contract) -> float:
-	return one.pay_per_hour(_live_quality())
-
-
 func _live_quality() -> float:
 	return 0.0 if live_model() == null else live_model().quality
-
-
-## Why the player cannot sign this offer, or an empty text.
-func sign_problem(id: int) -> String:
-	var one: Contract = find_contract(id)
-	if one == null or one.start > 0:
-		return "There is no offer with the number %d." % id
-	var model: AiModel = live_model()
-	if model == null:
-		return "The company wants a model that is on sale. Release one first."
-	if roundf(model.quality) < float(one.quality):
-		return "The company wants the quality %d. %s has %d." % [one.quality, model.name, roundi(model.quality)]
-	return ""
-
-
-## The service starts some days later, so the player has time to get the PCs ready.
-func sign_contract(id: int) -> String:
-	var problem: String = sign_problem(id)
-	if not problem.is_empty():
-		return problem
-	var one: Contract = find_contract(id)
-	one.until = 0
-	one.start = ShopRules._next_morning(self) + (ContractBook.SETUP_DAYS - 1) * 24
-	one.end = one.start + Contract.TERM_DAYS * 24
-	return _done()
-
-
-func decline_contract(id: int) -> String:
-	var one: Contract = find_contract(id)
-	if one == null or one.start > 0:
-		return "There is no offer with the number %d." % id
-	contracts.erase(one)
-	return _done()
-
-
-func _offer_contract() -> void:
-	for one: Contract in offers():
-		if one.until > 0 and hour >= one.until:
-			contracts.erase(one)
-	if not has_office() or hour < _next_offer:
-		return
-	var best: float = 0.0
-	for model: AiModel in models:
-		best = maxf(best, roundf(model.quality))
-	var made: Contract = ContractBook.offer(rng.seed, _offer_count, best)
-	made.id = _take_id()
-	made.until = 0 if _offer_count == 0 else hour + ContractBook.OPEN_DAYS * 24
-	contracts.append(made)
-	_next_offer = hour + ContractBook.days_to_next(rng.seed, _offer_count, _offer_days()) * 24
-	_offer_count += 1
-	_events.append({
-		"type": "contract_offer", "customer": made.customer, "users": made.users, "quality": made.quality})
-
-
-## The users of the contracts that the racks serve now. `room` is the answer of `_racks_capacity`. The
-## contracts come in their order, and one that does not fit leaves its room to the next one.
-func _contract_users_now(room: float) -> float:
-	var total: float = 0.0
-	for one: Contract in contracts:
-		if one.is_running(hour) and not one.is_down:
-			total += float(one.users)
-	return minf(total, room)
-
-
-## One hour of all contracts: which ones are up, their money, and their end.
-func _step_contracts() -> void:
-	if contracts.is_empty():
-		return
-	var room: float = 0.0 if live_model() == null else _racks_capacity()
-	for one: Contract in contracts.duplicate():
-		if one.start == 0 or hour < one.start:
-			continue
-		if hour >= one.end:
-			contracts.erase(one)
-			_events.append({"type": "contract_done", "customer": one.customer})
-			continue
-		if (hour - one.start) % Contract.MONTH == 0:
-			one.down_hours = 0
-		var was_down: bool = one.is_down
-		one.is_down = float(one.users) > room
-		if not one.is_down:
-			room -= float(one.users)
-			_pay("contracts", contract_pay(one))
-			continue
-		one.down_hours += 1
-		if not was_down:
-			_events.append({"type": "contract_down", "customer": one.customer, "free": one.free_hours()})
-		if one.down_hours <= Contract.FREE_HOURS:
-			continue
-		_pay("penalties", -one.penalty_per_hour())
-		if one.down_hours == Contract.FREE_HOURS + 1:
-			_events.append({
-				"type": "contract_penalty", "customer": one.customer, "cost": roundi(one.penalty_per_hour())})
-		if one.down_hours >= Contract.LEAVE_HOURS:
-			contracts.erase(one)
-			_events.append({"type": "contract_left", "customer": one.customer})
 
 
 # ---------------------------------------------------------------- the API
@@ -795,7 +649,7 @@ func _api_room_now() -> float:
 	for site: Site in sites:
 		if site.has_racks() and site.id != Site.HALL:
 			others += _capacity_in(site.id)
-	return hall - maxf(_contract_users_now(others + hall) - others, 0.0)
+	return hall - maxf(ContractRules._contract_users_now(self, others + hall) - others, 0.0)
 
 
 func _api_users_now() -> float:
@@ -1988,3 +1842,45 @@ func start_night_training(rack: int, name: String, params_b: float, tokens_b: fl
 
 func end_night_training(rack: int) -> String:
 	return ShiftRules.end_night_training(self, rack)
+
+
+# ---------------------------------------------------------------- the contracts: `ContractRules`
+
+func offers() -> Array[Contract]:
+	return ContractRules.offers(self)
+
+
+func signed_contracts() -> Array[Contract]:
+	return ContractRules.signed_contracts(self)
+
+
+func find_contract(id: int) -> Contract:
+	return ContractRules.find_contract(self, id)
+
+
+func promised_users() -> int:
+	return ContractRules.promised_users(self)
+
+
+func office_capacity() -> float:
+	return ContractRules.office_capacity(self)
+
+
+func contract_money_per_hour() -> float:
+	return ContractRules.contract_money_per_hour(self)
+
+
+func contract_pay(one: Contract) -> float:
+	return ContractRules.contract_pay(self, one)
+
+
+func sign_problem(id: int) -> String:
+	return ContractRules.sign_problem(self, id)
+
+
+func sign_contract(id: int) -> String:
+	return ContractRules.sign_contract(self, id)
+
+
+func decline_contract(id: int) -> String:
+	return ContractRules.decline_contract(self, id)
