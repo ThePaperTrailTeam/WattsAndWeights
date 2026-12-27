@@ -233,5 +233,19 @@
 		"specs": {
 			"capacity_w": 1000
 		}
+	},
+	{
+		"id": "corsair_ax1600i",
+		"type": "psu",
+		"name": "AX1600i",
+		"maker": "Corsair",
+		"launch": "2018-01-08",
+		"price": 450,
+		"watts": 0,
+		"source": "https://www.corsair.com/us/en/p/psu/cp-9020087-na/ax1600i-digital-atx-power-supply-1600-watt-fully-modular-psu-cp-9020087-na",
+		"server": true,
+		"specs": {
+			"capacity_w": 1600
+		}
 	}
 ]
