@@ -8,7 +8,7 @@ extends RefCounted
 ## door has the size of its paper, so nothing at the door follows the setting.
 
 const LARGEST: Dictionary[String, int] = {
-	"computer": 100, "workshop": 100, "rack": 125, "garage": 200, "office": 125, "door": 100,
+	"computer": 100, "workshop": 100, "rack": 125, "garage": 200, "office": 125, "hall": 125, "door": 100,
 	"clipboard": 110,
 }
 

@@ -195,10 +195,15 @@ func view() -> String:
 	return _view_of(rack)
 
 
+## True if the place of the stage belongs to this scene.
+func has_view(place: String) -> bool:
+	return _stage_places().has(place)
+
+
 ## The stage goes along only while the player is in this scene. `Main` starts the way to it.
 func _show_open() -> void:
 	_hovered = null
-	if stage != null and stage.size.x > 0.0 and _stage_places().has(stage.place) \
+	if stage != null and stage.size.x > 0.0 and has_view(stage.place) \
 			and stage.place != view():
 		stage.go_to(view(), not is_inside_tree())
 	_layout()

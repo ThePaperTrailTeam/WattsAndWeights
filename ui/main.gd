@@ -87,7 +87,7 @@ var game_window: GameWindow
 var scenes: Dictionary[String, GameScene] = {}
 ## The name of the open scene.
 var scene_name: String = ""
-## The place of the company where the player is: `Site.GARAGE` or `Site.OFFICE`.
+## The place of the company where the player is: a name of `Site`.
 var site_id: String = Site.GARAGE
 
 ## The numbers of the company, on the screen of the computer.
@@ -347,7 +347,7 @@ func _show_signs() -> void:
 
 ## Opens a scene. The open scene stays if it has a question that needs an answer first.
 func show_scene(name: String) -> void:
-	if name == scene_name or not scenes.has(name) or (name == "office" and not state.has_office()):
+	if name == scene_name or not scenes.has(name) or not _is_there(name):
 		return
 	if not scenes[scene_name].leave():
 		tell("Answer the question first.")
@@ -355,9 +355,14 @@ func show_scene(name: String) -> void:
 	_open_scene(name, settings.has_motion())
 
 
-## The scene of the full room where the player is.
+## False for the office or the hall while the company does not have it.
+func _is_there(name: String) -> bool:
+	return (name != Site.OFFICE or state.has_office()) and (name != Site.HALL or state.has_hall())
+
+
+## The scene of the full room where the player is. It has the name of its place.
 func home() -> String:
-	return "office" if site_id == Site.OFFICE else "garage"
+	return site_id
 
 
 ## The player is in this place of the company now. The computer and the workshop are in each one.
@@ -382,22 +387,24 @@ func take_way(way: String, is_key: bool = false) -> void:
 		"office":
 			name = "garage" if site_id == Site.OFFICE else "office"
 		"rack":
-			if site_id == Site.OFFICE:
-				name = "office"
-	if name == scene_name and (way != "rack" or name != "office"):
+			if site_id != Site.GARAGE:
+				name = home()
+	var racks: RackRoomScene = scenes.get(name) as RackRoomScene if way == "rack" else null
+	if name == scene_name and racks == null:
 		return
 	show_scene(name)
 	if scene_name != name:
 		return
-	if way == "rack" and name == "office" and (scenes["office"] as OfficeScene).rack == 0:
-		scenes["office"].open("rack")
+	if racks != null and racks.rack == 0:
+		racks.open("rack")
 	if is_key and way != "office":
 		settings.learn_key(KeyHints.SCENES[way])
 	_show_hints()
 
 
 func _show_hints() -> void:
-	var is_near: bool = scene_name == "office" and (scenes["office"] as OfficeScene).rack > 0
+	var racks: RackRoomScene = scenes.get(scene_name) as RackRoomScene
+	var is_near: bool = racks != null and racks.view() != scene_name
 	key_hints.show_place(KeyHints.NEAR if is_near else scene_name,
 			settings.used_keys if settings.hints else "awds",
 			settings.hints and state != null and state.has_office())
@@ -456,9 +463,11 @@ func _is_at_screen() -> bool:
 
 
 func _open_scene(name: String, has_move: bool) -> void:
+	# The computer of the hall is in its control room, so the way back leads there.
+	(scenes["hall"] as HallScene).starts_in_control = scene_name == "computer" and site_id == Site.HALL
 	scene_name = name
 	if name != "computer" and name != "workshop":
-		_stand_in(Site.OFFICE if name == "office" else Site.GARAGE)
+		_stand_in(name if name == Site.OFFICE or name == Site.HALL else Site.GARAGE)
 	sound.place = name
 	_use_size()
 	# The room stood still behind the rack or the workshop, and now it shows again.
@@ -472,7 +481,8 @@ func _open_scene(name: String, has_move: bool) -> void:
 	# The new scene already works during the move. The stage tells when the player is there.
 	# In a test with no tree, the stage has no size and no picture.
 	if stage.size.x > 0.0:
-		stage.go_to(name, not has_move or not is_inside_tree())
+		var racks: RackRoomScene = scenes[name] as RackRoomScene
+		stage.go_to(name if racks == null else racks.view(), not has_move or not is_inside_tree())
 	_show_place()
 	_clear_old_messages()
 	_refresh()
@@ -497,8 +507,8 @@ func _on_arrived(place: String) -> void:
 	if place == "garage" and _is_walking_in:
 		_is_walking_in = false
 		_show_signs()
-	if (place == scene_name or (scene_name == "office" and WorldStage.OFFICE_PLACES.has(place))) \
-			and not stage.is_moving():
+	var racks: RackRoomScene = scenes.get(scene_name) as RackRoomScene
+	if (place == scene_name or (racks != null and racks.has_view(place))) and not stage.is_moving():
 		_show_place()
 		_refresh()
 
@@ -691,6 +701,12 @@ func _make_screens() -> void:
 	office.overloaded.connect(_on_overload)
 	office.view_changed.connect(_show_hints)
 	_add_scene("office", office)
+	# No key, no letter, and no text leads to the hall. Only a path does, for a company that has one.
+	var hall: HallScene = HallScene.new()
+	hall.idle = rack.idle
+	hall.overloaded.connect(_on_overload)
+	hall.view_changed.connect(_show_hints)
+	_add_scene("hall", hall)
 	var garage: GarageScene = GarageScene.new()
 	_add_scene("garage", garage)
 	_place.move_child(garage, 0)
@@ -702,6 +718,7 @@ func _make_screens() -> void:
 	stage.door_cut.connect(sound.cut_door)
 	rack.stage = stage
 	office.stage = stage
+	hall.stage = stage
 	workshop.stage = stage
 	workshop.part_placed.connect(sound.play.bind("part_place"))
 	workshop.part_refused.connect(sound.play.bind("part_refuse"))
@@ -829,7 +846,8 @@ func _show_lines() -> void:
 		guide.say(_message["text"], _message["action"], _message["path"])
 	stage.is_waiting = notices.card_count() > 0 and not _is_at_screen()
 	var action: String = "" if not guide.path.is_empty() and is_at(guide.path) else guide.action()
-	(scenes["office"] as OfficeScene).note_text = guide.text()
+	for name: String in ["office", "hall"]:
+		(scenes[name] as RackRoomScene).note_text = guide.text()
 	var note: Array = [guide.text(), action, guide.can_hide]
 	if note != _note:
 		_note = note

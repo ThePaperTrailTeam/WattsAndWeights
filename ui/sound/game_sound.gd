@@ -64,7 +64,7 @@ const RESET_SECONDS: float = 1.1
 const FAN_FADE: float = 1.2
 ## The gain of the hum at each place.
 const NEAR: Dictionary[String, float] = {
-	"computer": 0.35, "workshop": 0.5, "garage": 0.75, "rack": 1.0, "office": 0.85,
+	"computer": 0.35, "workshop": 0.5, "garage": 0.75, "rack": 1.0, "office": 0.85, "hall": 0.85,
 }
 ## The gain of the music while the menu is open.
 const MENU_MUSIC: float = 0.4
@@ -402,7 +402,7 @@ func advance(delta: float) -> void:
 		play("money")
 	_has_income = false
 	if not _had_power:
-		if site_id == Site.OFFICE:
+		if site_id != Site.GARAGE:
 			# A UPS holds the PCs of its rack.
 			_turn_fans(delta)
 		return

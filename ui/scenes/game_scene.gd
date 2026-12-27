@@ -1,7 +1,7 @@
 class_name GameScene
 extends Control
-## One place of the game: the computer, the workshop, the rack, the garage, or the office. It
-## fills the window.
+## One place of the game: the computer, the workshop, the rack, the garage, the office, or the
+## hall. It fills the window.
 ##
 ## `Main` makes each scene one time and shows one of them. A scene reads the state and sends
 ## commands to it. It never opens a different scene itself: it emits `go_wanted` with a path,
@@ -20,8 +20,8 @@ signal memory_changed
 ## Nothing stands above a scene.
 const TOP: float = 0.0
 
-## The place of the company where the player is: `Site.GARAGE` or `Site.OFFICE`. `Main` sets it before
-## `enter`. The computer and the workshop are in each of the two.
+## The place of the company where the player is: a name of `Site`. `Main` sets it before `enter`. The
+## computer and the workshop are in each of them.
 var site_id: String = Site.GARAGE
 
 

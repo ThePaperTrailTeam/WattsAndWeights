@@ -13,8 +13,8 @@ const WORDS: Dictionary[String, String] = {
 const SCENES: Dictionary[String, String] = {
 	"computer": "a", "rack": "w", "workshop": "d", "garage": "s", "office": "g"}
 ## The full rooms. They have all ways, and each other place has only the way back.
-const ROOMS: Array[String] = ["garage", "office"]
-## The place of the near view of a rack in the office.
+const ROOMS: Array[String] = ["garage", "office", "hall"]
+## The place of the near view of a rack in the office or in the hall, and of the control room.
 const NEAR: String = "office_rack"
 const KEY: float = 34.0
 const SIZE: Vector2 = Vector2(70.0, 54.0)
@@ -72,14 +72,18 @@ func spot(letter: String) -> Vector2:
 			if _place == "office":
 				# Above the first rack.
 				return Vector2(OfficeLayout.spot_rect("rack_1", size).get_center().x, 150.0)
+			if _place == "hall":
+				return Vector2(HallLayout.spot_rect("hall_1", size).get_center().x, 150.0)
 			# On the top shelf of the rack, below the name of the shop on the wall.
 			return Vector2(size.x / 2.0, 150.0)
 		"d":
 			return Vector2(size.x - 46.0, size.y / 2.0)
 		"g":
-			# On the mat of the office, or on the floor of the garage.
+			# On the mat of the office or of the hall, or on the floor of the garage.
 			if _place == "office":
 				return OfficeLayout.spot_rect("garage", size).get_center()
+			if _place == "hall":
+				return HallLayout.spot_rect("office", size).get_center()
 			return Vector2(size.x / 2.0, size.y - 40.0)
 	match _place:
 		"computer":
