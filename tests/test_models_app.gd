@@ -24,12 +24,16 @@ func _add_model(state: GameState, name: String, quality: float = 40.0) -> AiMode
 	return model
 
 
-func _train(state: GameState, name: String) -> TrainingRun:
+func _assemble(state: GameState) -> void:
 	var build: PcBuild = PcBuild.new()
 	for type: String in PcBuild.SLOTS:
 		state.inventory.append(type)
 		build.place(state.catalog.find(type))
 	equal(state.assemble(build, "Rig"), "", "a PC")
+
+
+func _train(state: GameState, name: String) -> TrainingRun:
+	_assemble(state)
 	equal(state.start_training(state.machines[-1].id, name, 0.1, 1.0), "", "a run")
 	return state.runs[-1]
 
@@ -112,6 +116,22 @@ func test_the_model_has_a_way_to_the_chat() -> void:
 	app.chat_button.pressed.emit()
 	equal(_paths, ["computer/chat/%d" % model.id] as Array[String], "the window of the chat")
 	app.free()
+
+
+func test_a_larger_model_says_how_many_users_have_room() -> void:
+	var state: GameState = _state()
+	var small: AiModel = _add_model(state, "Kevin 0.1")
+	_assemble(state)
+	equal(state.release(small.id), "", "the small model is live")
+	equal(state.serve(state.machines[-1].id), "", "the PC serves")
+	var large: AiModel = _add_model(state, "Kevin 0.4", 50.0)
+	large.params_b = small.params_b * 4.0
+	var room: float = state.capacity()
+	check(room > 4.0, "the PC serves users")
+	equal(ModelsApp.room_words(state, large),
+			" It is larger, so your PCs can serve %s users with it, and not %s." % [
+			UiKit.count(floori(room / 4.0)), UiKit.count(floori(room))], "the larger model")
+	equal(ModelsApp.room_words(state, _add_model(state, "Kevin 0.1 again")), "", "the same size says nothing")
 
 
 func _time(what: String, action: Callable) -> void:

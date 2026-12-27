@@ -159,6 +159,20 @@ func enter_price(text: String) -> void:
 		price_chosen.emit()
 
 
+## A larger model answers fewer users with the same PCs. The player reads it before the release. The count holds
+## the users of the contracts and of the API too, because they use the same PCs.
+static func room_words(state: GameState, model: AiModel) -> String:
+	var bandwidth: float = 0.0
+	for machine: Machine in state.machines:
+		if machine.job == Machine.Job.SERVE:
+			bandwidth += machine.bandwidth_gbs
+	var now: int = floori(Market.capacity(bandwidth, state.live_model().params_b))
+	var then: int = floori(Market.capacity(bandwidth, model.params_b))
+	if then >= now:
+		return ""
+	return " It is larger, so your PCs can serve %s users with it, and not %s." % [UiKit.count(then), UiKit.count(now)]
+
+
 ## What users think of a price, with no number, so that the player looks for a good price.
 static func price_words(price: float, fair: float) -> String:
 	var share: float = price / fair if fair > 0.0 else INF
@@ -287,7 +301,7 @@ func _show_model(model: AiModel) -> void:
 	reason_label.text = problem
 	if problem.is_empty():
 		reason_label.text = "Then users can pay for it each month." if live == null else \
-				"It takes the place of %s. Your users stay." % live.name
+				"It takes the place of %s. Your users stay.%s" % [live.name, room_words(_state, model)]
 	reason_label.theme_type_variation = "DimLabel" if problem.is_empty() else "BadLabel"
 
 
