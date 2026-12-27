@@ -359,7 +359,7 @@ func test_bad_values() -> void:
 		place[path[-1]] = change[1]
 		equal(GameState.from_dict(d, s.catalog, s.item_catalog, s.internet.plans), null, "%s = %s" % change)
 	for key: String in s.to_dict():
-		if key in ["bills", "goals_done", "plans", "copy_orders", "api", "bank", "shifts"] or _new_areas().has(key):
+		if key in ["bills", "goals_done", "plans", "copy_orders", "api", "bank", "shifts"] or _new_areas(s).has(key):
 			# The first saves of version 3 do not have the bills, no save before version 4 has the
 			# goals, and a damaged list of plans, API, bank, or shifts must not take the whole save with it. An area reads what it can.
 			continue
@@ -419,7 +419,7 @@ func test_a_save_of_version_1_loses_nothing() -> void:
 	want.merge(NEW_IN_4)
 	want["goals_done"] = ["second_pc", "quality_20", "fast_line"]
 	want["internet"] = NEW_IN_5.merged({"plan": "large", "since": s.hour}, true)
-	_add_places(want)
+	_add_places(want, s)
 	equal(s.to_dict(), want, "all values")
 
 
@@ -497,7 +497,7 @@ func test_a_save_of_version_2_loses_nothing() -> void:
 	want.merge(NEW_IN_4)
 	want["goals_done"] = ["second_pc", "quality_20", "fast_line"]
 	want["internet"] = NEW_IN_5.merged({"plan": "large", "since": s.hour}, true)
-	_add_places(want)
+	_add_places(want, s)
 	equal(s.to_dict(), want, "all values")
 	while s.hour < 69 * 24:
 		s.step_hour()
@@ -521,7 +521,7 @@ func test_a_save_of_version_3_loses_nothing() -> void:
 	want["internet"] = NEW_IN_5.merged({"plan": "large", "since": 800}, true)
 	want["items"].append({"id": "garage_switch", "name": "Switch", "price": 0.0})
 	want["mailbox"] = s.mailbox.to_dict()
-	_add_places(want)
+	_add_places(want, s)
 	equal(s.to_dict(), want, "all values")
 	for i: int in 48:
 		s.step_hour()
@@ -542,7 +542,7 @@ func test_a_save_of_version_4_stays_a_good_game() -> void:
 	want["items"].append({"id": "garage_switch", "name": "Switch", "price": 0.0})
 	want["goals_done"].append("fast_line")
 	want["mailbox"] = s.mailbox.to_dict()
-	_add_places(want)
+	_add_places(want, s)
 	equal(s.to_dict(), want, "all values")
 	var users: float = s.users
 	near(users, 238.183, 0.001, "the users")
@@ -569,7 +569,7 @@ func test_a_save_of_version_5_loses_nothing() -> void:
 	equal(_store.notice, "", "no notice")
 	var old: Dictionary = JSON.parse_string(_old(5))
 	var want: Dictionary = _store._decode(old["state"])
-	_add_places(want)
+	_add_places(want, s)
 	equal(s.to_dict(), want, "all values")
 	check(not s.has_office(), "an old save has only the garage")
 	equal(s.machines_in(Site.GARAGE).size(), s.machines.size(), "each PC stands in the garage")
@@ -584,7 +584,7 @@ func test_a_save_of_version_6_loses_nothing() -> void:
 	var old: Dictionary = JSON.parse_string(_old(6))
 	var want: Dictionary = _store._decode(old["state"])
 	want.merge({"hall_offered": false, "plans": [], "copy_orders": [], "api": ApiDesk.new().to_dict(), "bank": Bank.new().to_dict(), "shifts": []})
-	want.merge(_new_areas())
+	want.merge(_new_areas(s))
 	equal(s.to_dict(), want, "all values")
 	check(s.has_office() and not s.has_hall(), "an office and no hall")
 	equal(s.machines_in(Site.OFFICE).size(), 8, "the PCs in the racks")
@@ -626,8 +626,8 @@ func test_the_notice_names_an_item_that_does_not_exist_any_more() -> void:
 
 
 ## The values that a save before version 6 does not have.
-func _add_places(want: Dictionary) -> void:
-	want.merge(_new_areas())
+func _add_places(want: Dictionary, s: GameState) -> void:
+	want.merge(_new_areas(s))
 	want["sites"] = []
 	want["office_offered"] = false
 	want["hall_offered"] = false
@@ -777,9 +777,10 @@ func test_a_short_look_at_a_save() -> void:
 	check(_store.notice.contains("newer version"), _store.notice)
 
 
-## The data of each area in a new game. A save from before an area gets this data.
-func _new_areas() -> Dictionary:
+## The data that each area gets in a save from before it.
+func _new_areas(s: GameState) -> Dictionary:
 	var data: Dictionary = {}
 	for area: GameArea in GameArea.all():
+		area.read({}, s)
 		data[area.key()] = area.to_dict()
 	return data

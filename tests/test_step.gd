@@ -409,6 +409,8 @@ func test_a_serving_machine_with_a_weak_supply_turns_off() -> void:
 
 func test_users_rise_5_percent_of_the_gap_each_day() -> void:
 	var s: GameState = _serving(10.0)
+	# The other companies change the target, and this test asks for the rise.
+	s.areas.clear()
 	equal(s.serve(_add(s).id), "", "the PCs hold all users")
 	_steps(s, 24)
 	near(s.users, 5.0, 0.0001, "one day")

@@ -8,7 +8,12 @@ extends RefCounted
 
 ## One new object of each area of the game, in the order of the hour step.
 static func all() -> Array[GameArea]:
-	return [Standing.new()]
+	return [Standing.new(), Rivals.new()]
+
+
+## The first hour of a new game. A save calls `read` in its place.
+func begin(_state: GameState) -> void:
+	pass
 
 
 ## The hour of this area. It comes after the contracts and the API, and before the users.

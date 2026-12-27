@@ -161,6 +161,8 @@ static func create(parts: Catalog, seed_value: int, shop: ItemCatalog = null,
 	state.internet = Internet.create(LineCatalog.standard() if lines == null else lines)
 	ItemRules._update_buffs(state)
 	MailRules._send_story(state)
+	for area: GameArea in state.areas:
+		area.begin(state)
 	return state
 
 
@@ -287,6 +289,14 @@ func live_model() -> AiModel:
 func standing() -> Standing:
 	for area: GameArea in areas:
 		if area is Standing:
+			return area
+	return null
+
+
+## The other companies.
+func rivals() -> Rivals:
+	for area: GameArea in areas:
+		if area is Rivals:
 			return area
 	return null
 

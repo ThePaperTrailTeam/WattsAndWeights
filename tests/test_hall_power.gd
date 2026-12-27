@@ -345,7 +345,8 @@ func test_a_save_goes_on_in_the_same_way() -> void:
 	_rent_all(s)
 	for work: String in HallPower.WORKS:
 		s.order_power_work(work)
-	var again: GameState = _copy(s, JSON.parse_string(JSON.stringify(s.to_dict(), "", true, true)))
+	var store: SaveStore = SaveStore.new("")
+	var again: GameState = _copy(s, store._decode(JSON.parse_string(JSON.stringify(store._encode(s.to_dict())))))
 	equal(again.to_dict() if again else {}, s.to_dict(), "all values")
 	for i: int in 20 * 24:
 		s.step_hour()

@@ -42,6 +42,14 @@ func add_trust(state: GameState, amount: float, text: String) -> void:
 	_note(state, "trust", trust - before, text)
 
 
+## A small change of each day, with no reason in the list.
+func add_quietly(of: String, amount: float) -> void:
+	if of == "fame":
+		fame = clampf(fame + amount, LEAST, MOST)
+	else:
+		trust = clampf(trust + amount, LEAST, MOST)
+
+
 func key() -> String:
 	return "standing"
 
