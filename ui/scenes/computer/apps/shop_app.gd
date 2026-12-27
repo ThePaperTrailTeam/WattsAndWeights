@@ -40,8 +40,8 @@ var basket_page: BasketPage
 
 var _state: GameState
 var _parts: Array[Part] = []
-## True if `_parts` has the rack cases.
-var _has_racks: bool = false
+## The number of places of the company at the last look. A new place brings new parts.
+var _places: int = 0
 var _words: Dictionary[String, String] = {}
 var _is_reversed: bool = false
 var _sort: int = -1
@@ -106,13 +106,13 @@ func bind(state: GameState) -> void:
 	show_type("")
 
 
-## The shop has rack cases only for a company with a rack.
+## The shop has rack cases only for a company with an office, and server parts only for one with a hall.
 func _read_parts() -> void:
-	_has_racks = _state.has_office()
+	_places = _state.sites.size()
 	_parts.clear()
 	_words.clear()
 	for slot: String in PcBuild.SLOTS:
-		_parts.append_array(_state.catalog.of_type(slot, _has_racks))
+		_parts.append_array(PartPicks.parts_of(_state, slot))
 	for part: Part in _parts:
 		_words[part.id] = PartPicks.words_of(part)
 
@@ -121,7 +121,7 @@ func _read_parts() -> void:
 func refresh() -> void:
 	if _state == null:
 		return
-	if _has_racks != _state.has_office():
+	if _places != _state.sites.size():
 		_read_parts()
 		_draft_key = "?"
 		_list_key = ""

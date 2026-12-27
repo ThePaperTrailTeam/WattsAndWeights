@@ -98,7 +98,7 @@ func cost(part: Part) -> float:
 func candidates(type: String) -> Array[Part]:
 	var found: Array[Part] = []
 	var today: String = _state.iso_date()
-	for part: Part in _state.catalog.of_type(type, _state.has_office()):
+	for part: Part in PartPicks.parts_of(_state, type):
 		if source_of(part) != Source.BUY or part.is_on_sale(today):
 			found.append(part)
 	found.sort_custom(func(a: Part, b: Part) -> bool:

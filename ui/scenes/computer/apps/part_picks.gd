@@ -13,6 +13,12 @@ const RANKS: Dictionary[String, String] = {
 }
 
 
+## The parts of a type that the shop has for this company: rack cases come with the office, and server
+## parts come with the hall.
+static func parts_of(state: GameState, type: String) -> Array[Part]:
+	return state.catalog.for_hall(type) if state.has_hall() else state.catalog.of_type(type, state.has_office())
+
+
 ## The most important values of a part in a few words.
 static func short(part: Part) -> String:
 	match part.type:

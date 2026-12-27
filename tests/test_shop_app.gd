@@ -551,3 +551,25 @@ func test_the_parts_of_the_first_pc_are_first_until_there_is_a_pc() -> void:
 	shop.refresh()
 	equal(shop.shown_ids(), ["cheap", "gpu", "good"], "the cheap part is first")
 	shop.free()
+
+
+## The shop shows the parts for a server only after the move to the hall.
+func test_the_hall_brings_the_server_parts() -> void:
+	var rack: Part = TestParts.rack_case()
+	rack.launch = PAST
+	var state: GameState = _state([_part("gpu", "gpu_server", {"fans": 0}), TestParts.server_case({"launch": PAST}), rack])
+	var shop: ShopApp = _shop(state)
+	var has: Callable = func() -> Array:
+		shop.refresh()
+		return ["case_rack", "case_server", "gpu_server"].map(func(id: String) -> bool: return shop.shown_ids().has(id))
+	equal(has.call(), [false, false, false], "the garage")
+	state.open_office()
+	equal(has.call(), [true, false, false], "the office")
+	var basket: PartBasket = PartBasket.new(state, PcBuild.new(), func(_id: String) -> int: return 0)
+	check(not basket.candidates("gpu").has(state.catalog.find("gpu_server")), "not in the basket")
+	state.open_hall()
+	equal(has.call(), [true, true, true], "the hall")
+	check(basket.candidates("gpu").has(state.catalog.find("gpu_server")), "in the basket")
+	shop.select("gpu_server")
+	check(not shop.buy_button.disabled, "the player can buy it: " + shop.reason_label.text)
+	shop.free()
