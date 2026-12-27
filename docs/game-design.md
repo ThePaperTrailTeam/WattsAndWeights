@@ -919,7 +919,9 @@ The page for a new game asks for one of three kinds (`sim/game_setup.gd`, `ui/fr
 4. **Training:** the choices, the live loss curve, the queue.
 5. **Models:** scores, versions, chat, release.
 6. **Business:** prices, users, income, costs, contracts.
-7. **Blueprint** from stage 3: power, cooling, and network as connected nodes.
+7. **Blueprint** from stage 3: power, cooling, and network as connected nodes. It is a program on the work
+   computer that comes with the hall. Each box shows what it does now, what stops when it fails, and the way to
+   the program that changes it (`ui/scenes/computer/apps/blueprint_plan.gd`).
 8. **Research, people, rivals, news, and statistics.**
 
 The top bar always shows cash, $/s, power use, date, and speed. The labels in the rack show
