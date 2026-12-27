@@ -38,6 +38,37 @@ func test_the_offer_is_in_the_save() -> void:
 	check(again != null and again.is_hall_offered, "after the load")
 
 
+func test_the_payment_opens_the_hall_one_time() -> void:
+	var s: GameState = _state()
+	s.open_office()
+	s.cash = SiteKind.HALL_MOVE_PRICE * 3.0
+	check(not s.rent_hall().is_empty(), "nobody offers a hall")
+	s.is_hall_offered = true
+	s.cash = SiteKind.HALL_MOVE_PRICE - 1.0
+	check(s.rent_hall().contains("$60,000"), "not enough money: " + s.rent_hall())
+	check(not s.has_hall(), "no hall")
+	equal(s.cash, SiteKind.HALL_MOVE_PRICE - 1.0, "it takes nothing")
+	s.cash = SiteKind.HALL_MOVE_PRICE * 3.0
+	equal(s.rent_hall(), "", "the payment")
+	check(s.has_hall() and s.has_office(), "both are there")
+	near(s.cash, SiteKind.HALL_MOVE_PRICE * 2.0, 0.001, "the price")
+	equal(s.find_site(Site.HALL).racks.size(), 1, "the first rack")
+	equal(_mails(s, "hall_open"), 1, "the mail with the key")
+	check(not s.rent_hall().is_empty(), "not a second time")
+	near(s.cash, SiteKind.HALL_MOVE_PRICE * 2.0, 0.001, "it takes nothing again")
+
+
+func test_the_other_places_do_not_change() -> void:
+	var s: GameState = _state()
+	s.open_office()
+	s.is_hall_offered = true
+	s.cash = SiteKind.HALL_MOVE_PRICE
+	var before: Dictionary = s.to_dict()
+	equal(s.rent_hall(), "", "the payment")
+	var after: Dictionary = s.to_dict()
+	equal([after["machines"], after["sites"].slice(0, 1)], [before["machines"], before["sites"]], "the places")
+
+
 # ---------------------------------------------------------------- helpers
 
 func _is_offer(event: Dictionary) -> bool:

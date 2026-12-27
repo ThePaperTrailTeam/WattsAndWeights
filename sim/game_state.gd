@@ -1498,7 +1498,7 @@ func has_hall() -> bool:
 	return find_site(Site.HALL) != null
 
 
-## Opens the hall with one empty rack. It takes no money. The hall comes after the office.
+## Opens the hall with one empty rack. `rent_hall` takes the money for it. The hall comes after the office.
 func open_hall() -> String:
 	if has_hall():
 		return "You have a hall already."
@@ -1631,6 +1631,25 @@ func _offer_office() -> void:
 	mailbox.add(Mailbox.OFFICE_OFFER, {
 		"price": roundi(Site.MOVE_PRICE), "rent": roundi(Site.OFFICE_RENT_PER_DAY * 30.0)}, hour)
 	_events.append({"type": "office_offer"})
+
+
+## Why the player cannot rent the hall, or an empty text.
+func hall_problem() -> String:
+	if has_hall():
+		return "You have a hall already."
+	if not is_hall_offered:
+		return "Nobody offers you a hall yet."
+	return _price_problem("The hall", SiteKind.HALL_MOVE_PRICE)
+
+
+## Pays for the hall and opens it. The garage and the office stay as they are.
+func rent_hall() -> String:
+	var problem: String = hall_problem()
+	if not problem.is_empty():
+		return problem
+	_pay("items", -SiteKind.HALL_MOVE_PRICE)
+	mailbox.add("hall_open", {}, hour)
+	return open_hall()
 
 
 ## The offer comes on the morning after the last goal of the office. An old save gets it too.

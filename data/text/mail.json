@@ -456,6 +456,13 @@
 			"body": "Desmond is my brother. He says that you pay on time and that your ceiling hums. I have a building for people like you.\n\nIt is the old cold store on Harbor Road. It was built for fish, in 1961. The walls are one meter thick, and the power line gives 50,000 W. The last tenant left it very clean, two times.\n\nI want {price} dollars. This is the deposit, the first rack, and the first power line. The rent is {rent} dollars each day.\n\nCome and look at it. A cold day is best.\n\nMaureen"
 		}
 	],
+	"hall_open": [
+		{
+			"from": "Maureen, Harbor Road Cold Store",
+			"subject": "The key to the hall",
+			"body": "The key hangs on a hook beside the door. There are many hooks. It is the one with the key.\n\nOpen the door and wait some minutes before you go in. This is only good manners.\n\nThe lamps go on row by row. They are old, and they want to be asked. Your rack stands in the first row. The electrician put it there fast, and then he went home fast.\n\nIf a cat comes in behind you, it means nothing.\n\nMaureen"
+		}
+	],
 	"goal_office": [
 		{
 			"from": "Mom",

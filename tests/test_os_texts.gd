@@ -20,10 +20,11 @@ const MAIL_FIELDS: Dictionary = {
 	"office_offer": ["price", "rent"],
 	"office_open": [],
 	"hall_offer": ["price", "rent"],
+	"hall_open": [],
 }
 const MAIL_VERSIONS: int = 4
 ## These mails come one time in a game, so one version is enough.
-const ONE_TIME: Array[String] = ["office_offer", "office_open", "hall_offer"]
+const ONE_TIME: Array[String] = ["office_offer", "office_open", "hall_offer", "hall_open"]
 const SUBJECT_MAX: int = 48
 const BODY_MAX: int = 600
 const NEWS_COUNT: int = 80
