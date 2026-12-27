@@ -528,5 +528,41 @@
 			"pcie_slots": 5,
 			"memory_slots": 8
 		}
+	},
+	{
+		"id": "supermicro_h13ssl_n",
+		"type": "motherboard",
+		"name": "H13SSL-N",
+		"maker": "Supermicro",
+		"launch": "2022-11-10",
+		"price": 700,
+		"watts": 0,
+		"source": "https://www.supermicro.com/en/products/motherboard/h13ssl-n",
+		"server": true,
+		"specs": {
+			"socket": "SP5",
+			"ddr": 5,
+			"form": "ATX",
+			"pcie_slots": 3,
+			"memory_slots": 12
+		}
+	},
+	{
+		"id": "asrock_rack_genoad8ud_2t",
+		"type": "motherboard",
+		"name": "GENOAD8UD-2T/X550",
+		"maker": "ASRock Rack",
+		"launch": "2022-11-10",
+		"price": 1000,
+		"watts": 0,
+		"source": "https://www.asrockrack.com/general/productdetail.asp?Model=GENOAD8UD-2T/X550",
+		"server": true,
+		"specs": {
+			"socket": "SP5",
+			"ddr": 5,
+			"form": "mATX",
+			"pcie_slots": 4,
+			"memory_slots": 8
+		}
 	}
 ]
