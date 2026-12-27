@@ -39,7 +39,7 @@ func _init() -> void:
 	margin.add_child(body)
 	list = OsList.new()
 	list.columns = [
-		OsList.Column.make("Goal", 180.0, 1.0), OsList.Column.make("Progress", 150.0, 0.0, true),
+		OsList.Column.make("Goal", 180.0, 1.0), OsList.Column.make("Progress", 166.0, 0.0, true),
 		OsList.Column.make("", 72.0, 0.0),
 	]
 	list.columns[2].is_stamp = true
