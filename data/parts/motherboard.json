@@ -1129,5 +1129,107 @@
 			"pcie_slots": 1,
 			"memory_slots": 4
 		}
+	},
+	{
+		"id": "prime_b550_plus",
+		"type": "motherboard",
+		"name": "PRIME B550-PLUS",
+		"maker": "ASUS",
+		"launch": "2020-06-16",
+		"price": 140,
+		"watts": 0,
+		"source": "https://www.asus.com/motherboards-components/motherboards/prime/prime-b550-plus/techspec/",
+		"specs": {
+			"socket": "AM4",
+			"ddr": 4,
+			"form": "ATX",
+			"pcie_slots": 2,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "prime_x670_p",
+		"type": "motherboard",
+		"name": "PRIME X670-P",
+		"maker": "ASUS",
+		"launch": "2022-09-27",
+		"price": 270,
+		"watts": 0,
+		"source": "https://www.asus.com/motherboards-components/motherboards/prime/prime-x670-p/techspec/",
+		"specs": {
+			"socket": "AM5",
+			"ddr": 5,
+			"form": "ATX",
+			"pcie_slots": 3,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "prime_b650_plus",
+		"type": "motherboard",
+		"name": "PRIME B650-PLUS",
+		"maker": "ASUS",
+		"launch": "2022-10-04",
+		"price": 180,
+		"watts": 0,
+		"source": "https://www.asus.com/motherboards-components/motherboards/prime/prime-b650-plus/techspec/",
+		"specs": {
+			"socket": "AM5",
+			"ddr": 5,
+			"form": "ATX",
+			"pcie_slots": 2,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "prime_a620m_a",
+		"type": "motherboard",
+		"name": "PRIME A620M-A",
+		"maker": "ASUS",
+		"launch": "2023-03-31",
+		"price": 115,
+		"watts": 0,
+		"source": "https://www.asus.com/motherboards-components/motherboards/prime/prime-a620m-a/techspec/",
+		"specs": {
+			"socket": "AM5",
+			"ddr": 5,
+			"form": "mATX",
+			"pcie_slots": 1,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "prime_x870_p",
+		"type": "motherboard",
+		"name": "PRIME X870-P",
+		"maker": "ASUS",
+		"launch": "2024-09-30",
+		"price": 230,
+		"watts": 0,
+		"source": "https://www.asus.com/motherboards-components/motherboards/prime/prime-x870-p/techspec/",
+		"specs": {
+			"socket": "AM5",
+			"ddr": 5,
+			"form": "ATX",
+			"pcie_slots": 3,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "prime_b850_plus",
+		"type": "motherboard",
+		"name": "PRIME B850-PLUS",
+		"maker": "ASUS",
+		"launch": "2025-01-07",
+		"price": 190,
+		"watts": 0,
+		"source": "https://www.asus.com/motherboards-components/motherboards/prime/prime-b850-plus/techspec/",
+		"specs": {
+			"socket": "AM5",
+			"ddr": 5,
+			"form": "ATX",
+			"pcie_slots": 2,
+			"memory_slots": 4
+		}
 	}
 ]
