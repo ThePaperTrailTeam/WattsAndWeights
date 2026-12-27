@@ -71,7 +71,8 @@ func _money(start: Dictionary, parts: Catalog, count: int, buys: Array) -> float
 	state.api.price = ApiDesk.market_price(state._live_quality())
 	state.api.reach = 0.0 if model == null else ApiDesk.goal(model.quality, state.api.price)
 	for number: int in range(1, count / SiteKind.HALL_RACK_PLACES + 1):
-		player.must(state.buy_rack(Site.HALL))
+		# The first rack comes with the hall.
+		player.must(state.buy_rack(Site.HALL) if hall.racks.size() < number else "")
 		player.must(state.buy_ups(number, Site.HALL) if buys.has("ups") else "")
 		player.must("" if buys.has("water") else state.buy_cooling(number, Site.HALL))
 	player.buy_servers(count)
