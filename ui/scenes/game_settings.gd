@@ -47,6 +47,7 @@ const PAUSES: Dictionary[String, String] = {
 	"world_event": "Something happens in the world",
 	"contract_down": "A contract has no service",
 	"cash_negative": "The cash goes below zero",
+	"share_offer": "An investor makes an offer",
 	"line_out": "The internet goes out",
 	"training_done": "A model is ready",
 	"delivery": "Parts arrive",

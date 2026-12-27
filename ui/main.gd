@@ -34,7 +34,7 @@ const IMPORTANT: Array[String] = [
 	"breaker_tripped", "supply_overload", "training_done", "first_dollar", "cash_negative",
 	"office_tripped", "power_cut", "contract_offer", "contract_down", "copies_here", "api_slow",
 	"loan_late", "rival_letter", "person_unhappy", "person_offer", "research_done",
-	"water_leak",
+	"water_leak", "share_offer", "share_missed", "rescue_start", "rescue_mom",
 ]
 ## A dead part is important only for the first times. Later, the player knows it, and an office with
 ## many PCs would stop too often.
@@ -90,6 +90,15 @@ const NOTES: Dictionary[String, Array] = {
 	"world_event": ["{name}.", "Open the logbook", "computer/logbook/events"],
 	"test_cheat": ["{name} knew the questions of the test.", "Show the models", "computer/models"],
 	"partner_end": ["The partnership with {name} is over.", "Show the rivals", "computer/rivals"],
+	"share_offer": ["{name} wants a part of the company.", "Show the shares", "computer/shares"],
+	"share_goal": ["{name} is happy with you.", "Show the shares", "computer/shares"],
+	"share_missed": ["{name} wanted more by today.", "Show the shares", "computer/shares"],
+	"share_paid": ["The other owners got ${cost}.", "Show the shares", "computer/shares"],
+	"board_vote": ["The board voted.", "Read the mail", "computer/mail"],
+	"rescue_start": ["The company closes on {until} without cash.", "Show the shares", "computer/shares"],
+	"rescue_done": ["The cash is above zero again.", "Go to the finances", "computer/finances"],
+	"rescue_mom": ["Your mother paid the bank.", "Read the mail", "computer/mail"],
+	"company_closed": ["The company is closed.", "", ""],
 	"copies_here": ["New servers in the hall: {count}.", "", ""],
 }
 
