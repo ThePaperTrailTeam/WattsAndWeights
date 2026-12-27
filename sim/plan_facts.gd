@@ -150,7 +150,8 @@ static func outlook(state: GameState, plan: ServerPlan, count: int) -> Outlook:
 		if watts[number - 1] > made.rack_limit_w:
 			made.warnings.append("Rack %d trips its breaker when all its servers work." % number)
 	if made.hall_watts > made.hall_limit_w:
-		made.warnings.append("The main breaker of the hall trips when all servers work.")
+		made.warnings.append("The main breaker of the hall trips when all servers work." \
+				+ ("" if hall.power.contract_w >= HallPower.MOST_W else " The program Power has a larger contract."))
 	var hot_c: float = copy.busy_temperature(hall.temperature_at(total))
 	if hot_c > RoomPower.HOT_C:
 		made.warnings.append("The hall gets %d °C when all servers work, and the copies slow down to %d percent. Buy a cooling unit." % [
