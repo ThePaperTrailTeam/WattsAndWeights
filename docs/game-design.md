@@ -875,7 +875,7 @@ The page for a new game asks for one of three kinds (`sim/game_setup.gd`, `ui/fr
 | Challenge | Start | Rule |
 |---|---|---|
 | One circuit | January 2020, $850 | No second circuit and no office |
-| Small budget | January 2020, $500 | None |
+| Small budget | January 2020, $600 | None |
 | Only the sun | March 2020, $850 | The price of the power follows the sun of each month |
 | Empty shelf | February 2021, $1,000 | None. The shortage is the rule |
 | Serious cards | December 2021, $3,000 | No cards for players |
