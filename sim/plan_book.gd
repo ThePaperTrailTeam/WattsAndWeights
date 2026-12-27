@@ -154,7 +154,7 @@ static func from_lists(plan_list: Variant, order_list: Variant, state: GameState
 
 func _can_keep_plan(plan: ServerPlan, state: GameState) -> bool:
 	return state.has_hall() and plan.id < state._next_id and find(plan.id) == null \
-			and _is_server(plan.part_ids, state) and save_problem(GameState._build_from(plan.part_ids, state.catalog), plan.name).is_empty()
+			and _is_server(plan.part_ids, state) and save_problem(MachineRules._build_from(plan.part_ids, state.catalog), plan.name).is_empty()
 
 
 func _can_keep_order(order: CopyOrder, state: GameState) -> bool:
@@ -173,5 +173,5 @@ func _can_keep_order(order: CopyOrder, state: GameState) -> bool:
 
 ## True if the game has all of these parts, and they make a PC for the hall.
 static func _is_server(ids: Array[String], state: GameState) -> bool:
-	var build: PcBuild = GameState._build_from(ids, state.catalog)
+	var build: PcBuild = MachineRules._build_from(ids, state.catalog)
 	return build != null and build.can_start() and GameState.needs_rack(build)

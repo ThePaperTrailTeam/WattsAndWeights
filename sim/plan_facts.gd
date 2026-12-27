@@ -134,7 +134,7 @@ static func outlook(state: GameState, plan: ServerPlan, count: int) -> Outlook:
 	for machine: Machine in state.machines_in(Site.HALL):
 		watts[machine.rack - 1] += machine.load_watts
 	for order: CopyOrder in state.plan_book.orders:
-		var each: float = GameState._build_from(order.part_ids, state.catalog).load_watts()
+		var each: float = MachineRules._build_from(order.part_ids, state.catalog).load_watts()
 		for place: Vector2i in order.places:
 			watts[place.x - 1] += each
 	for place: Vector2i in state.free_places().slice(0, maxi(count, 0)):

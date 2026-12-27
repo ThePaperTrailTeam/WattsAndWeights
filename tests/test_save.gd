@@ -77,7 +77,7 @@ func test_a_save_keeps_parts_that_are_not_on_sale_yet() -> void:
 	check(not loaded.buy_problem("gpu").is_empty(), "the shop does not sell one more")
 	equal(loaded.take_apart(loaded.machines[0].id), "", "the PC comes apart")
 	equal(loaded.sell_part("gpu"), "", "the player can sell the part")
-	equal(loaded.rent_problem(1), loaded._no_machine(1), "no machine is left")
+	equal(loaded.rent_problem(1), MachineRules._no_machine(loaded, 1), "no machine is left")
 
 
 ## Godot reads about one of three decimal numbers back with a small error.

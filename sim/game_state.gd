@@ -380,227 +380,9 @@ func power_limit(site_id: String = Site.GARAGE) -> float:
 	return (SiteKind.of(site_id).limit_w if site == null else site.limit_w()) + (_equipment.limit_w if site_id == Site.GARAGE else 0.0)
 
 
-## Why these parts do not make a machine in this place, or an empty text. With no `site_id`, it is the
-## place of `place_of`.
-func assemble_problem(build: PcBuild, site_id: String = "") -> String:
-	var goal: String = place_of(build) if site_id.is_empty() else site_id
-	if SiteKind.of(goal) == null:
-		return _no_site(goal)
-	if goal != Site.GARAGE and not needs_rack(build):
-		return "The PC needs a rack case for the %s." % SiteKind.of(goal).title
-	if goal == Site.GARAGE and needs_rack(build):
-		return "A rack case needs a rack."
-	if goal != Site.HALL and needs_hall(build):
-		return "A server case is too long for the racks of the %s." % SiteKind.of(goal).title
-	var problem: String = full_garage_problem() if goal == Site.GARAGE else full_racks_problem(goal)
-	return problem if not problem.is_empty() else _parts_problem(build, inventory)
-
-
-## The place where a PC with these parts goes. The case decides it: a server case goes to the hall, and
-## a rack case goes to the office.
-static func place_of(build: PcBuild) -> String:
-	if needs_hall(build):
-		return Site.HALL
-	return Site.OFFICE if needs_rack(build) else Site.GARAGE
-
-
-## True for a PC in a rack case. It can stand in each place that has racks.
-static func needs_rack(build: PcBuild) -> bool:
-	return build.parts_in("case").any(func(part: Part) -> bool: return part.is_rack())
-
-
-## True for a PC in a server case. Only the racks of the hall are deep enough for it.
-static func needs_hall(build: PcBuild) -> bool:
-	return build.parts_in("case").any(func(part: Part) -> bool: return part.is_server())
-
-
-## Why no place of the company has space for one more PC, or an empty text.
-func full_problem() -> String:
-	var garage: String = full_garage_problem()
-	if garage.is_empty() or not has_office():
-		return garage
-	for site: Site in sites:
-		if site.has_racks() and full_racks_problem(site.id).is_empty():
-			return ""
-	return "The garage and each rack are full."
-
-
-## Why there is no place for one more machine in the garage, or an empty text.
-func full_garage_problem() -> String:
-	if _count_in(Site.GARAGE) < MAX_MACHINES:
-		return ""
-	return "The garage is full. It has places for %d machines." % MAX_MACHINES
-
-
-## Why the racks of this place have no space for one more machine, or an empty text.
-func full_racks_problem(site_id: String = Site.OFFICE) -> String:
-	var site: Site = find_site(site_id)
-	if site == null:
-		return _no_site(site_id)
-	if free_place(site_id).x > 0:
-		return ""
-	var held: int = plan_book.waiting() if site_id == Site.HALL else 0
-	return "Each rack is full. The %s has places for %d machines%s." % [site.kind.title, site.racks.size() * site.kind.rack_places,
-			"" if held == 0 else ", and your order holds %d of them" % held]
-
-
 func _no_site(site_id: String) -> String:
 	var kind: SiteKind = SiteKind.of(site_id)
 	return "There is no place with the name %s." % site_id if kind == null else "You do not have %s." % kind.a_title
-
-
-## Why a PC cannot be made from these ids, or an empty text.
-func _parts_problem(build: PcBuild, ids: Array[String]) -> String:
-	for issue: BuildIssue in build.issues():
-		if issue.blocks:
-			return issue.message
-	var left: Array[String] = ids.duplicate()
-	for part: Part in build.all_parts():
-		if not left.has(part.id):
-			if ordered_count(part.id) > 0:
-				return ShopRules._way_text(self, part)
-			return "You do not own enough of this part: %s." % part.name
-		left.erase(part.id)
-	return ""
-
-
-## The machine gets its own copy of `build`. A PC in a rack case goes to the first free place in the
-## racks. With no `site_id`, the PC goes to the place of `place_of`.
-func assemble(build: PcBuild, name: String, site_id: String = "") -> String:
-	var clean_name: String = name.strip_edges()
-	if clean_name.is_empty():
-		return "Give the PC a name."
-	var problem: String = assemble_problem(build, site_id)
-	if not problem.is_empty():
-		return problem
-	var ids: Array[String] = []
-	for part: Part in build.all_parts():
-		ids.append(part.id)
-	var own_build: PcBuild = _build_from(ids, catalog)
-	if own_build == null:
-		return "The parts do not fit together."
-	for id: String in ids:
-		inventory.erase(id)
-	var machine: Machine = Machine.new()
-	machine.id = _take_id()
-	machine.name = clean_name
-	machine.build = own_build
-	machine.site_id = place_of(own_build) if site_id.is_empty() else site_id
-	if machine.site_id != Site.GARAGE:
-		var place: Vector2i = free_place(machine.site_id)
-		machine.rack = place.x
-		machine.slot = place.y
-	machine.is_on = has_power(machine)
-	machine.idle_buff = buff("idle_watts")
-	ItemRules._set_heat_cut(self, machine)
-	machines.append(machine)
-	return _done()
-
-
-## Why this machine cannot get these parts, or an empty text. The parts can come from the
-## inventory and from the machine itself.
-func rebuild_problem(machine_id: int, build: PcBuild) -> String:
-	var machine: Machine = find_machine(machine_id)
-	if machine == null:
-		return _no_machine(machine_id)
-	if machine.job != Machine.Job.IDLE:
-		return "%s is busy. You must stop it before you change it." % machine.name
-	var is_in_rack: bool = machine.site_id != Site.GARAGE
-	if needs_rack(build) != is_in_rack and not build.parts_in("case").is_empty():
-		return "%s stands in a rack, so it needs a rack case." % machine.name if is_in_rack \
-				else "%s stands on the shelf of the garage. A rack case needs a rack." % machine.name
-	if needs_hall(build) and machine.site_id != Site.HALL:
-		return "%s stands in the office. A server case is too long for its racks." % machine.name
-	return _parts_problem(build, _parts_for(machine))
-
-
-## Changes the parts and the name of a machine in one step. It keeps its id. The parts that
-## it does not use any more go to the inventory. The machine gets its own copy of `build`.
-func rebuild(machine_id: int, build: PcBuild, name: String) -> String:
-	var problem: String = rebuild_problem(machine_id, build)
-	if not problem.is_empty():
-		return problem
-	var clean_name: String = name.strip_edges()
-	if clean_name.is_empty():
-		return "Give the PC a name."
-	var ids: Array[String] = []
-	for part: Part in build.all_parts():
-		ids.append(part.id)
-	var own_build: PcBuild = _build_from(ids, catalog)
-	if own_build == null:
-		return "The parts do not fit together."
-	var machine: Machine = find_machine(machine_id)
-	var left: Array[String] = _parts_for(machine)
-	for id: String in ids:
-		left.erase(id)
-	inventory = left
-	machine.name = clean_name
-	machine.build = own_build
-	machine.dead_part = ""
-	machine.is_on = has_power(machine)
-	return _done()
-
-
-## The ids of the free parts, and then the ids of the parts in this machine. A dead part is waste.
-func _parts_for(machine: Machine) -> Array[String]:
-	var ids: Array[String] = inventory.duplicate()
-	ids.append_array(_good_parts(machine))
-	return ids
-
-
-## The ids of the parts of this machine that work.
-func _good_parts(machine: Machine) -> Array[String]:
-	var ids: Array[String] = []
-	for part: Part in machine.build.all_parts():
-		ids.append(part.id)
-	ids.erase(machine.dead_part)
-	return ids
-
-
-## Why the player cannot put a new part of the same kind in the place of the dead one, or an empty text.
-func swap_problem(machine_id: int) -> String:
-	var machine: Machine = find_machine(machine_id)
-	if machine == null:
-		return _no_machine(machine_id)
-	if machine.dead_part.is_empty():
-		return "%s has no dead part." % machine.name
-	if inventory.has(machine.dead_part):
-		return ""
-	var part: Part = catalog.find(machine.dead_part)
-	return ShopRules._way_text(self, part) if ordered_count(part.id) > 0 else "You have no spare %s." % part.name
-
-
-## Puts a spare part in the place of the dead one. The PC goes on with the job that it had. For a
-## part of another kind, the player uses `rebuild`.
-func swap_part(machine_id: int) -> String:
-	var problem: String = swap_problem(machine_id)
-	if not problem.is_empty():
-		return problem
-	_swap(find_machine(machine_id))
-	return _done()
-
-
-func _swap(machine: Machine) -> void:
-	inventory.erase(machine.dead_part)
-	machine.dead_part = ""
-	machine.is_on = has_power(machine)
-
-
-## The money for a machine with all of its parts. A dead part brings nothing.
-func machine_value(machine: Machine) -> float:
-	var dead: Part = catalog.find(machine.dead_part)
-	return (machine.build.price() - (0.0 if dead == null else dead.price)) * sell_share()
-
-
-func sell_machine(machine_id: int) -> String:
-	var machine: Machine = find_machine(machine_id)
-	if machine == null:
-		return _no_machine(machine_id)
-	if machine.job != Machine.Job.IDLE:
-		return "%s is busy. You must stop it before you sell it." % machine.name
-	machines.erase(machine)
-	_pay("sales", machine_value(machine))
-	return _done()
 
 
 ## Why this run cannot start, or an empty text. `others` are more PCs in the same place
@@ -658,7 +440,7 @@ func _team_problem(ids: Array[int]) -> String:
 	for index: int in ids.size():
 		var machine: Machine = find_machine(ids[index])
 		if machine == null:
-			return _no_machine(ids[index])
+			return MachineRules._no_machine(self, ids[index])
 		if ids.size() > 1 and not find_site(machine.site_id).has_racks():
 			return "%s is in the garage. Only PCs in racks can train one model together." % machine.name
 		var first: Machine = find_machine(ids[0])
@@ -944,31 +726,10 @@ func set_api_price(value: float) -> String:
 func stop(machine_id: int) -> String:
 	var machine: Machine = find_machine(machine_id)
 	if machine == null:
-		return _no_machine(machine_id)
+		return MachineRules._no_machine(self, machine_id)
 	if machine.job == Machine.Job.IDLE:
 		return "%s has no job to stop." % machine.name
 	_end_job(machine)
-	return _done()
-
-
-## Why this machine cannot come apart, or an empty text.
-func take_apart_problem(machine_id: int) -> String:
-	var machine: Machine = find_machine(machine_id)
-	if machine == null:
-		return _no_machine(machine_id)
-	if machine.job != Machine.Job.IDLE:
-		return "%s is busy. You must stop it before you take it apart." % machine.name
-	return ""
-
-
-## Moves all parts of a machine back to the inventory. A dead part goes away.
-func take_apart(machine_id: int) -> String:
-	var problem: String = take_apart_problem(machine_id)
-	if not problem.is_empty():
-		return problem
-	var machine: Machine = find_machine(machine_id)
-	machines.erase(machine)
-	inventory.append_array(_good_parts(machine))
 	return _done()
 
 
@@ -1034,7 +795,7 @@ func repair_finish_problem(build: PcBuild) -> String:
 				return problem
 	var ids: Array[String] = _ids(old)
 	ids.append_array(inventory)
-	var problem: String = _parts_problem(build, ids)
+	var problem: String = MachineRules._parts_problem(self, build, ids)
 	if not problem.is_empty():
 		return problem
 	for issue: BuildIssue in BenchTest.run(build, RoomPower.ROOM_C, 0.0, 0.0, repair.dead_ids()):
@@ -1603,7 +1364,7 @@ func _no_plan(plan_id: int) -> String:
 ## A new PC with the parts of a plan, as it would stand in the hall. It is not one of `machines`.
 ## Null if the game does not have a part of the plan.
 func sample_of(plan: ServerPlan) -> Machine:
-	var build: PcBuild = _build_from(plan.part_ids, catalog)
+	var build: PcBuild = MachineRules._build_from(plan.part_ids, catalog)
 	if build == null:
 		return null
 	var machine: Machine = Machine.new()
@@ -1633,7 +1394,7 @@ func order_copies_problem(plan_id: int, count: int) -> String:
 		return _no_plan(plan_id)
 	if count < 1:
 		return "Order one copy or more."
-	var build: PcBuild = _build_from(plan.part_ids, catalog)
+	var build: PcBuild = MachineRules._build_from(plan.part_ids, catalog)
 	if build == null:
 		return "The shop does not have all parts of %s any more." % plan.name
 	for part: Part in build.all_parts():
@@ -1660,7 +1421,7 @@ func order_copies(plan_id: int, count: int) -> String:
 	order.places = free_places().slice(0, count)
 	order.first_number = plan.ordered + 1
 	order.hour = PlanBook.delivery_hour(hour)
-	order.paid = PlanBook.copy_price(_build_from(plan.part_ids, catalog)) * float(count)
+	order.paid = PlanBook.copy_price(MachineRules._build_from(plan.part_ids, catalog)) * float(count)
 	plan.ordered += count
 	plan_book.orders.append(order)
 	_pay("parts", -order.paid)
@@ -1677,7 +1438,7 @@ func _take_copies() -> void:
 			var machine: Machine = Machine.new()
 			machine.id = _take_id()
 			machine.name = order.name_of(index)
-			machine.build = _build_from(order.part_ids, catalog)
+			machine.build = MachineRules._build_from(order.part_ids, catalog)
 			machine.site_id = Site.HALL
 			machine.rack = order.places[index].x
 			machine.slot = order.places[index].y
@@ -2207,7 +1968,7 @@ func _step_repair(one: Staff.Person) -> void:
 	if one.work_hours < Staff.REPAIR_HOURS:
 		return
 	var part: Part = catalog.find(machine.dead_part)
-	_swap(machine)
+	MachineRules._swap(self, machine)
 	one.machine_id = 0
 	one.work_hours = 0
 	_events.append({
@@ -2234,24 +1995,6 @@ func machine_at(rack: int, slot: int, site_id: String = Site.OFFICE) -> Machine:
 		if machine.site_id == site_id and machine.rack == rack and machine.slot == slot:
 			return machine
 	return null
-
-
-## The first free place in the racks: the rack, then the slot, both from 1. (0, 0) if there is none.
-func free_place(site_id: String = Site.OFFICE) -> Vector2i:
-	var site: Site = find_site(site_id)
-	for rack: int in (0 if site == null else site.racks.size()):
-		for slot: int in site.kind.rack_places:
-			if machine_at(rack + 1, slot + 1, site_id) == null \
-					and not (site_id == Site.HALL and plan_book.holds(rack + 1, slot + 1)):
-				return Vector2i(rack + 1, slot + 1)
-	return Vector2i.ZERO
-
-
-func _count_in(site_id: String) -> int:
-	var count: int = 0
-	for machine: Machine in machines:
-		count += int(machine.site_id == site_id)
-	return count
 
 
 ## The watts of the PCs of a place, or of one rack of it.
@@ -2635,7 +2378,7 @@ func _price_text(name: String, amount: float) -> String:
 func _job_problem(machine_id: int) -> String:
 	var machine: Machine = find_machine(machine_id)
 	if machine == null:
-		return _no_machine(machine_id)
+		return MachineRules._no_machine(self, machine_id)
 	if machine.job != Machine.Job.IDLE:
 		return "%s is busy. You must stop it first." % machine.name
 	if not machine.has_card():
@@ -2774,7 +2517,7 @@ static func _machine_from_dict(d: Dictionary, parts: Catalog, read: SaveReader) 
 	machine.rack = read.integer(d, "rack", 0, MAX_COUNT)
 	machine.slot = read.integer(d, "slot", 0, MAX_COUNT)
 	machine.dead_part = read.text(d, "dead")
-	var build: PcBuild = _build_from(read.texts(d, "parts"), parts)
+	var build: PcBuild = MachineRules._build_from(read.texts(d, "parts"), parts)
 	if build == null or not build.can_start():
 		read.ok = false
 		build = PcBuild.new()
@@ -2981,7 +2724,7 @@ func _is_placed() -> bool:
 	for index: int in range(1, sites.size()):
 		if sites[index].id != Site.LATER[index - 1]:
 			return false
-	if _count_in(Site.GARAGE) > MAX_MACHINES:
+	if MachineRules._count_in(self, Site.GARAGE) > MAX_MACHINES:
 		return false
 	for machine: Machine in machines:
 		if machine.site_id == Site.GARAGE:
@@ -3011,10 +2754,6 @@ func _take_id() -> int:
 	return _next_id - 1
 
 
-func _no_machine(machine_id: int) -> String:
-	return "There is no machine with the number %d." % machine_id
-
-
 ## The date of an hour as `YYYY-MM-DD`, the same form as `Part.launch`.
 static func _iso_date(at_hour: int) -> String:
 	return Time.get_date_string_from_unix_time(START_UNIX + at_hour * 3600)
@@ -3023,17 +2762,6 @@ static func _iso_date(at_hour: int) -> String:
 static func _long_date(iso: String) -> String:
 	var fields: PackedStringArray = iso.split("-")
 	return "%d %s %s" % [fields[2].to_int(), MONTHS[fields[1].to_int() - 1], fields[0]]
-
-
-## A build of parts from the catalog. Null if a part is unknown or does not fit.
-static func _build_from(ids: Array[String], parts: Catalog) -> PcBuild:
-	var build: PcBuild = PcBuild.new()
-	for id: String in ids:
-		var part: Part = parts.find(id)
-		if part == null or build.place(part) != null:
-			return null
-	# A second part in a slot that holds one part replaces the first one.
-	return build if build.all_parts().size() == ids.size() else null
 
 
 # ---------------------------------------------------------------- the shop: `ShopRules`
@@ -3136,3 +2864,73 @@ func machine_cut(site_id: String = Site.GARAGE) -> float:
 
 func equipment_preview(id: String) -> Dictionary:
 	return ItemRules.equipment_preview(self, id)
+
+
+# ---------------------------------------------------------------- the PCs: `MachineRules`
+
+func assemble_problem(build: PcBuild, site_id: String = "") -> String:
+	return MachineRules.assemble_problem(self, build, site_id)
+
+
+static func place_of(build: PcBuild) -> String:
+	return MachineRules.place_of(build)
+
+
+static func needs_rack(build: PcBuild) -> bool:
+	return MachineRules.needs_rack(build)
+
+
+static func needs_hall(build: PcBuild) -> bool:
+	return MachineRules.needs_hall(build)
+
+
+func full_problem() -> String:
+	return MachineRules.full_problem(self)
+
+
+func full_garage_problem() -> String:
+	return MachineRules.full_garage_problem(self)
+
+
+func full_racks_problem(site_id: String = Site.OFFICE) -> String:
+	return MachineRules.full_racks_problem(self, site_id)
+
+
+func assemble(build: PcBuild, name: String, site_id: String = "") -> String:
+	return MachineRules.assemble(self, build, name, site_id)
+
+
+func rebuild_problem(machine_id: int, build: PcBuild) -> String:
+	return MachineRules.rebuild_problem(self, machine_id, build)
+
+
+func rebuild(machine_id: int, build: PcBuild, name: String) -> String:
+	return MachineRules.rebuild(self, machine_id, build, name)
+
+
+func swap_problem(machine_id: int) -> String:
+	return MachineRules.swap_problem(self, machine_id)
+
+
+func swap_part(machine_id: int) -> String:
+	return MachineRules.swap_part(self, machine_id)
+
+
+func machine_value(machine: Machine) -> float:
+	return MachineRules.machine_value(self, machine)
+
+
+func sell_machine(machine_id: int) -> String:
+	return MachineRules.sell_machine(self, machine_id)
+
+
+func take_apart_problem(machine_id: int) -> String:
+	return MachineRules.take_apart_problem(self, machine_id)
+
+
+func take_apart(machine_id: int) -> String:
+	return MachineRules.take_apart(self, machine_id)
+
+
+func free_place(site_id: String = Site.OFFICE) -> Vector2i:
+	return MachineRules.free_place(self, site_id)
