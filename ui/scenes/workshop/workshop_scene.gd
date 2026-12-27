@@ -141,6 +141,7 @@ func _init() -> void:
 func bind(state: GameState) -> void:
 	_state = state
 	_had_power = state.has_light(site_id)
+	desk.site_id = site_id
 	_is_named = false
 	_first_free = 0
 	desk.bind(state)
@@ -153,6 +154,7 @@ func bind(state: GameState) -> void:
 
 
 func enter() -> void:
+	desk.site_id = site_id
 	_layout()
 	if not _drop_lost():
 		_show_all()
@@ -417,7 +419,7 @@ func start_test() -> void:
 	var dead: Array[String] = []
 	if desk.is_repair:
 		dead = _state.repair.dead_ids()
-	var goal: String = GameState.place_of(desk.build)
+	var goal: String = desk.goal_id()
 	bench.start(desk.build, _state.temperature_without(desk.machine_id, goal), _state.heat_change(goal),
 			_state.machine_cut(goal), dead)
 

@@ -123,3 +123,31 @@ func test_the_power_value_on_the_pc_of_the_hall() -> void:
 	equal(lines[1], "Rack 2: 0 of 7,360 W (breaker off)", "the second rack")
 	equal(lines[3], "Above 50,000 W the main breaker trips.", "the limit")
 	bar.free()
+
+
+## A rack case fits in the office and in the hall, so the room of the workbench decides.
+func test_a_pc_goes_to_the_place_of_the_workbench() -> void:
+	var s: GameState = _state(0)
+	s.find_site(Site.OFFICE).racks.clear()
+	s.find_site(Site.OFFICE).racks.append(Site.Rack.new())
+	var desk: BuildDesk = BuildDesk.new()
+	desk.bind(s)
+	equal(desk.goal_id(), Site.GARAGE, "no case")
+	for id: String in TestParts.ids(Site.OFFICE):
+		desk.build.place(s.catalog.find(id))
+		s.inventory.append(id)
+	for want: Array in [[Site.GARAGE, Site.OFFICE], [Site.OFFICE, Site.OFFICE], [Site.HALL, Site.HALL]]:
+		desk.site_id = want[0]
+		equal(desk.goal_id(), want[1], "from the %s" % want[0])
+	equal(desk.finish("One"), "", "it goes to the hall")
+	equal(s.machines[-1].site_id, Site.HALL, "the place")
+	desk.site_id = Site.GARAGE
+	desk.open_machine(s.machines[-1].id)
+	equal(desk.goal_id(), Site.HALL, "a PC of the hall goes back to the hall")
+	desk.clear()
+	for index: int in 3:
+		_add(s, "Server", Site.HALL)
+	desk.site_id = Site.HALL
+	for id: String in TestParts.ids(Site.OFFICE):
+		desk.build.place(s.catalog.find(id))
+	equal(desk.goal_id(), Site.OFFICE, "the hall is full, and the office has space")

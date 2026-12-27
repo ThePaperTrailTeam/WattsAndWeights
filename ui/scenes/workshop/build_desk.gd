@@ -26,6 +26,8 @@ const STEPS: Dictionary[String, String] = {
 const ON_BOARD: Array[String] = ["cpu", "cooler", "memory", "gpu"]
 
 var build: PcBuild = PcBuild.new()
+## The place of the company where the workbench stands.
+var site_id: String = Site.GARAGE
 ## The part that the player moves now, or null.
 var hand: Part
 ## The PC from the rack that is on the desk, or 0 for a new PC.
@@ -383,13 +385,30 @@ func is_changed() -> bool:
 	return ids.call(machine.build) != ids.call(build)
 
 
+## The place where the PC goes, or where it stands already. A rack case fits in each place with racks, so
+## it goes to the room of the workbench. If that room has no space, it goes to the other one.
+func goal_id() -> String:
+	var machine: Machine = _state.find_machine(machine_id)
+	if machine != null:
+		return machine.site_id
+	var goal: String = GameState.place_of(build)
+	if goal != Site.OFFICE or not _state.has_hall():
+		return goal
+	var other: String = Site.HALL
+	if site_id == Site.HALL:
+		goal = Site.HALL
+		other = Site.OFFICE
+	var is_full: bool = not _state.full_racks_problem(goal).is_empty()
+	return other if is_full and _state.full_racks_problem(other).is_empty() else goal
+
+
 ## Why the PC cannot go to the rack, or an empty text.
 func finish_problem() -> String:
 	if is_repair:
 		return _state.repair_finish_problem(build)
 	if machine_id != 0:
 		return _state.rebuild_problem(machine_id, build)
-	return _state.assemble_problem(build)
+	return _state.assemble_problem(build, goal_id())
 
 
 ## Moves the PC to the rack, or changes the PC that is there. `finished_id` is its id.
@@ -400,7 +419,7 @@ func finish(name: String) -> String:
 			close_repair()
 		return reason
 	var problem: String = _state.rebuild(machine_id, build, name) if machine_id != 0 \
-			else _state.assemble(build, name)
+			else _state.assemble(build, name, goal_id())
 	if problem.is_empty():
 		finished_id = machine_id if machine_id != 0 else _state.machines[-1].id
 		clear()
