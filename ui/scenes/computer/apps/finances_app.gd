@@ -71,8 +71,8 @@ func bind(state: GameState) -> void:
 
 
 func refresh() -> void:
-	var key: String = "%d %.4f %.6f %.6f %.6f" % [_state.hour, _state.cash, _state.income_per_hour,
-		_state.cost_per_hour, _state.internet.fee_per_hour()]
+	var key: String = "%d %.4f %.6f %.6f %.6f %.4f" % [_state.hour, _state.cash, _state.income_per_hour,
+		_state.cost_per_hour, _state.internet.fee_per_hour(), _state.office_rent_per_hour()]
 	for machine: Machine in _state.machines:
 		key += " %s%d%s" % [machine.name, machine.job, machine.is_on]
 	if key == _key:
@@ -102,7 +102,7 @@ func _show_sums() -> void:
 	var totals: Array[float] = [0.0, 0.0, 0.0]
 	var rows: Array[OsList.Row] = []
 	for kind: String in MoneyReport.kinds(_state):
-		var cells: PackedStringArray = PackedStringArray([NAMES.get(kind, kind)])
+		var cells: PackedStringArray = PackedStringArray([_name_of(kind)])
 		for column: int in starts.size():
 			var sum: float = MoneyReport.sum(_state, kind, starts[column])
 			totals[column] += sum
@@ -117,6 +117,14 @@ func _show_sums() -> void:
 	machines.custom_minimum_size.y = _height(2 if _state.has_hall() else 4)
 	chart.custom_minimum_size.y = 56.0 if _state.has_hall() else 90.0
 	table.show_rows(rows)
+
+
+## The rent of the hall grows with its racks, so its line tells the rent of one day of now.
+func _name_of(kind: String) -> String:
+	var name_text: String = NAMES.get(kind, kind)
+	if kind == "office" and _state.has_hall():
+		name_text += ", %s a day" % UiKit.money(_state.office_rent_per_hour() * 24.0).trim_suffix(".00")
+	return name_text
 
 
 func _show_machines() -> void:

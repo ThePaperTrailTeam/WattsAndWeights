@@ -280,3 +280,20 @@ func test_the_pcs_in_racks_share_the_money_of_the_contracts() -> void:
 	near(lines[1].income + lines[2].income, pay, 0.001, "together they earn all of it")
 	contract.is_down = true
 	near(MoneyReport.machine_lines(state)[1].income, 0.0, 0.001, "a contract with no service pays nothing")
+
+
+func test_the_line_of_the_rooms_tells_the_rent_of_the_hall() -> void:
+	var state: GameState = _state()
+	state.open_office()
+	_pay(state, 0, "office", -90.0)
+	var app: FinancesApp = _app(state)
+	equal(app.cell("office", -1), "Rent of the rooms", "the office has one rent")
+	state.open_hall()
+	var had: float = state.find_site(Site.HALL).rent_per_day() + 90.0
+	app.refresh()
+	equal(app.cell("office", -1), "Rent of the rooms, $%s a day" % UiKit.count(roundi(had)), "the hall")
+	state.cash = 10000.0
+	state.buy_rack(Site.HALL)
+	app.refresh()
+	equal(app.cell("office", -1), "Rent of the rooms, $%s a day" % UiKit.count(roundi(had + SiteKind.HALL_RACK_RENT_PER_DAY)), "one more rack")
+	app.free()
