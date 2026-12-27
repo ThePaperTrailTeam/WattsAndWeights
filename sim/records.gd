@@ -105,7 +105,7 @@ static func is_true(state: GameState, id: String) -> bool:
 		"cash_million":
 			return state.cash >= 1e6
 		"one_year", "three_years":
-			return state.hour - _first_hour(state) >= (1 if id == "one_year" else 3) * 365 * DAY
+			return state.hour - state.rules().first_hour() >= (1 if id == "one_year" else 3) * 365 * DAY
 		"quality_50", "quality_70":
 			return Rivals.best_quality(state) >= id.get_slice("_", 1).to_float()
 		"best_model":
@@ -115,7 +115,7 @@ static func is_true(state: GameState, id: String) -> bool:
 		"friend":
 			return not state.rivals().partner_id.is_empty()
 		"rival_down":
-			return state.rivals().list.any(func(rival: Rival) -> bool: return rival.is_closed and rival.closed_hour > _first_hour(state))
+			return state.rivals().list.any(func(rival: Rival) -> bool: return rival.is_closed and rival.closed_hour > state.rules().first_hour())
 		"office":
 			return state.has_office()
 		"hall":
@@ -137,12 +137,6 @@ static func is_true(state: GameState, id: String) -> bool:
 		"robin":
 			return state.story().choice == "partner"
 	return false
-
-
-## The first hour of this game. A challenge can start in a later year.
-static func _first_hour(state: GameState) -> int:
-	var id: String = state.rules().challenge
-	return 0 if id.is_empty() else int(HouseRules.CHALLENGES[id]["start"]) * DAY
 
 
 func to_dict() -> Dictionary:

@@ -112,6 +112,16 @@ func step(state: GameState) -> void:
 		state.endings()._end(state, "challenge_" + result)
 
 
+## The first hour of the company. A challenge can begin later than January 2020.
+func first_hour() -> int:
+	return 0 if challenge.is_empty() else int(CHALLENGES[challenge]["start"]) * 24
+
+
+## The number of a day of the company. The first one is 1.
+func day_of(hour: int) -> int:
+	return (hour - first_hour()) / 24 + 1
+
+
 func goal() -> float:
 	return CHALLENGES[challenge]["profit"] if not challenge.is_empty() else 0.0
 

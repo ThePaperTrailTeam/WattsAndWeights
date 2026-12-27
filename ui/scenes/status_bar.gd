@@ -216,7 +216,7 @@ func value_tip(name: String) -> String:
 		"power":
 			return _power_tip()
 	return "%s, %02d:00\nDay %s of the company" % [
-		_state.date_text(), _state.hour % 24, UiKit.count(_state.hour / 24 + 1)]
+		_state.date_text(), _state.hour % 24, UiKit.count(_state.rules().day_of(_state.hour))]
 
 
 ## Money in `room` letters or less. A long number loses its cents, and then it is in millions.

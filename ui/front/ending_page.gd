@@ -159,7 +159,7 @@ func open(state: GameState, room: String) -> void:
 	# With no answer yet, Robin is still across the street.
 	var way: String = state.story().choice if not state.story().choice.is_empty() else "rival"
 	robin.text = str((text.get("robin", {}) as Dictionary).get(way, ""))
-	date_line.text = "%s     No. %d     Price: one light bulb" % [GameState.date_of(area.ended_hour), area.ended_hour / 24 + 1]
+	date_line.text = "%s     No. %d     Price: one light bulb" % [GameState.date_of(area.ended_hour), state.rules().day_of(area.ended_hour)]
 	caption.text = CAPTIONS.get(room, "")
 	numbers.text = "\n".join(numbers_of(state))
 	go_button.visible = not area.is_final()
@@ -179,7 +179,7 @@ func close() -> void:
 ## The facts of the company for its last page.
 static func numbers_of(state: GameState) -> PackedStringArray:
 	return PackedStringArray([
-		"Day %s" % UiKit.count(state.endings().ended_hour / 24 + 1),
+		"Day %s" % UiKit.count(state.rules().day_of(state.endings().ended_hour)),
 		"%s from subscribers" % SharesApp.whole(state.earned),
 		"%s in cash" % SharesApp.whole(state.cash),
 		"Models: %d, best quality: %d" % [state.models.size(), roundi(Rivals.best_quality(state))],

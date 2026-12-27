@@ -55,6 +55,7 @@ func test_each_challenge_has_its_start_and_its_rule() -> void:
 	check(circuit.move_problem().contains("garage"), "no office")
 	check(not Goals.of(circuit).has("circuit"), "no goal that nobody can reach")
 	var cards: GameState = _game(GameSetup.of_challenge("serious_cards"))
+	equal([cards.rules().day_of(cards.hour), cards.rules().day_of(cards.hour + 24)], [1, 2], "the days of the company")
 	cards.cash = 1e6
 	check(cards.buy_problem("play").contains("no cards for players"), "a card for players")
 	equal(cards.buy_problem("work"), "", "a card for work")
