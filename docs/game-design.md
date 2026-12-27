@@ -210,6 +210,29 @@ last PCs, and no goal after the guide. These four things close them.
 - **The use** grows with the hall. A hall of 32 servers with no spare parts saves about $27 a day, and one of 16 servers
   saves $12. Spare parts on the shelf do a part of the same work.
 
+### The shifts
+
+- **A rack of the hall** has no shift, or a day and a night shift. The paper of the rack holds the choice.
+- **The day** is from 08:00 to 21:00. The servers of the rack serve the live model: contracts, the API, and
+  subscribers.
+- **The night** is the 11 hours in which the API customers want less than the mean of the day, from 21:00 to
+  08:00. The servers train one model together. The player chooses it in the training form, with the same rules
+  as each other run. With no model for the night, the servers serve all night.
+- **The run waits in the day** and loses nothing. The time left on the papers is the time of the clock.
+- **At each change,** each server of the rack that is free, serves, or trains the model of the night gets its
+  place. A server that somebody rents, or that trains a different model, keeps its job. A server that the
+  player stops is free until the next change. A server that is too small for the model serves at night too.
+- **The end of a run:** the servers serve again, and the shift stays. If the player ends the training or the
+  shift, the progress is lost. The game asks first.
+- **Copies** that arrive in a rack with a shift start to work at once.
+- **The warning:** before the training starts, the form shows the users that the racks can serve at night, the
+  contracts that get no service, and what this costs. It also shows the part of the API requests that gets an
+  answer. The player can still start.
+- **The balance:** a shift earns more than a hall that only serves. In a small hall with no contracts it is
+  the best choice. In a large hall, a fixed group of servers that always trains can earn more.
+- **The lights** of the servers are brighter in the hours with many requests. A rack that trains is orange.
+- **An old save** has no shifts.
+
 ### The internet of the garage
 
 The human decided that the garage has an internet connection that the player manages. It
