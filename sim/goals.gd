@@ -10,7 +10,7 @@ const LIST: Array[String] = [
 ## The goals after the offer of the office.
 const OFFICE: Array[String] = ["office", "first_rack", "first_contract", "first_hire", "team_run", "day_500", "day_1000", "quality_60", "day_2000"]
 ## The goals after the offer of the hall.
-const HALL: Array[String] = ["hall", "first_server", "first_copies", "server_rack", "first_api", "day_3000", "servers_8", "more_power", "day_5000", "backup_power", "day_10000", "servers_32"]
+const HALL: Array[String] = ["hall", "first_server", "first_copies", "server_rack", "first_api", "day_3000", "servers_8", "more_power", "day_5000", "backup_power", "servers_32", "day_10000"]
 ## The PCs that must work at the same time for `cool_4`.
 const COOL_PCS: int = 4
 

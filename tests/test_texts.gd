@@ -72,7 +72,7 @@ const GOAL_IDS: Array[String] = [
 	"second_pc", "repairs_3", "quality_20", "day_20", "cool_4",
 	"day_50", "fast_line", "circuit", "full_shelf", "quality_50", "day_200",
 	"office", "first_rack", "first_contract", "first_hire", "team_run", "quality_60", "day_500", "day_1000", "day_2000",
-	"hall", "first_server", "first_copies", "server_rack", "first_api", "day_3000", "servers_8", "more_power", "day_5000", "backup_power", "day_10000", "servers_32",
+	"hall", "first_server", "first_copies", "server_rack", "first_api", "day_3000", "servers_8", "more_power", "day_5000", "backup_power", "servers_32", "day_10000",
 ]
 ## The largest number of characters of each text of a goal.
 const GOAL_TEXTS: Dictionary = {"name": 28, "text": 200, "done": 110}
