@@ -71,7 +71,7 @@
 	},
 	"team_run": {
 		"name": "Teamwork",
-		"text": "Train one model on two PCs of the office at the same time. Look at what the switch does to their speed.",
+		"text": "Train one model on two PCs of the office, or of the hall, at the same time. Look at what the switch does to their speed.",
 		"done": "Two PCs trained one model. They did not argue about who did more."
 	},
 	"quality_60": {
@@ -96,7 +96,7 @@
 	},
 	"first_contract": {
 		"name": "The first contract",
-		"text": "Sign a contract with a company. The program Contracts has the offers. A contract counts only the PCs of the office.",
+		"text": "Sign a contract with a company. The program Contracts has the offers. A contract counts only PCs in racks.",
 		"done": "Your first contract. Somebody now has the right to be disappointed."
 	},
 	"hall": {
