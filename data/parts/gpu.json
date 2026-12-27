@@ -2374,5 +2374,24 @@
 			"efficiency": 0.18,
 			"fans": 3
 		}
+	},
+	{
+		"id": "asrock_rx_9070_xt_taichi",
+		"type": "gpu",
+		"name": "Radeon RX 9070 XT Taichi",
+		"maker": "ASRock",
+		"launch": "2025-03-06",
+		"price": 729,
+		"watts": 304,
+		"source": "https://www.asrock.com/Graphics-Card/AMD/Radeon%20RX%209070%20XT%20Taichi%2016GB%20OC/",
+		"specs": {
+			"vram_gb": 16,
+			"tflops": 50.79,
+			"bandwidth_gbs": 640,
+			"length_mm": 330,
+			"slots": 3,
+			"efficiency": 0.2,
+			"fans": 3
+		}
 	}
 ]
