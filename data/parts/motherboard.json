@@ -636,5 +636,73 @@
 			"pcie_slots": 4,
 			"memory_slots": 8
 		}
+	},
+	{
+		"id": "asrock_x570_taichi",
+		"type": "motherboard",
+		"name": "X570 Taichi",
+		"maker": "ASRock",
+		"launch": "2019-07-07",
+		"price": 300,
+		"watts": 0,
+		"source": "https://www.asrock.com/mb/AMD/X570%20Taichi/index.asp",
+		"specs": {
+			"socket": "AM4",
+			"ddr": 4,
+			"form": "ATX",
+			"pcie_slots": 3,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "asrock_b550m_pro4",
+		"type": "motherboard",
+		"name": "B550M Pro4",
+		"maker": "ASRock",
+		"launch": "2020-06-16",
+		"price": 100,
+		"watts": 0,
+		"source": "https://www.asrock.com/mb/AMD/B550M%20Pro4/index.asp",
+		"specs": {
+			"socket": "AM4",
+			"ddr": 4,
+			"form": "mATX",
+			"pcie_slots": 2,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "asrock_b550_taichi",
+		"type": "motherboard",
+		"name": "B550 Taichi",
+		"maker": "ASRock",
+		"launch": "2020-06-16",
+		"price": 300,
+		"watts": 0,
+		"source": "https://www.asrock.com/mb/AMD/B550%20Taichi/index.asp",
+		"specs": {
+			"socket": "AM4",
+			"ddr": 4,
+			"form": "ATX",
+			"pcie_slots": 3,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "asrock_a520m_hdv",
+		"type": "motherboard",
+		"name": "A520M-HDV",
+		"maker": "ASRock",
+		"launch": "2020-08-18",
+		"price": 60,
+		"watts": 0,
+		"source": "https://www.asrock.com/mb/AMD/A520M-HDV/index.asp",
+		"specs": {
+			"socket": "AM4",
+			"ddr": 4,
+			"form": "mATX",
+			"pcie_slots": 1,
+			"memory_slots": 2
+		}
 	}
 ]
