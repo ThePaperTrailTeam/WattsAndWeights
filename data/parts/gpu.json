@@ -2336,5 +2336,43 @@
 			"efficiency": 0.3,
 			"fans": 3
 		}
+	},
+	{
+		"id": "asrock_rx_7800_xt_sl",
+		"type": "gpu",
+		"name": "Radeon RX 7800 XT Steel Legend",
+		"maker": "ASRock",
+		"launch": "2023-09-06",
+		"price": 539,
+		"watts": 263,
+		"source": "https://www.asrock.com/Graphics-Card/AMD/Radeon%20RX%207800%20XT%20Steel%20Legend%2016GB%20OC/",
+		"specs": {
+			"vram_gb": 16,
+			"tflops": 38.71,
+			"bandwidth_gbs": 624,
+			"length_mm": 304,
+			"slots": 2.8,
+			"efficiency": 0.18,
+			"fans": 3
+		}
+	},
+	{
+		"id": "asrock_rx_7900_xtx_taichi",
+		"type": "gpu",
+		"name": "Radeon RX 7900 XTX Taichi",
+		"maker": "ASRock",
+		"launch": "2022-12-13",
+		"price": 1099,
+		"watts": 355,
+		"source": "https://www.asrock.com/Graphics-Card/AMD/Radeon%20RX%207900%20XTX%20Taichi%2024GB%20OC/",
+		"specs": {
+			"vram_gb": 24,
+			"tflops": 65.86,
+			"bandwidth_gbs": 960,
+			"length_mm": 345,
+			"slots": 3,
+			"efficiency": 0.18,
+			"fans": 3
+		}
 	}
 ]
