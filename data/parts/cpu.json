@@ -942,5 +942,50 @@
 			"socket": "SP5",
 			"cores": 192
 		}
+	},
+	{
+		"id": "xeon_silver_4314",
+		"type": "cpu",
+		"name": "Xeon Silver 4314",
+		"maker": "Intel",
+		"launch": "2021-04-06",
+		"price": 694,
+		"watts": 135,
+		"source": "https://en.wikipedia.org/wiki/Ice_Lake_(microprocessor)",
+		"server": true,
+		"specs": {
+			"socket": "LGA4189",
+			"cores": 16
+		}
+	},
+	{
+		"id": "xeon_gold_6330",
+		"type": "cpu",
+		"name": "Xeon Gold 6330",
+		"maker": "Intel",
+		"launch": "2021-04-06",
+		"price": 1894,
+		"watts": 205,
+		"source": "https://en.wikipedia.org/wiki/Ice_Lake_(microprocessor)",
+		"server": true,
+		"specs": {
+			"socket": "LGA4189",
+			"cores": 28
+		}
+	},
+	{
+		"id": "xeon_platinum_8380",
+		"type": "cpu",
+		"name": "Xeon Platinum 8380",
+		"maker": "Intel",
+		"launch": "2021-04-06",
+		"price": 9359,
+		"watts": 270,
+		"source": "https://en.wikipedia.org/wiki/Ice_Lake_(microprocessor)",
+		"server": true,
+		"specs": {
+			"socket": "LGA4189",
+			"cores": 40
+		}
 	}
 ]
