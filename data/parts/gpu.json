@@ -1272,5 +1272,62 @@
 			"efficiency": 0.24,
 			"fans": 0
 		}
+	},
+	{
+		"id": "nvidia_l4",
+		"type": "gpu",
+		"name": "L4",
+		"maker": "NVIDIA",
+		"launch": "2023-03-21",
+		"price": 2500,
+		"watts": 72,
+		"source": "https://lenovopress.lenovo.com/lp1717-thinksystem-nvidia-l4-24gb-pcie-gen4-passive-gpu",
+		"specs": {
+			"vram_gb": 24,
+			"tflops": 30.3,
+			"bandwidth_gbs": 300,
+			"length_mm": 169,
+			"slots": 1,
+			"efficiency": 0.24,
+			"fans": 0
+		}
+	},
+	{
+		"id": "nvidia_l40",
+		"type": "gpu",
+		"name": "L40",
+		"maker": "NVIDIA",
+		"launch": "2022-09-20",
+		"price": 7500,
+		"watts": 300,
+		"source": "https://lenovopress.lenovo.com/lp1718-nvidia-l40-48gb-pcie-gen4-passive-gpu",
+		"specs": {
+			"vram_gb": 48,
+			"tflops": 90.5,
+			"bandwidth_gbs": 864,
+			"length_mm": 267,
+			"slots": 2,
+			"efficiency": 0.24,
+			"fans": 0
+		}
+	},
+	{
+		"id": "nvidia_l40s",
+		"type": "gpu",
+		"name": "L40S",
+		"maker": "NVIDIA",
+		"launch": "2023-08-08",
+		"price": 8000,
+		"watts": 350,
+		"source": "https://lenovopress.lenovo.com/lp1812-nvidia-l40s-48gb-pcie-gen4-passive-gpu",
+		"specs": {
+			"vram_gb": 48,
+			"tflops": 91.6,
+			"bandwidth_gbs": 864,
+			"length_mm": 267,
+			"slots": 2,
+			"efficiency": 0.24,
+			"fans": 0
+		}
 	}
 ]
