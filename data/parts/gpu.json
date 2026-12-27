@@ -1633,5 +1633,81 @@
 			"efficiency": 0.2,
 			"fans": 2
 		}
+	},
+	{
+		"id": "asrock_arc_a380",
+		"type": "gpu",
+		"name": "Arc A380 Challenger ITX",
+		"maker": "ASRock",
+		"launch": "2022-06-14",
+		"price": 139,
+		"watts": 75,
+		"source": "https://www.asrock.com/Graphics-Card/Intel/Intel%20Arc%20A380%20Challenger%20ITX%206GB%20OC/",
+		"specs": {
+			"vram_gb": 6,
+			"tflops": 4.61,
+			"bandwidth_gbs": 186,
+			"length_mm": 190,
+			"slots": 2,
+			"efficiency": 0.18,
+			"fans": 1
+		}
+	},
+	{
+		"id": "asrock_arc_a750",
+		"type": "gpu",
+		"name": "Arc A750 Challenger D",
+		"maker": "ASRock",
+		"launch": "2022-10-12",
+		"price": 289,
+		"watts": 225,
+		"source": "https://www.asrock.com/Graphics-Card/Intel/Intel%20Arc%20A750%20Challenger%20D%208GB%20OC/",
+		"specs": {
+			"vram_gb": 8,
+			"tflops": 15.77,
+			"bandwidth_gbs": 512,
+			"length_mm": 271,
+			"slots": 2.4,
+			"efficiency": 0.18,
+			"fans": 2
+		}
+	},
+	{
+		"id": "asrock_arc_a770_16gb",
+		"type": "gpu",
+		"name": "Arc A770 Challenger 16GB",
+		"maker": "ASRock",
+		"launch": "2022-10-12",
+		"price": 349,
+		"watts": 225,
+		"source": "https://www.asrock.com/Graphics-Card/Intel/Intel%20Arc%20A770%20Challenger%2016GB%20OC/",
+		"specs": {
+			"vram_gb": 16,
+			"tflops": 17.61,
+			"bandwidth_gbs": 560,
+			"length_mm": 271,
+			"slots": 2.4,
+			"efficiency": 0.18,
+			"fans": 2
+		}
+	},
+	{
+		"id": "asrock_arc_a580",
+		"type": "gpu",
+		"name": "Arc A580 Challenger",
+		"maker": "ASRock",
+		"launch": "2023-10-10",
+		"price": 179,
+		"watts": 175,
+		"source": "https://www.asrock.com/Graphics-Card/Intel/Intel%20Arc%20A580%20Challenger%208GB%20OC/",
+		"specs": {
+			"vram_gb": 8,
+			"tflops": 12.29,
+			"bandwidth_gbs": 512,
+			"length_mm": 271,
+			"slots": 2.4,
+			"efficiency": 0.18,
+			"fans": 2
+		}
 	}
 ]
