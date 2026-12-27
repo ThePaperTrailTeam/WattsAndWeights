@@ -777,7 +777,10 @@ func _make_lights() -> void:
 	# The lamp at the old door is behind the camera. It shows the forms of the racks at night.
 	var door: Vector3 = HallLayout.DOOR_AT + Vector3(0.0, 3.1, -0.45)
 	for part: Array in [[Vector3(-1.7, 0.0, 10.4), 3.5, 62.0], [Vector3(-1.2, 1.3, 1.95), 7.0, 44.0]]:
-		_spot("night", door, part[0], Color(1.0, 0.72, 0.42), part[1], part[2], 14.0, 0.12, self).set_meta("is_cable", true)
+		var spot: SpotLight3D = _spot("night", door, part[0], Color(1.0, 0.72, 0.42), part[1], part[2], 14.0, 0.12, self)
+		spot.set_meta("is_cable", true)
+		# The light goes along the wall there, and the edge of a shadow has teeth.
+		spot.shadow_enabled = part[2] < 50.0
 	for at: Vector3 in [Vector3(0.0, 3.0, 5.0), Vector3(0.5, 2.8, 9.0)]:
 		_fill("night", at, Color(0.34, 0.5, 1.0), 1.5, 10.0, self)
 	# The lamp of the control room is always on. A part of its light goes through the window.
