@@ -110,6 +110,19 @@ func test_each_file_is_correct() -> void:
 	equal(Language.read("nothing"), null, "no file")
 
 
+func test_the_headlines_and_the_records_have_words() -> void:
+	for code: String in Language.codes():
+		if code == Language.ENGLISH:
+			continue
+		var words: Dictionary = JSON.parse_string(DataFiles.text(Language.FOLDER.path_join(code + ".json")))["words"]
+		for file: String in ["endings", "records", "goals"]:
+			var entries: Dictionary = JSON.parse_string(DataFiles.text("res://data/text/%s.json" % file))
+			for id: String in entries:
+				for part: String in entries[id]:
+					if entries[id][part] is String:
+						check(words.has(entries[id][part]), "%s, %s: %s of %s" % [code, file, part, id])
+
+
 func test_a_number_place_is_better_than_a_place_for_words() -> void:
 	var one: Language = _language({"%s of %s": "{1} nga {2}", "%s %+d %%": "{1} {2} %", "prices of drives": "çmimet e disqeve",
 			"%s: %s until %s.": "{1}: {2} deri më {3}."})
