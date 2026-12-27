@@ -363,4 +363,136 @@ static func rack_cooling(b: WorldBatch, base: Transform3D, lit: Material) -> voi
 
 # ------------------------------------------------------------------- the work place
 
+## The workbench at the right wall: thick boards on a frame of steel, a lower board, and a board for tools.
+static func bench(b: WorldBatch) -> void:
+	var box: AABB = HallLayout.bench_box()
+	var mid: Vector3 = box.get_center()
+	var wood: StandardMaterial3D = WorldMats.scan("wood_table_worn", "1k", 0.55)
+	var steel: StandardMaterial3D = WorldMats.paint(Color(0.06, 0.13, 0.2), 0.45, 0.25, 6.0, 0.14, 7.0)
+	for plank: int in 3:
+		var wide: float = box.size.x / 3.0
+		b.box(Vector3(wide - 0.002, 0.045, box.size.z + (0.006 if plank == 1 else 0.0)), wood, Vector3(box.position.x + wide * (float(plank) + 0.5), box.end.y - 0.0225, mid.z), 0.004)
+	for z: float in [box.position.z + 0.06, box.end.z - 0.06]:
+		for x: float in [box.position.x + 0.06, box.end.x - 0.06]:
+			b.box(Vector3(0.05, box.size.y - 0.05, 0.05), steel, Vector3(x, (box.size.y - 0.045) / 2.0 + 0.004, z), 0.005)
+			b.box(Vector3(0.09, 0.006, 0.09), steel, Vector3(x, 0.003, z), 0.001)
+			b.rod(0.009, 0.008, OfficeProps.zinc(), Vector3(x, 0.8, z + 0.027 * signf(z - mid.z)), Vector3(90.0, 0.0, 0.0), 6)
+		for y: float in [0.22, 0.83]:
+			b.box(Vector3(box.size.x - 0.16, 0.045, 0.03), steel, Vector3(mid.x, y, z), 0.004)
+	for x: float in [box.position.x + 0.06, box.end.x - 0.06]:
+		for y: float in [0.22, 0.83]:
+			b.box(Vector3(0.03, 0.045, box.size.z - 0.16), steel, Vector3(x, y, mid.z), 0.004)
+	b.box(Vector3(box.size.x - 0.08, 0.018, box.size.z - 0.1), WorldMats.scan("plywood", "1k", 0.6, Color(0.8, 0.74, 0.65)), Vector3(mid.x, 0.252, mid.z), 0.002)
+	# The board of wood and the board with holes are in front of the trolley rail.
+	var wall: float = HallLayout.ROOM.end.x
+	b.box(Vector3(box.size.z, 0.5, 0.036), WorldMats.scan("plywood", "1k", 0.9, Color(0.72, 0.62, 0.5)), Vector3(wall - 0.018, 1.035, mid.z), 0.002, Vector3(0.0, -90.0, 0.0))
+	for z: float in [-0.5, 0.5]:
+		b.box(Vector3(0.98, 0.5, 0.012), WorldMats.holes(Color(0.42, 0.3, 0.18), 0.0254, 0.7, 0.0), Vector3(wall - 0.02, 1.545, mid.z + z), 0.002, Vector3(0.0, -90.0, 0.0))
+		for y: float in [1.33, 1.76]:
+			for end: float in [-0.45, 0.45]:
+				b.rod(0.007, 0.005, OfficeProps.zinc(), Vector3(wall - 0.027, y, mid.z + z + end), Vector3(0.0, 0.0, 90.0), 10)
+
+
+## The old cart for fish boxes: two decks of steel on four wheels, with a bent grip at its left end.
+static func cart(b: WorldBatch) -> void:
+	var box: AABB = HallLayout.CART
+	var mid: Vector3 = box.get_center()
+	var paint: StandardMaterial3D = WorldMats.paint(Color(0.1, 0.24, 0.33), 0.5, 0.2, 5.0, 0.12, 7.0, 0.4)
+	for y: float in [0.24, box.end.y - 0.012]:
+		b.box(Vector3(box.size.x, 0.006, box.size.z), kick_steel(), Vector3(mid.x, y, mid.z), 0.001)
+		for side: float in [-1.0, 1.0]:
+			b.box(Vector3(box.size.x, 0.034, 0.022), paint, Vector3(mid.x, y, mid.z + side * (box.size.z / 2.0 - 0.011)), 0.004)
+			b.box(Vector3(0.022, 0.034, box.size.z), paint, Vector3(mid.x + side * (box.size.x / 2.0 - 0.011), y, mid.z), 0.004)
+	for x: float in [box.position.x + 0.03, box.end.x - 0.03]:
+		for z: float in [box.position.z + 0.03, box.end.z - 0.03]:
+			b.rod(0.014, box.end.y - 0.18, paint, Vector3(x, (box.end.y + 0.15) / 2.0, z), Vector3.ZERO, 12)
+			b.box(Vector3(0.05, 0.02, 0.05), OfficeProps.zinc(), Vector3(x, 0.15, z), 0.002)
+			b.box(Vector3(0.004, 0.09, 0.04), OfficeProps.zinc(), Vector3(x, 0.1, z - 0.02), 0.001)
+			b.rod(0.055, 0.03, OfficeProps.black(), Vector3(x, 0.056, z + 0.012), Vector3(90.0, 0.0, 14.0), 20)
+			b.rod(0.018, 0.034, OfficeProps.zinc(), Vector3(x, 0.056, z + 0.012), Vector3(90.0, 0.0, 14.0), 12)
+	var x: float = box.position.x + 0.03
+	b.add(WorldKit.tube(PackedVector3Array([
+		Vector3(x, box.end.y - 0.02, box.position.z + 0.03), Vector3(x - 0.01, box.end.y + 0.08, box.position.z + 0.03), Vector3(x - 0.05, box.end.y + 0.13, box.position.z + 0.06), Vector3(x - 0.06, box.end.y + 0.14, box.position.z + 0.12),
+		Vector3(x - 0.06, box.end.y + 0.14, box.end.z - 0.12), Vector3(x - 0.05, box.end.y + 0.13, box.end.z - 0.06), Vector3(x - 0.01, box.end.y + 0.08, box.end.z - 0.03), Vector3(x, box.end.y - 0.02, box.end.z - 0.03),
+	]), 0.013, 12, 0.02), paint)
+
+
+## A server with no lid. Its front looks to +Z. The person changes its cards.
+static func open_server(b: WorldBatch, base: Transform3D) -> void:
+	var gray: StandardMaterial3D = WorldMats.paint(Color(0.36, 0.37, 0.38), 0.45, 0.6, 6.0, 0.08, 8.0)
+	b.box(Vector3(0.44, 0.003, 0.72), gray, Vector3(0.0, 0.002, 0.0), 0.0, Vector3.ZERO, base)
+	for side: float in [-1.0, 1.0]:
+		b.box(Vector3(0.003, 0.165, 0.72), gray, Vector3(side * 0.219, 0.085, 0.0), 0.0, Vector3.ZERO, base)
+		b.box(Vector3(0.01, 0.002, 0.7), gray, Vector3(side * 0.215, 0.168, 0.0), 0.0, Vector3.ZERO, base)
+	b.box(Vector3(0.44, 0.165, 0.003), gray, Vector3(0.0, 0.085, -0.36), 0.0, Vector3.ZERO, base)
+	b.box(Vector3(OfficeLayout.PLATE, 0.172, 0.022), server_steel(), Vector3(0.0, 0.087, 0.36), 0.003, Vector3.ZERO, base)
+	for card: int in 4:
+		b.box(Vector3(0.072, 0.13, 0.003), WorldMats.holes(Color(0.3, 0.31, 0.32), 0.0085, 0.45, 0.6), Vector3(-0.15 + float(card) * 0.088, 0.087, 0.372), 0.0, Vector3.ZERO, base)
+	b.box(Vector3(0.3, 0.002, 0.33), WorldMats.board(Vector2(0.3, 0.33)), Vector3(-0.05, 0.01, -0.17), 0.0, Vector3.ZERO, base)
+	var gold: StandardMaterial3D = WorldMats.coat(Color(0.62, 0.5, 0.26), 0.36, 0.75, 8.0, 0.08, Vector3(3.0, 26.0, 1.0))
+	# The second place is free: that card lies in front of the server.
+	for card: int in [0, 2, 3]:
+		var x: float = -0.16 + float(card) * 0.088
+		b.box(Vector3(0.037, 0.112, 0.267), gold, Vector3(x, 0.075, -0.2), 0.003, Vector3.ZERO, base)
+		b.box(Vector3(0.039, 0.004, 0.2), OfficeProps.black(), Vector3(x, 0.132, -0.2), 0.001, Vector3.ZERO, base)
+	b.box(Vector3(0.012, 0.012, 0.09), OfficeProps.black(), Vector3(-0.072, 0.016, -0.2), 0.001, Vector3.ZERO, base)
+	for fan: int in 4:
+		var at: Vector3 = Vector3(-0.165 + float(fan) * 0.105, 0.075, 0.09)
+		b.box(Vector3(0.094, 0.12, 0.038), OfficeProps.black(), at, 0.003, Vector3.ZERO, base)
+		b.box(Vector3(0.03, 0.006, 0.012), WorldMats.paint(Color(0.45, 0.12, 0.03), 0.5), at + Vector3(0.0, 0.062, 0.0), 0.002, Vector3.ZERO, base)
+	for stick: int in 8:
+		b.box(Vector3(0.006, 0.032, 0.133), WorldMats.paint(Color(0.03, 0.12, 0.07), 0.5), Vector3(-0.13 + float(stick) * 0.012 + (0.14 if stick > 3 else 0.0), 0.028, 0.23), 0.001, Vector3.ZERO, base)
+	b.box(Vector3(0.08, 0.05, 0.1), OfficeProps.zinc(), Vector3(-0.025, 0.035, 0.23), 0.003, Vector3.ZERO, base)
+	b.add(WorldKit.box_row(Vector3(0.0012, 0.03, 0.098), 18, Vector3(0.0044, 0.0, 0.0)), OfficeProps.chrome(), base * Transform3D(Basis.IDENTITY, Vector3(-0.0625, 0.074, 0.23)))
+	for cable: int in 3:
+		var x: float = -0.16 + [0.0, 0.176, 0.264][cable]
+		b.add(WorldKit.tube(PackedVector3Array([
+			base * Vector3(x, 0.12, -0.07), base * Vector3(x, 0.14, -0.03), base * Vector3(x + 0.03, 0.145, 0.02), base * Vector3(0.19 - float(cable) * 0.006, 0.13, 0.04), base * Vector3(0.195, 0.05, -0.02), base * Vector3(0.195, 0.03, -0.2),
+		]), 0.0045, 7, 0.015), OfficeProps.black())
+
+
 # ------------------------------------------------------------------- the control room
+
+## The long desk below the window. It is one board, so it has no gap. The person sits at -Z.
+static func counter(b: WorldBatch) -> void:
+	var size: Vector3 = HallLayout.DESK
+	var base: Transform3D = Transform3D(Basis.IDENTITY, HallLayout.DESK_AT)
+	b.box(Vector3(size.x, 0.034, size.z), WorldMats.scan("plywood", "1k", 1.1, Color(0.7, 0.52, 0.36)), Vector3(0.0, size.y - 0.017, 0.0), 0.004, Vector3.ZERO, base)
+	b.box(Vector3(size.x + 0.002, 0.024, size.z + 0.002), WorldMats.paint(Color(0.07, 0.06, 0.055), 0.5), Vector3(0.0, size.y - 0.018, 0.0), 0.003, Vector3.ZERO, base)
+	for x: float in [-size.x / 2.0 + 0.08, 0.42, size.x / 2.0 - 0.08]:
+		for z: float in [-size.z / 2.0 + 0.06, size.z / 2.0 - 0.06]:
+			b.box(Vector3(0.045, size.y - 0.034, 0.045), WorldProps.frame_steel(), Vector3(x, (size.y - 0.034) / 2.0, z), 0.004, Vector3.ZERO, base)
+		b.box(Vector3(0.03, 0.045, size.z - 0.14), WorldProps.frame_steel(), Vector3(x, size.y - 0.06, 0.0), 0.004, Vector3.ZERO, base)
+	b.box(Vector3(size.x - 0.2, 0.045, 0.03), WorldProps.frame_steel(), Vector3(0.0, size.y - 0.06, size.z / 2.0 - 0.06), 0.004, Vector3.ZERO, base)
+	# The box with three drawers at the right hand of the person.
+	var gray: StandardMaterial3D = WorldMats.paint(Color(0.38, 0.39, 0.38), 0.45, 0.2, 5.0, 0.09, 9.0)
+	var at: Transform3D = base * WorldBatch.place(Vector3(-1.05, 0.0, -0.05), Vector3(0.0, 180.0, 0.0))
+	b.box(Vector3(0.42, 0.6, 0.52), gray, Vector3(0.0, 0.36, 0.0), 0.005, Vector3.ZERO, at)
+	b.box(Vector3(0.38, 0.06, 0.48), OfficeProps.black(), Vector3(0.0, 0.03, 0.0), 0.002, Vector3.ZERO, at)
+	for drawer: int in 3:
+		var y: float = 0.17 + float(drawer) * 0.19
+		var out: float = 0.026 if drawer == 2 else 0.0
+		b.box(Vector3(0.406, 0.182, 0.016), gray, Vector3(0.0, y, 0.264 + out), 0.004, Vector3.ZERO, at)
+		b.box(Vector3(0.115, 0.007, 0.012), OfficeProps.chrome(), Vector3(0.0, y + 0.05, 0.277 + out), 0.002, Vector3.ZERO, at)
+	OfficeProps.sheet(b, Vector2(0.4, 0.3), OfficeProps.mark("scuffs"), base * OfficeProps.lies(Vector3(-0.1, size.y + 0.0008, -0.2), 20.0))
+	OfficeProps.sheet(b, Vector2(0.5, 0.4), OfficeProps.mark("scuffs"), base * OfficeProps.lies(Vector3(0.75, size.y + 0.0008, -0.1), 140.0))
+
+
+## A box of white foam for fish, with its lid beside it or on it.
+static func fish_box(b: WorldBatch, base: Transform3D, is_open: bool) -> void:
+	var size: Vector3 = Vector3(0.56, 0.24, 0.36)
+	var wall: float = 0.028
+	b.box(Vector3(size.x, wall, size.z), foam(), Vector3(0.0, wall / 2.0, 0.0), 0.006, Vector3.ZERO, base)
+	for side: float in [-1.0, 1.0]:
+		b.box(Vector3(size.x, size.y, wall), foam(), Vector3(0.0, size.y / 2.0, side * (size.z - wall) / 2.0), 0.008, Vector3.ZERO, base)
+		b.box(Vector3(wall, size.y, size.z), foam(), Vector3(side * (size.x - wall) / 2.0, size.y / 2.0, 0.0), 0.008, Vector3.ZERO, base)
+	if is_open:
+		b.box(Vector3(size.x, 0.03, size.z), foam(), Vector3(0.05, 0.2, -size.z / 2.0 - 0.06), 0.008, Vector3(74.0, 0.0, 2.0), base)
+	else:
+		b.box(Vector3(size.x + 0.006, 0.034, size.z + 0.006), foam(), Vector3(0.0, size.y + 0.016, 0.0), 0.01, Vector3(0.0, 1.0, 0.0), base)
+
+
+## A sheet of paper on a wall with a strip of tape at its top. `at` is its middle, and it looks to +Z.
+static func note(b: WorldBatch, at: Transform3D, size: Vector2) -> void:
+	b.add(WorldProps.paper_sheet(size), OfficeProps.paper(), at)
+	OfficeProps.sheet(b, Vector2(0.07, 0.022), WorldMats.masking_tape(), at * WorldBatch.place(Vector3(0.0, size.y / 2.0 - 0.002, 0.0012), Vector3(0.0, 0.0, size.x * 11.0)))
