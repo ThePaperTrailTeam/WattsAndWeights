@@ -52,11 +52,11 @@ static func cash_by_day(state: GameState) -> PackedFloat64Array:
 
 
 ## The kinds of money that this company has. The office has a rent only after the move, and the API
-## comes with the hall. The loan shows while it runs, and while the ledger has some of its money.
+## and the power contract come with the hall. The loan shows while it runs, and while the ledger has some of its money.
 static func kinds(state: GameState) -> Array[String]:
 	return Ledger.KINDS.filter(func(kind: String) -> bool:
 		return not kind in ["office", "contracts", "penalties", "wages"] or state.has_office()) \
-			.filter(func(kind: String) -> bool: return kind != "api" or state.has_hall()) \
+			.filter(func(kind: String) -> bool: return not kind in ["api", "power"] or state.has_hall()) \
 			.filter(func(kind: String) -> bool: return not kind in ["interest", "capital"] or has_bank_money(state))
 
 

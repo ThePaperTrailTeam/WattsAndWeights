@@ -19,6 +19,9 @@ signal changed
 ## `pc_fixed`: the technician changed the dead part. `machine`, `machine_id`, `part`, and `person` as a key.
 ## `power_cut`: `hours`, `until` as a time of the day, and `site`. `power_back`: `site`.
 ## `ups_empty`: `rack` and `site`.
+## The hall only: `power_line_cut`: `hours`, `until`, while the second line carries it. `generator_on`. `generator_test`:
+## `cost`. `power_work_done`: `work` as an id of `HallPower.WORKS`, and its `name`. `water_leak`: `hours`, `until`, `cost`.
+## `leak_fixed`.
 ## `contract_offer`: `customer` as a key, `users`, `quality`. `contract_down`: `customer`, `free` as
 ## the free hours of this month. `contract_penalty`: `customer`, `cost` of each hour, one time in a
 ## month. `contract_left` and `contract_done`: `customer`.
@@ -59,7 +62,7 @@ const LOAN_LETTERS: int = 4
 ## `daily_profit` uses this many days and these kinds of `Ledger.KINDS`. The pay of a repair is not
 ## one of them, because most of it is the price of the parts.
 const PROFIT_DAYS: int = 7
-const PROFIT_KINDS: Array[String] = ["income", "rent", "electricity", "internet", "office", "contracts", "penalties", "wages", "api"]
+const PROFIT_KINDS: Array[String] = ["income", "rent", "electricity", "internet", "office", "contracts", "penalties", "wages", "api", "power"]
 const PRICE_MIN: float = 1.0
 const PRICE_MAX: float = 1000.0
 ## 1 January 2020, 00:00 UTC.
@@ -615,7 +618,8 @@ func equipment_watts() -> float:
 
 ## Above this many watts, the breaker of this place trips.
 func power_limit(site_id: String = Site.GARAGE) -> float:
-	return SiteKind.of(site_id).limit_w + (_equipment.limit_w if site_id == Site.GARAGE else 0.0)
+	var site: Site = find_site(site_id)
+	return (SiteKind.of(site_id).limit_w if site == null else site.limit_w()) + (_equipment.limit_w if site_id == Site.GARAGE else 0.0)
 
 
 ## What the garage is like with one more piece of equipment, and with the breaker as it is now:
@@ -1508,12 +1512,13 @@ func net_per_second() -> float:
 ## The profit of one hour with all rates of now.
 func net_per_hour() -> float:
 	return income_per_hour + rent_per_hour() + contract_money_per_hour() + api_money_per_hour() - cost_per_hour \
-			- internet.fee_per_hour() - office_rent_per_hour() - wages_per_hour() - bank.interest_per_hour()
+			- internet.fee_per_hour() - office_rent_per_hour() - wages_per_hour() \
+			- bank.interest_per_hour() - hall_power_per_hour()
 
 
 ## The mean profit of the last seven full days: users, rental, contracts, and the API, minus the
-## electricity, the internet, the rent of the office, and the wages. The interest of a loan is paid once
-## a month, so it counts here as the interest of one day at the debt of now.
+## electricity, the internet, the rent of the office, the wages, and the power of the hall. The interest
+## of a loan is paid once a month, so it counts here as the interest of one day at the debt of now.
 func daily_profit() -> float:
 	var today: int = hour / 24
 	var sum: float = 0.0
@@ -1594,6 +1599,70 @@ func open_hall() -> String:
 	if not has_office():
 		return _no_site(Site.OFFICE)
 	sites.append(Site.hall(hour))
+	return _done()
+
+
+## The power of the hall, or null with no hall.
+func hall_power() -> HallPower:
+	return find_site(Site.HALL).power if has_hall() else null
+
+
+## The contract, the second line, the plumber, and the fuel of one hour. The electricity is not in it.
+func hall_power_per_hour() -> float:
+	var power: HallPower = hall_power()
+	return 0.0 if power == null else power.fee_per_hour() + power.fuel_per_hour(power_watts(Site.HALL))
+
+
+## Why the player cannot order this work of `HallPower.WORKS`, or an empty text.
+func power_work_problem(work: String) -> String:
+	return hall_power().problem(work, cash) if has_hall() else _no_site(Site.HALL)
+
+
+## Orders one work for the power of the hall. It is ready at 08:00 after some days.
+func order_power_work(work: String) -> String:
+	var problem: String = power_work_problem(work)
+	if not problem.is_empty():
+		return problem
+	hall_power().works[work] = _next_morning() + (HallPower.DAYS[work] - 1) * 24
+	_pay("items", -HallPower.PRICES[work])
+	return _done()
+
+
+## The watts that the hall draws when each server in it works.
+func full_hall_watts() -> float:
+	var watts: float = 0.0
+	for machine: Machine in machines_in(Site.HALL):
+		watts += machine.load_watts
+	return hall_power().full_watts(watts, find_site(Site.HALL).air_watts()) if has_hall() else 0.0
+
+
+## Why the contract of the hall cannot go down by one step, or an empty text.
+func lower_contract_problem() -> String:
+	return hall_power().lower_problem(full_hall_watts()) if has_hall() else _no_site(Site.HALL)
+
+
+func lower_contract() -> String:
+	var problem: String = lower_contract_problem()
+	if not problem.is_empty():
+		return problem
+	hall_power().contract_w -= HallPower.STEP_W
+	return _done()
+
+
+## Why the player cannot give the second line of the hall back, or an empty text.
+func end_power_line_problem() -> String:
+	if not has_hall():
+		return _no_site(Site.HALL)
+	if not hall_power().has_line:
+		return "The hall has one line."
+	return "The second line carries the hall now." if hall_power().line_out_until > 0 else ""
+
+
+func end_power_line() -> String:
+	var problem: String = end_power_line_problem()
+	if not problem.is_empty():
+		return problem
+	hall_power().has_line = false
 	return _done()
 
 
@@ -2469,11 +2538,12 @@ func _watts_of_racks(site: Site) -> PackedFloat64Array:
 	return watts
 
 
-## The watts of the whole company now.
+## The watts that the whole company takes from the street now.
 func _all_watts() -> float:
 	var total: float = 0.0
 	for site: Site in sites:
-		total += power_watts(site.id)
+		if site.power == null or not site.power.is_running:
+			total += power_watts(site.id)
 	return total
 
 
@@ -2532,16 +2602,18 @@ func _step_racks_power(site: Site) -> float:
 				"watts": ceili(of_rack), "limit": floori(site.kind.rack_limit_w),
 			})
 	var watts: float = power_watts(site.id)
-	if watts > site.kind.limit_w:
+	if site.power != null:
+		site.power.record(hour, _pc_watts(site.id), watts)
+	if watts > site.limit_w():
 		site.breaker_on = false
 		_turn_off(site.id)
 		_events.append({
 			"type": "office_tripped", "site": site.id, "rack": 0,
-			"watts": ceili(watts), "limit": floori(site.kind.limit_w),
+			"watts": ceili(watts), "limit": floori(site.limit_w()),
 		})
 		watts = 0.0
 	site.room_c = temperature(site.id)
-	return watts
+	return watts if site.power == null or not site.power.is_running else 0.0
 
 
 ## A UPS that cannot hold its PCs for the full hour is empty. The electricity that it used is on
@@ -2564,6 +2636,8 @@ func _step_faults() -> void:
 	for site: Site in sites:
 		if not site.has_racks():
 			continue
+		if site.power != null:
+			_step_hall_power(site)
 		_step_cut(site)
 		for machine: Machine in machines:
 			if machine.site_id == site.id and machine.is_on and FaultBook.is_fault(rng.seed, machine.id, hour):
@@ -2572,18 +2646,42 @@ func _step_faults() -> void:
 		_set_rates(_all_watts(), _user_limit())
 
 
+## The works, the leaks, and the test run of the hall.
+func _step_hall_power(site: Site) -> void:
+	for event: Dictionary in site.power.step(hour, rng.seed):
+		_events.append(event)
+		if event.has("cost"):
+			_pay("power", -event["cost"])
+
+
+## All batteries are full again, and each PC with a good breaker and good parts is on.
+func _power_on(site: Site) -> void:
+	for one: Site.Rack in site.racks:
+		one.ups_wh = Site.UPS_WH if one.has_ups else 0.0
+	for machine: Machine in machines_in(site.id):
+		machine.is_on = has_power(machine)
+
+
 func _step_cut(site: Site) -> void:
-	if site.is_cut() and hour >= site.cut_until:
+	if site.cut_until > 0 and hour >= site.cut_until:
 		site.cut_until = 0
-		for one: Site.Rack in site.racks:
-			one.ups_wh = Site.UPS_WH if one.has_ups else 0.0
-		for machine: Machine in machines_in(site.id):
-			machine.is_on = has_power(machine)
+		if site.power != null:
+			site.power.is_running = false
+		_power_on(site)
 		_events.append({"type": "power_back", "site": site.id})
-	if site.is_cut() or hour < site.since + FaultBook.QUIET_DAYS * 24:
+	elif site.is_cut() and site.power != null and site.power.has_generator:
+		# The generator needs the first hour of the cut to start.
+		site.power.is_running = true
+		_power_on(site)
+		_events.append({"type": "generator_on"})
+	if site.cut_until > 0 or hour < site.since + FaultBook.QUIET_DAYS * 24:
 		return
-	var time: Vector2i = FaultBook.cut(rng.seed, hour, site.id)
+	var time: Vector2i = FaultBook.cut(rng.seed, hour, site.id) if site.power == null else HallPower.cut(rng.seed, hour)
 	if time.x != hour:
+		return
+	if site.power != null and site.power.has_line and not HallPower.is_harbor_cut(rng.seed, hour):
+		site.power.line_out_until = time.y
+		_events.append({"type": "power_line_cut", "hours": time.y - time.x, "until": "%02d:00" % (time.y % 24)})
 		return
 	site.cut_until = time.y
 	_events.append({
@@ -2664,7 +2762,9 @@ func _step_money(watts: float, limit: float, rent: float) -> void:
 	ledger.add(hour / 24, "office", -office)
 	var wages: float = wages_per_hour()
 	ledger.add(hour / 24, "wages", -wages)
-	_add_cash(income_per_hour + rent - cost_per_hour - fee - office - wages)
+	var power: float = hall_power_per_hour()
+	ledger.add(hour / 24, "power", -power)
+	_add_cash(income_per_hour + rent - cost_per_hour - fee - office - wages - power)
 
 
 func _step_internet() -> void:

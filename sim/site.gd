@@ -63,6 +63,8 @@ var cut_until: int = 0
 var since: int = 0
 ## The temperature of the room in the present step. `GameState` sets it.
 var room_c: float = RoomPower.ROOM_C
+## The contract, the water cooling, and the generator of the hall. Null for each other place.
+var power: HallPower = null
 
 
 static func garage() -> Site:
@@ -76,7 +78,9 @@ static func office(hour: int = 0) -> Site:
 
 ## The hall on its first day: one empty rack with no cooling, as in the office.
 static func hall(hour: int = 0) -> Site:
-	return _with_racks(HALL, hour)
+	var made: Site = _with_racks(HALL, hour)
+	made.power = HallPower.new()
+	return made
 
 
 static func _with_racks(site_id: String, hour: int) -> Site:
@@ -90,6 +94,11 @@ static func _with_racks(site_id: String, hour: int) -> Site:
 ## True for a place where the PCs stand in racks. Each rack has its own breaker, and parts can die there.
 func has_racks() -> bool:
 	return kind.has_racks()
+
+
+## The watts that the main breaker holds with the cooling. The equipment of the garage adds to its limit.
+func limit_w() -> float:
+	return kind.limit_w if power == null else power.contract_w
 
 
 func rent_per_hour() -> float:
@@ -121,9 +130,9 @@ func has_power(rack_number: int) -> bool:
 	return found == null or found.breaker_on
 
 
-## True while the street has no power.
+## True while the place gets no power from the street, and no generator feeds it.
 func is_cut() -> bool:
-	return cut_until > 0
+	return cut_until > 0 and (power == null or not power.is_running)
 
 
 ## The hours that the full UPS of a rack holds these watts, with no fraction. It has power for one
@@ -134,7 +143,7 @@ static func ups_hours(watts: float) -> int:
 
 ## The watts of the cooling units, for PCs that draw this many watts.
 func cooling_watts(pc_watts: float) -> float:
-	return _cooled(pc_watts) * COOLING_DRAW
+	return _cooled(pc_watts) * (COOLING_DRAW if power == null else power.draw())
 
 
 ## The temperature of a place with racks, for PCs that draw this many watts.
@@ -147,21 +156,29 @@ func temperature_at(pc_watts: float) -> float:
 func _cooled(pc_watts: float) -> float:
 	if not breaker_on or is_cut():
 		return 0.0
+	return minf(pc_watts, air_watts()) if power == null else power.cooled(pc_watts, air_watts())
+
+
+## The heat that all cooling units on the racks can take away.
+func air_watts() -> float:
 	var most: float = 0.0
 	for one: Rack in racks:
 		if one.has_cooling:
 			most += COOLING_W
-	return minf(pc_watts, most)
+	return most
 
 
 func to_dict() -> Dictionary:
-	return {
+	var d: Dictionary = {
 		"id": id, "breaker_on": breaker_on, "switch_gb": switch_gb,
 		"cut_until": cut_until, "since": since,
 		"racks": racks.map(func(one: Rack) -> Dictionary: return {
 			"breaker_on": one.breaker_on, "has_cooling": one.has_cooling,
 			"has_ups": one.has_ups, "ups_wh": one.ups_wh}),
 	}
+	if power != null:
+		d["power"] = power.to_dict()
+	return d
 
 
 ## The values must also agree. `read.ok` is false if they do not.
@@ -174,7 +191,11 @@ static func from_dict(d: Dictionary, now: int, read: GameState.Reader) -> Site:
 	made.kind = SiteKind.of(site_id)
 	made.breaker_on = read.flag(d, "breaker_on")
 	made.switch_gb = read.integer(d, "switch_gb", 1, SWITCH_SPEEDS[-1])
-	made.cut_until = read.integer(d, "cut_until", 0, now + FaultBook.CUT_HIGH)
+	var longest: int = FaultBook.CUT_HIGH
+	if site_id == HALL:
+		longest += HallPower.HARBOR_HOURS
+		made.power = HallPower.from_dict(d.get("power"), now)
+	made.cut_until = read.integer(d, "cut_until", 0, now + longest)
 	made.since = read.integer(d, "since", 0, now)
 	for entry: Dictionary in read.dictionaries(d, "racks"):
 		var one: Rack = Rack.new()

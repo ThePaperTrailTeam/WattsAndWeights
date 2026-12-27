@@ -128,7 +128,7 @@ static func outlook(state: GameState, plan: ServerPlan, count: int) -> Outlook:
 	made.price = PlanBook.copy_price(copy.build) * float(count)
 	made.hour = PlanBook.delivery_hour(state.hour)
 	made.rack_limit_w = hall.kind.rack_limit_w
-	made.hall_limit_w = hall.kind.limit_w
+	made.hall_limit_w = hall.limit_w()
 	var watts: PackedFloat64Array = PackedFloat64Array()
 	watts.resize(hall.racks.size())
 	for machine: Machine in state.machines_in(Site.HALL):

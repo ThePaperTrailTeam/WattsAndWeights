@@ -253,6 +253,8 @@ func _rate_tip() -> String:
 	lines.append("Internet: $%.4f each hour" % _state.internet.fee_per_hour())
 	if _state.has_office():
 		lines.append("Rooms: %s each hour" % UiKit.money(_state.office_rent_per_hour()))
+	if _state.hall_power_per_hour() > 0.0:
+		lines.append("Power of the hall: %s each hour, without the electricity" % UiKit.money(_state.hall_power_per_hour()))
 	if not _state.staff.is_empty():
 		lines.append("Wages: %s each hour" % UiKit.money(_state.wages_per_hour()))
 	if _state.bank.has_loan():
@@ -302,7 +304,7 @@ func _racks_tip(site: Site) -> String:
 		lines.append("Rack %d: %s of %s W%s" % [number, UiKit.count(roundi(own)),
 				UiKit.count(roundi(site.kind.rack_limit_w)), "" if site.rack(number).breaker_on else " (breaker off)"])
 	lines.append("The cooling: %s W" % UiKit.count(roundi(site.cooling_watts(watts))))
-	lines.append("Above %s W the main breaker trips." % UiKit.count(roundi(site.kind.limit_w)))
+	lines.append("Above %s W the main breaker trips." % UiKit.count(roundi(site.limit_w())))
 	lines.append("The room: %d °C" % roundi(_state.temperature(site.id)))
 	lines.append("A PC above %d °C slows down." % roundi(RoomPower.HOT_C))
 	return "\n".join(lines)
