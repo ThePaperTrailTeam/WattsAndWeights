@@ -140,7 +140,7 @@ func refresh() -> void:
 	_key = key
 	switch_label.text = "The PCs talk at %d Gbit/s" % site.switch_gb
 	power_label.text = "%s of %s W" % [UiKit.count(roundi(_state.power_watts(site_id))),
-		UiKit.count(roundi(site.kind.limit_w))]
+		UiKit.count(roundi(site.limit_w()))]
 	heat_label.text = "%d °C" % roundi(_state.temperature(site_id))
 	rent_label.text = UiKit.money(site.rent_per_hour() * Market.HOURS_PER_MONTH)
 	UiKit.tip(rent_label, "You pay a small part of it each hour: $%.2f." % site.rent_per_hour())

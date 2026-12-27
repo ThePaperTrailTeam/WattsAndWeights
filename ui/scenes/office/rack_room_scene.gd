@@ -285,7 +285,7 @@ func reset_breakers() -> void:
 		if _state.rack_watts(number, site_id) > site.kind.rack_limit_w:
 			overloaded.emit()
 			return
-	if _state.power_watts(site_id) > site.kind.limit_w:
+	if _state.power_watts(site_id) > site.limit_w():
 		overloaded.emit()
 
 
@@ -369,7 +369,7 @@ func _room_text(name: String) -> PackedStringArray:
 		elif site.is_cut():
 			line = PowerWords.cut(site)
 		else:
-			line = "%s of %s W" % [UiKit.count(roundi(_state.power_watts(site_id))), UiKit.count(roundi(site.kind.limit_w))]
+			line = "%s of %s W" % [UiKit.count(roundi(_state.power_watts(site_id))), UiKit.count(roundi(site.limit_w()))]
 	return PackedStringArray([_name_of(name), line])
 
 

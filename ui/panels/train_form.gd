@@ -357,9 +357,9 @@ func _show_rack_time(machine: Machine, size: float, tokens: float) -> void:
 	if warning.is_empty() and look["rack"] > 0:
 		warning = "Rack %d then needs too many watts. Its breaker trips above %s W." % [
 			look["rack"], UiKit.count(roundi(kind.rack_limit_w))]
-	elif warning.is_empty() and look["room_watts"] > kind.limit_w:
+	elif warning.is_empty() and look["room_watts"] > _state.power_limit(kind.id):
 		warning = "The %s then needs %s W. The breaker trips above %s W." % [
-			kind.title, UiKit.count(roundi(look["room_watts"])), UiKit.count(roundi(kind.limit_w))]
+			kind.title, UiKit.count(roundi(look["room_watts"])), UiKit.count(roundi(_state.power_limit(kind.id)))]
 	if _rack > 0:
 		warning = "\n".join(([warning] if not warning.is_empty() else []) + ShiftOutlook.warnings(_state, _rack, ids))
 	warning_label.text = warning
