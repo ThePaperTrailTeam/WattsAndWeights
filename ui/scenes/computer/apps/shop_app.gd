@@ -70,7 +70,7 @@ func _init() -> void:
 	title = "Parts Barn - Shop"
 	short_name = "Shop"
 	first_size = Vector2(764.0, 560.0)
-	smallest = Vector2(660.0, 380.0)
+	smallest = Vector2(660.0, 386.0)
 	var margin: MarginContainer = MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side: String in ["left", "right", "top", "bottom"]:
