@@ -600,5 +600,41 @@
 			"pcie_slots": 4,
 			"memory_slots": 8
 		}
+	},
+	{
+		"id": "supermicro_x13sem_f",
+		"type": "motherboard",
+		"name": "X13SEM-F",
+		"maker": "Supermicro",
+		"launch": "2023-01-10",
+		"price": 700,
+		"watts": 0,
+		"source": "https://www.supermicro.com/en/products/motherboard/x13sem-f",
+		"server": true,
+		"specs": {
+			"socket": "LGA4677",
+			"ddr": 5,
+			"form": "mATX",
+			"pcie_slots": 2,
+			"memory_slots": 8
+		}
+	},
+	{
+		"id": "asrock_rack_spc741d8ud_2t",
+		"type": "motherboard",
+		"name": "SPC741D8UD-2T/X550",
+		"maker": "ASRock Rack",
+		"launch": "2023-01-10",
+		"price": 900,
+		"watts": 0,
+		"source": "https://www.asrockrack.com/general/productdetail.asp?Model=SPC741D8UD-2T/X550",
+		"server": true,
+		"specs": {
+			"socket": "LGA4677",
+			"ddr": 5,
+			"form": "mATX",
+			"pcie_slots": 4,
+			"memory_slots": 8
+		}
 	}
 ]
