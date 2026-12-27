@@ -12,7 +12,9 @@ const JOBS: Array[String] = [TECHNICIAN, SALES]
 ## The jobs that come with the hall.
 const HALL_JOBS: Array[String] = [NIGHT]
 ## Dollars for each day. The company pays them for all hours, as its rent.
-const WAGES: Dictionary[String, float] = {TECHNICIAN: 90.0, SALES: 120.0, NIGHT: 60.0}
+## The night technician saves about $27 a day in a full hall of RTX 3090 servers with no spare parts, and $12 in
+## half of one. The wage is between these numbers. It is low, because these people are awake at 02:00 anyway.
+const WAGES: Dictionary[String, float] = {TECHNICIAN: 90.0, SALES: 120.0, NIGHT: 20.0}
 ## A technician needs this many hours to change a dead part.
 const REPAIR_HOURS: int = 4
 ## With a salesperson, the days between two offers of contracts are these, and not `ContractBook.EVERY_DAYS`.
