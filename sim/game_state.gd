@@ -318,6 +318,14 @@ func rivals() -> Rivals:
 	return null
 
 
+## The research of the company.
+func lab() -> Lab:
+	for area: GameArea in areas:
+		if area is Lab:
+			return area
+	return null
+
+
 ## The models that are not a chat.
 func products() -> Products:
 	for area: GameArea in areas:

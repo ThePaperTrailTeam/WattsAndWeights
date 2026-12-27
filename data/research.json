@@ -1,0 +1,293 @@
+[
+	{
+		"id": "mixed",
+		"branch": "training",
+		"name": "Mixed precision",
+		"cost": 10,
+		"about": "Most numbers of a run get 16 bits, and only the shy ones keep 32. A run needs less memory.",
+		"effects": {
+			"train_memory": 0.88
+		},
+		"opens": "",
+		"place": ""
+	},
+	{
+		"id": "checkpoints",
+		"branch": "training",
+		"name": "Memory checkpoints",
+		"cost": 20,
+		"about": "The run forgets its middle steps and calculates them again. People do the same with names.",
+		"effects": {
+			"train_memory": 0.85
+		},
+		"opens": "",
+		"place": ""
+	},
+	{
+		"id": "schedule",
+		"branch": "training",
+		"name": "A better schedule",
+		"cost": 40,
+		"about": "Start slow, then fast, then slow. It is also a good way to eat soup.",
+		"effects": {
+			"train_speed": 1.12
+		},
+		"opens": "",
+		"place": ""
+	},
+	{
+		"id": "sharding",
+		"branch": "training",
+		"name": "Split layers",
+		"cost": 80,
+		"about": "The cards share the layers, and no card holds all of them. Nobody knows the full story any more.",
+		"effects": {
+			"train_memory": 0.85
+		},
+		"opens": "",
+		"place": ""
+	},
+	{
+		"id": "compiler",
+		"branch": "training",
+		"name": "Your own compiler",
+		"cost": 160,
+		"about": "It writes code that no person can read, and that is fast. The old code was slow, and also nobody could read it.",
+		"effects": {
+			"train_speed": 1.25
+		},
+		"opens": "",
+		"place": "hall"
+	},
+	{
+		"id": "small_numbers",
+		"branch": "serving",
+		"name": "8-bit serving",
+		"cost": 10,
+		"about": "The model answers with smaller numbers. It needs less memory, and nobody hears a difference.",
+		"effects": {
+			"serve_memory": 0.8
+		},
+		"opens": "",
+		"place": ""
+	},
+	{
+		"id": "batching",
+		"branch": "serving",
+		"name": "Batching",
+		"cost": 20,
+		"about": "The PC waits a blink and answers many people at the same time, like a bus.",
+		"effects": {
+			"serve_users": 1.15
+		},
+		"opens": "",
+		"place": ""
+	},
+	{
+		"id": "cache",
+		"branch": "serving",
+		"name": "Answer cache",
+		"cost": 40,
+		"about": "A third of all questions is 'hello'. The answer is now ready before the question.",
+		"effects": {
+			"serve_users": 1.12
+		},
+		"opens": "",
+		"place": ""
+	},
+	{
+		"id": "tiny_numbers",
+		"branch": "serving",
+		"name": "4-bit serving",
+		"cost": 80,
+		"about": "There are only 16 numbers left, and the model has a favorite.",
+		"effects": {
+			"serve_memory": 0.7
+		},
+		"opens": "",
+		"place": ""
+	},
+	{
+		"id": "guessing",
+		"branch": "serving",
+		"name": "Guess ahead",
+		"cost": 160,
+		"about": "A small model guesses the next words, and the large one nods. This is also how meetings work.",
+		"effects": {
+			"serve_users": 1.25
+		},
+		"opens": "",
+		"place": "hall"
+	},
+	{
+		"id": "cleaning",
+		"branch": "data",
+		"name": "Clean text",
+		"cost": 10,
+		"about": "You take out the menus, the cookie questions, and one recipe that was there 40,000 times.",
+		"effects": {
+			"data_quality": 1.08
+		},
+		"opens": "",
+		"place": ""
+	},
+	{
+		"id": "twins",
+		"branch": "data",
+		"name": "No text twice",
+		"cost": 20,
+		"about": "Half of the internet is a copy of the other half. You keep the half with fewer capital letters.",
+		"effects": {
+			"data_quality": 1.08
+		},
+		"opens": "",
+		"place": ""
+	},
+	{
+		"id": "lawful",
+		"branch": "data",
+		"name": "A filter for lawyers",
+		"cost": 40,
+		"about": "The filter takes out the text whose owner has a lawyer. The risk of a court case is half as large.",
+		"effects": {
+			"case_risk": 0.5
+		},
+		"opens": "",
+		"place": ""
+	},
+	{
+		"id": "copies",
+		"branch": "data",
+		"name": "Better copies",
+		"cost": 80,
+		"about": "A model that learns from your best model now loses much less with each copy.",
+		"effects": {},
+		"opens": "copies",
+		"place": ""
+	},
+	{
+		"id": "order",
+		"branch": "data",
+		"name": "The right order",
+		"cost": 160,
+		"about": "The easy text comes first, then the hard one. Schools found this some time ago.",
+		"effects": {
+			"data_quality": 1.2
+		},
+		"opens": "",
+		"place": "hall"
+	},
+	{
+		"id": "red_team",
+		"branch": "models",
+		"name": "Red-team tests",
+		"cost": 10,
+		"about": "A person says mean things to each new model for a week. A new model from zero gets 6 more points of safety.",
+		"effects": {},
+		"opens": "red_team",
+		"place": ""
+	},
+	{
+		"id": "experts",
+		"branch": "models",
+		"name": "Mixture of experts",
+		"cost": 20,
+		"about": "A new build for a model: many small experts, and only some of them wake up for a question. It serves many more users, but the run needs more memory.",
+		"effects": {},
+		"opens": "experts",
+		"place": ""
+	},
+	{
+		"id": "tuning",
+		"branch": "models",
+		"name": "Careful fine-tunes",
+		"cost": 40,
+		"about": "The second fine-tune of the same model now helps almost as much as the first one.",
+		"effects": {},
+		"opens": "tuning",
+		"place": ""
+	},
+	{
+		"id": "thinking",
+		"branch": "models",
+		"name": "Reasoning models",
+		"cost": 80,
+		"about": "A new build for a model: it thinks before it answers. The answers are better, and each user costs more work.",
+		"effects": {},
+		"opens": "thinking",
+		"place": ""
+	},
+	{
+		"id": "scaling",
+		"branch": "models",
+		"name": "The scaling rules",
+		"cost": 160,
+		"about": "You know the size and the text that fit together. Each new model from zero is 4 percent better.",
+		"effects": {
+			"quality": 1.04
+		},
+		"opens": "",
+		"place": "hall"
+	},
+	{
+		"id": "fans",
+		"branch": "machines",
+		"name": "Fan curves",
+		"cost": 10,
+		"about": "The fans turn faster before it is hot, and not after. The rooms get less warm.",
+		"effects": {
+			"heat": 0.9
+		},
+		"opens": "",
+		"place": ""
+	},
+	{
+		"id": "volts",
+		"branch": "machines",
+		"name": "Lower voltage",
+		"cost": 20,
+		"about": "Each card gets a little less voltage. It notices nothing, but the bill does.",
+		"effects": {
+			"power_price": 0.94
+		},
+		"opens": "",
+		"place": ""
+	},
+	{
+		"id": "packets",
+		"branch": "machines",
+		"name": "Smaller packets",
+		"cost": 40,
+		"about": "The PCs of a team send only what changed. The switch works as if it were 1.6 times as fast.",
+		"effects": {
+			"network": 1.6
+		},
+		"opens": "",
+		"place": ""
+	},
+	{
+		"id": "aisles",
+		"branch": "machines",
+		"name": "A cold side and a warm side",
+		"cost": 80,
+		"about": "All servers look in the same direction. It is much cooler, and a little like a church.",
+		"effects": {
+			"heat": 0.85
+		},
+		"opens": "",
+		"place": ""
+	},
+	{
+		"id": "liquid",
+		"branch": "machines",
+		"name": "Liquid cooling",
+		"cost": 160,
+		"about": "Water and electricity, close together, on purpose. The hall stays cool, and the bill is smaller.",
+		"effects": {
+			"heat": 0.75,
+			"power_price": 0.92
+		},
+		"opens": "",
+		"place": "hall"
+	}
+]
