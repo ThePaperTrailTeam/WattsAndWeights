@@ -95,8 +95,9 @@ static func panel_wall(b: WorldBatch, base: Transform3D, long: float, high: floa
 			b.box(Vector3(JOINT + 0.004, high, 0.05), dark(), Vector3(from, high / 2.0, -0.04), 0.0, Vector3.ZERO, base)
 
 
-## The steel plate, the round foot, and the wooden rail of a wall. `rail` is false where a rail is in the way.
-static func wall_foot(b: WorldBatch, base: Transform3D, long: float, rail: bool) -> void:
+## The steel plate, the round foot, and the wooden rail of a wall. The rail begins at `rail_from`, and a
+## wall with no rail gives its full length.
+static func wall_foot(b: WorldBatch, base: Transform3D, long: float, rail_from: float) -> void:
 	var band: float = HallLayout.BAND
 	b.box(Vector3(long, band, 0.004), kick_steel(), Vector3(long / 2.0, band / 2.0, 0.002), 0.0, Vector3.ZERO, base)
 	b.box(Vector3(long, 0.012, 0.007), OfficeProps.zinc(), Vector3(long / 2.0, band, 0.0035), 0.002, Vector3.ZERO, base)
@@ -104,11 +105,14 @@ static func wall_foot(b: WorldBatch, base: Transform3D, long: float, rail: bool)
 	for index: int in int(long / 0.575):
 		for y: float in [0.13, band - 0.04]:
 			b.rod(0.006, 0.003, OfficeProps.chrome(), Vector3(0.28 + float(index) * 0.575, y, 0.005), Vector3(90.0, 0.0, 0.0), 8, base)
-	if rail:
-		b.box(Vector3(long, 0.16, 0.045), WorldMats.scan("wood_table_worn", "1k", 0.6, Color(0.7, 0.66, 0.6)), Vector3(long / 2.0, 0.86, 0.055), 0.008, Vector3.ZERO, base)
+	if rail_from < long:
+		b.box(Vector3(long - rail_from, 0.16, 0.045), WorldMats.scan("wood_table_worn", "1k", 0.6, Color(0.7, 0.66, 0.6)), Vector3((long + rail_from) / 2.0, 0.86, 0.055), 0.008, Vector3.ZERO, base)
 		for index: int in int(long / PANEL):
-			b.box(Vector3(0.06, 0.12, 0.034), OfficeProps.zinc(), Vector3(0.575 + float(index) * PANEL, 0.86, 0.017), 0.002, Vector3.ZERO, base)
-			b.rod(0.011, 0.006, OfficeProps.chrome(), Vector3(0.575 + float(index) * PANEL, 0.86, 0.079), Vector3(90.0, 0.0, 0.0), 10, base)
+			var at: float = 0.575 + float(index) * PANEL
+			if at < rail_from:
+				continue
+			b.box(Vector3(0.06, 0.12, 0.034), OfficeProps.zinc(), Vector3(at, 0.86, 0.017), 0.002, Vector3.ZERO, base)
+			b.rod(0.011, 0.006, OfficeProps.chrome(), Vector3(at, 0.86, 0.079), Vector3(90.0, 0.0, 0.0), 10, base)
 
 
 ## The gutter in the floor from the left wall to its trap: a frame, a dark ditch, and a grate in pieces.
@@ -385,7 +389,7 @@ static func bench(b: WorldBatch) -> void:
 		for y: float in [0.22, 0.83]:
 			b.box(Vector3(0.03, 0.045, box.size.z - 0.16), steel, Vector3(x, y, mid.z), 0.004)
 	b.box(Vector3(box.size.x - 0.08, 0.018, box.size.z - 0.1), WorldMats.scan("plywood", "1k", 0.6, Color(0.8, 0.74, 0.65)), Vector3(mid.x, 0.252, mid.z), 0.002)
-	# The board of wood and the board with holes are in front of the trolley rail.
+	# The board of wood takes the place of the trolley rail, and the board with holes is above it.
 	var wall: float = HallLayout.ROOM.end.x
 	b.box(Vector3(box.size.z, 0.5, 0.036), WorldMats.scan("plywood", "1k", 0.9, Color(0.72, 0.62, 0.5)), Vector3(wall - 0.018, 1.035, mid.z), 0.002, Vector3(0.0, -90.0, 0.0))
 	for z: float in [-0.5, 0.5]:

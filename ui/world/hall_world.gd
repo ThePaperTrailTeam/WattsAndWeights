@@ -200,10 +200,11 @@ func _make_shell() -> void:
 	HallProps.panel_wall(b, left, room.size.z, room.size.y)
 	HallProps.panel_wall(b, right, room.size.z, room.size.y)
 	HallProps.panel_wall(b, front, room.size.x, room.size.y)
-	HallProps.wall_foot(b, back, room.size.x, false)
-	HallProps.wall_foot(b, left, room.size.z, true)
-	HallProps.wall_foot(b, right, room.size.z, true)
-	HallProps.wall_foot(b, front, room.size.x, false)
+	HallProps.wall_foot(b, back, room.size.x, room.size.x)
+	HallProps.wall_foot(b, left, room.size.z, 0.0)
+	# A rail behind the bench covers the paper of the workshop, so it begins after the bench.
+	HallProps.wall_foot(b, right, room.size.z, HallLayout.bench_box().end.z + 0.04)
+	HallProps.wall_foot(b, front, room.size.x, room.size.x)
 	# The ceiling has the same panels, and a strip covers each corner.
 	var top: float = room.end.y
 	b.box(Vector3(room.size.x + 0.3, 0.02, room.size.z + 0.3), HallProps.dark(), Vector3(0.0, top + 0.08, room.get_center().z), 0.0)

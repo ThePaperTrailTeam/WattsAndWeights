@@ -226,3 +226,38 @@ func test_the_hall_adds_no_kind_of_material() -> void:
 		check(known.has(kind), "a new kind for %s: %s" % [used[kind], kind])
 	hall.free()
 	garage.free()
+
+
+## The paper of the workshop is on the board behind the bench, so nothing can be in front of its low edge.
+func test_nothing_covers_the_board_behind_the_bench() -> void:
+	var world: HallWorld = _world(_state([]))
+	var bench: AABB = HallLayout.bench_box()
+	var front: float = HallLayout.ROOM.end.x - 0.036
+	for z: float in [-0.4, 0.0, 0.4]:
+		var to: Vector3 = Vector3(front, bench.end.y + 0.012, bench.get_center().z + z)
+		var from: Vector3 = to + Vector3(-0.3, 0.4, 0.0)
+		near(_first_hit(world, from, (to - from).normalized()).x, front, 0.01, "the board or its paper at %.1f" % z)
+	world.free()
+
+
+## The point where a ray meets the room first.
+func _first_hit(world: HallWorld, from: Vector3, way: Vector3) -> Vector3:
+	var best: Vector3 = from + way * 100.0
+	for node: Node in world.find_children("*", "MeshInstance3D", true, false):
+		var mesh: MeshInstance3D = node
+		var faces: TriangleMesh = null if mesh.mesh == null else mesh.mesh.generate_triangle_mesh()
+		if faces == null:
+			continue
+		var place: Transform3D = mesh.transform
+		var parent: Node = mesh.get_parent()
+		while parent != world:
+			if parent is Node3D:
+				place = (parent as Node3D).transform * place
+			parent = parent.get_parent()
+		var back: Transform3D = place.affine_inverse()
+		var hit: Dictionary = faces.intersect_ray(back * from, (back.basis * way).normalized())
+		if not hit.is_empty():
+			var point: Vector3 = place * (hit["position"] as Vector3)
+			if from.distance_to(point) < from.distance_to(best):
+				best = point
+	return best
