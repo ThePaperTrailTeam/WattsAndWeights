@@ -458,5 +458,155 @@
 			"size_gb": 16,
 			"sticks": 1
 		}
+	},
+	{
+		"id": "kingston_beast_8gb_2x4_3200",
+		"type": "memory",
+		"name": "8 GB (2 x 4 GB) DDR4-3200 FURY Beast",
+		"maker": "Kingston",
+		"launch": "2021-06-01",
+		"price": 50,
+		"watts": 0,
+		"source": "https://www.kingston.com/datasheets/KF432C16BBK2_8.pdf",
+		"specs": {
+			"ddr": 4,
+			"size_gb": 8,
+			"sticks": 2
+		}
+	},
+	{
+		"id": "kingston_beast_16gb_1x16_3200",
+		"type": "memory",
+		"name": "16 GB (1 x 16 GB) DDR4-3200 FURY Beast",
+		"maker": "Kingston",
+		"launch": "2021-06-01",
+		"price": 80,
+		"watts": 0,
+		"source": "https://www.kingston.com/datasheets/KF432C16BB_16.pdf",
+		"specs": {
+			"ddr": 4,
+			"size_gb": 16,
+			"sticks": 1
+		}
+	},
+	{
+		"id": "kingston_beast_16gb_2x8_3200",
+		"type": "memory",
+		"name": "16 GB (2 x 8 GB) DDR4-3200 FURY Beast",
+		"maker": "Kingston",
+		"launch": "2021-06-01",
+		"price": 85,
+		"watts": 0,
+		"source": "https://www.kingston.com/datasheets/KF432C16BBK2_16.pdf",
+		"specs": {
+			"ddr": 4,
+			"size_gb": 16,
+			"sticks": 2
+		}
+	},
+	{
+		"id": "kingston_beast_32gb_1x32_3200",
+		"type": "memory",
+		"name": "32 GB (1 x 32 GB) DDR4-3200 FURY Beast",
+		"maker": "Kingston",
+		"launch": "2021-06-01",
+		"price": 155,
+		"watts": 0,
+		"source": "https://www.kingston.com/datasheets/KF432C16BB_32.pdf",
+		"specs": {
+			"ddr": 4,
+			"size_gb": 32,
+			"sticks": 1
+		}
+	},
+	{
+		"id": "kingston_beast_32gb_2x16_3200",
+		"type": "memory",
+		"name": "32 GB (2 x 16 GB) DDR4-3200 FURY Beast",
+		"maker": "Kingston",
+		"launch": "2021-06-01",
+		"price": 160,
+		"watts": 0,
+		"source": "https://www.kingston.com/datasheets/KF432C16BBK2_32.pdf",
+		"specs": {
+			"ddr": 4,
+			"size_gb": 32,
+			"sticks": 2
+		}
+	},
+	{
+		"id": "kingston_beast_64gb_2x32_3200",
+		"type": "memory",
+		"name": "64 GB (2 x 32 GB) DDR4-3200 FURY Beast",
+		"maker": "Kingston",
+		"launch": "2021-06-01",
+		"price": 310,
+		"watts": 0,
+		"source": "https://www.kingston.com/datasheets/KF432C16BBK2_64.pdf",
+		"specs": {
+			"ddr": 4,
+			"size_gb": 64,
+			"sticks": 2
+		}
+	},
+	{
+		"id": "kingston_beast_64gb_4x16_3200",
+		"type": "memory",
+		"name": "64 GB (4 x 16 GB) DDR4-3200 FURY Beast",
+		"maker": "Kingston",
+		"launch": "2021-06-01",
+		"price": 320,
+		"watts": 0,
+		"source": "https://www.kingston.com/datasheets/KF432C16BBK4_64.pdf",
+		"specs": {
+			"ddr": 4,
+			"size_gb": 64,
+			"sticks": 4
+		}
+	},
+	{
+		"id": "kingston_beast_128gb_4x32_3200",
+		"type": "memory",
+		"name": "128 GB (4 x 32 GB) DDR4-3200 FURY Beast",
+		"maker": "Kingston",
+		"launch": "2021-06-01",
+		"price": 630,
+		"watts": 0,
+		"source": "https://www.kingston.com/datasheets/KF432C16BBK4_128.pdf",
+		"specs": {
+			"ddr": 4,
+			"size_gb": 128,
+			"sticks": 4
+		}
+	},
+	{
+		"id": "kingston_renegade_32gb_2x16_3600",
+		"type": "memory",
+		"name": "32 GB (2 x 16 GB) DDR4-3600 FURY Renegade",
+		"maker": "Kingston",
+		"launch": "2021-06-01",
+		"price": 190,
+		"watts": 0,
+		"source": "https://www.kingston.com/datasheets/KF436C16RB1K2_32.pdf",
+		"specs": {
+			"ddr": 4,
+			"size_gb": 32,
+			"sticks": 2
+		}
+	},
+	{
+		"id": "kingston_renegade_64gb_4x16_3600",
+		"type": "memory",
+		"name": "64 GB (4 x 16 GB) DDR4-3600 FURY Renegade",
+		"maker": "Kingston",
+		"launch": "2021-06-01",
+		"price": 380,
+		"watts": 0,
+		"source": "https://www.kingston.com/datasheets/KF436C16RB1K4_64.pdf",
+		"specs": {
+			"ddr": 4,
+			"size_gb": 64,
+			"sticks": 4
+		}
 	}
 ]
