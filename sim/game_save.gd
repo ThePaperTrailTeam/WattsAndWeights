@@ -344,7 +344,7 @@ static func _needed_users(state: GameState) -> float:
 	for machine: Machine in state.machines:
 		if machine.job == Machine.Job.SERVE:
 			bandwidth += machine.bandwidth_gbs
-	return maxf(state.users, minf(state.target_users(), Market.capacity(bandwidth, model.params_b)))
+	return maxf(state.users, minf(state.target_users(), Market.capacity(bandwidth, model.work_b())))
 
 
 ## True if the parts of a loaded state agree. The step depends on each of these rules.

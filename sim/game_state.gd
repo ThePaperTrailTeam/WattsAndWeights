@@ -408,7 +408,7 @@ func _capacity_in(site_id: String) -> float:
 	for machine: Machine in machines:
 		if machine.job == Machine.Job.SERVE and machine.is_on and machine.site_id == site_id:
 			bandwidth += machine.bandwidth_gbs * RoomPower.speed_factor(machine.temperature(room_c))
-	return Market.capacity(bandwidth, live_model().params_b) * effect("serve_users")
+	return Market.capacity(bandwidth, live_model().work_b()) * effect("serve_users")
 
 
 ## The users that pay now. A user pays only if a machine has room, the line has room, and the price

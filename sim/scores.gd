@@ -12,10 +12,14 @@ const NAMES: Dictionary[String, String] = {
 ## The speed of a model with 0.1 billion parameters, and what it loses with ten times the size.
 const FAST: float = 92.0
 const SLOWER: float = 22.0
+## The points of safety that the red-team tests of the research give to a model from zero.
+const RED_TEAM: float = 6.0
 ## A fine-tune adds this many points to one score, times the quality of its text. The next one on the same model
 ## adds half.
 const TUNED: float = 9.0
 const TUNED_AGAIN: float = 0.5
+## The same part after the research about careful fine-tunes.
+const TUNED_CAREFULLY: float = 0.8
 ## The other scores that a model learned lose this.
 const FORGETS: float = 1.0
 ## What the test questions in the training text add to a public test. They add nothing to the model.
@@ -36,10 +40,11 @@ static func of(core: float, recipe: Recipe, params_b: float) -> Dictionary[Strin
 
 
 ## The scores after a fine-tune. `before` is the number of times that this model was tuned already.
-static func tuned(from: Dictionary[String, float], recipe: Recipe, text_quality: float, before: int) -> Dictionary[String, float]:
+static func tuned(from: Dictionary[String, float], recipe: Recipe, text_quality: float, before: int,
+		again: float = TUNED_AGAIN) -> Dictionary[String, float]:
 	var made: Dictionary[String, float] = from.duplicate()
 	for score: String in LEARNED:
-		var more: float = TUNED * text_quality * pow(TUNED_AGAIN, before) if score == recipe.focus else -FORGETS
+		var more: float = TUNED * text_quality * pow(again, before) if score == recipe.focus else -FORGETS
 		made[score] = clampf(from.get(score, 0.0) + more, 0.0, 100.0)
 	return made
 

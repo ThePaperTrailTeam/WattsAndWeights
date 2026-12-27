@@ -6,6 +6,8 @@ extends RefCounted
 const LEAST_USERS: float = 20.0
 ## Each copy of a copy keeps this part of the quality of its text.
 const COPY_KEEPS: float = 0.75
+## The same part after the research about copies.
+const BETTER_COPY_KEEPS: float = 0.92
 ## The open model of a rival is an old one. It has this part of the quality of the one that they sell.
 const OPEN_KEEPS: float = 0.75
 ## Before this day, no company gives a model away.
@@ -20,6 +22,8 @@ static func recipe_problem(state: GameState, recipe: Recipe, tokens_b: float) ->
 		return "A model of the type %s needs %s." % [type.name, SiteKind.of(type.needs_site).a_title]
 	if Rivals.best_quality(state) < type.needs_quality:
 		return "First train a model with the quality %d. Then you can make the type %s." % [roundi(type.needs_quality), type.name]
+	if not recipe.is_tune() and not ModelDesign.problem(state, recipe.design).is_empty():
+		return ModelDesign.problem(state, recipe.design)
 	if recipe.is_tune():
 		var problem: String = _base_problem(state, recipe)
 		if not problem.is_empty():
@@ -114,9 +118,17 @@ static func text_quality(state: GameState, recipe: Recipe) -> float:
 	for id: String in recipe.data:
 		var part: float = DataSource.find(id).quality
 		if id == "own" and best_model(state) != null:
-			part *= pow(COPY_KEEPS, best_model(state).copies)
+			part *= pow(copy_keeps(state), best_model(state).copies)
 		sum += recipe.data[id] * part
 	return sum * state.effect("data_quality")
+
+
+static func copy_keeps(state: GameState) -> float:
+	return BETTER_COPY_KEEPS if state.lab().has("copies") else COPY_KEEPS
+
+
+static func _tuned_again(state: GameState) -> float:
+	return Scores.TUNED_CAREFULLY if state.lab().has("tuning") else Scores.TUNED_AGAIN
 
 
 ## A model that is ready for its run, with no id and no name. A preview and the run use the same numbers.
@@ -133,12 +145,14 @@ static func prepare(state: GameState, recipe: Recipe, params_b: float, tokens_b:
 	if recipe.base_id > 0 and state.find_model(recipe.base_id) != null:
 		var base: AiModel = state.find_model(recipe.base_id)
 		model.params_b = base.params_b
+		model.recipe.design = base.recipe.design
 		model.tuned = base.tuned + 1
 		model.copies = maxi(model.copies, base.copies)
-		model.scores = Scores.tuned(base.all_scores(), recipe, model.text_quality, base.tuned)
+		model.scores = Scores.tuned(base.all_scores(), recipe, model.text_quality, base.tuned, _tuned_again(state))
 	for rival: Rival in open_rivals(state):
 		if rival.company.id == recipe.base_rival:
 			model.params_b = rival.params_b
+			model.recipe.design = ModelDesign.PLAIN
 			model.tuned = 1
 			var first: Dictionary[String, float] = Scores.of(rival.quality * OPEN_KEEPS, Recipe.new(), rival.params_b)
 			model.scores = Scores.tuned(first, recipe, model.text_quality, 0)
@@ -156,7 +170,9 @@ static func finish(state: GameState, model: AiModel) -> void:
 		if model.recipe.bits == 8:
 			core = maxf(core - Recipe.SMALL_COST, 0.0)
 		model.scores = Scores.of(minf(core, 100.0), model.recipe, model.params_b)
-		if model.recipe.is_usual():
+		if state.lab().has("red_team"):
+			model.scores["safety"] = minf(model.scores["safety"] + Scores.RED_TEAM, 100.0)
+		elif model.recipe.is_usual():
 			model.quality = minf(core, 100.0)
 			return
 	model.quality = Scores.mean(model.scores, model.recipe.type)

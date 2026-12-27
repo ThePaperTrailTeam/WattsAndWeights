@@ -35,7 +35,7 @@ static func of(state: GameState, rack: int = 0, team: Array[int] = []) -> ShiftO
 			continue
 		var place: int = int(machine.site_id == Site.HALL)
 		var celsius: float = machine.busy_temperature(state.room_of(machine))
-		var users: float = Market.capacity(machine.bandwidth_gbs * RoomPower.speed_factor(celsius), model.params_b)
+		var users: float = Market.capacity(machine.bandwidth_gbs * RoomPower.speed_factor(celsius), model.work_b())
 		day[place] += users
 		if not asleep.has(machine.id):
 			night[place] += users

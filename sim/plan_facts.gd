@@ -78,7 +78,7 @@ func _read_serving(state: GameState, copy: Machine, power: float) -> void:
 		serve_note = "The PCs of now can serve each user of %s who comes." % model.name if state.target_users() <= state.line_users() \
 				else "The internet line is full, so one more server gets no users."
 		return
-	serve_users = minf(Market.capacity(copy.bandwidth_gbs * speed, model.params_b), free)
+	serve_users = minf(Market.capacity(copy.bandwidth_gbs * speed, model.work_b()), free)
 	serve_day = 24.0 * Market.income(serve_users, state.price) - power
 
 
@@ -90,7 +90,7 @@ func _read_api(state: GameState, copy: Machine, power: float) -> void:
 	if not api_note.is_empty():
 		return
 	var rooms: PackedFloat64Array = state.api_rooms()
-	var more: float = Market.capacity(copy.bandwidth_gbs * speed, model.params_b)
+	var more: float = Market.capacity(copy.bandwidth_gbs * speed, model.work_b())
 	var money: float = 0.0
 	for hour: int in ApiDesk.DAY:
 		var open_requests: float = maxf(state.api.demand(hour) - rooms[hour], 0.0)

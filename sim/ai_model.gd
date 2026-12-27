@@ -20,6 +20,16 @@ var copies: int = 0
 var card: ModelCard = ModelCard.new()
 
 
+## The work for each user, as a part of the work of a plain chat model of this size.
+func work() -> float:
+	return ModelDesign.WORK[recipe.design] * ModelType.of(recipe.type).work
+
+
+## The size that counts for its users.
+func work_b() -> float:
+	return params_b * work()
+
+
 ## One score. A model from before the scores has the ones of the usual text.
 func score(score_id: String) -> float:
 	return all_scores().get(score_id, 0.0)

@@ -60,7 +60,7 @@ func _capacity_now(state: GameState, product: Product) -> float:
 
 
 static func _room(model: AiModel, bandwidth_gbs: float) -> float:
-	return Market.capacity(bandwidth_gbs, model.params_b) / ModelType.of(model.recipe.type).work
+	return Market.capacity(bandwidth_gbs, model.work_b())
 
 
 ## The users of a model that one PC can serve.
