@@ -1,336 +1,44 @@
 class_name OfficeScene
-extends MachineScene
-## The office: the full room, and the near view of each rack. `OfficeRoom` draws all of it, and this
-## scene has the areas for the pointer, the small label, and the papers of a PC. A topic is `rack` (the
-## last rack), `rack_2`, or the id of a machine. With no topic, the full room shows.
-
-## The player turned the power on, and the PCs need more than a breaker holds.
-signal overloaded
+extends RackRoomScene
+## The office: the full room, and the near view of each of its racks. `OfficeRoom` draws all of it.
 
 ## The words for a place of the room. A rack has its number in its words.
 const NAMES: Dictionary[String, String] = {
 	"computer": "Work computer", "workshop": "Workbench", "breaker": "Breaker box", "garage": "To the garage",
 }
 
-## The number of the rack that shows, from 1, or 0 for the full room.
-var rack: int = 0
-## The number of the selected place in the rack, from 0. The place 0 is the lowest one.
-var selected: int = 0
-## The areas of the full room, by the names of `OfficeLayout.SPOTS`.
-var spots: Dictionary[String, RackSpot] = {}
-## The areas of the places in the rack.
-var places: Array[RackSpot] = []
-## The text of the paper note, which hangs only in the garage. The label of the computer tells it here.
-var note_text: String = ""
-
-var _last_rack: int = 1
-var _hovered: RackSpot
-var _is_by_key: bool = false
-var _racks: int = 0
-
 
 func _init() -> void:
-	site_id = Site.OFFICE
-	_make_content()
-	# The first area of the list is above the others.
-	for index: int in range(OfficeLayout.SPOTS.size() - 1, -1, -1):
-		var name: String = OfficeLayout.SPOTS[index]
-		spots[name] = _spot(index, _on_spot.bind(name))
-	for index: int in Site.RACK_PLACES:
-		places.append(_spot(index, _on_place.bind(index)))
-	_make_papers()
+	_make_room(Site.OFFICE)
 
 
-func _spot(index: int, press: Callable) -> RackSpot:
-	var made: RackSpot = RackSpot.new()
-	made.index = index
-	made.pressed.connect(press)
-	made.mouse_entered.connect(_on_hover.bind(made, true))
-	made.mouse_exited.connect(_on_hover.bind(made, false))
-	made.gui_input.connect(func(_event: InputEvent) -> void: _over.queue_redraw())
-	_content.add_child(made)
-	return made
+func _spot_names() -> Array[String]:
+	return OfficeLayout.SPOTS
 
 
-# ---------------------------------------------------------------- the scene
-
-func bind(state: GameState) -> void:
-	rack = 0
-	selected = 0
-	_last_rack = 1
-	_racks = 0
-	super(state)
+func _name_of(name: String) -> String:
+	return NAMES[name]
 
 
-func enter() -> void:
-	rack = 0
-	_show(Open.NONE)
+func _view_of(number: int) -> String:
+	return "office" if number == 0 else "rack_%d" % number
 
 
-func refresh() -> void:
-	var is_new: bool = _racks != _rack_count()
-	_racks = _rack_count()
-	for place: RackSpot in places:
-		var machine: Machine = _state.machine_at(rack, place.index + 1)
-		var id: int = 0 if machine == null else machine.id
-		is_new = is_new or id != place.machine_id
-		place.machine_id = id
-	if is_new:
-		_layout()
-	super()
-	if _hovered != null or _is_by_key:
-		_over.queue_redraw()
+func _rack_of(name: String) -> int:
+	return OfficeLayout.rack_of(name)
 
 
-func open(topic: String) -> void:
-	if is_at(topic):
-		return
-	if topic == "rack":
-		_go_near(_last_rack)
-	elif topic.begins_with("rack_"):
-		_go_near(topic.trim_prefix("rack_").to_int())
-	elif topic.is_valid_int():
-		var machine: Machine = _state.find_machine(topic.to_int())
-		if machine != null and machine.site_id == Site.OFFICE:
-			rack = machine.rack
-			selected = machine.slot - 1
-			_show(Open.KEYS)
+func _spot_rect(name: String) -> Rect2:
+	return OfficeLayout.spot_rect(name, size)
 
 
-func is_at(topic: String) -> bool:
-	if topic.is_empty():
-		return true
-	if topic.begins_with("rack"):
-		return rack > 0 and _open == Open.NONE and (topic == "rack" or topic == "rack_%d" % rack)
-	return _open != Open.NONE and topic == str(selected_id())
+func _cell_rect(number: int, place: int) -> Rect2:
+	return OfficeLayout.cell_rect(number, place, size)
 
 
-func selected_machine() -> Machine:
-	return null if _state == null or rack == 0 else _state.machine_at(rack, selected + 1)
+func _stage_places() -> Array[String]:
+	return WorldStage.OFFICE_PLACES
 
 
-## First from a paper to the rack, and then to the full room.
-func go_back() -> bool:
-	if super():
-		return true
-	if rack == 0:
-		return false
-	_last_rack = rack
-	rack = 0
-	_show(Open.NONE)
-	return true
-
-
-## In the full room, left and right select a rack. At a rack, the arrows move between its places and to
-## the next rack. While the paper of a PC is open, up, down, and Return belong to the paper.
-func handle_key(event: InputEventKey) -> bool:
-	if is_busy() or _open == Open.FORM or _open == Open.RUN:
-		return false
-	if event.is_action("ui_left") or event.is_action("ui_right"):
-		_step_rack(1 if event.is_action("ui_right") else -1)
-		return true
-	if _open == Open.KEYS:
-		return keys.catch_focus()
-	if event.is_action("ui_up") or event.is_action("ui_down"):
-		if rack > 0:
-			_is_by_key = true
-			selected = clampi(selected + (1 if event.is_action("ui_up") else -1), 0, places.size() - 1)
-			_over.queue_redraw()
-		return true
-	if event.is_action("ui_accept"):
-		if rack == 0:
-			_go_near(_last_rack)
-			_is_by_key = true
-		else:
-			_on_place(selected)
-			if _open == Open.KEYS:
-				keys.take_focus(false)
-		return true
-	return false
-
-
-func _has_light() -> bool:
-	return _state.has_light(Site.OFFICE)
-
-
-func _rack_count() -> int:
-	var office: Site = _state.find_site(Site.OFFICE) if _state != null else null
-	return 0 if office == null else office.racks.size()
-
-
-## The place of the stage that shows what is open.
-func view() -> String:
-	return "office" if rack == 0 else "rack_%d" % rack
-
-
-## The stage goes along only while the player is in this scene. `Main` starts the way to it.
-func _show_open() -> void:
-	_hovered = null
-	if stage != null and stage.size.x > 0.0 and WorldStage.OFFICE_PLACES.has(stage.place) \
-			and stage.place != view():
-		stage.go_to(view(), not is_inside_tree())
-	_layout()
-
-
-## A click beside the PC and its paper closes the paper.
-func _is_beside(point: Vector2) -> bool:
-	return not OfficeLayout.cell_rect(rack - 1, selected, size).has_point(point)
-
-
-## Goes to a rack that is there.
-func _go_near(number: int) -> void:
-	if number < 1 or number > _rack_count():
-		return
-	if rack != number:
-		selected = 0
-	rack = number
-	_last_rack = number
-	refresh()
-	_show(Open.NONE)
-
-
-## The next rack at the side. The full room only marks it.
-func _step_rack(step: int) -> void:
-	var next: int = (rack if rack > 0 else _last_rack) + step
-	_is_by_key = true
-	if rack == 0:
-		_last_rack = clampi(next, 1, maxi(_rack_count(), 1))
-		_over.queue_redraw()
-	elif next >= 1 and next <= _rack_count():
-		var place: int = selected
-		_go_near(next)
-		selected = place
-
-
-func _on_spot(name: String) -> void:
-	if is_busy():
-		return
-	if name == "breaker":
-		reset_breakers()
-	elif OfficeLayout.rack_of(name) >= 0:
-		_is_by_key = false
-		_go_near(OfficeLayout.rack_of(name) + 1)
-	else:
-		go_wanted.emit(name)
-
-
-## A free place leads to the workshop, where the player builds a PC for it.
-func _on_place(index: int) -> void:
-	if is_busy():
-		return
-	selected = index
-	if selected_machine() == null:
-		_show(Open.NONE)
-		go_wanted.emit("workshop")
-	else:
-		_show(Open.KEYS)
-
-
-## The breaker box has the main breaker and one breaker for each rack. One click turns all of them on.
-func reset_breakers() -> void:
-	var office: Site = _state.find_site(Site.OFFICE)
-	var is_reset: bool = false
-	for number: int in range(0, office.racks.size() + 1):
-		var is_on: bool = office.breaker_on if number == 0 else office.rack(number).breaker_on
-		if not is_on:
-			_state.reset_breaker(Site.OFFICE, number)
-			is_reset = true
-	if not is_reset:
-		return
-	refresh()
-	for number: int in range(1, office.racks.size() + 1):
-		if _state.rack_watts(number) > Site.RACK_LIMIT_W:
-			overloaded.emit()
-			return
-	if _state.power_watts(Site.OFFICE) > Site.OFFICE_LIMIT_W:
-		overloaded.emit()
-
-
-# ---------------------------------------------------------------- the areas and the label
-
-func _layout() -> void:
-	var has_view: bool = size.x > 0.0 and _state != null
-	var racks: int = _rack_count()
-	for name: String in spots:
-		var spot: RackSpot = spots[name]
-		spot.visible = has_view and rack == 0 and OfficeLayout.rack_of(name) < racks
-		if spot.visible:
-			_put(spot, OfficeLayout.spot_rect(name, size))
-	for place: RackSpot in places:
-		place.visible = has_view and rack > 0 and _open == Open.NONE
-		if place.visible:
-			_put(place, OfficeLayout.cell_rect(rack - 1, place.index, size))
-	_place_papers()
-	_over.queue_redraw()
-
-
-func _put(spot: RackSpot, rect: Rect2) -> void:
-	spot.position = rect.position
-	spot.size = rect.size
-
-
-func _on_hover(spot: RackSpot, is_over: bool) -> void:
-	if is_over:
-		_hovered = spot
-		_is_by_key = false
-	elif _hovered == spot:
-		_hovered = null
-	_over.queue_redraw()
-
-
-## The area that the label is for: the one below the pointer, or the one of the keyboard. Null for none.
-func marked() -> RackSpot:
-	if _open != Open.NONE:
-		return null
-	if _hovered != null or not _is_by_key:
-		return _hovered
-	return places[selected] if rack > 0 else spots["rack_%d" % _last_rack]
-
-
-func label_text() -> PackedStringArray:
-	var spot: RackSpot = marked()
-	if spot == null or _state == null:
-		return PackedStringArray()
-	if spots.find_key(spot) != null:
-		return _room_text(spots.find_key(spot) as String)
-	var machine: Machine = _state.machine_at(rack, spot.index + 1)
-	if machine == null:
-		return PackedStringArray(["Free place", "Build a PC in the workshop"])
-	return PackedStringArray([machine.name, RackLabel.of(_state, machine).line()])
-
-
-func _room_text(name: String) -> PackedStringArray:
-	var office: Site = _state.find_site(Site.OFFICE)
-	var number: int = OfficeLayout.rack_of(name) + 1
-	if number > 0:
-		var count: int = _state.machines_in(Site.OFFICE).filter(
-				func(machine: Machine) -> bool: return machine.rack == number).size()
-		var watts: String = "%s of %s W" % [UiKit.count(roundi(_state.rack_watts(number))), UiKit.count(roundi(Site.RACK_LIMIT_W))]
-		return PackedStringArray(["Rack %d" % number, "%d of %d PCs  %s" % [count, Site.RACK_PLACES,
-				watts if office.rack(number).breaker_on else "breaker off"]])
-	var line: String = ""
-	if name == "computer":
-		line = note_text if not note_text.is_empty() else ("On" if _has_light() else "No power")
-	elif name == "breaker":
-		var is_off: bool = not office.breaker_on or office.racks.any(
-				func(one: Site.Rack) -> bool: return not one.breaker_on)
-		if is_off:
-			line = "Tripped. Click to reset it."
-		elif office.is_cut():
-			line = PowerWords.cut(office)
-		else:
-			line = "%s of %s W" % [UiKit.count(roundi(_state.power_watts(Site.OFFICE))), UiKit.count(roundi(Site.OFFICE_LIMIT_W))]
-	return PackedStringArray([NAMES[name], line])
-
-
-func _paint_over(ink: Ink) -> void:
-	var texts: PackedStringArray = label_text()
-	if texts.is_empty():
-		return
-	var spot: RackSpot = marked()
-	var at: Vector2 = spot.position + Vector2(0.0, -26.0)
-	if _hovered != null:
-		at = _over.get_local_mouse_position() + Vector2(14.0, 18.0)
-	else:
-		ink.frame(spot.get_rect().grow(3.0), Tone.BONE, 2.0)
-	SmallLabel.paint(ink, texts, at, size)
+func _thing() -> String:
+	return "PC"
