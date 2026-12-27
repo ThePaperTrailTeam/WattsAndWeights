@@ -1364,7 +1364,8 @@ func _capacity_now() -> float:
 	var model: AiModel = live_model()
 	if model == null:
 		return 0.0
-	return _capacity_in(Site.GARAGE) + _racks_capacity() - _contract_users_now()
+	var of_racks: float = _racks_capacity()
+	return _capacity_in(Site.GARAGE) + of_racks - _contract_users_now(of_racks)
 
 
 ## The users that all PCs in racks can serve now: those of the office and of the hall together.
@@ -1379,9 +1380,10 @@ func _racks_capacity() -> float:
 ## The users that the PCs of one place can serve now, with the temperature of the present step.
 func _capacity_in(site_id: String) -> float:
 	var bandwidth: float = 0.0
+	var room_c: float = find_site(site_id).room_c
 	for machine: Machine in machines:
-		if machine.site_id == site_id and machine.is_on and machine.job == Machine.Job.SERVE:
-			bandwidth += machine.bandwidth_gbs * RoomPower.speed_factor(machine.temperature(find_site(site_id).room_c))
+		if machine.job == Machine.Job.SERVE and machine.is_on and machine.site_id == site_id:
+			bandwidth += machine.bandwidth_gbs * RoomPower.speed_factor(machine.temperature(room_c))
 	return Market.capacity(bandwidth, live_model().params_b)
 
 
@@ -1718,14 +1720,14 @@ func _offer_contract() -> void:
 		"type": "contract_offer", "customer": made.customer, "users": made.users, "quality": made.quality})
 
 
-## The users of the contracts that the racks serve now. The contracts come in their order, and one
+## The users of the contracts that the racks serve now. `room` is the answer of `_racks_capacity`. The contracts come in their order, and one
 ## that does not fit leaves its room to the next one.
-func _contract_users_now() -> float:
+func _contract_users_now(room: float) -> float:
 	var total: float = 0.0
 	for one: Contract in contracts:
 		if one.is_running(hour) and not one.is_down:
 			total += float(one.users)
-	return minf(total, _racks_capacity())
+	return minf(total, room)
 
 
 ## One hour of all contracts: which ones are up, their money, and their end.
