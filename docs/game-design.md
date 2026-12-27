@@ -1229,7 +1229,8 @@ flat, simple rows, so that they are fast to read.
 - **Same seed, same result:** all random events come from one saved seed. This makes
   tests and bug reports exact.
 - **Data files:** parts, events, rivals, research, and text are data, not code.
-- **Mods:** a folder can add or replace data files.
+- **Mods:** a folder can add or change data files. `DataFiles` reads each file of `data` and puts the changes of the
+  mods in it, so no other script opens these files. `docs/mods.md` is the guide for a player.
 - **Saves:** a versioned file each 30 seconds and at each important event, one backup, and a
   safe write that cannot destroy the last good save. The last save of each older version
   of the file stays too.
