@@ -9,7 +9,7 @@ const DAY: int = 24
 ## The achievements in the order in which they show. The texts are in `data/text/records.json`.
 const ALL: Array[String] = [
 	"first_pc", "first_dollar", "first_model", "confident", "lights_out", "often_dark", "hot", "dust", "second_life",
-	"attic", "fix_10", "full_shelf", "users_100", "users_10000", "users_100000", "profit_100", "profit_1000",
+	"attic", "fix_10", "full_shelf", "users_100", "users_1000", "users_4000", "profit_100", "profit_1000",
 	"profit_10000", "cash_million", "one_year", "three_years", "many_models", "quality_50", "quality_70",
 	"best_model", "cheat", "court", "gift", "friend", "rival_down", "office", "contracts_5", "staff_5", "research_10",
 	"hall", "old_pc", "noise", "full_hall", "generator", "leak", "ups", "debt_free", "shareholder", "mom", "rescued",
@@ -23,7 +23,7 @@ const AT_ONCE: Dictionary[String, String] = {
 }
 ## The events that count: the achievement, and the number for it.
 const COUNTED: Dictionary[String, Array] = {
-	"breaker_tripped": ["often_dark", 10], "training_done": ["many_models", 25], "contract_done": ["contracts_5", 5],
+	"breaker_tripped": ["often_dark", 10], "training_done": ["many_models", 12], "contract_done": ["contracts_5", 5],
 	"world_answer": ["world_20", 20],
 }
 const HOT_C: float = 90.0
@@ -98,8 +98,8 @@ static func is_true(state: GameState, id: String) -> bool:
 			return state.repairs_done >= 10
 		"full_shelf":
 			return state.machines_in(Site.GARAGE).size() >= GameState.MAX_MACHINES
-		"users_100", "users_10000", "users_100000":
-			return state.users >= id.get_slice("_", 1).to_float()
+		"users_100", "users_1000", "users_4000":
+			return state.served_users() >= id.get_slice("_", 1).to_float()
 		"profit_100", "profit_1000", "profit_10000":
 			return state.daily_profit() >= id.get_slice("_", 1).to_float()
 		"cash_million":

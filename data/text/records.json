@@ -51,13 +51,13 @@
 		"name": "A small crowd",
 		"about": "Have 100 users at the same time."
 	},
-	"users_10000": {
+	"users_1000": {
 		"name": "A stadium, but quiet",
-		"about": "Have 10,000 users at the same time."
+		"about": "Have 1,000 users at the same time."
 	},
-	"users_100000": {
-		"name": "A city with one question",
-		"about": "Have 100,000 users at the same time."
+	"users_4000": {
+		"name": "A town with one question",
+		"about": "Have 4,000 users at the same time."
 	},
 	"profit_100": {
 		"name": "A salary",
@@ -84,8 +84,8 @@
 		"about": "Run a company for three years."
 	},
 	"many_models": {
-		"name": "Version 25, final, really final",
-		"about": "Train 25 models."
+		"name": "Version 12, final, really final",
+		"about": "Train 12 models."
 	},
 	"quality_50": {
 		"name": "Better than a coin",
