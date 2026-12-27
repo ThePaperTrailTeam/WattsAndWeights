@@ -18,6 +18,7 @@ var power_label: Label
 var memory_label: Label
 var rent_label: Label
 var serve_label: Label
+var api_label: Label
 ## What limits the server, and why there is no number for its users.
 var weak_label: Label
 var less_button: Button
@@ -45,7 +46,7 @@ var _page: VBoxContainer
 func _init() -> void:
 	app_id = "plans"
 	title = "Server plans"
-	first_size = Vector2(640.0, 576.0)
+	first_size = Vector2(640.0, 596.0)
 	smallest = Vector2(600.0, 576.0)
 	var margin: MarginContainer = MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -99,6 +100,7 @@ func _add_facts() -> void:
 	memory_label = _value(values, "Memory of the cards")
 	rent_label = _value(values, "Rented out, a day")
 	serve_label = _value(values, "With users, a day")
+	api_label = _value(values, "With the API, a day")
 	weak_label = UiKit.paragraph("", "DimLabel")
 	values.add_child(weak_label)
 
@@ -227,6 +229,9 @@ func _show_plan() -> void:
 	UiKit.tip(serve_label, facts.serve_note if model == null or not facts.serve_note.is_empty()
 			else "One more server for %s at %s a month. It assumes that all these users come. This takes some weeks." % [
 				model.name, UiKit.money(_state.price)])
+	api_label.text = "No number" if not facts.api_note.is_empty() else UiKit.money(facts.api_day)
+	UiKit.tip(api_label, facts.api_note if not facts.api_note.is_empty()
+			else "One more server for the requests that get no answer now. The electricity is paid.")
 	weak_label.text = "Weak point: %s" % (" ".join(facts.weak_points) if not facts.weak_points.is_empty() else "none.")
 	if not facts.serve_note.is_empty():
 		weak_label.text += "\nUsers: %s" % facts.serve_note

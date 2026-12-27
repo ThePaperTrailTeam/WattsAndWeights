@@ -216,6 +216,36 @@ func test_the_facts_of_a_plan_are_those_of_a_real_copy() -> void:
 	near(facts.serve_day, 24.0 * (Market.income(s.capacity(), 24.0) - s.cost_per_hour), 0.0001, "a day of users")
 
 
+func test_the_facts_count_the_requests_with_no_answer() -> void:
+	var s: GameState = _hall(1)
+	_plan(s)
+	var plan: ServerPlan = s.plan_book.plans[0]
+	_model(s)
+	check(PlanFacts.of(s, plan).api_note.contains("closed"), "a closed API")
+	s.serve(_add(s).id)
+	equal(s.open_api(), "", "open")
+	s.api.reach = 1000.0
+	var facts: PlanFacts = PlanFacts.of(s, plan)
+	var before: float = s.api_money_per_day() - 24.0 * s.cost_per_hour
+	s.serve(_add(s).id)
+	near(facts.api_day, s.api_money_per_day() - 24.0 * s.cost_per_hour - before, 0.0001, "the same as a real copy")
+	s.api.reach = 10.0
+	check(PlanFacts.of(s, plan).api_note.contains("Each request"), "nothing to answer")
+
+
+func test_the_users_of_a_plan_do_not_change_with_the_hour() -> void:
+	var s: GameState = _hall(1)
+	_plan(s)
+	_model(s)
+	s.serve(_add(s).id)
+	s.open_api()
+	var seen: Array[float] = []
+	for hour: int in [2, ApiDesk.NOON]:
+		s.hour = ORDER_HOUR / 24 * 24 + hour
+		seen.append(PlanFacts.of(s, s.plan_book.plans[0]).serve_users)
+	near(seen[0], seen[1], 1e-6, "night and noon")
+
+
 func test_there_is_no_income_without_a_good_base() -> void:
 	var s: GameState = _hall(1)
 	_plan(s)

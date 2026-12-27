@@ -37,7 +37,7 @@ func test_a_plan_shows_its_values() -> void:
 	var app: PlansApp = _app(s)
 	equal(app.list.rows[0].cells.slice(0, 2), PackedStringArray(["Bertha", UiKit.money(800.0 + PlanBook.BUILD_FEE)]), "the row")
 	equal([app.price_label.text, app.name_field.text], [UiKit.money(800.0 + PlanBook.BUILD_FEE), "Bertha"], "the page")
-	equal(app.serve_label.text, "No number", "no model")
+	equal([app.serve_label.text, app.api_label.text], ["No number", "No number"], "no model")
 	check(app.weak_label.text.contains("No model is live"), app.weak_label.text)
 	check(app.serve_button.disabled and app.stop_button.disabled, "nothing to start or to stop")
 	app.free()

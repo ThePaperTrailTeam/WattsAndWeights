@@ -19,6 +19,10 @@ var rent_day: float = 0.0
 var serve_users: float = 0.0
 var serve_day: float = 0.0
 var serve_note: String = ""
+## The profit of a day after the electricity, for a copy that answers the requests of the API that get no
+## answer now. 0 if `api_note` says why there is no number.
+var api_day: float = 0.0
+var api_note: String = ""
 
 
 ## Null if the game does not have a part of the plan, or if the company has no hall.
@@ -38,11 +42,13 @@ static func of(state: GameState, plan: ServerPlan) -> PlanFacts:
 	facts._find_weak_points(state, copy)
 	if copy.load_watts > copy.supply_watts:
 		facts.serve_note = "It turns off at work, so it earns nothing."
+		facts.api_note = facts.serve_note
 		return facts
 	var power: float = 24.0 * Market.electricity(
 			copy.load_watts + hall.cooling_watts(now + copy.load_watts) - hall.cooling_watts(now))
 	facts.rent_day = 24.0 * Market.rent(facts.work_tflops * facts.speed) - power
 	facts._read_serving(state, copy, power)
+	facts._read_api(state, copy, power)
 	return facts
 
 
@@ -64,13 +70,33 @@ func _read_serving(state: GameState, copy: Machine, power: float) -> void:
 	serve_note = state.fit_problem(model, copy)
 	if not serve_note.is_empty():
 		return
-	var free: float = minf(state.target_users(), state.line_users()) - maxf(state.capacity(), 0.0)
+	# The requests of the API change with the hour, and this number must not. So they are not in it.
+	var free: float = minf(state.target_users(), state.line_users()) - maxf(state.capacity() + state.api_users(), 0.0)
 	if free < 1.0:
 		serve_note = "The PCs of now can serve each user of %s who comes." % model.name if state.target_users() <= state.line_users() \
 				else "The internet line is full, so one more server gets no users."
 		return
 	serve_users = minf(Market.capacity(copy.bandwidth_gbs * speed, model.params_b), free)
 	serve_day = 24.0 * Market.income(serve_users, state.price) - power
+
+
+func _read_api(state: GameState, copy: Machine, power: float) -> void:
+	var model: AiModel = state.live_model()
+	api_note = "The API is closed." if not state.api.is_open else ""
+	if api_note.is_empty():
+		api_note = "No model is live, so there is no number." if model == null else state.fit_problem(model, copy)
+	if not api_note.is_empty():
+		return
+	var room: float = state.api_room()
+	var more: float = Market.capacity(copy.bandwidth_gbs * speed, model.params_b)
+	var money: float = 0.0
+	for hour: int in ApiDesk.DAY:
+		var open_requests: float = maxf(state.api.demand(hour) - room, 0.0)
+		money += ApiDesk.income(minf(open_requests, more), state.api.price)
+	if money <= 0.0:
+		api_note = "Each request of the API gets an answer now."
+		return
+	api_day = money - power
 
 
 ## The hall after an order, when each server in it works under full load.
