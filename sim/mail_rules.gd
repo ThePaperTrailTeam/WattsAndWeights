@@ -72,9 +72,9 @@ static func _mail_event(state: GameState, event: Dictionary) -> void:
 				"provider": event["provider"], "hours": event["hours"], "until": event["until"],
 			}, state.hour)
 		"power_cut":
-			# The letters of the power company are only about the street of the office.
-			if event["site"] == Site.OFFICE:
-				state.mailbox.add("power_cut", {"hours": event["hours"], "until": event["until"]}, state.hour)
+			# The street of the office and Harbor Road have their own letters.
+			state.mailbox.add("power_cut" if event["site"] == Site.OFFICE else "hall_cut",
+					{"hours": event["hours"], "until": event["until"]}, state.hour)
 		"hall_load":
 			state.mailbox.add("hall_load", {"percent": event["percent"], "kw": event["kw"]}, state.hour)
 		"water_leak":

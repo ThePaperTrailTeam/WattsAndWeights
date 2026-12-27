@@ -13,6 +13,7 @@ const MAIL_FIELDS: Dictionary = {
 	"item": ["item"],
 	"line_out": ["provider", "hours", "until"],
 	"power_cut": ["hours", "until"],
+	"hall_cut": ["hours", "until"],
 	"hall_load": ["percent", "kw"],
 	"water_leak": ["hours", "until", "cost"],
 	"generator_test": ["cost"],

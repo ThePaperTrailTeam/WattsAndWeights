@@ -706,6 +706,28 @@
 			"body": "Some lawyers write in red. We think that red is rude, so we chose a soft green.\n\nYour {cards} GeForce cards still work in a data center, and the license still says that they do not. One of the two must be wrong, and only one of the two has a lawyer.\n\nThe fee is {cost} dollars. Thank you for your patience, your cards, and your excellent handwriting.\n\nWhitlock, Finch & Whitlock"
 		}
 	],
+	"hall_cut": [
+		{
+			"from": "Voltwell Power",
+			"subject": "Harbor Road is dark until {until}",
+			"body": "Harbor Road has no power for {hours} hours, until {until}.\n\nA crane lifted a container, and our line came with it. The driver put both back. The container is fine.\n\nYour neighbours have fish and ice, so they can wait. We understand that your fish is warm and has a password.\n\nVoltwell Power"
+		},
+		{
+			"from": "Voltwell Power",
+			"subject": "Salt. Back at {until}",
+			"body": "There is no power on Harbor Road for {hours} hours, until {until}. Salt from the sea sat on our switch for eleven years. Today it stood up.\n\nWe clean the switch now with warm water and a toothbrush. It is not in the manual. The manual is also full of salt.\n\nVoltwell Power"
+		},
+		{
+			"from": "Voltwell Power",
+			"subject": "We are looking for the cable",
+			"body": "Harbor Road is off for {hours} hours, until {until}. The fault is in the cable below the road. We know this because it is not in any other place.\n\nThe map of the cable is from 1961, and it shows a tram. We dig where the tram was.\n\nA hall with a second line does not need this map. We tell this to everybody, but only on days like this.\n\nVoltwell Power"
+		},
+		{
+			"from": "Dale, Voltwell Power",
+			"subject": "Dark until {until}",
+			"body": "I stand in front of your hall. It is very quiet, and I do not like it. A hall like yours must hum.\n\nThe power is back at {until}. That makes {hours} hours. I called the station three times, and the third time they called me Dale.\n\nIf you have a generator, you know all this already, because you can read this with the lights on.\n\nDale"
+		}
+	],
 	"generator_test": [
 		{
 			"from": "Dale, Voltwell Power",
