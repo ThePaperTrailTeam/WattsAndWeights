@@ -2317,5 +2317,24 @@
 			"efficiency": 0.24,
 			"fans": 3
 		}
+	},
+	{
+		"id": "asrock_rx_6800_xt_taichi",
+		"type": "gpu",
+		"name": "Radeon RX 6800 XT Taichi X",
+		"maker": "ASRock",
+		"launch": "2020-11-18",
+		"price": 829,
+		"watts": 300,
+		"source": "https://www.asrock.com/Graphics-Card/AMD/Radeon%20RX%206800%20XT%20Taichi%20X%2016G%20OC/",
+		"specs": {
+			"vram_gb": 16,
+			"tflops": 21.75,
+			"bandwidth_gbs": 512,
+			"length_mm": 330,
+			"slots": 2.8,
+			"efficiency": 0.3,
+			"fans": 3
+		}
 	}
 ]
