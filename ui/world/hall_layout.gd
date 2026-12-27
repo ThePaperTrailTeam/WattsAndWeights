@@ -14,6 +14,7 @@ const BAND: float = 0.66
 const CAMERA_AT: Vector3 = Vector3(0.35, 1.62, 6.7)
 const CAMERA_TO: Vector3 = Vector3(-0.12, 1.4, 0.8)
 const FOV: float = 50.0
+const WIDE: float = 16.0 / 9.0
 const CONTROL_AT: Vector3 = Vector3(3.4, 1.62, -2.75)
 const CONTROL_TO: Vector3 = Vector3(2.8, 1.2, 0.3)
 const CONTROL_FOV: float = 58.0
@@ -186,7 +187,10 @@ static func view_fov(name: String, aspect: float = 16.0 / 9.0) -> float:
 			return GarageLayout.view_fov(name)
 		"workshop":
 			return BenchLayout.fov(aspect)
-	return FOV
+	if aspect >= WIDE:
+		return FOV
+	# A narrow window sees the full width of the hall, with more of the floor and of the ceiling.
+	return rad_to_deg(2.0 * atan(tan(deg_to_rad(FOV) / 2.0) * WIDE / maxf(aspect, 1.0)))
 
 
 ## The place of a point of the room in a view of this size, in pixels.

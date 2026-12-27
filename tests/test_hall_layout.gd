@@ -98,3 +98,10 @@ func test_the_person_in_the_control_room_sees_the_racks_through_the_window() -> 
 	var size: Vector2 = WINDOWS[0]
 	var pane: Rect2 = HallLayout.spot_rect("hall", size)
 	check(pane.intersects(HallLayout.box_rect("control", HallLayout.rack_box(7), size)), "the last rack is in the window")
+
+
+func test_a_narrow_window_shows_all_racks_and_the_generator() -> void:
+	for size: Vector2 in [Vector2(1280.0, 720.0), Vector2(1152.0, 720.0), Vector2(960.0, 720.0)]:
+		for thing: AABB in [HallLayout.rack_box(0), HallLayout.rack_box(HallLayout.RACKS - 1), HallLayout.GENERATOR]:
+			var rect: Rect2 = HallLayout.box_rect("hall", thing, size)
+			check(Rect2(Vector2.ZERO, size).encloses(rect), "%s in a window of %s" % [rect, size])
