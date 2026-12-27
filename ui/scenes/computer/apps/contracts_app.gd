@@ -40,7 +40,7 @@ func _init() -> void:
 	now.add_child(room_label)
 	list = OsList.new()
 	list.columns = [
-		OsList.Column.make("Company", 150.0, 1.0), OsList.Column.make("Users", 60.0, 0.0, true),
+		OsList.Column.make("Company", 150.0, 1.0), OsList.Column.make("Users", 74.0, 0.0, true),
 		OsList.Column.make("Quality", 66.0, 0.0, true), OsList.Column.make("Pay a day", 96.0, 0.0, true),
 		OsList.Column.make("State", 110.0, 0.0)]
 	list.custom_minimum_size.y = 130.0

@@ -42,7 +42,7 @@ func _init() -> void:
 	margin.add_child(body)
 	body.add_child(UiKit.paragraph("Where does all of this go? You choose it here. There is no hurry."))
 	list = OsList.new()
-	list.columns = [OsList.Column.make("Way", 220.0, 1.0), OsList.Column.make("Done", 70.0, 0.0, true),
+	list.columns = [OsList.Column.make("Way", 220.0, 1.0), OsList.Column.make("Done", 84.0, 0.0, true),
 		OsList.Column.make("State", 150.0, 0.0)]
 	list.custom_minimum_size.y = OsList.HEAD + OsList.LINE * Endings.LIST.size()
 	list.size_flags_vertical = Control.SIZE_EXPAND_FILL

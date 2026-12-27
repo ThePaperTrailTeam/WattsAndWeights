@@ -63,7 +63,7 @@ func _init() -> void:
 	rent_label = _add_value(top, "Rent each month")
 	racks = OsList.new()
 	racks.columns = [
-		OsList.Column.make("Rack", 100.0, 1.0), OsList.Column.make("PCs", 70.0, 0.0, true),
+		OsList.Column.make("Rack", 100.0, 1.0), OsList.Column.make("PCs", 78.0, 0.0, true),
 		OsList.Column.make("Watts", 140.0, 0.0, true), OsList.Column.make("Cooling", 78.0, 0.0),
 		OsList.Column.make("UPS", 84.0, 0.0),
 		OsList.Column.make("State", 96.0, 0.0)]

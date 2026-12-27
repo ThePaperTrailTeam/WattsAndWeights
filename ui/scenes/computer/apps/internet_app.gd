@@ -49,7 +49,7 @@ func _init() -> void:
 	list = OsList.new()
 	list.columns = [
 		OsList.Column.make("Line", 200.0, 1.0), OsList.Column.make("Mbit/s", 64.0, 0.0, true),
-		OsList.Column.make("Users", 60.0, 0.0, true), OsList.Column.make("Month", 84.0, 0.0, true),
+		OsList.Column.make("Users", 74.0, 0.0, true), OsList.Column.make("Month", 84.0, 0.0, true),
 		OsList.Column.make("State", 96.0, 0.0)]
 	list.picked.connect(func(_id: String) -> void: _show_line())
 	body.add_child(list)

@@ -12,6 +12,8 @@ signal activated(id: String)
 signal head_pressed(column: int)
 
 const HEAD: float = 23.0
+## The smallest letters of a title that is too wide for its column.
+const SMALLEST_HEAD: int = 11
 const LINE: float = 21.0
 const EDGE: float = 2.0
 const BAR: float = 16.0
@@ -320,10 +322,13 @@ func _draw_head(to: RID, index: int, places: PackedFloat32Array, color: Color) -
 	get_theme_stylebox("title_button_normal", "Tree").draw(to, box)
 	var font: Font = get_theme_font("title_button_font", "Tree")
 	var title: String = Language.of(columns[index].title)
+	var size: int = 14
+	while size > SMALLEST_HEAD and Ink.width_of(font, title, size) > box.size.x - 12.0:
+		size -= 1
 	draw_string(font, box.position + Vector2(7.0, 16.0), title, HORIZONTAL_ALIGNMENT_LEFT,
-			box.size.x - 12.0, TextSize.px(14), color)
+			box.size.x - 12.0, TextSize.px(size), color)
 	if index == sort_column:
-		var x: float = minf(box.position.x + 7.0 + Ink.width_of(font, title, 14) + 9.0,
+		var x: float = minf(box.position.x + 7.0 + Ink.width_of(font, title, size) + 9.0,
 				box.end.x - 8.0)
 		var y: float = box.get_center().y
 		var way: float = 1.0 if is_reversed else -1.0
