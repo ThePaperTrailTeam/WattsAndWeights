@@ -595,58 +595,6 @@ func has_hall() -> bool:
 	return find_site(Site.HALL) != null
 
 
-# ---------------------------------------------------------------- the shifts of the hall
-
-## Why this rack of the hall cannot have a day and a night shift, or an empty text.
-func shift_problem(rack: int) -> String:
-	return shift_plan.start_problem(self, rack)
-
-
-## The servers of the rack serve in the day. At night they train the model of `start_night_training`.
-func start_shift(rack: int) -> String:
-	var problem: String = shift_problem(rack)
-	if not problem.is_empty():
-		return problem
-	shift_plan.work(self, shift_plan.add(rack))
-	return _done()
-
-
-## Each server keeps the work that it does in the day. A training of the night that is not complete gives no model.
-func end_shift(rack: int) -> String:
-	var problem: String = shift_plan.end_problem(self, rack)
-	if not problem.is_empty():
-		return problem
-	var shift: ShiftPlan.Shift = shift_plan.find(rack)
-	shift_plan.drop_run(self, shift)
-	shift_plan.shifts.erase(shift)
-	return _done()
-
-
-## Why the servers of this rack cannot train this model at night, or an empty text.
-func night_problem(rack: int, name: String, params_b: float, tokens_b: float) -> String:
-	return shift_plan.night_problem(self, rack, name, params_b, tokens_b)
-
-
-## The run goes on each night until it is complete, and it waits in the day.
-func start_night_training(rack: int, name: String, params_b: float, tokens_b: float) -> String:
-	var problem: String = night_problem(rack, name, params_b, tokens_b)
-	if not problem.is_empty():
-		return problem
-	shift_plan.set_run(self, rack, TrainingRules._new_model(self, name, params_b, tokens_b))
-	return _done()
-
-
-## Ends the training of the night with no model. The shift stays, and the servers serve at night too.
-func end_night_training(rack: int) -> String:
-	var problem: String = shift_plan.end_problem(self, rack)
-	if not problem.is_empty():
-		return problem
-	if shift_plan.find(rack).run == null:
-		return "Rack %d has no training at night." % rack
-	shift_plan.drop_run(self, shift_plan.find(rack))
-	return _done()
-
-
 # ---------------------------------------------------------------- the contracts
 
 func offers() -> Array[Contract]:
@@ -2014,3 +1962,29 @@ func stop_copies_problem(plan_id: int) -> String:
 
 func stop_copies(plan_id: int) -> String:
 	return PlanRules.stop_copies(self, plan_id)
+
+
+# ---------------------------------------------------------------- the shifts of the hall: `ShiftRules`
+
+func shift_problem(rack: int) -> String:
+	return ShiftRules.shift_problem(self, rack)
+
+
+func start_shift(rack: int) -> String:
+	return ShiftRules.start_shift(self, rack)
+
+
+func end_shift(rack: int) -> String:
+	return ShiftRules.end_shift(self, rack)
+
+
+func night_problem(rack: int, name: String, params_b: float, tokens_b: float) -> String:
+	return ShiftRules.night_problem(self, rack, name, params_b, tokens_b)
+
+
+func start_night_training(rack: int, name: String, params_b: float, tokens_b: float) -> String:
+	return ShiftRules.start_night_training(self, rack, name, params_b, tokens_b)
+
+
+func end_night_training(rack: int) -> String:
+	return ShiftRules.end_night_training(self, rack)
