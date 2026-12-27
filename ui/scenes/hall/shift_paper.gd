@@ -98,7 +98,7 @@ func _help(shift: ShiftPlan.Shift, run: TrainingRun) -> String:
 	var all: Array[Machine] = ShiftPlan.servers(_state, rack)
 	if run == null:
 		return "There is no model for the night, so the servers serve all night. Few people notice."
-	var ids: Array[int] = _state.shift_plan.crew(_state, rack, run.model.params_b, run.model.tokens_b)
+	var ids: Array[int] = _state.shift_plan.crew(_state, rack, run.model.params_b, run.model.tokens_b, run.model.recipe)
 	var text: String = "%d of %d servers train at night." % [ids.size(), all.size()]
 	if ids.size() < all.size():
 		text += " The other ones have different work, or they are too small for this model."

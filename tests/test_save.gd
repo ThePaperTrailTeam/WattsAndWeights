@@ -585,6 +585,7 @@ func test_a_save_of_version_6_loses_nothing() -> void:
 	var want: Dictionary = _store._decode(old["state"])
 	want.merge({"hall_offered": false, "plans": [], "copy_orders": [], "api": ApiDesk.new().to_dict(), "bank": Bank.new().to_dict(), "shifts": []})
 	want.merge(_new_areas(s))
+	_add_recipes(want)
 	equal(s.to_dict(), want, "all values")
 	check(s.has_office() and not s.has_hall(), "an office and no hall")
 	equal(s.machines_in(Site.OFFICE).size(), 8, "the PCs in the racks")
@@ -637,6 +638,14 @@ func _add_places(want: Dictionary, s: GameState) -> void:
 	for run: Dictionary in want["runs"]:
 		run["machines"] = [run["machine_id"]]
 		run.erase("machine_id")
+	_add_recipes(want)
+
+
+## A model from before the recipes is a usual one.
+func _add_recipes(want: Dictionary) -> void:
+	var models: Array = want["models"] + want["runs"].map(func(run: Dictionary) -> Dictionary: return run["model"])
+	for model: Dictionary in models:
+		model.merge({"recipe": Recipe.new().to_dict(), "scores": {}, "text_quality": 1.0, "tuned": 0, "copies": 0})
 
 
 func _old(version: int) -> String:

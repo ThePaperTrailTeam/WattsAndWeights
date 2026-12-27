@@ -27,6 +27,7 @@ func test_each_effect_changes_its_value() -> void:
 		"user_growth": 1.0 + s.user_growth(), "users_wanted": s.target_users(), "fair_price": s.fair_price(),
 		"contract_pay": s.contract_pay(_contract()), "power_price": s.electricity(1000.0),
 		"api_demand": _customers(s),
+		"data_quality": LabRules.text_quality(s, Recipe.new()), "quality": LabRules.expected(s, Recipe.new(), 0.1, 2.0).quality,
 	}
 	var before: Dictionary = values.call()
 	equal(before.keys(), Array(GameState.EFFECTS), "each key has a test")

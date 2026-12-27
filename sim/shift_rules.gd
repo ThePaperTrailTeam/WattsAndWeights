@@ -29,16 +29,20 @@ static func end_shift(state: GameState, rack: int) -> String:
 
 
 ## Why the servers of this rack cannot train this model at night, or an empty text.
-static func night_problem(state: GameState, rack: int, name: String, params_b: float, tokens_b: float) -> String:
-	return state.shift_plan.night_problem(state, rack, name, params_b, tokens_b)
+static func night_problem(state: GameState, rack: int, name: String, params_b: float, tokens_b: float,
+		recipe: Recipe = null) -> String:
+	return state.shift_plan.night_problem(state, rack, name, params_b, tokens_b, recipe)
 
 
 ## The run goes on each night until it is complete, and it waits in the day.
-static func start_night_training(state: GameState, rack: int, name: String, params_b: float, tokens_b: float) -> String:
-	var problem: String = night_problem(state, rack, name, params_b, tokens_b)
+static func start_night_training(state: GameState, rack: int, name: String, params_b: float, tokens_b: float,
+		recipe: Recipe = null) -> String:
+	var problem: String = night_problem(state, rack, name, params_b, tokens_b, recipe)
 	if not problem.is_empty():
 		return problem
-	state.shift_plan.set_run(state, rack, TrainingRules._new_model(state, name, params_b, tokens_b))
+	var model: AiModel = TrainingRules._new_model(state, name, params_b, tokens_b, recipe)
+	TrainingRules._pay_text(state, model)
+	state.shift_plan.set_run(state, rack, model)
 	return state._done()
 
 

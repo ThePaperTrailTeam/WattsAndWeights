@@ -142,7 +142,8 @@ static func _machine_to_dict(machine: Machine) -> Dictionary:
 static func _model_to_dict(model: AiModel) -> Dictionary:
 	return {
 		"id": model.id, "name": model.name, "params_b": model.params_b,
-		"tokens_b": model.tokens_b, "quality": model.quality,
+		"tokens_b": model.tokens_b, "quality": model.quality, "recipe": model.recipe.to_dict(),
+		"scores": model.scores.duplicate(), "text_quality": model.text_quality, "tuned": model.tuned, "copies": model.copies,
 	}
 
 
@@ -205,7 +206,29 @@ static func _model_from_dict(d: Dictionary, read: SaveReader) -> AiModel:
 	model.quality = read.number(d, "quality", 0.0, 100.0)
 	if model.params_b == 0.0 or model.tokens_b == 0.0:
 		read.ok = false
+	_read_recipe(model, d)
 	return model
+
+
+## A model from before the recipes has none, and it is a usual one. The same is true for damaged values.
+static func _read_recipe(model: AiModel, d: Dictionary) -> void:
+	var read: SaveReader = SaveReader.new()
+	var recipe: Recipe = Recipe.from_dict(read.dictionary(d, "recipe"))
+	var entries: Dictionary = read.dictionary(d, "scores")
+	var scores: Dictionary[String, float] = {}
+	for score: Variant in entries:
+		if score is String and Scores.ALL.has(score):
+			scores[score] = read.number(entries, score, 0.0, 100.0)
+	var text_quality: float = read.number(d, "text_quality", 0.001, 1000.0)
+	var tuned: int = read.integer(d, "tuned", 0, 1000)
+	var copies: int = read.integer(d, "copies", 0, 1000)
+	if not read.ok or not scores.size() in [0, Scores.ALL.size()] or recipe.is_tune() and scores.is_empty():
+		return
+	model.recipe = recipe
+	model.scores = scores
+	model.text_quality = text_quality
+	model.tuned = tuned
+	model.copies = copies
 
 
 static func _read_repair(state: GameState, d: Dictionary, read: SaveReader) -> void:

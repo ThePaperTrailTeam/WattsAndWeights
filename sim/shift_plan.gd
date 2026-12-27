@@ -110,7 +110,7 @@ func hours_left(state: GameState, shift: Shift) -> float:
 	if state.runs.has(shift.run):
 		speed = state.run_speed(shift.run)
 	else:
-		ids = crew(state, shift.rack, model.params_b, model.tokens_b)
+		ids = crew(state, shift.rack, model.params_b, model.tokens_b, model.recipe)
 		speed = 0.0 if ids.is_empty() else state.team_outlook(ids)["speed"]
 	if speed <= 0.0:
 		return INF
@@ -159,10 +159,10 @@ func is_on_shift(state: GameState, machine: Machine) -> bool:
 
 
 ## The servers of a rack that can train this model at night.
-func crew(state: GameState, rack: int, params_b: float, tokens_b: float) -> Array[int]:
+func crew(state: GameState, rack: int, params_b: float, tokens_b: float, recipe: Recipe = null) -> Array[int]:
 	var ids: Array[int] = []
 	for machine: Machine in servers(state, rack):
-		if is_on_shift(state, machine) and TrainingRules._runfit_problem(state, "", params_b, tokens_b, machine).is_empty():
+		if is_on_shift(state, machine) and TrainingRules._runfit_problem(state, "", params_b, tokens_b, machine, recipe).is_empty():
 			ids.append(machine.id)
 	return ids
 
@@ -173,7 +173,7 @@ func work(state: GameState, shift: Shift) -> void:
 			func(machine: Machine) -> bool: return is_on_shift(state, machine))
 	var team: Array[int] = []
 	if shift.run != null and is_night(state.hour):
-		team = crew(state, shift.rack, shift.run.model.params_b, shift.run.model.tokens_b)
+		team = crew(state, shift.rack, shift.run.model.params_b, shift.run.model.tokens_b, shift.run.model.recipe)
 	if shift.run != null:
 		state.runs.erase(shift.run)
 		shift.run.machine_ids = team
@@ -229,7 +229,8 @@ func end_problem(state: GameState, rack: int) -> String:
 
 ## Why the servers of this rack cannot train this model at night, or an empty text. A server that is too
 ## small for the model does not stop the others. It serves at night too.
-func night_problem(state: GameState, rack: int, name: String, params_b: float, tokens_b: float) -> String:
+func night_problem(state: GameState, rack: int, name: String, params_b: float, tokens_b: float,
+		recipe: Recipe = null) -> String:
 	var problem: String = end_problem(state, rack)
 	if not problem.is_empty():
 		return problem
@@ -238,12 +239,16 @@ func night_problem(state: GameState, rack: int, name: String, params_b: float, t
 	problem = TrainingRules._model_problem(name, params_b, tokens_b)
 	if not problem.is_empty():
 		return problem
-	var ids: Array[int] = crew(state, rack, params_b, tokens_b)
+	var size: AiModel = LabRules.prepare(state, recipe if recipe != null else Recipe.new(), params_b, tokens_b)
+	problem = LabRules.recipe_problem(state, size.recipe, size.tokens_b)
+	if not problem.is_empty():
+		return problem
+	var ids: Array[int] = crew(state, rack, size.params_b, size.tokens_b, recipe)
 	if not ids.is_empty():
-		return TrainingRules._hours_problem(state, params_b, tokens_b, ids)
+		return TrainingRules._hours_problem(state, size.params_b, size.tokens_b, ids)
 	for machine: Machine in servers(state, rack):
 		if is_on_shift(state, machine):
-			return TrainingRules._runfit_problem(state, name.strip_edges(), params_b, tokens_b, machine)
+			return TrainingRules._runfit_problem(state, name.strip_edges(), size.params_b, size.tokens_b, machine, recipe)
 	return "Rack %d has no server that is free for the night." % rack
 
 
@@ -260,7 +265,7 @@ func set_run(state: GameState, rack: int, model: AiModel) -> void:
 	shift.run = TrainingRun.new()
 	shift.run.model = model
 	shift.run.total_hours = ModelMath.train_hours(model.params_b, model.tokens_b,
-			state.team_tflops(crew(state, rack, model.params_b, model.tokens_b)))
+			state.team_tflops(crew(state, rack, model.params_b, model.tokens_b, model.recipe)))
 	work(state, shift)
 
 

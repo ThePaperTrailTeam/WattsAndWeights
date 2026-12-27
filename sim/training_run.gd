@@ -33,4 +33,7 @@ func loss() -> float:
 
 
 func final_loss() -> float:
-	return ModelMath.loss(model.params_b, model.tokens_b, 1.0)
+	# A fine-tune starts from a model that knows a lot, so its loss comes from its scores.
+	if model.recipe.is_tune():
+		return ModelMath.loss_for(Scores.mean(model.scores, model.recipe.type))
+	return ModelMath.loss(model.params_b, model.tokens_b, model.text_quality)

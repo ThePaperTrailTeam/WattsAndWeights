@@ -17,7 +17,7 @@ static func training_speed(state: GameState, machine_c: float) -> float:
 ## Why this run cannot start, or an empty text. `others` are more PCs in the same place
 ## for the same run. The garage has no team.
 static func training_problem(state: GameState, machine_id: int, name: String, params_b: float, tokens_b: float,
-		others: Array[int] = []) -> String:
+		others: Array[int] = [], recipe: Recipe = null) -> String:
 	var ids: Array[int] = _with(state, machine_id, others)
 	var problem: String = _team_problem(state, ids)
 	for id: int in ids:
@@ -28,11 +28,15 @@ static func training_problem(state: GameState, machine_id: int, name: String, pa
 	problem = _model_problem(name, params_b, tokens_b)
 	if not problem.is_empty():
 		return problem
+	var size: AiModel = LabRules.prepare(state, recipe if recipe != null else Recipe.new(), params_b, tokens_b)
+	problem = LabRules.recipe_problem(state, size.recipe, size.tokens_b)
+	if not problem.is_empty():
+		return problem
 	for id: int in ids:
-		problem = _runfit_problem(state, name.strip_edges(), params_b, tokens_b, state.find_machine(id))
+		problem = _runfit_problem(state, name.strip_edges(), size.params_b, size.tokens_b, state.find_machine(id), recipe)
 		if not problem.is_empty():
 			return problem
-	return _hours_problem(state, params_b, tokens_b, ids)
+	return _hours_problem(state, size.params_b, size.tokens_b, ids)
 
 
 ## Why no machine at all can train such a model, or an empty text.
@@ -53,8 +57,10 @@ static func _hours_problem(state: GameState, params_b: float, tokens_b: float, i
 
 ## Why the memory or the drives of this machine are too small for a run. Each PC of a run holds the
 ## full model and all of its text.
-static func _runfit_problem(state: GameState, name: String, params_b: float, tokens_b: float, machine: Machine) -> String:
-	var problem: String = JobRules._memory_problem(name, "train", ModelMath.train_memory_gb(params_b), machine)
+static func _runfit_problem(state: GameState, name: String, params_b: float, tokens_b: float, machine: Machine,
+		recipe: Recipe = null) -> String:
+	var need: float = ModelMath.train_memory_gb(params_b) if recipe == null else recipe.train_memory_gb(params_b)
+	var problem: String = JobRules._memory_problem(name, "train", need, machine)
 	if not problem.is_empty():
 		return problem
 	if tokens_b > machine.most_tokens_b():
@@ -161,7 +167,8 @@ static func join_problem(state: GameState, machine_id: int, model_id: int) -> St
 	problem = _team_problem(state, _with(state, machine_id, run.machine_ids))
 	if not problem.is_empty():
 		return problem
-	return _runfit_problem(state, run.model.name, run.model.params_b, run.model.tokens_b, state.find_machine(machine_id))
+	return _runfit_problem(state, run.model.name, run.model.params_b, run.model.tokens_b, state.find_machine(machine_id),
+			run.model.recipe)
 
 
 ## One more machine works on a run. The run keeps its progress.
@@ -191,14 +198,15 @@ static func _read_run(state: GameState, run: TrainingRun) -> void:
 ## If the power supply is too small, the command succeeds, but the machine turns off at once
 ## with the event `supply_overload`, and there is no run.
 static func start_training(state: GameState, machine_id: int, name: String, params_b: float, tokens_b: float,
-		others: Array[int] = []) -> String:
-	var problem: String = training_problem(state, machine_id, name, params_b, tokens_b, others)
+		others: Array[int] = [], recipe: Recipe = null) -> String:
+	var problem: String = training_problem(state, machine_id, name, params_b, tokens_b, others, recipe)
 	if not problem.is_empty():
 		return problem
 	var run: TrainingRun = TrainingRun.new()
-	run.model = _new_model(state, name, params_b, tokens_b)
+	run.model = _new_model(state, name, params_b, tokens_b, recipe)
+	_pay_text(state, run.model)
 	run.machine_ids = _with(state, machine_id, others)
-	run.total_hours = ModelMath.train_hours(params_b, tokens_b, team_tflops(state, run.machine_ids))
+	run.total_hours = ModelMath.train_hours(run.model.params_b, run.model.tokens_b, team_tflops(state, run.machine_ids))
 	state.runs.append(run)
 	# A machine with a weak supply leaves the run at once, so the loop reads a copy.
 	for id: int in run.machine_ids.duplicate():
@@ -206,13 +214,18 @@ static func start_training(state: GameState, machine_id: int, name: String, para
 	return state._done()
 
 
-static func _new_model(state: GameState, name: String, params_b: float, tokens_b: float) -> AiModel:
-	var model: AiModel = AiModel.new()
+static func _new_model(state: GameState, name: String, params_b: float, tokens_b: float, recipe: Recipe = null) -> AiModel:
+	var model: AiModel = LabRules.prepare(state, recipe if recipe != null else Recipe.new(), params_b, tokens_b)
 	model.id = state._take_id()
 	model.name = name.strip_edges()
-	model.params_b = params_b
-	model.tokens_b = tokens_b
 	return model
+
+
+## The company pays for the text at the start. A run that stops gives no money back.
+static func _pay_text(state: GameState, model: AiModel) -> void:
+	var price: float = model.recipe.price(model.tokens_b)
+	if price > 0.0:
+		state._pay("data", -price)
 
 
 static func _step_training(state: GameState) -> void:
@@ -252,7 +265,7 @@ static func _speed_now(state: GameState, run: TrainingRun) -> float:
 
 static func _finish_run(state: GameState, run: TrainingRun) -> void:
 	var model: AiModel = run.model
-	model.quality = ModelMath.quality(run.final_loss())
+	LabRules.finish(state, model)
 	state.models.append(model)
 	state.runs.erase(run)
 	for id: int in run.machine_ids:

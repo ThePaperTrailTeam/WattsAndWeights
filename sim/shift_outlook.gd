@@ -25,7 +25,7 @@ static func of(state: GameState, rack: int = 0, team: Array[int] = []) -> ShiftO
 	var asleep: Array[int] = team.duplicate()
 	for shift: ShiftPlan.Shift in state.shift_plan.shifts:
 		if shift.run != null and shift.rack != rack:
-			asleep.append_array(state.shift_plan.crew(state, shift.rack, shift.run.model.params_b, shift.run.model.tokens_b))
+			asleep.append_array(state.shift_plan.crew(state, shift.rack, shift.run.model.params_b, shift.run.model.tokens_b, shift.run.model.recipe))
 	made.trainers = asleep.size()
 	# The first number is for the office, and the second one is for the hall.
 	var day: Array[float] = [0.0, 0.0]

@@ -35,7 +35,7 @@ const PROFIT_KINDS: Array[String] = ["income", "rent", "electricity", "internet"
 ## subscribers, `contract_pay`, `power_price`, and `api_demand` as the size of its customers. A new key needs its place first.
 const EFFECTS: Array[String] = [
 	"train_speed", "serve_users", "user_growth", "users_wanted", "fair_price", "contract_pay", "power_price",
-	"api_demand",
+	"api_demand", "data_quality", "quality",
 ]
 const PRICE_MIN: float = 1.0
 const PRICE_MAX: float = 1000.0
@@ -798,8 +798,8 @@ func training_speed(machine_c: float) -> float:
 
 
 func training_problem(machine_id: int, name: String, params_b: float, tokens_b: float,
-		others: Array[int] = []) -> String:
-	return TrainingRules.training_problem(self, machine_id, name, params_b, tokens_b, others)
+		others: Array[int] = [], recipe: Recipe = null) -> String:
+	return TrainingRules.training_problem(self, machine_id, name, params_b, tokens_b, others, recipe)
 
 
 func team_tflops(ids: Array[int]) -> float:
@@ -823,8 +823,8 @@ func join_training(machine_id: int, model_id: int) -> String:
 
 
 func start_training(machine_id: int, name: String, params_b: float, tokens_b: float,
-		others: Array[int] = []) -> String:
-	return TrainingRules.start_training(self, machine_id, name, params_b, tokens_b, others)
+		others: Array[int] = [], recipe: Recipe = null) -> String:
+	return TrainingRules.start_training(self, machine_id, name, params_b, tokens_b, others, recipe)
 
 
 func run_speed(run: TrainingRun) -> float:
@@ -1087,12 +1087,12 @@ func end_shift(rack: int) -> String:
 	return ShiftRules.end_shift(self, rack)
 
 
-func night_problem(rack: int, name: String, params_b: float, tokens_b: float) -> String:
-	return ShiftRules.night_problem(self, rack, name, params_b, tokens_b)
+func night_problem(rack: int, name: String, params_b: float, tokens_b: float, recipe: Recipe = null) -> String:
+	return ShiftRules.night_problem(self, rack, name, params_b, tokens_b, recipe)
 
 
-func start_night_training(rack: int, name: String, params_b: float, tokens_b: float) -> String:
-	return ShiftRules.start_night_training(self, rack, name, params_b, tokens_b)
+func start_night_training(rack: int, name: String, params_b: float, tokens_b: float, recipe: Recipe = null) -> String:
+	return ShiftRules.start_night_training(self, rack, name, params_b, tokens_b, recipe)
 
 
 func end_night_training(rack: int) -> String:

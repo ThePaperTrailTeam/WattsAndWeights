@@ -74,7 +74,7 @@ static func _other_shift(game: GameState, hour: int) -> Dictionary[int, HallWorl
 		return out
 	for shift: ShiftPlan.Shift in game.shift_plan.shifts:
 		if shift.run != null:
-			for id: int in game.shift_plan.crew(game, shift.rack, shift.run.model.params_b, shift.run.model.tokens_b):
+			for id: int in game.shift_plan.crew(game, shift.rack, shift.run.model.params_b, shift.run.model.tokens_b, shift.run.model.recipe):
 				out[id] = HallWorld.Show.TRAIN if ShiftPlan.is_night(hour) else HallWorld.Show.SERVE
 	return out
 

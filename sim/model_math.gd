@@ -97,6 +97,11 @@ static func quality(loss_value: float) -> float:
 	return clampf(100.0 * (1.0 - (loss_value - 1.5) / 2.0), 0.0, 100.0)
 
 
+## The loss of a model with this quality.
+static func loss_for(quality_value: float) -> float:
+	return 1.5 + 2.0 * (1.0 - quality_value / 100.0)
+
+
 ## The loss on a training curve. `progress` is 0 at the start and 1 at the end.
 ## The curve falls fast at first and slowly at the end.
 ## A `final_loss` that is not finite or is above START_LOSS gives a flat curve at START_LOSS.
