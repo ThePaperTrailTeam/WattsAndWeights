@@ -12,11 +12,18 @@ const NAMES: Dictionary[String, String] = {
 
 ## True while the player is in the control room.
 var is_control: bool = false
+## The shift of the rack that shows. It hangs beside the rack while no server is open.
+var shift_paper: ShiftPaper
+## True while the form is for the night of the full rack, and not for one server.
+var is_night_form: bool = false
 ## True if the next visit starts in the control room. `Main` sets it for a player who comes from the computer.
 var starts_in_control: bool = false
 
 
 func _init() -> void:
+	shift_paper = ShiftPaper.new()
+	shift_paper.night_wanted.connect(_on_night)
+	shift_paper.close_pressed.connect(go_back)
 	_make_room(Site.HALL)
 
 
@@ -24,6 +31,12 @@ func bind(state: GameState) -> void:
 	is_control = false
 	starts_in_control = false
 	super(state)
+
+
+func refresh() -> void:
+	super()
+	if shift_paper.visible:
+		shift_paper.refresh()
 
 
 func enter() -> void:
@@ -45,6 +58,9 @@ func is_at(topic: String) -> bool:
 
 ## From the control room, the step back leads through its door to the full hall.
 func go_back() -> bool:
+	if _is_shift_question():
+		shift_paper.ask.close()
+		return true
 	if super():
 		return true
 	if not is_control:
@@ -63,6 +79,14 @@ func handle_key(event: InputEventKey) -> bool:
 	return false
 
 
+func is_busy() -> bool:
+	return super() or _is_shift_question()
+
+
+func _is_shift_question() -> bool:
+	return shift_paper.visible and shift_paper.ask.is_asking()
+
+
 func view() -> String:
 	return CONTROL if is_control else super()
 
@@ -74,6 +98,56 @@ func _go_control(is_in: bool) -> void:
 	rack = 0
 	_show(Open.NONE)
 
+
+# ---------------------------------------------------------------- the shift of a rack
+
+func _papers() -> Array[PaperSheet]:
+	return super() + ([shift_paper] as Array[PaperSheet])
+
+
+## The form for the night has no server below it, so the step back leads to the rack.
+func _show(what: Open) -> void:
+	if is_night_form and what != Open.FORM:
+		is_night_form = false
+		what = Open.NONE
+	shift_paper.visible = what == Open.NONE and rack > 0
+	if shift_paper.visible:
+		shift_paper.show_rack(_state, rack)
+	else:
+		shift_paper.ask.close()
+	super(what)
+
+
+## The form for the night closes when the rack has its model, or no shift.
+func _refresh_open() -> void:
+	if not is_night_form:
+		super()
+		return
+	var shift: ShiftPlan.Shift = _state.shift_plan.find(rack)
+	if shift == null or shift.run != null:
+		_show(Open.NONE)
+	else:
+		form.refresh()
+
+
+func _on_night() -> void:
+	var ids: Array[int] = _state.shift_plan.crew(_state, rack, TrainForm.SIZE_MIN, TrainForm.TOKENS_MIN)
+	form_paper.title_label.text = "Train at night"
+	form_paper.detail_label.text = "Rack %d: %d servers, from %02d:00 to %02d:00" % [
+		rack, ids.size(), ShiftPlan.night_start(), ShiftPlan.night_end()]
+	form.show_rack(_state, rack)
+	is_night_form = true
+	_show(Open.FORM)
+	if is_inside_tree():
+		form.start_button.grab_focus(true)
+
+
+func _on_train() -> void:
+	form_paper.title_label.text = "Train a model"
+	super()
+
+
+# ---------------------------------------------------------------- the room
 
 func _show_open() -> void:
 	if rack > 0:
@@ -91,6 +165,16 @@ func _on_spot(name: String) -> void:
 			_go_control(name == CONTROL)
 	else:
 		super(name)
+
+
+## The label of a rack names the model that it trains at night.
+func _room_text(name: String) -> PackedStringArray:
+	var texts: PackedStringArray = super(name)
+	var shift: ShiftPlan.Shift = _state.shift_plan.find(_rack_of(name) + 1)
+	if shift != null:
+		texts[1] += "  " + ("day and night" if shift.run == null else "at night %s, %d %%" % [
+			shift.run.model.name, floori(shift.run.progress() * 100.0)])
+	return texts
 
 
 func _is_shown(name: String) -> bool:
