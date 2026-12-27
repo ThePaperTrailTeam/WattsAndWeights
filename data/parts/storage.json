@@ -454,5 +454,57 @@
 		"specs": {
 			"size_gb": 2000
 		}
+	},
+	{
+		"id": "seagate_barracuda_2tb",
+		"type": "storage",
+		"name": "BarraCuda 2 TB",
+		"maker": "Seagate",
+		"launch": "2017-02-01",
+		"price": 55,
+		"watts": 5.1,
+		"source": "https://www.seagate.com/www-content/product-content/barracuda-fam/barracuda-new/files/barracuda-ds-1900-5-1702us.pdf",
+		"specs": {
+			"size_gb": 2000
+		}
+	},
+	{
+		"id": "seagate_barracuda_4tb",
+		"type": "storage",
+		"name": "BarraCuda 4 TB",
+		"maker": "Seagate",
+		"launch": "2017-02-01",
+		"price": 90,
+		"watts": 3.7,
+		"source": "https://www.seagate.com/www-content/product-content/barracuda-fam/barracuda-new/files/barracuda-ds-1900-5-1702us.pdf",
+		"specs": {
+			"size_gb": 4000
+		}
+	},
+	{
+		"id": "seagate_barracuda_6tb",
+		"type": "storage",
+		"name": "BarraCuda 6 TB",
+		"maker": "Seagate",
+		"launch": "2017-02-01",
+		"price": 140,
+		"watts": 5.3,
+		"source": "https://www.seagate.com/www-content/product-content/barracuda-fam/barracuda-new/files/barracuda-ds-1900-5-1702us.pdf",
+		"specs": {
+			"size_gb": 6000
+		}
+	},
+	{
+		"id": "seagate_barracuda_8tb",
+		"type": "storage",
+		"name": "BarraCuda 8 TB",
+		"maker": "Seagate",
+		"launch": "2017-02-01",
+		"price": 170,
+		"watts": 5.3,
+		"source": "https://www.seagate.com/www-content/product-content/barracuda-fam/barracuda-new/files/barracuda-ds-1900-5-1702us.pdf",
+		"specs": {
+			"size_gb": 8000
+		}
 	}
 ]
