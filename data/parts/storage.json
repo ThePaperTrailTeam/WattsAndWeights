@@ -493,5 +493,31 @@
 		"specs": {
 			"size_gb": 8000
 		}
+	},
+	{
+		"id": "kingston_a2000_500gb",
+		"type": "storage",
+		"name": "A2000 500 GB",
+		"maker": "Kingston",
+		"launch": "2019-08-05",
+		"price": 60,
+		"watts": 1.7,
+		"source": "https://www.kingston.com/datasheets/SA2000_en.pdf",
+		"specs": {
+			"size_gb": 500
+		}
+	},
+	{
+		"id": "kingston_a2000_1tb",
+		"type": "storage",
+		"name": "A2000 1 TB",
+		"maker": "Kingston",
+		"launch": "2019-08-05",
+		"price": 100,
+		"watts": 1.7,
+		"source": "https://www.kingston.com/datasheets/SA2000_en.pdf",
+		"specs": {
+			"size_gb": 1000
+		}
 	}
 ]
