@@ -56,6 +56,55 @@ func test_a_rack_case_with_no_named_place_goes_to_the_office() -> void:
 	equal(s.machines[0].site_id, Site.OFFICE, "its place")
 
 
+func test_the_shop_sells_a_server_part_only_to_a_company_with_a_hall() -> void:
+	var s: GameState = _state()
+	s.catalog.add(TestParts.server_case())
+	s.hour = 40 * 24
+	s.open_office()
+	check(s.buy_problem("case_server").contains("hall"), "an office is not enough: " + s.buy_problem("case_server"))
+	equal(s.buy_problem("case_rack"), "", "a rack case is for the office")
+	s.open_hall()
+	equal(s.buy("case_server"), "", "with a hall")
+
+
+func test_a_server_case_goes_to_the_hall_and_never_to_the_office() -> void:
+	var s: GameState = _hall(1)
+	s.catalog.add(TestParts.server_case())
+	_give_parts(s, Site.OFFICE)
+	s.inventory.append("case_server")
+	var build: PcBuild = _build(s, Site.OFFICE)
+	build.place(s.catalog.find("case_server"))
+	check(s.assemble(build, "PC", Site.OFFICE).contains("server case"), "not in the office")
+	check(not s.assemble(build, "PC", Site.GARAGE).is_empty(), "not in the garage")
+	equal(s.assemble(build, "PC"), "", "with no named place")
+	equal(s.machines[0].site_id, Site.HALL, "its place")
+	var saved: Dictionary = s.to_dict()
+	check(_read(s, saved) != null, "the save is good")
+	saved["machines"][0]["site"] = Site.OFFICE
+	equal(_read(s, saved), null, "a save with the server in the office is damaged")
+
+
+func test_a_pc_of_the_office_does_not_get_a_server_case() -> void:
+	var s: GameState = _hall(1)
+	s.catalog.add(TestParts.server_case())
+	_add(s, Site.OFFICE)
+	_add(s, Site.HALL)
+	s.inventory.append("case_server")
+	var build: PcBuild = _build(s, Site.OFFICE)
+	build.place(s.catalog.find("case_server"))
+	check(s.rebuild_problem(s.machines[0].id, build).contains("server case"), "the PC of the office")
+	equal(s.rebuild_problem(s.machines[1].id, build), "", "the PC of the hall")
+
+
+func test_only_a_company_with_a_hall_gets_the_mail_about_a_server_card() -> void:
+	for has_hall: bool in [false, true]:
+		var s: GameState = _hall(1) if has_hall else _state()
+		s.catalog.add(TestParts.make("gpu", {"id": "gpu_server", "fans": 0, "launch": s.iso_date()}))
+		s._send_new_cards()
+		var mails: int = s.mailbox.mails().filter(func(mail: Dictionary) -> bool: return mail["key"] == "new_card").size()
+		equal(mails, 1 if has_hall else 0, "the mails with a hall: %s" % has_hall)
+
+
 func test_a_new_pc_has_a_place_while_the_hall_has_space() -> void:
 	var s: GameState = _hall(1)
 	for i: int in GameState.MAX_MACHINES:

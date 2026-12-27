@@ -330,6 +330,8 @@ func buy_problem(part_id: String) -> String:
 		return "The shop has no part with the id %s." % part_id
 	if not part.is_on_sale(iso_date()):
 		return "%s goes on sale on %s." % [part.name, _long_date(part.launch)]
+	if part.is_server() and not has_hall():
+		return "%s is a part for a server, and you have no hall." % part.name
 	if part.is_rack() and not has_office():
 		return "%s goes in a rack, and you have no rack." % part.name
 	if part.price > cash:
@@ -626,18 +628,28 @@ func assemble_problem(build: PcBuild, site_id: String = "") -> String:
 		return "The PC needs a rack case for the %s." % SiteKind.of(goal).title
 	if goal == Site.GARAGE and needs_rack(build):
 		return "A rack case needs a rack."
+	if goal != Site.HALL and needs_hall(build):
+		return "A server case is too long for the racks of the %s." % SiteKind.of(goal).title
 	var problem: String = full_garage_problem() if goal == Site.GARAGE else full_racks_problem(goal)
 	return problem if not problem.is_empty() else _parts_problem(build, inventory)
 
 
-## The place where a PC with these parts goes. The case decides it: a rack case goes to the office.
+## The place where a PC with these parts goes. The case decides it: a server case goes to the hall, and
+## a rack case goes to the office.
 static func place_of(build: PcBuild) -> String:
+	if needs_hall(build):
+		return Site.HALL
 	return Site.OFFICE if needs_rack(build) else Site.GARAGE
 
 
 ## True for a PC in a rack case. It can stand in each place that has racks.
 static func needs_rack(build: PcBuild) -> bool:
 	return build.parts_in("case").any(func(part: Part) -> bool: return part.is_rack())
+
+
+## True for a PC in a server case. Only the racks of the hall are deep enough for it.
+static func needs_hall(build: PcBuild) -> bool:
+	return build.parts_in("case").any(func(part: Part) -> bool: return part.is_server())
 
 
 ## Why no place of the company has space for one more PC, or an empty text.
@@ -733,6 +745,8 @@ func rebuild_problem(machine_id: int, build: PcBuild) -> String:
 	if needs_rack(build) != is_in_rack and not build.parts_in("case").is_empty():
 		return "%s stands in a rack, so it needs a rack case." % machine.name if is_in_rack \
 				else "%s stands on the shelf of the garage. A rack case needs a rack." % machine.name
+	if needs_hall(build) and machine.site_id != Site.HALL:
+		return "%s stands in the office. A server case is too long for its racks." % machine.name
 	return _parts_problem(build, _parts_for(machine))
 
 
@@ -1720,8 +1734,8 @@ func _offer_contract() -> void:
 		"type": "contract_offer", "customer": made.customer, "users": made.users, "quality": made.quality})
 
 
-## The users of the contracts that the racks serve now. `room` is the answer of `_racks_capacity`. The contracts come in their order, and one
-## that does not fit leaves its room to the next one.
+## The users of the contracts that the racks serve now. `room` is the answer of `_racks_capacity`. The
+## contracts come in their order, and one that does not fit leaves its room to the next one.
 func _contract_users_now(room: float) -> float:
 	var total: float = 0.0
 	for one: Contract in contracts:
@@ -2272,7 +2286,7 @@ func _send_story() -> void:
 func _send_new_cards() -> void:
 	var names: PackedStringArray = PackedStringArray()
 	var price: float = INF
-	for part: Part in catalog.of_type("gpu"):
+	for part: Part in (catalog.for_hall("gpu") if has_hall() else catalog.of_type("gpu")):
 		if part.launch == iso_date():
 			names.append(part.name)
 			price = minf(price, part.price)
@@ -2680,7 +2694,7 @@ func _is_placed() -> bool:
 				func(part: Part) -> bool: return part.id == machine.dead_part):
 			return false
 		var site: Site = find_site(machine.site_id)
-		if site == null or not needs_rack(machine.build):
+		if site == null or not needs_rack(machine.build) or (needs_hall(machine.build) and site.id != Site.HALL):
 			return false
 		if site.rack(machine.rack) == null or machine.slot < 1 or machine.slot > site.kind.rack_places \
 				or machine_at(machine.rack, machine.slot, site.id) != machine:
