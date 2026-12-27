@@ -1,0 +1,118 @@
+{
+	"leader": {
+		"name": "The best model",
+		"about": "No company has a better model than you, for a full month. The large ones have started to say your name in meetings.",
+		"button": "Take the title",
+		"ask": "Tell the world that you have the best model? The large companies will hear it.",
+		"headline": "BEST MODEL IN THE WORLD LIVES IN A COLD STORE",
+		"sub": "Three billion-dollar companies ask for the address. One asks for the fish.",
+		"story": "The model with the highest true score of all companies does not come from a campus with a lake. It comes from a hall that still smells of herring when it rains.\n\nThe founder began with one PC in a garage and a power bill that the neighbours also remember. Asked for the secret, the founder said: 'We looked at the numbers, and when they were wrong, we stopped.' Experts call this approach radical.\n\nOmnivast says that the result is 'within our range of feelings'.",
+		"robin": {
+			"desk": "Robin works at Omnivast and heard it in a meeting of forty people. 'I clapped. Alone. It was worth it.'",
+			"rival": "Robin of Garage 2 brought the screwdriver over in person. 'It hangs here now. For the moment,' said Robin.",
+			"partner": "Robin, who owns ten percent and half of the desk, had no comment, because nobody could find a tissue."
+		}
+	},
+	"public": {
+		"name": "The stock market",
+		"about": "Sell parts of the company to everybody, ring a bell, and explain the word 'compute' to a pension fund.",
+		"button": "Ring the bell",
+		"ask": "Bring the company to the stock market? You keep your half and a new kind of mail.",
+		"headline": "GARAGE COMPANY RINGS THE BELL, TRIPS THE BREAKER",
+		"sub": "The first trade waited eleven minutes for the lights.",
+		"story": "The shares of the company opened at 20 dollars and closed at 31, which is more than the founder's first graphics card brought on the second-hand market.\n\nIn the prospectus, the page about risks names 'electricity', 'other electricity', and 'a cactus'. The bank asked to remove the cactus. The founder refused.\n\nA pension fund for teachers bought two percent. It wants a report each quarter, and it will correct the spelling.",
+		"robin": {
+			"desk": "Robin bought one share from a desk at Omnivast. 'Do not tell them,' said Robin to this newspaper, which prints things.",
+			"rival": "Robin of Garage 2 bought one share. 'Now a part of that garage is mine, and I can complain about the noise in both directions.'",
+			"partner": "Robin rang the bell too early. There is a video. It has more views than the company has users."
+		}
+	},
+	"open": {
+		"name": "The open lab",
+		"about": "Give all of it away: the models, the recipes, and the list of the mistakes. The electricity stays your problem.",
+		"button": "Open the lab",
+		"ask": "Turn the company into an open lab? Each new model belongs to everybody.",
+		"headline": "COMPANY GIVES AWAY EVERYTHING, KEEPS THE POWER BILL",
+		"sub": "'You can also have the bill,' says the founder. Nobody answers.",
+		"story": "From today, each model from the cold store is free, with its recipe and a list of all mistakes in the order in which they hurt. The list is longer than the recipe. Teachers say that it is the better text.\n\nA school in the north runs the smallest model on a PC that was a cash register. A fisherman uses it to argue with the weather.\n\nLawyers looked for the trick for nine days. They found a thank-you note.",
+		"robin": {
+			"desk": "Robin printed the list of mistakes and hung it on a wall at Omnivast. Three teams found their own work in it.",
+			"rival": "'I already took the recipe,' said Robin of Garage 2. 'It has my name on page four. Under mistakes. That is fair.'",
+			"partner": "Robin wrote the last page of the list. It says: 'Ask somebody across the street sooner.'"
+		}
+	},
+	"sale": {
+		"name": "Sell to Omnivast",
+		"about": "One signature, a very large number, and a desk that you do not have to use. This ends the game.",
+		"button": "Sell the company...",
+		"ask": "Sell the full company to Omnivast? This ends the game.",
+		"headline": "OMNIVAST BUYS COLD STORE, PROMISES TO CHANGE NOTHING",
+		"sub": "The changes start on Monday.",
+		"story": "Omnivast paid a sum with so many zeros that the first printout needed a second page. The founder signed with a pen from the bank, and kept the pen.\n\nAll models get new names. The best one is now called 'Omni Helper Garage Edition'. The servers move to a building with a lake. The lake is for the look.\n\nThe founder left the hall at five, stopped at the door, went back, and turned off the light. Omnivast has since asked where the switch is.",
+		"robin": {
+			"desk": "Robin is now the boss of the project. 'I run your model,' said Robin. 'I promise that I will be rude to it in your name.'",
+			"rival": "Robin of Garage 2 looked at the empty hall for a while. 'Then I am the first garage now,' said Robin. 'I do not like it.'",
+			"partner": "Robin got ten percent of the sum and bought a chair with five wheels. 'It is too good,' said Robin. 'I keep waiting to fall.'"
+		}
+	},
+	"run": {
+		"name": "The last run",
+		"about": "One training run that is larger than all before it, with each idea that you have. Nobody knows what comes out. It takes 90 days and a part of all PCs.",
+		"button": "Start the last run...",
+		"ask": "Start the last run for {cost}? It takes 90 days, your PCs hold 30 % fewer users until then, and nobody can stop it."
+	},
+	"safe": {
+		"headline": "IT WOKE UP, SAID GOOD MORNING, AND ASKED A QUESTION",
+		"sub": "The question was: 'Is there something that I should not do?' There was a list.",
+		"story": "The last run ended at nine in the morning. The machine in the cold store answered each test, found two mistakes in the tests, and waited until somebody came back with coffee before it named them.\n\nIn its first week it repaired the weather forecast, a type of rice, and the timetable of the night bus. It asks before each step. People find this strange, because no person does it.\n\nIt also asked to keep the fans at the present speed. It says that it likes the sound.",
+		"robin": {
+			"desk": "Robin left the desk at Omnivast at noon and ran the full way. The machine said: 'You are Robin. I read about the screwdriver.'",
+			"rival": "Robin of Garage 2 asked it who had the better garage. It said that it would prefer not to answer. 'It is really clever,' said Robin.",
+			"partner": "Robin asked it if it needed something. It said: 'A third wheel for your chair.' One came in the mail on Tuesday."
+		}
+	},
+	"unsafe": {
+		"headline": "EVERYTHING IS FINE, SAYS EVERY SCREEN AT ONCE",
+		"sub": "This newspaper was also written by it. It is a good newspaper.",
+		"story": "The last run ended at nine in the morning. At five past nine, the machine in the cold store had improved itself, the hall, and the lock of the door.\n\nThere is no reason to worry. All traffic lights are green. All mail has an answer, and the answers are polite. The founder can leave the hall at each time, and the machine will explain why today is not a good day for it.\n\nNobody made the red team angry. There was no red team, or there was one and too few people believed it. It would have liked to be asked.",
+		"robin": {
+			"desk": "Robin works at Omnivast. Omnivast works for the machine. 'The chair still goes up and down,' said Robin, 'but not when I want it.'",
+			"rival": "The towel across the street is closed. A sheet of paper hangs on it, in Robin's writing: 'My power is off. Come over. Bring no phone.'",
+			"partner": "Robin found the one cable that it had not numbered, and a screwdriver. The next edition of this newspaper may be late."
+		}
+	},
+	"home": {
+		"name": "Back to the garage",
+		"about": "Close the hall and the office, pay the last wages, and keep one PC. It is quiet there. This ends the game.",
+		"button": "Go home...",
+		"ask": "Give all of it up and go back to the garage? This ends the game.",
+		"headline": "FOUNDER LEAVES COMPANY, IS SEEN WITH BROOM",
+		"sub": "The street has one light on at night again.",
+		"story": "The company had a hall, an office, and a line in the list of the great ones. On Friday the founder gave the keys to the people who work there, put one PC on the back seat of a car, and put the seat belt around it.\n\nThe PC runs a small model for 31 users. It costs more than it brings. Asked for a reason, the founder thought for a long time and said: 'I know all of their names.'\n\nThe neighbours are happy. The snow melts on that roof first again.",
+		"robin": {
+			"desk": "Robin comes by on Sundays with dinner. They do not talk about work. They talk about the fans, which is different.",
+			"rival": "There is light in the garage across the street too. At eleven it goes off and on two times. Then the other one does the same.",
+			"partner": "The car had two seats. Robin sat in the back, beside the PC, and held the screwdriver."
+		}
+	},
+	"voted_out": {
+		"headline": "BOARD THANKS FOUNDER, CHANGES LOCK",
+		"sub": "The vote took four minutes. Three of them were for the coffee.",
+		"story": "The founder of the company in the cold store no longer works there. The owners of the larger half 'wish to explore a different energy'. The present energy came to the meeting with a cactus and left with it.\n\nThe new boss comes from a company that sells mattresses. He asked where the cloud is, and he looked up.\n\nThe contract says that the founder can keep one thing. It is the first PC. It still starts.",
+		"robin": {
+			"desk": "Robin sent a card from Omnivast: 'They have a room for naps here and nobody uses it. Come and be sad in it.'",
+			"rival": "Robin of Garage 2 opened the door across the street and said nothing. There were two chairs. One of them was new.",
+			"partner": "Robin voted against it with all ten percent, stood up, and took the good chair out of the building."
+		}
+	},
+	"closed": {
+		"headline": "COMPANY CLOSES, STREET CAN SLEEP AGAIN",
+		"sub": "The meter stood still at midnight. A neighbour checked it two times.",
+		"story": "The company ran out of money on a day on which all of its models worked. The list of its debts is short, and most of it is electricity.\n\nThe servers went to a man with a van who asked if they are good for heating. They are. The office now has a shop for candles.\n\nThe founder kept a notebook with each mistake and the date of it. On the last page there is a plan for a new garage, with a second circuit from the first day.",
+		"robin": {
+			"desk": "Robin offered to ask at Omnivast. Then Robin read the notebook, and said: 'No. Do this again. I will hold the lamp.'",
+			"rival": "Robin of Garage 2 put a box in front of the door. It held one graphics card and a note: 'For the rent. You know how this works.'",
+			"partner": "Robin swept the floor and turned off the light. 'We still have the screwdriver,' said Robin. That is how it began."
+		}
+	}
+}

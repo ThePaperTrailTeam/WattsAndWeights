@@ -102,6 +102,60 @@ func test_the_ends_are_in_the_save() -> void:
 	equal(next.endings().ended, "safe", "a bad save changes nothing")
 
 
+func test_each_end_has_its_page() -> void:
+	var texts: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(EndingPage.FILE))
+	for id: String in Endings.ALL:
+		for part: String in ["headline", "sub", "story"]:
+			check(not str((texts[id] as Dictionary).get(part, "")).is_empty(), "%s: %s" % [id, part])
+		for choice: String in Story.CHOICES:
+			check(not str(texts[id]["robin"].get(choice, "")).is_empty(), "%s: Robin as %s" % [id, choice])
+	for id: String in Endings.LIST:
+		for part: String in ["name", "about", "button", "ask"]:
+			check(not str((texts[id] as Dictionary).get(part, "")).is_empty(), "%s: %s" % [id, part])
+
+
+func test_the_page_shows_the_company() -> void:
+	var s: GameState = _state()
+	s.story().choice = "partner"
+	s.endings().ended = "home"
+	var page: EndingPage = EndingPage.new()
+	page.open(s, "hall")
+	equal(page.headline.text, page.texts["home"]["headline"], "the headline")
+	equal(page.robin.text, page.texts["home"]["robin"]["partner"], "Robin")
+	check(not page.go_button.visible, "a final page")
+	s.endings().ended = "leader"
+	page.open(s, "hall")
+	check(page.go_button.visible, "the player can continue")
+	page.close()
+	check(not page.is_open() and not page.visible, "closed")
+	page.free()
+
+
+func test_the_program_shows_the_checks_and_asks_first() -> void:
+	var s: GameState = _state()
+	s.cash = Endings.HOME_CASH
+	var app: FutureApp = FutureApp.new()
+	var asked: Array[Callable] = []
+	app.asked.connect(func(_head: String, _text: String, _buttons: PackedStringArray, answer: Callable) -> void: asked.append(answer))
+	app.bind(s)
+	equal(app.list.rows.size(), Endings.LIST.size(), "each way")
+	check(app.do_button.disabled, "the best model is not ready")
+	app.list.select("run")
+	app._show_way()
+	equal(app.names.filter(func(label: Label) -> bool: return label.get_parent().visible).size(), 6, "the lines of the run")
+	app.list.select("home")
+	app._show_way()
+	equal(app.values[0].text, "$50,000 of $50,000", "the cash")
+	check(not app.do_button.disabled, "ready")
+	app.do_button.pressed.emit()
+	asked[0].call(1)
+	equal(s.endings().ended, "", "not today")
+	app.do_button.pressed.emit()
+	asked[1].call(0)
+	equal(s.endings().ended, "home", "the end")
+	app.free()
+
+
 func _state() -> GameState:
 	var s: GameState = GameState.create(Catalog.new(), 7)
 	TestParts.no_events(s)

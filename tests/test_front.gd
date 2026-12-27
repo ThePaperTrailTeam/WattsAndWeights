@@ -274,3 +274,42 @@ func test_the_button_of_the_window_saves_or_asks() -> void:
 	main.press_escape()
 	check(main.menu.is_open() and not main.menu.page.is_asking(), "one step back stays in the game")
 	_close(main)
+
+
+func test_the_newspaper_stops_the_time_until_the_player_continues() -> void:
+	var main: Main = _open()
+	main.advance(1.0)
+	main.state.endings()._end(main.state, "leader")
+	main.state._done()
+	main.advance(0.0)
+	check(main.ending.is_open(), "the page")
+	var hour: int = main.state.hour
+	main.set_speed(5)
+	main.advance(1.0)
+	equal(main.state.hour, hour, "no hour runs")
+	main.press_escape()
+	check(main.ending.is_open() and not main.menu.is_open(), "Esc does not close it")
+	main.ending.go_on_pressed.emit()
+	main.advance(0.0)
+	check(not main.ending.is_open(), "the game goes on")
+	main.set_speed(5)
+	main.advance(1.0)
+	check(main.state.hour > hour, "the hours run again")
+	_close(main)
+
+
+func test_the_last_page_comes_again_with_its_save() -> void:
+	var main: Main = _open()
+	main.state.endings()._end(main.state, "closed")
+	main.advance(0.0)
+	check(not main.ending.go_button.visible, "no way to continue")
+	main.ending.door_pressed.emit()
+	main.advance(0.0)
+	check(main.front.is_at_door() and not main.ending.is_open(), "the door")
+	equal(main.front.load_game(1), "", "the same game")
+	main.advance(0.0)
+	equal(main.ending.shown, "closed", "the page is there again")
+	equal(main.front.new_game(2), "", "a new game")
+	main.advance(0.0)
+	check(not main.ending.is_open(), "it has no page")
+	_close(main)

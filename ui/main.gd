@@ -34,7 +34,7 @@ const IMPORTANT: Array[String] = [
 	"breaker_tripped", "supply_overload", "training_done", "first_dollar", "cash_negative",
 	"office_tripped", "power_cut", "contract_offer", "contract_down", "copies_here", "api_slow",
 	"loan_late", "rival_letter", "person_unhappy", "person_offer", "research_done",
-	"water_leak", "share_offer", "share_missed", "rescue_start", "rescue_mom",
+	"last_run", "water_leak", "share_offer", "share_missed", "rescue_start", "rescue_mom",
 ]
 ## A dead part is important only for the first times. Later, the player knows it, and an office with
 ## many PCs would stop too often.
@@ -98,6 +98,8 @@ const NOTES: Dictionary[String, Array] = {
 	"rescue_start": ["The company closes on {until} without cash.", "Show the shares", "computer/shares"],
 	"rescue_done": ["The cash is above zero again.", "Go to the finances", "computer/finances"],
 	"rescue_mom": ["Your mother paid the bank.", "Read the mail", "computer/mail"],
+	"last_run": ["The last run ends on {until}.", "Show the future", "computer/future"],
+	"ending": ["You are in the newspaper.", "", ""],
 	"robin_choice": ["Robin has your answer.", "Read the mail", "computer/mail"],
 	"company_closed": ["The company is closed.", "", ""],
 	"copies_here": ["New servers in the hall: {count}.", "", ""],
@@ -148,6 +150,8 @@ var menu: MenuBoard
 var speed_sign: SpeedSign
 var key_hints: KeyHints
 var loading: LoadingScreen
+## The newspaper at an end of the story.
+var ending: EndingPage
 var sound: GameSound
 
 ## The texts have their own random numbers, so a text never changes the simulation.
@@ -259,11 +263,13 @@ func play(new_state: GameState, place: String = FIRST_SCENE) -> void:
 ## Moves the game by one frame of real time. `_process` calls it.
 func advance(delta: float) -> void:
 	var speed: int = clock.index
-	for hour: int in (0 if menu.is_open() or loading.is_waiting() or is_outside()
+	for hour: int in (0 if menu.is_open() or loading.is_waiting() or is_outside() or not state.endings().ended.is_empty()
 			else clock.advance(delta)):
 		state.step_hour()
-		if clock.index != speed:
+		if clock.index != speed or not state.endings().ended.is_empty():
 			break
+	_show_ending()
+	ending.advance(delta, not stage.is_moving() and stage.veil() <= 0.0)
 	# At 100x the state changes 240 times each second, but a screen draws one time each frame.
 	if _is_changed:
 		_refresh()
@@ -280,6 +286,36 @@ func advance(delta: float) -> void:
 			_end_save(GameFront.NO_SLOT)
 		else:
 			store.prepare(state)
+
+
+## The newspaper comes when the story has an end, also after a load. It needs the full room for its photo.
+func _show_ending() -> void:
+	var id: String = "" if is_outside() else state.endings().ended
+	if id == ending.shown:
+		return
+	if id.is_empty():
+		ending.close()
+		_show_signs()
+		return
+	if menu.is_open() or loading.is_waiting():
+		return
+	var room: String = "garage"
+	for place: String in ["hall", "office"]:
+		if id != "home" and _is_there(place):
+			room = place
+			break
+	if not can_leave():
+		return
+	if scene_name != room:
+		_open_scene(room, false)
+	ending.open(state, room)
+	_show_signs()
+
+
+func _on_go_on() -> void:
+	if state.endings().go_on(state).is_empty():
+		clock.select(0)
+		_sync_clock()
 
 
 ## Saves the game. An empty text on success, or the reason. The player sees a reason one time.
@@ -387,7 +423,7 @@ func _on_door_choice(id: String) -> void:
 
 ## The letters and the speed are for a player who stands in a room, not for one who sees it for the first time.
 func _show_signs() -> void:
-	key_hints.visible = not is_outside() and not stage.is_first_walk()
+	key_hints.visible = not is_outside() and not stage.is_first_walk() and not ending.is_open()
 	speed_sign.visible = key_hints.visible
 
 
@@ -587,7 +623,7 @@ func set_speed(index: int) -> void:
 
 ## Does the action of a key. False if the game does not use the key now.
 func handle_key(event: InputEventKey, is_writing: bool) -> bool:
-	if is_outside() or is_writing or not event.pressed or event.echo:
+	if is_outside() or ending.is_open() or is_writing or not event.pressed or event.echo:
 		return false
 	if event.ctrl_pressed or event.alt_pressed or event.meta_pressed:
 		return false
@@ -637,7 +673,7 @@ func _is_busy() -> bool:
 func press_escape() -> void:
 	if menu.is_open():
 		menu.go_back()
-	elif is_outside():
+	elif is_outside() or ending.is_open():
 		return
 	elif scene_name == home() and not scenes[scene_name].go_back():
 		open_menu()
@@ -809,6 +845,11 @@ func _make_screens() -> void:
 		stage.door_choices_on = not menu.is_open()
 		_use_size())
 	add_child(menu)
+	ending = EndingPage.new()
+	ending.go_on_pressed.connect(_on_go_on)
+	ending.door_pressed.connect(front.to_door)
+	add_child(ending)
+	move_child(ending, menu.get_index())
 	loading = LoadingScreen.new()
 	add_child(loading)
 	resized.connect(func() -> void: speed_sign.stand_at(scene_name))

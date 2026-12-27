@@ -44,6 +44,7 @@ var people: PeopleApp
 var research: ResearchApp
 var logbook: LogbookApp
 var shares: SharesApp
+var future: FutureApp
 var plans: PlansApp
 var api: ApiApp
 var bank: BankApp
@@ -136,6 +137,8 @@ func _init() -> void:
 	_add_app(logbook)
 	shares = SharesApp.new()
 	_add_app(shares)
+	future = FutureApp.new()
+	_add_app(future)
 	power = PowerApp.new()
 	power.ordered.connect(func() -> void: shopping.emit())
 	_add_app(power)
@@ -318,7 +321,7 @@ func _show_looks() -> void:
 func _use_items() -> void:
 	for app: OsApp in [network, contracts, people, research] as Array[OsApp]:
 		desktop.set_installed(app.app_id, _state.has_office())
-	for app: OsApp in [plans, api, power] as Array[OsApp]:
+	for app: OsApp in [plans, api, power, future] as Array[OsApp]:
 		desktop.set_installed(app.app_id, _state.has_hall())
 	desktop.set_installed(bank.app_id, _state.bank.is_offered)
 	desktop.set_installed(rivals.app_id, _state.earned >= 1.0)
