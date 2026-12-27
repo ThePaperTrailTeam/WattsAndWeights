@@ -159,7 +159,7 @@ func _glow_of(rack: int) -> Color:
 func _first_steps() -> Array[Callable]:
 	return [
 		_make_shell, _make_floor, _make_marks, _make_coolers, _make_store_things, _make_words, _make_window, _in_control.bind(_make_control_walls),
-		_in_control.bind(_make_counter), _in_control.bind(_make_control_computer), _make_bench, _make_bench_things, _make_bench_tools, _make_emergency, _make_lights,
+		_in_control.bind(_make_counter), _in_control.bind(_make_control_computer), _make_bench, _make_bench_things, _make_bench_tools, _make_wall_things, _make_emergency, _make_lights,
 	]
 
 
@@ -426,6 +426,34 @@ func _make_bench_tools() -> void:
 	var head: Vector3 = lamp.transform * Vector3(0.0, 0.72, -0.22)
 	_spot("power", head, head + Vector3(-0.12, -1.0, -0.12), WARM, 2.2, 60.0, 2.6, 0.05, self)
 	_omni("power", Vector3(bench.position.x + 0.1, top + 0.7, bench.get_center().z), Color(1.0, 0.93, 0.8), 0.4, 1.4, false, 0.0, self).light_specular = 0.2
+
+
+## The things at the walls of the hall that are always there.
+func _make_wall_things() -> void:
+	var room: AABB = HallLayout.ROOM
+	var b: WorldBatch = WorldBatch.new()
+	OfficeProps.extinguisher(b, Transform3D(Basis.IDENTITY, Vector3(1.6, 1.12, 0.0)))
+	OfficeProps.socket(b, Transform3D(Basis.IDENTITY, Vector3(1.6, 0.86, 0.0)))
+	OfficeProps.socket(b, WorldBatch.place(Vector3(room.end.x, 1.14, 2.7), Vector3(0.0, -90.0, 0.0)))
+	OfficeProps.door_mat(b, HallLayout.mat_place())
+	# Steel pipes hold the cables of the breaker box: one from the ceiling, and one to the racks.
+	var box: AABB = HallLayout.BREAKER
+	for index: int in 3:
+		var x: float = box.get_center().x - 0.12 + 0.1 * float(index)
+		b.rod(0.014, room.end.y - box.end.y, OfficeProps.zinc(), Vector3(x, (room.end.y + box.end.y) / 2.0, 0.03), Vector3.ZERO, 12)
+	b.rod(0.02, 2.6, OfficeProps.zinc(), Vector3(2.6, 0.76, 0.034), Vector3(0.0, 0.0, 90.0), 14)
+	b.rod(0.02, box.position.y - 0.76, OfficeProps.zinc(), Vector3(3.9 + 0.14, (box.position.y + 0.76) / 2.0, 0.034), Vector3.ZERO, 14)
+	b.box(Vector3(0.09, 0.09, 0.06), OfficeProps.zinc(), Vector3(4.04, 0.76, 0.034), 0.004)
+	b.box(Vector3(0.09, 0.09, 0.06), OfficeProps.zinc(), Vector3(1.3, 0.76, 0.034), 0.004)
+	for x: float in [1.7, 2.5, 3.3]:
+		b.box(Vector3(0.03, 0.07, 0.012), OfficeProps.chrome(), Vector3(x, 0.76, 0.05), 0.002)
+	# The sign above the bottle against fire, and the one of the breaker box.
+	b.box(Vector3(0.16, 0.16, 0.003), WorldMats.ink(Color(0.5, 0.03, 0.025)), Vector3(1.6, 1.84, 0.003), 0.001)
+	b.box(Vector3(0.2, 0.1, 0.003), WorldMats.ink(Color(0.72, 0.52, 0.04)), Vector3(4.21, 2.05, 0.003), 0.001)
+	b.node(self)
+	_print(self, "FIRE", Transform3D(Basis.IDENTITY, Vector3(1.6, 1.84, 0.0052)), 0.0009, Color(0.85, 0.83, 0.78))
+	_print(self, "MAIN BREAKER", Transform3D(Basis.IDENTITY, Vector3(4.21, 2.05, 0.0052)), 0.00036, Color(0.04, 0.04, 0.04))
+	_model("power_box_01", HallLayout.BREAKER.get_center())
 
 
 ## The emergency lamp has a battery. It shows the way to the breaker box when the power fails.
