@@ -29,6 +29,8 @@ const MAIL_FIELDS: Dictionary = {
 	"loan_offer": ["most", "rate", "months"],
 	"loan_late": ["payment", "fee", "until"],
 	"rival_letter": ["name", "cost", "until"],
+	"data_case": ["name", "source", "cost"],
+	"test_cheat": ["name", "score"],
 }
 const MAIL_VERSIONS: int = 4
 ## These mails come one time in a game, so one version is enough.

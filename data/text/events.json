@@ -718,5 +718,44 @@
 			"They want their mug back. You never had a mug.",
 			"A farewell cake came. It is one byte large."
 		]
+	},
+	"data_case": {
+		"fact": "A court looked at the training text of {name}. The source '{source}' cost you {cost} dollars, and people trust you less.",
+		"dry": [
+			"The text was free. The court explained the difference between free and yours.",
+			"Your defense was that everybody does it. The judge wrote down 'everybody'.",
+			"The case was short. The list of the people who wrote the text was not.",
+			"The model could name each author. This did not help."
+		],
+		"absurd": [
+			"One of the authors is 9 years old and wants a horse.",
+			"A cookie notice was a witness. The court had to accept it first."
+		]
+	},
+	"test_result": {
+		"fact": "{name} got {score} of 100 in the public test. The world knows your name a little better.",
+		"dry": [
+			"The test has 500 questions. Nobody asked who wrote them.",
+			"You are now a bar in a chart. The chart starts at 40, so all bars look brave.",
+			"A reporter called it a new era. It was the third one this week.",
+			"Three rivals said that tests are not important. They said it at the same time."
+		],
+		"absurd": [
+			"The model asked if it can keep the pencil.",
+			"Your mother printed the result. It is on the fridge, between two magnets."
+		]
+	},
+	"test_cheat": {
+		"fact": "People found out that {name} knew the questions of the public test. Many of them do not trust you any more.",
+		"dry": [
+			"The model answered question 214 before anybody asked it.",
+			"It got full points for a question with a spelling error. It had the same error.",
+			"You said that it was an accident. The file has the name 'test_answers_final'.",
+			"The result stays on the page. It has a small star now, and the star has a long text."
+		],
+		"absurd": [
+			"The model wrote its name on the answer sheet of a different model.",
+			"Even the cactus turned to the window."
+		]
 	}
 }

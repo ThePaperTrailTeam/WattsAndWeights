@@ -309,6 +309,14 @@ func products() -> Products:
 	return null
 
 
+## The cases about the text of a model, and the public tests.
+func claims() -> Claims:
+	for area: GameArea in areas:
+		if area is Claims:
+			return area
+	return null
+
+
 ## The product of the effects of all areas on one value of `EFFECTS`. It is 1.0 with no effect.
 func effect(key: String) -> float:
 	assert(EFFECTS.has(key), "no effect has the key %s" % key)

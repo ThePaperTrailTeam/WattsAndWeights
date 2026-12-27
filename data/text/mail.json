@@ -792,5 +792,49 @@
 			"subject": "Case number 1, 2, and 3",
 			"body": "Dear competitor,\n\nwe send this letter to all companies with a good model. It is a short list, and you are on it. Congratulations.\n\nAn agreement costs {cost} dollars, until {until}, in the Rivals program. It is about three days of your profit. We know this, because we asked for it.\n\nWith no agreement, the judge gets the case. Please bring your own chair.\n\nLegal Department of {name}"
 		}
+	],
+	"data_case": [
+		{
+			"from": "District Court, Room 4",
+			"subject": "The text of {name}",
+			"body": "Dear company,\n\nthe court looked at the text that your model learned from. A part of it came from this source: {source}.\n\nThe people who wrote it did not know about you. They know about you now.\n\nThe cost is {cost} dollars. We took it from your account, because you gave us the number in your own terms of use.\n\nThe case of this model is closed.\n\nDistrict Court, Room 4"
+		},
+		{
+			"from": "Hartmann, Hartmann and Pfeil",
+			"subject": "Our clients read your model",
+			"body": "Good morning,\n\nour clients asked {name} for a short story. It gave them one that they had written in 2011, with the same dog.\n\nThe source was: {source}. The agreement is {cost} dollars, and it is paid already.\n\nOur clients thank you for the interest in their dog.\n\nHartmann, Hartmann and Pfeil"
+		},
+		{
+			"from": "Office for Data and Other Worries",
+			"subject": "Result of our visit",
+			"body": "Hello,\n\nwe read the training text of {name}. All of it. Two of us need glasses now.\n\nIn the source '{source}' we found many things that do not belong to you. The fine is {cost} dollars.\n\nText with a contract, very old books, and human experts have no such problem. Our own forms do not have one either, but please do not train on them.\n\nOffice for Data and Other Worries"
+		},
+		{
+			"from": "The Writers' Union",
+			"subject": "About {name}",
+			"body": "Dear founder,\n\n1,204 of our members found themselves in your model. Some of them were happy. The others called us.\n\nThe judge agreed with the others. The cost is {cost} dollars, and the source was: {source}.\n\nEach member gets a part. It buys one coffee, without milk.\n\nThe Writers' Union"
+		}
+	],
+	"test_cheat": [
+		{
+			"from": "Public Test Team",
+			"subject": "{name} and question 214",
+			"body": "Hello,\n\nyour model got {score} of 100. We were happy for you. Then we changed the order of the answers, and it did not notice.\n\nWe told people about it. It seemed fair.\n\nYou can bring a new model at any time. Please bring it without our questions.\n\nPublic Test Team"
+		},
+		{
+			"from": "A former fan",
+			"subject": "I told my friends about you",
+			"body": "Hi,\n\nI showed the result of {name} to everybody at work. {score} of 100! Then I used it for a week.\n\nToday I read that it knew the questions. My desk is very quiet now.\n\nI do not want my money back. I want the week back.\n\nA former fan"
+		},
+		{
+			"from": "The Weekly Benchmark",
+			"subject": "Questions for our article",
+			"body": "Good morning,\n\nwe write about {name} and its {score} points. Our first question is: how? Our second question is: really?\n\nYou have time until yesterday to answer.\n\nThe article is already online. It has a photo of your garage door.\n\nThe Weekly Benchmark"
+		},
+		{
+			"from": "School Number 12",
+			"subject": "An invitation",
+			"body": "Dear company,\n\nwe teach our students not to learn the answers by heart. For this we need a good example, and you are in all the news.\n\nCan {name} visit us? It can tell the class how it got {score} points, and what happened later.\n\nThere is cake.\n\nSchool Number 12"
+		}
 	]
 }

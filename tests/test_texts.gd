@@ -54,6 +54,9 @@ const EVENT_FIELDS: Dictionary = {
 	"rival_won": ["name", "cost"],
 	"rival_lost": ["name", "cost"],
 	"rival_closed": ["name", "cost"],
+	"data_case": ["name", "source", "cost"],
+	"test_result": ["name", "score"],
+	"test_cheat": ["name", "score"],
 	"partner_end": ["name", "cost"],
 }
 const CHAT_RANGES: Array[String] = ["0", "20", "40", "60", "80"]

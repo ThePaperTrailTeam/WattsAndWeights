@@ -81,6 +81,8 @@ const NOTES: Dictionary[String, Array] = {
 	"rival_won": ["You won against {name}.", "Show the rivals", "computer/rivals"],
 	"rival_lost": ["You lost against {name}. It cost ${cost}.", "Show the rivals", "computer/rivals"],
 	"rival_closed": ["{name} is closed.", "Show the rivals", "computer/rivals"],
+	"data_case": ["A court looked at the text of {name}. It cost ${cost}.", "Show the models", "computer/models"],
+	"test_cheat": ["{name} knew the questions of the test.", "Show the models", "computer/models"],
 	"partner_end": ["The partnership with {name} is over.", "Show the rivals", "computer/rivals"],
 	"copies_here": ["New servers in the hall: {count}.", "", ""],
 }
