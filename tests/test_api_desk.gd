@@ -52,25 +52,25 @@ func test_it_opens_at_the_market_price() -> void:
 
 func test_answered_requests_bring_customers() -> void:
 	var desk: ApiDesk = _desk()
-	near(desk.next_reach(QUALITY, 1.0), 300.0 * (1.0 + ApiDesk.GROWTH), 0.01, "the market price")
+	near(desk.next_reach(QUALITY, 1.0), ApiDesk.START * (1.0 + ApiDesk.GROWTH), 0.01, "the market price")
 	desk.price = ApiDesk.market_price(QUALITY) * 0.8
-	near(desk.next_reach(QUALITY, 1.0), 300.0 * (1.0 + ApiDesk.GROWTH / 0.64), 0.01, "a low price brings them faster")
+	near(desk.next_reach(QUALITY, 1.0), ApiDesk.START * (1.0 + ApiDesk.GROWTH / 0.64), 0.01, "a low price brings them faster")
 	desk.price = ApiDesk.market_price(QUALITY) * 0.1
-	near(desk.next_reach(QUALITY, 1.0), 300.0 * (1.0 + ApiDesk.GROWTH * ApiDesk.FASTEST), 0.01, "but not faster than this")
-	desk.price = ApiDesk.market_price(QUALITY) * 1.25
-	near(desk.next_reach(QUALITY, 1.0), 300.0 * (1.0 + ApiDesk.GROWTH / 1.5625), 0.01, "a high price slower")
+	near(desk.next_reach(QUALITY, 1.0), ApiDesk.START * (1.0 + ApiDesk.GROWTH * ApiDesk.FASTEST), 0.01, "but not faster than this")
+	desk.price = ApiDesk.market_price(QUALITY) * 1.1
+	near(desk.next_reach(QUALITY, 1.0), ApiDesk.START * (1.0 + ApiDesk.GROWTH / 1.21), 0.01, "a high price slower")
 
 
 func test_requests_with_no_answer_stop_and_then_lose_customers() -> void:
 	var desk: ApiDesk = _desk()
-	near(desk.next_reach(QUALITY, 0.8), 300.0, 1e-9, "nobody new")
-	near(desk.next_reach(QUALITY, 0.5), 291.0, 1e-9, "they leave")
+	near(desk.next_reach(QUALITY, 0.8), ApiDesk.START, 1e-9, "nobody new")
+	near(desk.next_reach(QUALITY, 0.5), ApiDesk.START * 0.97, 1e-9, "they leave")
 	for hour: int in ApiDesk.DAY:
 		desk.record(hour, desk.demand(hour) * 0.5, 100.0, 1.0)
 	near(desk.answered(), 0.5, 1e-9, "half of the requests")
 	check(desk.end_day(QUALITY), "the first bad day tells the player")
 	check(not desk.end_day(QUALITY), "the second one does not")
-	check(desk.reach < 291.0, "but they go on leaving")
+	check(desk.reach < ApiDesk.START * 0.97, "but they go on leaving")
 
 
 func test_too_many_customers_for_the_price_go_away() -> void:

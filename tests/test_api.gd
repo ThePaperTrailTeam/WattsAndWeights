@@ -94,11 +94,12 @@ func test_it_pays_for_each_hour() -> void:
 
 
 func test_the_day_brings_new_customers() -> void:
-	var s: GameState = _open(2)
+	var s: GameState = _open(3)
+	s.api.reach = ApiDesk.START
 	var market: float = ApiDesk.market_price(60.0)
 	s.set_api_price(market)
 	_steps(s, 24)
-	near(s.api.reach, 300.0 * (1.0 + ApiDesk.GROWTH), 0.01, "after a day of good answers")
+	near(s.api.reach, ApiDesk.START * (1.0 + ApiDesk.GROWTH), 0.01, "after a day of good answers")
 	near(s.api.answered(), 1.0, 1e-9, "all requests")
 	check(s.api.served[ApiDesk.NOON] > s.api.served[2] * 4.0, "a hill and a hole")
 	check(s.daily_profit() == 0.0 or s.ledger.day_total(40, "api") > 0.0, "money")
@@ -212,6 +213,7 @@ func _open(servers: int) -> GameState:
 	for i: int in servers:
 		_add(s, Site.HALL)
 	equal(s.open_api(), "", "the API opens")
+	s.api.reach = 300.0
 	return s
 
 

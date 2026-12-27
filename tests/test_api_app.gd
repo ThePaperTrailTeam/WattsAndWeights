@@ -70,7 +70,7 @@ func test_the_player_sets_the_price() -> void:
 
 
 func test_the_values_of_a_day() -> void:
-	var s: GameState = _state(2)
+	var s: GameState = _state(3)
 	var app: ApiApp = _app(s)
 	equal(app.answered_label.text, "None yet", "before the first day")
 	s.open_api()
