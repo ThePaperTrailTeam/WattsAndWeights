@@ -788,6 +788,9 @@ Garage 2 carries the story. The friend can become a partner, a rival, or a warni
 - **A company can close.** It closes after six weeks with no money. In six test games, only Quickdraw closed,
   because it buys on credit. The richest company buys the cards of a closed one. Garage 2 never closes, and
   it waits when it is more than 4 points in front of the player.
+- **The power of its town** limits each company: 1,500 TFLOPS on the first day. This number grows by a quarter each year,
+  because new cards need less power. The best rival has a quality of about 78 in 2023. A full hall with one large
+  training run can go past it.
 - **The usual quality** is the mean of the open companies. A model near it has the usual users. In 2020, 32
   points below it is still usual. This number falls to 12 in 540 days. Each point after that takes 2.5 percent of
   the users, up to 40 percent. More than 12 points above it brings 2.5 percent for each point, up to 50 percent.
@@ -800,6 +803,8 @@ Garage 2 carries the story. The friend can become a partner, a rival, or a warni
   each company, a free plan, and an old model that everybody can load. The rivals learn from such a model.
 - **Fame and trust** go from 0 to 100, and a new company has 10 and 60. With fame 100, new users come 50
   percent faster. A company with the usual fame, trust, and quality has exactly the users of a game with no rivals.
+- **Users talk.** Without news, the fame goes to 10 for a company with up to 500 users, and to 30 more for each ten times
+  as many, up to 60. The free plan, the public test, open models, and events give the rest.
 - **The program Rivals** comes with the first dollar. It has the companies, the six groups of users, and the name of
   the player with the reason of each change.
 - **An old save** gets companies that are as old as its game.
