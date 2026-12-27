@@ -177,8 +177,24 @@ func test_the_rent_of_the_hall_is_a_cost_of_each_hour() -> void:
 	var s: GameState = _hall(1)
 	for i: int in 24:
 		s.step_hour()
-	near(s.ledger.day_total(0, "office"), -90.0 - SiteKind.HALL_RENT_PER_DAY, 0.0001, "$90 for the office, and the rent of the hall")
-	near(s.office_rent_per_hour(), (90.0 + SiteKind.HALL_RENT_PER_DAY) / 24.0, 0.0001, "the rate")
+	var first: float = SiteKind.HALL_RENT_PER_DAY + SiteKind.HALL_RACK_RENT_PER_DAY
+	near(s.ledger.day_total(0, "office"), -90.0 - first, 0.0001, "$90 for the office, and the rent of the hall with one rack")
+	near(s.office_rent_per_hour(), (90.0 + first) / 24.0, 0.0001, "the rate")
+
+
+func test_each_rack_of_the_hall_adds_to_its_rent() -> void:
+	var s: GameState = _hall(1)
+	for count: int in range(1, SiteKind.HALL_RACKS + 1):
+		if count > 1:
+			equal(s.buy_rack(Site.HALL), "", "one more rack")
+		near(s.find_site(Site.HALL).rent_per_day(), SiteKind.HALL_RENT_PER_DAY + SiteKind.HALL_RACK_RENT_PER_DAY * float(count), 0.0001, "%d racks" % count)
+	near(s.find_site(Site.HALL).rent_per_day(), 2000.0, 100.0, "a full hall")
+	equal(s.buy_rack(Site.OFFICE), "", "a rack of the office")
+	near(s.find_site(Site.OFFICE).rent_per_day(), 90.0, 0.0001, "the office has one rent")
+	near(s.find_site(Site.GARAGE).rent_per_day(), 0.0, 0.0001, "the garage has none")
+	# The rent comes from the racks, so a save has no value for it.
+	var again: GameState = GameState.from_dict(s.to_dict(), s.catalog)
+	near(again.office_rent_per_hour(), s.office_rent_per_hour(), 0.0001, "after the load")
 
 
 func test_a_rack_of_the_hall_has_four_network_cards() -> void:
@@ -198,7 +214,7 @@ func test_an_empty_hall_does_not_change_the_office() -> void:
 		both.step_hour()
 	var want: Dictionary = alone.to_dict()
 	var got: Dictionary = both.to_dict()
-	near(both.cash, alone.cash - SiteKind.HALL_RENT_PER_DAY * 100.0, 0.001, "only the rent is new")
+	near(both.cash, alone.cash - both.find_site(Site.HALL).rent_per_day() * 100.0, 0.001, "only the rent is new")
 	for key: String in want:
 		# The bank makes its offer with the hall, and the hall has its own power cuts with reports.
 		if not key in ["cash", "sites", "ledger", "mailbox", "bank", "incidents"]:

@@ -10,7 +10,10 @@ const HALL_RACK_PLACES: int = 4
 const HALL_LIMIT_W: float = 50000.0
 ## One 32 A circuit at 230 V for each rack. Four servers of 1,750 W leave 360 W.
 const HALL_RACK_LIMIT_W: float = 7360.0
-const HALL_RENT_PER_DAY: float = 2000.0
+## The rent of the building, and the rent that each rack adds. A company that comes with little profit pays
+## little, and a full hall pays $2,000 a day.
+const HALL_RENT_PER_DAY: float = 200.0
+const HALL_RACK_RENT_PER_DAY: float = 225.0
 ## The deposit, the first rack, and the first power line.
 const HALL_MOVE_PRICE: float = 60000.0
 ## A server of 1,750 W stays below `RoomPower.HOT_C` in a room of up to 28 degrees.
@@ -29,7 +32,9 @@ var rack_places: int = 0
 ## equipment of the garage adds to its limit.
 var limit_w: float = 0.0
 var rack_limit_w: float = 0.0
+## The rent of the place with no racks, and the rent that each rack adds.
 var rent_per_day: float = 0.0
+var rack_rent_per_day: float = 0.0
 ## The share that a rack takes from the heat of the watts of a PC, and the degrees that one watt adds to
 ## the room. The equipment and the items of the garage change its values.
 var rack_cut: float = 0.0
@@ -64,6 +69,7 @@ static func of(site_id: String) -> SiteKind:
 			made.limit_w = HALL_LIMIT_W
 			made.rack_limit_w = HALL_RACK_LIMIT_W
 			made.rent_per_day = HALL_RENT_PER_DAY
+			made.rack_rent_per_day = HALL_RACK_RENT_PER_DAY
 			made.rack_cut = HALL_RACK_CUT
 			made.c_per_watt = HALL_C_PER_WATT
 		_:

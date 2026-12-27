@@ -101,8 +101,12 @@ func limit_w() -> float:
 	return kind.limit_w if power == null else power.contract_w
 
 
+func rent_per_day() -> float:
+	return kind.rent_per_day + kind.rack_rent_per_day * float(racks.size())
+
+
 func rent_per_hour() -> float:
-	return kind.rent_per_day / 24.0
+	return rent_per_day() / 24.0
 
 
 ## The rack with this number, from 1. Null if there is none.
