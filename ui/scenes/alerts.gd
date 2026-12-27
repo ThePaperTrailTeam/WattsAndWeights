@@ -10,7 +10,7 @@ const LOAN_DAYS: int = 5
 ## One thing, and the place where the player can correct it.
 class Alert:
 	## `breaker`, `hot`, `cash`, `line`, `cut`, `dead`, `off`, `idle`, `contract`,
-	## `loan`, `delivery`, `generator`, `leak`, `second`, or `load`.
+	## `loan`, `letter`, `delivery`, `generator`, `leak`, `second`, or `load`.
 	var kind: String
 	## The machine of this alert, or 0.
 	var machine_id: int = 0
@@ -47,6 +47,10 @@ static func list(state: GameState) -> Array[Alert]:
 				"computer/models", "Go to the models", true))
 	if state.bank.has_loan():
 		_add_loan(found, state)
+	var rivals: Rivals = state.rivals()
+	if not rivals.letter_from.is_empty():
+		found.append(_make("letter", "The lawyers of %s want %s until %s." % [rivals.find(rivals.letter_from).company.name,
+				Money.text(rivals.letter_cost), GameState.date_of(rivals.letter_until)], "computer/rivals", "Show the letter", false))
 	if state.internet.is_out():
 		found.append(_make("line", InternetApp.state_text(state), "computer/internet", "Show the line", false))
 	# The office and the hall can have many PCs with no job, so the ones of a place share one line.

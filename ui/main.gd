@@ -33,7 +33,7 @@ const CARD_SEEN_SECONDS: float = 1.5
 const IMPORTANT: Array[String] = [
 	"breaker_tripped", "supply_overload", "training_done", "first_dollar", "cash_negative",
 	"office_tripped", "power_cut", "contract_offer", "contract_down", "copies_here", "api_slow",
-	"loan_late",
+	"loan_late", "rival_letter",
 	"water_leak",
 ]
 ## A dead part is important only for the first times. Later, the player knows it, and an office with
@@ -75,6 +75,13 @@ const NOTES: Dictionary[String, Array] = {
 	"leak_fixed": ["The water in the hall runs again.", "Show the power", "computer/power"],
 	"driver_letter": ["A lawyer wrote to you, very politely.", "Read the mail", "computer/mail"],
 	"hall_load": ["The hall uses {percent}% of its power.", "Show the power", "computer/power"],
+	"rival_war": ["{name} started a price war.", "Show the rivals", "computer/rivals"],
+	"rival_copy": ["{name} copied your product.", "Show the rivals", "computer/rivals"],
+	"rival_letter": ["The lawyers of {name} wrote to you.", "Show the letter", "computer/rivals"],
+	"rival_won": ["You won against {name}.", "Show the rivals", "computer/rivals"],
+	"rival_lost": ["You lost against {name}. It cost ${cost}.", "Show the rivals", "computer/rivals"],
+	"rival_closed": ["{name} is closed.", "Show the rivals", "computer/rivals"],
+	"partner_end": ["The partnership with {name} is over.", "Show the rivals", "computer/rivals"],
 	"copies_here": ["New servers in the hall: {count}.", "", ""],
 }
 

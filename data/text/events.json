@@ -627,5 +627,96 @@
 			"The meter turns so fast that it asked for a helmet.",
 			"The breaker sends its regards, and a date."
 		]
+	},
+	"rival_war": {
+		"fact": "{name} started a price war. For 21 days, users find a lower price fair.",
+		"dry": [
+			"The market calls this good news. The market does not pay your electricity.",
+			"They lose money on each user, and they plan to win with more users.",
+			"A price war has no smoke. It has a table with a column that gets smaller.",
+			"They said that it is for the people. The people said thank you and left."
+		],
+		"absurd": [
+			"Somebody put a price tag on the garage door. It says 'less'.",
+			"Your calculator asked for a day off."
+		]
+	},
+	"rival_copy": {
+		"fact": "{name} made a copy of your product. For 30 days, some users try it.",
+		"dry": [
+			"The copy has your button, your color, and your spelling error.",
+			"They call it a new idea. It is about four weeks old, and it is yours.",
+			"It is an honor to be copied. The honor pays nothing.",
+			"Their version needs an account, a phone, and a fridge."
+		],
+		"absurd": [
+			"The copy also has a sticky note on its monitor. Nobody there knows why.",
+			"They copied the noise of your fan. It is in the settings."
+		]
+	},
+	"rival_letter": {
+		"fact": "The lawyers of {name} want {cost} dollars for an agreement. You can answer until {until}.",
+		"dry": [
+			"The paper is very thick. That is the first argument.",
+			"They say that your model is too good. It is the nicest thing that they ever said.",
+			"The letter has 14 pages, and the number is on the last one.",
+			"You can pay, or you can meet a judge. The judge is free, at the start."
+		],
+		"absurd": [
+			"The envelope was sealed with wax. The wax has a logo, and the logo has a lawyer.",
+			"The cactus read the letter. It did not move, which is its legal advice."
+		]
+	},
+	"rival_won": {
+		"fact": "The judge read the case of {name} and sent it home. You pay nothing, and people trust you more.",
+		"dry": [
+			"The judge asked for one example. There was a long silence with a good suit in it.",
+			"Your defense was one page. It was mostly the date.",
+			"Their lawyers shook your hand and sent a bill to the wrong person.",
+			"Justice took an hour. Parking took two."
+		],
+		"absurd": [
+			"The judge asked if your model can write a birthday poem. It could.",
+			"The wooden hammer hit the table. Somewhere, a breaker tripped."
+		]
+	},
+	"rival_lost": {
+		"fact": "You lost the case against {name}. It cost {cost} dollars, and people trust you less.",
+		"dry": [
+			"The agreement was half of this. You know this now.",
+			"Your defense was good. It was about a different case.",
+			"The judge was kind about it, and then read the number.",
+			"Their lawyers were sorry. It is in the bill, under 'sorry'."
+		],
+		"absurd": [
+			"Your model was a witness. It said that it could not be sure of anything.",
+			"The judge has a subscription. It is the one of the other side."
+		]
+	},
+	"rival_closed": {
+		"fact": "{name} is closed. It had no more money.",
+		"dry": [
+			"The page now says 'an exciting new chapter'. The chapter is empty.",
+			"The cards go to the highest bidder. The chairs go to the staff.",
+			"They grew fast. They also did the other thing fast.",
+			"The founder starts a new company on Monday. It has the same slide."
+		],
+		"absurd": [
+			"Their office plant asks for a reference.",
+			"The last model answered one more question. The question was 'who pays for this'."
+		]
+	},
+	"partner_end": {
+		"fact": "The partnership with {name} is over. Its help ended today.",
+		"dry": [
+			"Both sides call it a success. Both sides wrote the text together.",
+			"The logo comes off your page. There is a clean square where it was.",
+			"You can ask them again. The price follows your profit.",
+			"Nobody was angry. It ended as the paper said that it would."
+		],
+		"absurd": [
+			"They want their mug back. You never had a mug.",
+			"A farewell cake came. It is one byte large."
+		]
 	}
 }

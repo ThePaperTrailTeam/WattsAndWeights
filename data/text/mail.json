@@ -770,5 +770,27 @@
 			"subject": "Full",
 			"body": "I looked through the window of the control room. All racks are full, and each one has a light on.\n\nIn 1961, my father filled this hall for the first time. He stood where your chair is, and he said: 'Now we need a larger one.' My mother did not speak to him for a week.\n\nI only want you to know how it starts.\n\nMaureen"
 		}
+	],
+	"rival_letter": [
+		{
+			"from": "Legal Department of {name}",
+			"subject": "Your model, our feelings",
+			"body": "Dear competitor,\n\nour experts looked at your model. It answers questions. Ours answers questions too. We do not believe in accidents.\n\nWe offer an agreement for {cost} dollars. Pay it in the Rivals program until {until}, and we never speak of this again.\n\nWith no payment, a judge decides. A judge can ask for two times as much, or for nothing. We have a favorite.\n\nLegal Department of {name}"
+		},
+		{
+			"from": "Legal Department of {name}",
+			"subject": "You used words. We also use words.",
+			"body": "Dear competitor,\n\nyour model writes sentences that begin with a capital letter. {name} did this first, and we have a picture of it.\n\nThe price of peace is {cost} dollars, until {until}. The key for it is in the Rivals program.\n\nAfter that day, we meet in court. You win a little more than half of such cases. We should not have written this, but the letter is printed now.\n\nLegal Department of {name}"
+		},
+		{
+			"from": "Legal Department of {name}",
+			"subject": "A friendly letter, with a deadline",
+			"body": "Dear competitor,\n\nwe admire your work. We admire it so much that we would like {cost} dollars.\n\nYou can pay in the Rivals program until {until}. You can also wait for the judge. If you lose, it costs two times as much, and people read about it. If you win, people read about that, and we would hate it.\n\nThis is not a threat. A threat has a red envelope.\n\nLegal Department of {name}"
+		},
+		{
+			"from": "Legal Department of {name}",
+			"subject": "Case number 1, 2, and 3",
+			"body": "Dear competitor,\n\nwe send this letter to all companies with a good model. It is a short list, and you are on it. Congratulations.\n\nAn agreement costs {cost} dollars, until {until}, in the Rivals program. It is about three days of your profit. We know this, because we asked for it.\n\nWith no agreement, the judge gets the case. Please bring your own chair.\n\nLegal Department of {name}"
+		}
 	]
 }

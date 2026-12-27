@@ -3,7 +3,7 @@ extends GameArea
 ## The other companies and the market that they share with the player. They decide one time each week, and all of
 ## their random numbers come from the seed of the game and the week, so a save needs no random stream.
 ## Events for the player: `rival_war`, `rival_copy`, `rival_letter`, `rival_won`,
-## `rival_lost`, `rival_closed`, `partner_end`. Each one has `name` and `cost`.
+## `rival_lost`, `rival_closed`, `partner_end`. Each one has `name` and `cost`, and the letter has `until`.
 
 const WEEK: int = 168
 const DAY: int = 24
@@ -315,6 +315,12 @@ func _act(state: GameState, luck: float) -> void:
 			_event(state, "rival_letter", one)
 
 
+## The lawyers write a letter.
+func mail(state: GameState, event: Dictionary) -> void:
+	if event["type"] == "rival_letter":
+		state.mailbox.add("rival_letter", {"name": event["name"], "cost": event["cost"], "until": event["until"]}, state.hour)
+
+
 ## A letter with no payment goes to a judge.
 func _judge(state: GameState) -> void:
 	var rival: Rival = find(letter_from)
@@ -337,7 +343,10 @@ func _first(fits: Callable) -> Rival:
 
 
 func _event(state: GameState, type: String, rival: Rival) -> void:
-	state._events.append({"type": type, "name": rival.company.name, "cost": roundi(letter_cost)})
+	var event: Dictionary = {"type": type, "name": rival.company.name, "cost": roundi(letter_cost)}
+	if type == "rival_letter":
+		event["until"] = GameState.date_of(letter_until)
+	state._events.append(event)
 
 
 func _write(state: GameState, kind: String, rival: Rival) -> void:

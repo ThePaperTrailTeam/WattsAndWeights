@@ -106,6 +106,22 @@ func test_a_letter_costs_money_or_goes_to_a_judge() -> void:
 	check(results.has("rival_won") and results.has("rival_lost"), "both can happen: %s" % str(results.keys()))
 
 
+func test_a_letter_comes_with_a_mail_and_an_alert() -> void:
+	var s: GameState = _state()
+	_model(s, 50.0)
+	s.release(s.models[-1].id)
+	s.hour = 200 * 24
+	s.rivals()._act(s, 0.9)
+	var event: Dictionary = s._events[-1]
+	equal([event["type"], event["cost"], event["until"]],
+			["rival_letter", roundi(Rivals.LEAST_LETTER), GameState.date_of(s.hour + Rivals.LETTER_DAYS * 24)], "the event")
+	MailRules._mail_event(s, event)
+	equal(s.mailbox.mails()[-1]["key"], "rival_letter", "the mail")
+	equal(Alerts.list(s).filter(func(one: Alerts.Alert) -> bool: return one.kind == "letter").size(), 1, "the alert")
+	_days(s, Rivals.LETTER_DAYS + 1)
+	equal(Alerts.list(s).filter(func(one: Alerts.Alert) -> bool: return one.kind == "letter").size(), 0, "no alert after the judge")
+
+
 func test_the_others_leave_a_new_garage_alone() -> void:
 	var s: GameState = _state()
 	var seen: Array[String] = []

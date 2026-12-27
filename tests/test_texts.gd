@@ -48,6 +48,13 @@ const EVENT_FIELDS: Dictionary = {
 	"water_leak": ["hours", "until", "cost"],
 	"leak_fixed": [],
 	"hall_load": ["percent", "kw"],
+	"rival_war": ["name", "cost"],
+	"rival_copy": ["name", "cost"],
+	"rival_letter": ["name", "cost", "until"],
+	"rival_won": ["name", "cost"],
+	"rival_lost": ["name", "cost"],
+	"rival_closed": ["name", "cost"],
+	"partner_end": ["name", "cost"],
 }
 const CHAT_RANGES: Array[String] = ["0", "20", "40", "60", "80"]
 const REPAIRS_FILE: String = "res://data/text/repairs.json"
