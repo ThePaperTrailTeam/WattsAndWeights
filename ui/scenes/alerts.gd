@@ -3,9 +3,14 @@ extends RefCounted
 ## The things that need attention now. The list comes from the state and not from events,
 ## so it is also correct after a load.
 
+## An alert tells about a payment of the loan this many days before it.
+const LOAN_DAYS: int = 5
+
+
 ## One thing, and the place where the player can correct it.
 class Alert:
-	## `breaker`, `hot`, `cash`, `line`, `cut`, `dead`, `off`, `idle`, `contract`, or `delivery`.
+	## `breaker`, `hot`, `cash`, `line`, `cut`, `dead`, `off`, `idle`, `contract`,
+	## `loan`, or `delivery`.
 	var kind: String
 	## The machine of this alert, or 0.
 	var machine_id: int = 0
@@ -37,6 +42,8 @@ static func list(state: GameState) -> Array[Alert]:
 	if state.cash < 0.0:
 		found.append(_make("cash", "The cash is below zero: %s." % UiKit.cash(state.cash),
 				"computer/models", "Go to the models", true))
+	if state.bank.has_loan():
+		_add_loan(found, state)
 	if state.internet.is_out():
 		found.append(_make("line", InternetApp.state_text(state), "computer/internet", "Show the line", false))
 	# The office and the hall can have many PCs with no job, so the ones of a place share one line.
@@ -85,6 +92,16 @@ static func _add_racks(found: Array[Alert], site: Site) -> void:
 		if not site.rack(number).breaker_on:
 			found.append(_make("breaker", "The breaker of rack %d in the %s is off." % [number, title],
 					site.id, action, true))
+
+
+## The next payment of the loan, in the days before it, if the cash of now is too small.
+static func _add_loan(found: Array[Alert], state: GameState) -> void:
+	var bill: float = state.bank.bill(state.bank.due).total()
+	if state.cash >= bill or (state.bank.missed == 0 and state.bank.due - state.hour > LOAN_DAYS * 24):
+		return
+	found.append(_make("loan", "The bank %s %s on %s. You need %s more." % [
+			"takes" if state.bank.missed == 0 else "tries again and takes", UiKit.money(bill),
+			GameState.date_of(state.bank.due), Money.missing(bill, state.cash)], "computer/bank", "Show the loan", false))
 
 
 ## All contracts with no service share one line.

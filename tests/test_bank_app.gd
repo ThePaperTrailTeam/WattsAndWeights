@@ -93,6 +93,23 @@ func test_a_missed_payment_shows() -> void:
 	app.free()
 
 
+func test_an_alert_tells_about_a_payment_that_the_cash_cannot_pay() -> void:
+	var s: GameState = _state(3000.0)
+	s.take_loan(50000.0)
+	var has_alert: Callable = func() -> bool:
+		return Alerts.list(s).any(func(a: Alerts.Alert) -> bool: return a.kind == "loan")
+	s.cash = 10.0
+	check(not has_alert.call(), "not a month before")
+	s.hour = s.bank.due - Alerts.LOAN_DAYS * 24
+	check(has_alert.call(), "some days before")
+	s.cash = 50000.0
+	check(not has_alert.call(), "not with enough cash")
+	s.cash = 0.0
+	s.hour = s.bank.due
+	s._step_bank()
+	check(has_alert.call(), "always after a missed payment")
+
+
 func _earn(s: GameState, profit: float) -> void:
 	s.ledger = Ledger.new()
 	for day: int in GameState.PROFIT_DAYS:
