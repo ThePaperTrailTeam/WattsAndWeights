@@ -114,5 +114,25 @@
 			"rival": "Robin of Garage 2 put a box in front of the door. It held one graphics card and a note: 'For the rent. You know how this works.'",
 			"partner": "Robin swept the floor and turned off the light. 'We still have the screwdriver,' said Robin. That is how it began."
 		}
+	},
+	"challenge_won": {
+		"headline": "FOUNDER WINS BET THAT NOBODY REMEMBERS MAKING",
+		"sub": "The other side of the bet asks if it was about a different company.",
+		"story": "The rule was simple, and it made no sense to anybody but the founder. The founder kept it all the same, and the numbers arrived before the date did.\n\nThe prize is the company itself, which the founder already had. A jury of one person voted for it without a discussion.\n\nWe asked what comes next. The founder looked at the meter, and then at the calendar, and said: 'The same thing, but with no date on it.'",
+		"robin": {
+			"desk": "Robin sent a cup with the word WINNER on it. The word before it was painted over.",
+			"rival": "Robin of Garage 2 says that the same bet took them one week less. There are no papers about that.",
+			"partner": "Robin made a medal from the fan of a dead card. It still turns."
+		}
+	},
+	"challenge_lost": {
+		"headline": "DATE ARRIVES ON TIME, COMPANY DOES NOT",
+		"sub": "'It was a very short year,' says the founder about a year of the usual length.",
+		"story": "The date was on the calendar from the first day, in red, with two lines below it. It came anyway.\n\nThe company did not reach its number. It came near enough to see it, and says that it is smaller than it looks from far away.\n\nNothing closes. The servers did not read the calendar, and they work today as they worked yesterday. The founder bought a new calendar. It has no red pen.",
+		"robin": {
+			"desk": "Robin wrote that Omnivast moves a date like this four times each year, and calls it a plan.",
+			"rival": "Robin of Garage 2 crossed the street to say nothing, stood there for a minute, and went back.",
+			"partner": "Robin turned the calendar to the wall. 'Now it is a poster,' said Robin."
+		}
 	}
 }

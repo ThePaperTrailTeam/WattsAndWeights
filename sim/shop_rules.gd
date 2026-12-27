@@ -20,6 +20,9 @@ static func buy_problem(state: GameState, part_id: String) -> String:
 		return "%s is a part for a server, and you have no hall." % part.name
 	if part.is_rack() and not state.has_office():
 		return "%s goes in a rack, and you have no rack." % part.name
+	var rule: String = state.rules().part_problem(part)
+	if not rule.is_empty():
+		return rule
 	if part.price > state.cash:
 		return state._price_text(part.name, part.price)
 	return ""

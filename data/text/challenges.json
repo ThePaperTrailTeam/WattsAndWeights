@@ -1,0 +1,22 @@
+{
+	"one_circuit": {
+		"name": "One circuit",
+		"about": "The landlord has one circuit for you, and one opinion. No second circuit, and no office. All of the company must fit behind one breaker."
+	},
+	"small_budget": {
+		"name": "Small budget",
+		"about": "You start with $500. The parts do not know this, and their prices do not care."
+	},
+	"sun": {
+		"name": "Only the sun",
+		"about": "Your power comes from panels on the roof. In June it is almost free. In December the sun works from home."
+	},
+	"shortage": {
+		"name": "Empty shelf",
+		"about": "It is the start of February 2021. Every shop says that the cards come next week. They said it last week too."
+	},
+	"serious_cards": {
+		"name": "Serious cards",
+		"about": "It is December 2021. You buy cards for work, and none for players: no GeForce, no Radeon RX, no Arc. Nobody in this building has fun."
+	}
+}

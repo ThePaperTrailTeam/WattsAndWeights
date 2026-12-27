@@ -50,7 +50,7 @@ func until() -> int:
 
 
 func step(state: GameState) -> void:
-	if state._story < LAST_MAIL:
+	if state._story < LAST_MAIL or not state.rules().has_story():
 		return
 	if asked == 0:
 		asked = maxi(state.hour, 1)

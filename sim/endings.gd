@@ -2,7 +2,7 @@ class_name Endings
 extends GameArea
 ## The ends of the story. With the hall, the player can choose one of `LIST` when its checks are done. The last run
 ## takes `RUN_DAYS` days, and it ends `safe` or `unsafe`. The board and a debt end a game with no choice.
-## After an end of `GOES_ON`, the player can continue the same company. The screen stops the time while `ended` has
+## `HouseRules` gives the ends of a challenge. After an end of `GOES_ON`, the player can continue the same company. The screen stops the time while `ended` has
 ## a text. Events: `ending` with `ending`; `last_run` with `cost` and `until`.
 
 const DAY: int = 24
@@ -10,8 +10,8 @@ const HOUR: int = 9
 ## The ends that the player chooses, in the order of the screen. `run` starts the last run.
 const LIST: Array[String] = ["leader", "public", "open", "sale", "run", "home"]
 ## All ends that a game can have.
-const ALL: Array[String] = ["leader", "public", "open", "sale", "safe", "unsafe", "home", "voted_out", "closed"]
-const GOES_ON: Array[String] = ["leader", "public", "open", "safe"]
+const ALL: Array[String] = ["leader", "public", "open", "sale", "safe", "unsafe", "home", "voted_out", "closed", "challenge_won", "challenge_lost"]
+const GOES_ON: Array[String] = ["leader", "public", "open", "safe", "challenge_won", "challenge_lost"]
 const TOP_DAYS: int = 30
 const LEADER_FAME: float = 70.0
 const LEADER_PROFIT: float = 10000.0

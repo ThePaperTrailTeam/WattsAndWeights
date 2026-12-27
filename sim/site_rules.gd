@@ -122,6 +122,8 @@ static func move_problem(state: GameState) -> String:
 		return "You have an office already."
 	if not state.is_office_offered:
 		return "Nobody offers you an office yet."
+	if not state.rules().move_problem().is_empty():
+		return state.rules().move_problem()
 	return ShopRules._price_problem(state, "The move", Site.MOVE_PRICE)
 
 

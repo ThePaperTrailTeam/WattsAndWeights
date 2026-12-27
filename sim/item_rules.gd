@@ -10,6 +10,9 @@ static func item_problem(state: GameState, id: String) -> String:
 		return "The store has no item with the id %s." % id
 	if state.items.has(id):
 		return "You already own %s." % item.name
+	var rule: String = state.rules().item_problem(id)
+	if not rule.is_empty():
+		return rule
 	# A free item is also there for a player with a debt.
 	if item.price > maxf(state.cash, 0.0):
 		return state._price_text(item.name, item.price)

@@ -108,6 +108,9 @@ func buy_problem(state: GameState, part_id: String) -> String:
 	if find(part_id) == null:
 		return "Somebody else bought it."
 	var part: Part = state.catalog.find(part_id)
+	var rule: String = state.rules().part_problem(part)
+	if not rule.is_empty():
+		return rule
 	return state._price_text(part.name, part.price) if part.price > state.cash else ""
 
 

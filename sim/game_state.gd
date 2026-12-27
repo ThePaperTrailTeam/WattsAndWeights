@@ -152,10 +152,10 @@ var _left_count: int = 0
 var _next_id: int = 1
 
 
-## `shop` has the items of the store, and `lines` has the internet lines. With null, these are the
+## `setup` is what the player selected, and null is the story. `shop` has the items of the store, and `lines` has the internet lines. With null, these are the
 ## items and the lines of the game.
 static func create(parts: Catalog, seed_value: int, shop: ItemCatalog = null,
-		lines: LineCatalog = null) -> GameState:
+		lines: LineCatalog = null, setup: GameSetup = null) -> GameState:
 	var state: GameState = GameState.new()
 	state.catalog = parts
 	state.item_catalog = ItemCatalog.standard() if shop == null else shop
@@ -166,6 +166,8 @@ static func create(parts: Catalog, seed_value: int, shop: ItemCatalog = null,
 	MailRules._send_story(state)
 	for area: GameArea in state.areas:
 		area.begin(state)
+	if setup != null:
+		state.rules().start(state, setup)
 	PriceCurve.update(state)
 	return state
 
@@ -410,6 +412,14 @@ func story() -> Story:
 func endings() -> Endings:
 	for area: GameArea in areas:
 		if area is Endings:
+			return area
+	return null
+
+
+## The rules that the player selected before the game.
+func rules() -> HouseRules:
+	for area: GameArea in areas:
+		if area is HouseRules:
 			return area
 	return null
 
