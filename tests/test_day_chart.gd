@@ -18,3 +18,20 @@ func test_the_chart_finds_its_hours() -> void:
 	chart.show_day(list, list, big, 13)
 	check(chart.highest() < 40.0, "a large room does not make the bars small")
 	chart.free()
+
+
+func test_the_chart_takes_other_words_and_units() -> void:
+	var chart: DayChart = DayChart.new()
+	chart.size = Vector2(DayChart.SIDE + DayChart.RIGHT + 240.0, 130.0)
+	chart.words = "All: %s kW, servers: %s kW, contract: %s kW"
+	chart.unit = 1000.0
+	var values: Array[PackedFloat64Array] = []
+	for value: float in [42000.0, 30000.0, 50000.0]:
+		var list: PackedFloat64Array = PackedFloat64Array()
+		list.resize(24)
+		list.fill(value)
+		values.append(list)
+	chart.show_day(values[0], values[1], values[2], 13)
+	equal(chart._get_tooltip(Vector2(DayChart.SIDE + 5.0, 10.0)),
+			"Today, 00:00\nAll: 42 kW, servers: 30 kW, contract: 50 kW", "kilowatts")
+	chart.free()

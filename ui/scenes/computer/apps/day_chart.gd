@@ -1,7 +1,8 @@
 class_name DayChart
 extends Control
-## The 24 hours of the API: one bar for each hour of the day, with the requests that got an answer below the
-## ones that got none. The line is the room of the hall. The hours after now are the ones of yesterday.
+## The 24 hours of a day: one bar for each hour, in two parts, and a line for the room. For the API, the lower
+## part is the requests that got an answer, the upper part is the ones that got none, and the line is the
+## room of the hall. The hours after now are the ones of yesterday.
 
 const SIDE: float = 58.0
 const RIGHT: float = 6.0
@@ -11,8 +12,15 @@ const FOOT: float = 20.0
 const LABEL_HOURS: int = 3
 ## The part of the color that a bar of yesterday keeps.
 const OLD: float = 0.45
-const EMPTY: String = "The first requests show here."
 
+## The text of a chart with no values.
+var empty: String = "The first requests show here."
+## The words for one hour, with the texts of its bar, of the lower part, and of the line.
+var words: String = "Wanted: %s users\nGot an answer: %s users\nRoom: %s users"
+## The number of a value on the chart is the value divided by this.
+var unit: float = 1.0
+## The color of the upper part of a bar. A color that nobody sees gives the one of a bad thing.
+var rest_color: Color = Color.TRANSPARENT
 var wanted: PackedFloat64Array = PackedFloat64Array()
 var served: PackedFloat64Array = PackedFloat64Array()
 var room: PackedFloat64Array = PackedFloat64Array()
@@ -57,9 +65,12 @@ func _get_tooltip(at: Vector2) -> String:
 	var hour: int = hour_at(at.x)
 	if hour < 0:
 		return ""
-	return "%s, %02d:00\nWanted: %s users\nGot an answer: %s users\nRoom: %s users" % [
-		"Today" if hour <= last_hour else "Yesterday", hour, UiKit.count(roundi(wanted[hour])),
-		UiKit.count(roundi(served[hour])), UiKit.count(roundi(room[hour]))]
+	return "%s, %02d:00\n" % ["Today" if hour <= last_hour else "Yesterday", hour] \
+			+ words % [_number(wanted[hour]), _number(served[hour]), _number(room[hour])]
+
+
+func _number(value: float) -> String:
+	return UiKit.count(roundi(value / unit))
 
 
 func _step() -> float:
@@ -70,10 +81,10 @@ func _draw() -> void:
 	get_theme_stylebox("panel", "Well").draw(get_canvas_item(), Rect2(Vector2.ZERO, size))
 	var text: Color = get_theme_color("font_color", "Label")
 	if ApiDesk.sum(wanted) <= 0.0:
-		draw_string(get_theme_font("font", "Label"), Vector2(0.0, size.y / 2.0), EMPTY,
+		draw_string(get_theme_font("font", "Label"), Vector2(0.0, size.y / 2.0), empty,
 				HORIZONTAL_ALIGNMENT_CENTER, size.x, TextSize.px(14), text)
 		return
-	var bad: Color = get_theme_color("font_color", "BadLabel")
+	var rest: Color = rest_color if rest_color.a > 0.0 else get_theme_color("font_color", "BadLabel")
 	var blue: Color = (get_theme_stylebox("selected", "Tree") as OsBevel).face
 	var font: Font = get_theme_font("font", "NumberLabel")
 	var small: int = TextSize.px(12)
@@ -83,7 +94,7 @@ func _draw() -> void:
 	var step: float = _step()
 	draw_rect(Rect2(SIDE, ground, size.x - SIDE - RIGHT, 1.0), text)
 	for part: float in [1.0, 0.5, 0.0]:
-		draw_string(font, Vector2(4.0, ground - high * part + 4.0), UiKit.count(roundi(most * part)),
+		draw_string(font, Vector2(4.0, ground - high * part + 4.0), _number(most * part),
 				HORIZONTAL_ALIGNMENT_RIGHT, SIDE - 10.0, small, text)
 	for hour: int in wanted.size():
 		var x: float = SIDE + float(hour) * step
@@ -92,7 +103,7 @@ func _draw() -> void:
 		var all: float = high * wanted[hour] / most
 		draw_rect(Rect2(x + 1.0, ground - good, step - 2.0, good), Color(blue, fade))
 		if all - good >= 0.5:
-			draw_rect(Rect2(x + 1.0, ground - all, step - 2.0, all - good), Color(bad, fade))
+			draw_rect(Rect2(x + 1.0, ground - all, step - 2.0, all - good), Color(rest, fade))
 		if hour % LABEL_HOURS == 0:
 			draw_string(font, Vector2(x, size.y - 5.0), "%02d" % hour, HORIZONTAL_ALIGNMENT_LEFT, -1.0, small, text)
 	for hour: int in wanted.size():
