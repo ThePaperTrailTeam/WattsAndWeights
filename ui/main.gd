@@ -223,9 +223,9 @@ func start() -> void:
 		stage.warm_up()
 
 
-## A new game with a random seed.
-func make_game() -> GameState:
-	return GameState.create(catalog, randi())
+## A new game with a random seed. `setup` is null for the story.
+func make_game(setup: GameSetup = null) -> GameState:
+	return GameState.create(catalog, randi(), null, null, setup)
 
 
 ## Shows a game, a new one or one from a save. The player is at `place`, or still in front of the

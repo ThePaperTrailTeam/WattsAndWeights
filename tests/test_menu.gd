@@ -201,6 +201,37 @@ func test_a_new_game_takes_the_first_empty_slot() -> void:
 	_close()
 
 
+func test_the_player_selects_the_kind_of_a_new_game() -> void:
+	_open()
+	_main.front.to_door()
+	_board.open_new_game()
+	check(_words().contains("$850"), "the story is first: " + _words())
+	_board.field.text = "Mine"
+	_board._on_changed("kind", GameSetup.CHALLENGE)
+	_board._on_changed("challenge", "sun")
+	equal(_board.field.text, "Mine", "the name stays")
+	check(_words().contains("Goal: a profit of $150 a day"), "the goal: " + _words())
+	_board.field.text = ""
+	_select("Start")
+	equal([_main.state.rules().challenge, _main.front.slots()[1].name], ["sun", "Only the sun"], "the challenge")
+	_main.front.to_door()
+	_board.open_new_game()
+	_board._on_changed("kind", GameSetup.SANDBOX)
+	_board._on_changed("year", 2022)
+	_board._on_changed("place", Site.OFFICE)
+	_board._on_changed("has_faults", false)
+	_select("Start")
+	equal([_main.state.iso_date(), _main.state.has_office(), _main.state.rules().has_faults], ["2022-01-01", true, false], "a free game")
+	_close()
+
+
+func test_each_challenge_has_its_words() -> void:
+	for id: String in HouseRules.CHALLENGES:
+		for part: String in ["name", "about"]:
+			check(NewGamePage.challenge_text(id, part) != id, "%s: %s" % [id, part])
+		check(NewGamePage.challenge_text(id, "name").length() <= SaveSlots.NAME_LETTERS, id)
+
+
 func test_with_five_full_slots_a_question_comes_before_a_replace() -> void:
 	_open()
 	for number: int in range(2, 6):

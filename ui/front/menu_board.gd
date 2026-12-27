@@ -322,7 +322,9 @@ func _new_in_page(info: SaveSlots.Info, values: Dictionary) -> void:
 		page.text("The new game goes into slot %d. Its name:" % info.number)
 	else:
 		page.text("The new game takes the place of %s in slot %d. Its name:" % [info.name, info.number])
-	_field(values.get("name", ""), "Garage %d" % info.number)
+	_field(values.get("name", ""), NewGamePage.name_of(NewGamePage.setup_of(values), info.number))
+	page.space(4.0)
+	NewGamePage.build(page, values)
 	_show_status()
 	page.space(8.0)
 	page.choice("start", "Start")
@@ -528,6 +530,11 @@ func _on_changed(id: String, value: Variant) -> void:
 	_drop_trial()
 	if not value is bool:
 		clicked.emit()
+	if page_id() == "new_in":
+		_path[-1]["name"] = field.text
+		_path[-1][id] = value
+		_again()
+		return
 	if options.use(id, value):
 		_again()
 
@@ -630,7 +637,11 @@ func _delete() -> void:
 func _new_game() -> void:
 	var name: String = _path[-1]["name"]
 	var is_empty: bool = front.slots()[_slot() - 1].is_empty
-	var problem: String = front.new_game(_slot(), name) if is_empty else front.replace_game(_slot(), name)
+	var setup: GameSetup = NewGamePage.setup_of(_path[-1])
+	if name.strip_edges().is_empty() and setup.kind != GameSetup.CAMPAIGN:
+		name = NewGamePage.name_of(setup, _slot())
+	var problem: String = front.new_game(_slot(), name, setup) if is_empty \
+			else front.replace_game(_slot(), name, setup)
 	if problem.is_empty():
 		close()
 	else:

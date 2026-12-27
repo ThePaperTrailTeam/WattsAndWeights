@@ -80,33 +80,33 @@ func continue_game() -> String:
 
 
 ## Starts a new game in an empty slot. The game in play is saved first. An empty name gives the
-## usual one.
-func new_game(number: int, name: String = "") -> String:
+## usual one. `setup` is null for the story.
+func new_game(number: int, name: String = "", setup: GameSetup = null) -> String:
 	if not SaveSlots.is_slot(number):
 		return "There is no slot %d." % number
 	if not _slots.look(number).is_empty:
 		return "Slot %d has a game. Delete it first." % number
-	return _start_new(number, name)
+	return _start_new(number, name, setup)
 
 
 ## Starts a new game in the place of a game. The old game goes away for ever, so the screen asks
 ## first. If the new game cannot save itself, the old one stays.
-func replace_game(number: int, name: String = "") -> String:
+func replace_game(number: int, name: String = "", setup: GameSetup = null) -> String:
 	if not SaveSlots.is_slot(number):
 		return "There is no slot %d." % number
 	if number == _slot and not _is_at_door:
 		return IN_PLAY
-	return _start_new(number, name)
+	return _start_new(number, name, setup)
 
 
-func _start_new(number: int, name: String) -> String:
+func _start_new(number: int, name: String, setup: GameSetup) -> String:
 	var was_empty: bool = _slots.look(number).is_empty
 	var problem: String = _save_before_change()
 	if not problem.is_empty():
 		return problem
 	# The first save comes before the player goes in, so a disk that is full changes nothing.
 	var store: SaveStore = _slots.store(number)
-	var state: GameState = _main.make_game()
+	var state: GameState = _main.make_game(setup)
 	problem = store.save(state)
 	if not problem.is_empty():
 		if was_empty:
