@@ -558,5 +558,70 @@
 		"specs": {
 			"size_gb": 4000
 		}
+	},
+	{
+		"id": "kingston_dc600m_480gb",
+		"type": "storage",
+		"name": "DC600M 480 GB",
+		"maker": "Kingston",
+		"launch": "2023-05-09",
+		"price": 92,
+		"watts": 1.6,
+		"source": "https://www.kingston.com/datasheets/SEDC600M_en.pdf",
+		"specs": {
+			"size_gb": 480
+		}
+	},
+	{
+		"id": "kingston_dc600m_960gb",
+		"type": "storage",
+		"name": "DC600M 960 GB",
+		"maker": "Kingston",
+		"launch": "2023-05-09",
+		"price": 140,
+		"watts": 1.6,
+		"source": "https://www.kingston.com/datasheets/SEDC600M_en.pdf",
+		"specs": {
+			"size_gb": 960
+		}
+	},
+	{
+		"id": "kingston_dc600m_1920gb",
+		"type": "storage",
+		"name": "DC600M 1.92 TB",
+		"maker": "Kingston",
+		"launch": "2023-05-09",
+		"price": 240,
+		"watts": 1.6,
+		"source": "https://www.kingston.com/datasheets/SEDC600M_en.pdf",
+		"specs": {
+			"size_gb": 1920
+		}
+	},
+	{
+		"id": "kingston_dc600m_3840gb",
+		"type": "storage",
+		"name": "DC600M 3.84 TB",
+		"maker": "Kingston",
+		"launch": "2023-05-09",
+		"price": 430,
+		"watts": 1.6,
+		"source": "https://www.kingston.com/datasheets/SEDC600M_en.pdf",
+		"specs": {
+			"size_gb": 3840
+		}
+	},
+	{
+		"id": "kingston_dc600m_7680gb",
+		"type": "storage",
+		"name": "DC600M 7.68 TB",
+		"maker": "Kingston",
+		"launch": "2023-05-09",
+		"price": 820,
+		"watts": 1.6,
+		"source": "https://www.kingston.com/datasheets/SEDC600M_en.pdf",
+		"specs": {
+			"size_gb": 7680
+		}
 	}
 ]
