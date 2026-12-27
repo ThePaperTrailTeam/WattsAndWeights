@@ -179,7 +179,7 @@ func _key(code: Key) -> InputEventKey:
 func test_the_game_starts_at_the_computer() -> void:
 	var main: Main = _open()
 	equal(main.scene_name, "computer", "the first scene")
-	equal(main.scenes.keys(), ["computer", "workshop", "rack", "office", "garage"], "the scenes")
+	equal(main.scenes.keys(), ["computer", "workshop", "rack", "office", "hall", "garage"], "the scenes")
 	equal(_computer(main).desktop.front(), "shop", "the shop is open")
 	_close(main)
 
