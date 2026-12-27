@@ -125,7 +125,7 @@ var is_hall_offered: bool = false
 var contracts: Array[Contract] = []
 ## The people of the office, in the order in which they came.
 var staff: Array[Staff.Person] = []
-## The server plans of the hall.
+## The server plans, and the copies that are on their way to the hall.
 var plan_book: PlanBook = PlanBook.new()
 ## What the player must know after a load, or an empty text.
 var load_notice: String = ""
@@ -193,7 +193,7 @@ func to_dict() -> Dictionary:
 		"next_offer": _next_offer, "offer_count": _offer_count,
 		"staff": staff.map(func(one: Staff.Person) -> Dictionary: return one.to_dict()),
 		"left_count": _left_count,
-		"plans": plan_book.plans_to_list(),
+		"plans": plan_book.plans_to_list(), "copy_orders": plan_book.orders_to_list(),
 		"machines": machines.map(_machine_to_dict),
 		"models": models.map(_model_to_dict),
 		"runs": runs.map(_run_to_dict),
@@ -685,7 +685,9 @@ func full_racks_problem(site_id: String = Site.OFFICE) -> String:
 		return _no_site(site_id)
 	if free_place(site_id).x > 0:
 		return ""
-	return "Each rack is full. The %s has places for %d machines." % [site.kind.title, site.racks.size() * site.kind.rack_places]
+	var held: int = plan_book.waiting() if site_id == Site.HALL else 0
+	return "Each rack is full. The %s has places for %d machines%s." % [site.kind.title, site.racks.size() * site.kind.rack_places,
+			"" if held == 0 else ", and your order holds %d of them" % held]
 
 
 func _no_site(site_id: String) -> String:
@@ -1353,6 +1355,7 @@ func step_hour() -> void:
 		_offer_hall()
 		_offer_contract()
 	_take_delivery()
+	_take_copies()
 	_step_internet()
 	_step_technician()
 	_step_faults()
@@ -1698,6 +1701,7 @@ func rename_plan(plan_id: int, name: String) -> String:
 	return _done()
 
 
+## The copies stay, and an order that is on its way still comes.
 func delete_plan(plan_id: int) -> String:
 	var plan: ServerPlan = plan_book.find(plan_id)
 	if plan == null:
@@ -1708,6 +1712,101 @@ func delete_plan(plan_id: int) -> String:
 
 func _no_plan(plan_id: int) -> String:
 	return "There is no plan with the number %d." % plan_id
+
+
+## A new PC with the parts of a plan, as it would stand in the hall. It is not one of `machines`.
+## Null if the game does not have a part of the plan.
+func sample_of(plan: ServerPlan) -> Machine:
+	var build: PcBuild = _build_from(plan.part_ids, catalog)
+	if build == null:
+		return null
+	var machine: Machine = Machine.new()
+	machine.name = plan.name
+	machine.build = build
+	machine.site_id = Site.HALL
+	machine.idle_buff = buff("idle_watts")
+	_set_heat_cut(machine)
+	return machine
+
+
+## The free places of the hall for copies: the rack and the slot, both from 1.
+func free_places() -> Array[Vector2i]:
+	var found: Array[Vector2i] = []
+	var hall: Site = find_site(Site.HALL)
+	for rack: int in (0 if hall == null else hall.racks.size()):
+		for slot: int in hall.kind.rack_places:
+			if machine_at(rack + 1, slot + 1, Site.HALL) == null and not plan_book.holds(rack + 1, slot + 1):
+				found.append(Vector2i(rack + 1, slot + 1))
+	return found
+
+
+## Why the player cannot order this many copies of a plan now, or an empty text.
+func order_copies_problem(plan_id: int, count: int) -> String:
+	var plan: ServerPlan = plan_book.find(plan_id)
+	if plan == null:
+		return _no_plan(plan_id)
+	if count < 1:
+		return "Order one copy or more."
+	var build: PcBuild = _build_from(plan.part_ids, catalog)
+	if build == null:
+		return "The shop does not have all parts of %s any more." % plan.name
+	for part: Part in build.all_parts():
+		if not part.is_on_sale(iso_date()):
+			return "%s goes on sale on %s." % [part.name, _long_date(part.launch)]
+	var free: int = free_places().size()
+	if count > free:
+		var full: String = full_racks_problem(Site.HALL)
+		return full if not full.is_empty() else "The hall has %d free %s. Order fewer copies, or buy a rack." % [
+			free, "place" if free == 1 else "places"]
+	var sum: float = PlanBook.copy_price(build) * float(count)
+	return _price_text("One copy" if count == 1 else "The order of %d copies" % count, sum) if sum > cash else ""
+
+
+## The money leaves now. The copies come in two days, and until then they hold their places.
+func order_copies(plan_id: int, count: int) -> String:
+	var problem: String = order_copies_problem(plan_id, count)
+	if not problem.is_empty():
+		return problem
+	var plan: ServerPlan = plan_book.find(plan_id)
+	var order: CopyOrder = CopyOrder.new()
+	order.plan_name = plan.name
+	order.part_ids = plan.part_ids.duplicate()
+	order.places = free_places().slice(0, count)
+	order.first_number = plan.ordered + 1
+	order.hour = PlanBook.delivery_hour(hour)
+	order.paid = PlanBook.copy_price(_build_from(plan.part_ids, catalog)) * float(count)
+	plan.ordered += count
+	plan_book.orders.append(order)
+	_pay("parts", -order.paid)
+	return _done()
+
+
+## Puts the copies that arrive in this hour into their places. They are on, with no job.
+func _take_copies() -> void:
+	var has_new: bool = false
+	while not plan_book.orders.is_empty() and plan_book.orders[0].hour <= hour:
+		var order: CopyOrder = plan_book.orders.pop_front()
+		var ids: Array[int] = []
+		for index: int in order.places.size():
+			var machine: Machine = Machine.new()
+			machine.id = _take_id()
+			machine.name = order.name_of(index)
+			machine.build = _build_from(order.part_ids, catalog)
+			machine.site_id = Site.HALL
+			machine.rack = order.places[index].x
+			machine.slot = order.places[index].y
+			machine.is_on = has_power(machine)
+			machine.idle_buff = buff("idle_watts")
+			_set_heat_cut(machine)
+			machines.append(machine)
+			ids.append(machine.id)
+		_events.append({
+			"type": "copies_here", "site": Site.HALL, "name": order.plan_name, "count": ids.size(),
+			"rack": order.places[0].x, "machine_ids": ids})
+		has_new = true
+	if has_new:
+		_set_rates(_all_watts(), _user_limit())
+		_check_goals()
 
 
 # ---------------------------------------------------------------- the contracts
@@ -1995,7 +2094,8 @@ func free_place(site_id: String = Site.OFFICE) -> Vector2i:
 	var site: Site = find_site(site_id)
 	for rack: int in (0 if site == null else site.racks.size()):
 		for slot: int in site.kind.rack_places:
-			if machine_at(rack + 1, slot + 1, site_id) == null:
+			if machine_at(rack + 1, slot + 1, site_id) == null \
+					and not (site_id == Site.HALL and plan_book.holds(rack + 1, slot + 1)):
 				return Vector2i(rack + 1, slot + 1)
 	return Vector2i.ZERO
 
@@ -2631,11 +2731,13 @@ func _read_items(d: Dictionary, read: Reader) -> void:
 		active[kind] = read.text(looks, kind)
 
 
-## The plans of a save. A plan that is damaged goes away.
+## The plans and the orders of a save. An order that cannot come gives its money back.
 func _read_plans(d: Dictionary) -> void:
-	plan_book = PlanBook.from_lists(d.get("plans"), self)
+	plan_book = PlanBook.from_lists(d.get("plans"), d.get("copy_orders"), self)
 	if plan_book.lost_text.is_empty():
 		return
+	if plan_book.lost_money > 0.0:
+		_pay("parts", plan_book.lost_money)
 	load_notice = (load_notice + " " + plan_book.lost_text).strip_edges()
 
 

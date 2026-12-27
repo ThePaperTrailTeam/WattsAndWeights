@@ -1,5 +1,13 @@
 extends TestCase
-## The server plans of the hall.
+## The server plans of the hall, and the copies that the player orders from them.
+
+## The hour of the first order: 10:00 on the first day of the test.
+const ORDER_HOUR: int = 40 * 24 + 10
+## All parts of the server of `_ids`. Each default part costs $100.
+const PARTS_PRICE: float = 800.0
+
+var _events: Array[Dictionary] = []
+
 
 func test_a_plan_needs_a_hall() -> void:
 	var s: GameState = _state()
@@ -55,11 +63,123 @@ func test_a_plan_gets_a_new_name() -> void:
 	check(not s.rename_plan(999, "X").is_empty() and not s.delete_plan(999).is_empty(), "no such plan")
 
 
-func test_a_save_keeps_the_plans() -> void:
+func test_copies_come_on_the_second_morning() -> void:
+	var s: GameState = _hall(2)
+	var id: int = _plan(s)
+	var cash: float = s.cash
+	equal(s.order_copies(id, 5), "", "an order")
+	equal(cash - s.cash, 5.0 * (PARTS_PRICE + PlanBook.BUILD_FEE), "the money leaves now")
+	equal(s.plan_book.orders[0].hour, 42 * 24 + 8, "two days later, at 08:00")
+	equal([s.machines.size(), s.plan_book.waiting()], [0, 5], "nothing stands there")
+	_go_to(s, 42 * 24 + 7)
+	equal(s.machines.size(), 0, "not at 07:00")
+	s.step_hour()
+	equal([s.machines.size(), s.plan_book.orders.size()], [5, 0], "all are there")
+	for i: int in 5:
+		var machine: Machine = s.machines[i]
+		equal([machine.name, machine.site_id, machine.rack, machine.slot],
+				["Bertha %d" % (i + 1), Site.HALL, i / 4 + 1, i % 4 + 1], "copy %d" % i)
+		check(machine.is_on and machine.job == Machine.Job.IDLE and machine.build.can_start(), "it is on and free")
+	var events: Array[Dictionary] = _events.filter(func(e: Dictionary) -> bool: return e["type"] == "copies_here")
+	equal(events.size(), 1, "one event")
+	equal([events[0]["name"], events[0]["count"], events[0]["machine_ids"].size()], ["Bertha", 5, 5], "its values")
+	equal(s.order_copies(id, 1), "", "one more")
+	_go_to(s, 44 * 24 + 8)
+	equal(s.machines[5].name, "Bertha 6", "the numbers go on")
+
+
+func test_the_parts_of_the_inventory_stay() -> void:
 	var s: GameState = _hall(1)
-	_plan(s)
+	var id: int = _plan(s)
+	_give_parts(s)
+	var before: Array[String] = s.inventory.duplicate()
+	s.order_copies(id, 1)
+	_go_to(s, 42 * 24 + 8)
+	equal(s.inventory, before, "the inventory")
+
+
+func test_an_order_says_why_it_cannot_go() -> void:
+	var s: GameState = _hall(1)
+	var id: int = _plan(s)
+	check(not s.order_copies(999, 1).is_empty(), "no plan")
+	check(not s.order_copies(id, 0).is_empty() and not s.order_copies(id, -4).is_empty(), "no copy")
+	check(s.order_copies(id, 5).contains("4 free places"), "too few places: " + s.order_copies(id, 5))
+	s.cash = 2.0 * (PARTS_PRICE + PlanBook.BUILD_FEE) - 1.0
+	check(s.order_copies(id, 2).contains("$"), "too little money: " + s.order_copies(id, 2))
+	equal([s.plan_book.orders.size(), s.plan_book.plans[0].ordered], [0, 0], "a refused order changes nothing")
+	equal(s.order_copies(id, 1), "", "one copy")
+	s.cash = 1000000.0
+	s.catalog.add(TestParts.make("gpu", {"id": "gpu_late", "name": "Late card", "launch": "2090-01-31"}))
+	s.save_plan(_build(s, "case_rack", "gpu_late"), "Late")
+	check(s.order_copies(s.plan_book.plans[1].id, 1).contains("Late card goes on sale"), "a part of the future")
+
+
+func test_an_order_holds_its_places() -> void:
+	var s: GameState = _hall(1)
+	var id: int = _plan(s)
+	_add(s)
+	s.order_copies(id, 2)
+	equal(s.free_place(Site.HALL), Vector2i(1, 4), "the first free place")
+	_add(s)
+	equal([s.machines[1].rack, s.machines[1].slot], [1, 4], "a PC does not take a held place")
+	check(s.full_racks_problem(Site.HALL).contains("your order holds 2"), "full: " + s.full_racks_problem(Site.HALL))
+	_give_parts(s)
+	check(not s.assemble(_build(s), "PC", Site.HALL).is_empty(), "no place for one more")
+	check(not s.order_copies(id, 1).is_empty(), "and for no copy")
+	_go_to(s, 42 * 24 + 8)
+	equal(s.machines.size(), 4, "all stand there")
+	equal([s.machines[2].slot, s.machines[3].slot], [2, 3], "at their places")
+
+
+## Between the order and the delivery the player buys a rack, deletes the plan, and loses the money.
+func test_an_order_does_not_change_after_it_is_paid() -> void:
+	var s: GameState = _hall(1)
+	var id: int = _plan(s)
+	s.order_copies(id, 3)
+	equal(s.buy_rack(Site.HALL), "", "one more rack")
+	s.rename_plan(id, "Gertrud")
+	s.delete_plan(id)
+	s.cash = -500.0
+	_go_to(s, 42 * 24 + 8)
+	equal(s.machines.size(), 3, "the copies come")
+	equal([s.machines[0].name, s.machines[2].rack, s.machines[2].slot], ["Bertha 1", 1, 3], "as they were ordered")
+
+
+func test_two_orders_come_on_their_own_days() -> void:
+	var s: GameState = _hall(2)
+	var id: int = _plan(s)
+	s.order_copies(id, 1)
+	_go_to(s, ORDER_HOUR + 24)
+	s.order_copies(id, 2)
+	_go_to(s, 42 * 24 + 8)
+	equal(s.machines.size(), 1, "the first order")
+	_go_to(s, 43 * 24 + 8)
+	equal(s.machines.map(func(m: Machine) -> String: return m.name), ["Bertha 1", "Bertha 2", "Bertha 3"], "all")
+
+
+func test_copies_are_off_while_the_breaker_is_open() -> void:
+	var s: GameState = _hall(1)
+	var id: int = _plan(s)
+	s.order_copies(id, 1)
+	_go_to(s, 42 * 24 + 7)
+	s.find_site(Site.HALL).racks[0].breaker_on = false
+	s.step_hour()
+	check(not s.machines[0].is_on, "no power in the rack")
+
+
+func test_a_save_keeps_plans_and_orders() -> void:
+	var s: GameState = _hall(2)
+	var id: int = _plan(s)
+	s.order_copies(id, 3)
 	var again: GameState = _read(s, s.to_dict())
-	equal(JSON.stringify(again.to_dict()["plans"]) if again else "", JSON.stringify(s.to_dict()["plans"]), "the plans")
+	if again == null:
+		check(false, "the save opens")
+		return
+	for key: String in ["plans", "copy_orders", "next_id", "cash"]:
+		equal(JSON.stringify(again.to_dict()[key]), JSON.stringify(s.to_dict()[key]), key)
+	equal(again.load_notice, "", "no notice")
+	_go_to(again, 42 * 24 + 8)
+	equal(again.machines.size(), 3, "the copies come after a load")
 
 
 func test_a_damaged_plan_does_not_damage_the_save() -> void:
@@ -75,7 +195,29 @@ func test_a_damaged_plan_does_not_damage_the_save() -> void:
 	for value: Variant in [null, 7, "text", [3]]:
 		var saved: Dictionary = s.to_dict()
 		saved["plans"] = value
+		saved["copy_orders"] = value
 		check(_read(s, saved) != null, "a list with the wrong type: %s" % [value])
+
+
+func test_an_order_that_cannot_come_gives_its_money_back() -> void:
+	var s: GameState = _hall(1)
+	var id: int = _plan(s)
+	_add(s)
+	s.order_copies(id, 2)
+	var paid: float = s.plan_book.orders[0].paid
+	for change: Dictionary in [{"parts": ["gone"]}, {"places": [[1, 1], [1, 2]]}, {"places": [[1, 2], [1, 2]]},
+			{"places": [[1, 5]]}, {"places": [[9, 1]]}, {"hour": 1}, {"hour": 90 * 24 + 8}]:
+		var saved: Dictionary = s.to_dict()
+		saved["copy_orders"][0].merge(change, true)
+		var again: GameState = _read(s, saved)
+		check(again != null and again.plan_book.orders.is_empty(), "the order goes: %s" % change)
+		equal(again.cash if again else 0.0, s.cash + paid, "the money: %s" % change)
+		check(again != null and again.load_notice.contains(Money.text(paid)), "a notice: %s" % change)
+	for change: Dictionary in [{"places": []}, {"places": [[1]]}, {"places": [["a", 2]]}, {"paid": -5.0}, {"name": ""}]:
+		var saved: Dictionary = s.to_dict()
+		saved["copy_orders"][0].merge(change, true)
+		var again: GameState = _read(s, saved)
+		check(again != null and again.plan_book.orders.is_empty(), "a damaged order goes: %s" % change)
 
 
 # ---------------------------------------------------------------- helpers
@@ -88,7 +230,8 @@ func _state() -> GameState:
 	parts.add(TestParts.make("gpu", {"id": "gpu_big", "watts": 150}))
 	var s: GameState = GameState.create(parts, 7, ItemCatalog.new(), TestLines.unlimited())
 	s.cash = 1000000.0
-	s.hour = 40 * 24 + 10
+	s.hour = ORDER_HOUR
+	s.happened.connect(func(event: Dictionary) -> void: _events.append(event))
 	return s
 
 
@@ -123,6 +266,11 @@ func _add(s: GameState) -> Machine:
 	_give_parts(s)
 	equal(s.assemble(_build(s), "PC", Site.HALL), "", "a server")
 	return s.machines[-1]
+
+
+func _go_to(s: GameState, hour: int) -> void:
+	while s.hour < hour:
+		s.step_hour()
 
 
 ## The state as a file gives it: JSON has only floats.

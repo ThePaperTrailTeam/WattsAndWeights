@@ -274,8 +274,9 @@ func _read_values(file: String) -> Dictionary:
 	if not values.has("hall_offered"):
 		values["hall_offered"] = false
 	# They are also older than the server plans.
-	if not values.has("plans"):
-		values["plans"] = []
+	for key: String in ["plans", "copy_orders"]:
+		if not values.has(key):
+			values[key] = []
 	_version = int(version)
 	var time: Variant = parser.data.get("saved_at")
 	_saved_at = int(time) if time is float and time > 0.0 else 0

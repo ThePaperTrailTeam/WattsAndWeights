@@ -1,13 +1,22 @@
 class_name PlanBook
 extends RefCounted
-## The server plans of the company. `GameState` has the
+## The server plans of the company, and the copies that are on their way to the hall. `GameState` has the
 ## commands, and this class has their rules. It changes no money and no machine.
 
 const MAX_PLANS: int = 8
+## What the builder gets for each copy: a day of work, a test, and the way to the rack. It is much less than
+## the parts of a server, so the player pays for the clicks that a copy saves, and not for a different server.
+const BUILD_FEE: float = 250.0
+## The copies come on the morning of this day after the order. A part comes one day after it.
+const DELIVERY_DAYS: int = 2
 
 var plans: Array[ServerPlan] = []
+## The orders in the order of their delivery.
+var orders: Array[CopyOrder] = []
 ## What did not survive a load, for the player. Empty if all is good.
 var lost_text: String = ""
+## The money of the orders that did not survive a load.
+var lost_money: float = 0.0
 
 
 ## Null if there is no plan with this id.
@@ -53,13 +62,52 @@ func save_problem(build: PcBuild, name: String) -> String:
 	return name_problem(name)
 
 
+## True if a copy that is on its way has this place of the hall.
+func holds(rack: int, slot: int) -> bool:
+	for order: CopyOrder in orders:
+		if order.places.has(Vector2i(rack, slot)):
+			return true
+	return false
+
+
+## The number of copies that are on their way.
+func waiting() -> int:
+	var count: int = 0
+	for order: CopyOrder in orders:
+		count += order.places.size()
+	return count
+
+
+## The number of copies with these parts that are on their way.
+func waiting_of(plan: ServerPlan) -> int:
+	var count: int = 0
+	for order: CopyOrder in orders:
+		if ServerPlan.key_of(order.part_ids) == plan.key():
+			count += order.places.size()
+	return count
+
+
+## The morning of the delivery for an order at this hour.
+static func delivery_hour(hour: int) -> int:
+	return (hour / 24 + DELIVERY_DAYS) * 24 + GameState.DELIVERY_HOUR
+
+
+## The price of the parts of one copy on this day, and the fee.
+static func copy_price(build: PcBuild) -> float:
+	return build.price() + BUILD_FEE
+
+
 func plans_to_list() -> Array:
 	return plans.map(func(plan: ServerPlan) -> Dictionary: return plan.to_dict())
 
 
-## Reads the list of a save. An older save has none. An entry that is damaged, or that the
+func orders_to_list() -> Array:
+	return orders.map(func(order: CopyOrder) -> Dictionary: return order.to_dict())
+
+
+## Reads the two lists of a save. An older save has none of them. An entry that is damaged, or that the
 ## company of `state` cannot have, goes away, and `lost_text` says so. Never makes a save unreadable.
-static func from_lists(plan_list: Variant, state: GameState) -> PlanBook:
+static func from_lists(plan_list: Variant, order_list: Variant, state: GameState) -> PlanBook:
 	var book: PlanBook = PlanBook.new()
 	var lost_plans: int = 0
 	for entry: Variant in (plan_list as Array if plan_list is Array else []):
@@ -68,14 +116,43 @@ static func from_lists(plan_list: Variant, state: GameState) -> PlanBook:
 			lost_plans += 1
 		else:
 			book.plans.append(plan)
+	var lost_orders: int = 0
+	for entry: Variant in (order_list as Array if order_list is Array else []):
+		var order: CopyOrder = CopyOrder.from_dict(entry) if entry is Dictionary else null
+		if order != null and book._can_keep_order(order, state):
+			book.orders.append(order)
+			continue
+		lost_orders += 1
+		if order != null:
+			book.lost_money += order.paid
+	book.orders.sort_custom(func(a: CopyOrder, b: CopyOrder) -> bool: return a.hour < b.hour)
+	var words: PackedStringArray = PackedStringArray()
 	if lost_plans > 0:
-		book.lost_text = "%d of your server plans cannot be built any more." % lost_plans
+		words.append("%d of your server plans cannot be built any more." % lost_plans)
+	if lost_orders > 0:
+		words.append("%d of your orders of servers cannot come.%s" % [lost_orders,
+				" You get %s back." % Money.text(book.lost_money) if book.lost_money > 0.0 else ""])
+	book.lost_text = " ".join(words)
 	return book
 
 
 func _can_keep_plan(plan: ServerPlan, state: GameState) -> bool:
 	return state.has_hall() and plan.id < state._next_id and find(plan.id) == null \
 			and _is_server(plan.part_ids, state) and save_problem(GameState._build_from(plan.part_ids, state.catalog), plan.name).is_empty()
+
+
+func _can_keep_order(order: CopyOrder, state: GameState) -> bool:
+	if not state.has_hall() or not _is_server(order.part_ids, state):
+		return false
+	if order.hour <= state.hour or order.hour > delivery_hour(state.hour) or order.hour % 24 != GameState.DELIVERY_HOUR:
+		return false
+	var hall: Site = state.find_site(Site.HALL)
+	for index: int in order.places.size():
+		var place: Vector2i = order.places[index]
+		if hall.rack(place.x) == null or place.y > hall.kind.rack_places or order.places.find(place) != index \
+				or holds(place.x, place.y) or state.machine_at(place.x, place.y, Site.HALL) != null:
+			return false
+	return true
 
 
 ## True if the game has all of these parts, and they make a PC for the hall.
