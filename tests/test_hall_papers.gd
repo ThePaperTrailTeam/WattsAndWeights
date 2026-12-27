@@ -169,6 +169,28 @@ func test_the_bar_shows_the_power_of_the_place_that_draws_the_most() -> void:
 	bar.free()
 
 
+func test_the_note_leads_to_the_place_with_the_power_problem() -> void:
+	var s: GameState = _state(1)
+	var guide: GuideLine = GuideLine.new()
+	var hall: Site = s.find_site(Site.HALL)
+	hall.breaker_on = false
+	guide.refresh(s, 1, {"done": true}, false)
+	equal([guide.step, guide.path], ["breaker", "hall"], "the main breaker")
+	equal(guide.text(), "The main breaker of the hall is off.", "its words")
+	hall.breaker_on = true
+	hall.rack(1).breaker_on = false
+	guide.refresh(s, 1, {"done": true}, false)
+	equal([guide.text(), guide.path], ["The breaker of rack 1 in the hall is off.", "hall"], "a rack")
+	hall.rack(1).breaker_on = true
+	s.machines[1].is_on = true
+	s.machines[1].job = Machine.Job.RENT
+	s.machines[1].load_watts = 60000.0
+	guide.refresh(s, 1, {"done": true}, false)
+	equal([guide.step, guide.path], ["power", "hall"], "too many watts")
+	check(guide.text().begins_with("The hall needs"), guide.text())
+	check(guide.text().length() <= GuideLine.MOST_LETTERS, "it fits on the note: " + guide.text())
+
+
 func test_the_power_value_on_the_bar_has_the_racks_of_the_hall() -> void:
 	var s: GameState = _state(1)
 	s.find_site(Site.HALL).racks.append(Site.Rack.new())

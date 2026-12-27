@@ -251,11 +251,27 @@ func _show_power(state: GameState, speed_index: int, is_back: bool) -> bool:
 	if not state.breaker_on:
 		_show("breaker", "The breaker is off. Reset it in the garage.", "Go to the garage", "garage")
 		return true
-	var watts: float = state.power_watts()
-	if watts > state.power_limit():
-		_show("power", "The PCs need %s W. The breaker trips above %s W. Stop one." % [
-			UiKit.count(ceili(watts)), UiKit.count(floori(state.power_limit()))], "Go to the rack",
-				"rack")
+	for site: Site in state.sites:
+		if not site.breaker_on:
+			_show("breaker", PowerWords.of_place(state, site.id), PowerWords.go_to(site.id), site.id)
+			return true
+		for number: int in range(1, site.racks.size() + 1):
+			if not site.rack(number).breaker_on:
+				_show("breaker", "The breaker of rack %d in the %s is off." % [number, site.kind.title],
+						PowerWords.go_to(site.id), site.id)
+				return true
+	for site: Site in state.sites:
+		var watts: float = state.power_watts(site.id)
+		if watts <= state.power_limit(site.id):
+			continue
+		if site.has_racks():
+			_show("power", "The %s needs %s W. The breaker trips above %s W." % [site.kind.title,
+				UiKit.count(ceili(watts)), UiKit.count(floori(state.power_limit(site.id)))],
+					PowerWords.go_to(site.id), site.id)
+		else:
+			_show("power", "The PCs need %s W. The breaker trips above %s W. Stop one." % [
+				UiKit.count(ceili(watts)), UiKit.count(floori(state.power_limit()))], "Go to the rack",
+					"rack")
 		return true
 	if is_back and speed_index == 0:
 		_show("paused", "The power is back, but the time is paused.", "Continue")
