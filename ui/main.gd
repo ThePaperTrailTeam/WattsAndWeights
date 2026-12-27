@@ -19,7 +19,7 @@ const PEOPLE_FILE: String = "res://data/text/people.json"
 const GOAL_FILE: String = "res://data/text/goals.json"
 const CREDITS_FILE: String = "res://data/text/credits.json"
 ## The keys that lead to a place. See `take_way`.
-const WAYS: Array[String] = ["computer", "workshop", "rack", "garage", "office"]
+const WAYS: Array[String] = ["computer", "workshop", "rack", "garage", "office", "hall"]
 ## The path of the full room where the player is.
 const BACK: String = "back"
 ## The game starts here.
@@ -375,8 +375,8 @@ func _stand_in(new_site: String) -> void:
 
 
 ## Takes one of `WAYS` from here, for a key or for a click on its letter. After the first use of a
-## key, its letter does not show any more. The rack, the way back, and the way `office` depend on
-## the room where the player is.
+## key, its letter does not show any more. The rack, the way back, and the ways `office` and `hall` depend
+## on the room where the player is. From each of the three places, the last two lead to the two other places.
 func take_way(way: String, is_key: bool = false) -> void:
 	var name: String = way
 	match way:
@@ -387,6 +387,8 @@ func take_way(way: String, is_key: bool = false) -> void:
 			name = home()
 		"office":
 			name = "garage" if site_id == Site.OFFICE else "office"
+		"hall":
+			name = "garage" if site_id == Site.HALL else "hall"
 		"rack":
 			if site_id != Site.GARAGE:
 				name = home()
@@ -398,7 +400,7 @@ func take_way(way: String, is_key: bool = false) -> void:
 		return
 	if racks != null and racks.rack == 0:
 		racks.open("rack")
-	if is_key and way != "office":
+	if is_key and not way in ["office", "hall"]:
 		settings.learn_key(KeyHints.SCENES[way])
 	_show_hints()
 
@@ -408,7 +410,8 @@ func _show_hints() -> void:
 	var is_near: bool = racks != null and racks.view() != scene_name
 	key_hints.show_place(KeyHints.NEAR if is_near else scene_name,
 			settings.used_keys if settings.hints else "awds",
-			settings.hints and state != null and state.has_office())
+			settings.hints and state != null and state.has_office(),
+			settings.hints and state != null and state.has_hall())
 
 
 ## Opens a path, such as `rack/12`.
@@ -702,7 +705,6 @@ func _make_screens() -> void:
 	office.overloaded.connect(_on_overload)
 	office.view_changed.connect(_show_hints)
 	_add_scene("office", office)
-	# No key, no letter, and no text leads to the hall. Only a path does, for a company that has one.
 	var hall: HallScene = HallScene.new()
 	hall.idle = rack.idle
 	hall.overloaded.connect(_on_overload)

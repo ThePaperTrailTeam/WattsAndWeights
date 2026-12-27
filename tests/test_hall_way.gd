@@ -1,5 +1,5 @@
 extends TestCase
-## Tests of the hall in the full game: the ways inside it, and that no way of the player leads to it.
+## Tests of the hall in the full game: the ways between the three places, and the ways inside the hall.
 
 const SCENE: String = "res://ui/main.tscn"
 const SIZE: Vector2 = Vector2(1280.0, 720.0)
@@ -65,20 +65,31 @@ func test_a_company_with_no_hall_cannot_go_there() -> void:
 	_close(main)
 
 
-## The move to the hall comes later. Until then, no key, no letter, and no thing of a room leads there.
-func test_nothing_in_the_other_rooms_leads_to_the_hall() -> void:
-	var main: Main = _open()
+func test_without_a_hall_its_key_does_nothing() -> void:
+	var main: Main = _open(false)
 	for room: String in ["garage", "office"]:
-		for start: String in [room, "computer", "workshop", "rack"]:
-			for way: String in Main.WAYS:
-				main.go(room)
-				main.take_way(start)
-				main.take_way(way)
-				check(main.scene_name != "hall" and main.site_id != Site.HALL, "%s, %s, %s" % [room, start, way])
-	check(not Main.WAYS.has("hall") and not KeyHints.SCENES.has("hall"), "no key and no letter")
-	check(not (main.scenes["office"] as OfficeScene).spots.has("hall"), "no thing of the office")
-	for note: String in Main.NOTES:
-		check(not str(Main.NOTES[note][2]).begins_with("hall"), "no way on the note %s" % note)
+		main.go(room)
+		_press(main, KEY_H)
+		equal(main.scene_name, room, "no way from the %s" % room)
+		check(not main.key_hints.letters.has("h"), "and no letter")
+	_close(main)
+
+
+func test_g_and_h_lead_to_the_two_other_places() -> void:
+	var main: Main = _open()
+	var want: Dictionary[String, Array] = {
+		"garage": ["office", "hall"], "office": ["garage", "hall"], "hall": ["office", "garage"]}
+	for room: String in want:
+		for index: int in 2:
+			var letter: String = ["g", "h"][index]
+			main.go(room)
+			check(main.key_hints.letters.has(letter), "%s in the %s" % [letter, room])
+			equal(main.key_hints.word(letter).to_lower(), want[room][index], "the word of %s in the %s" % [letter, room])
+			_press(main, [KEY_G, KEY_H][index])
+			equal(main.scene_name, want[room][index], "the key %s in the %s" % [letter, room])
+			main.go(room)
+			main.key_hints.keys[letter].pressed.emit()
+			equal(main.scene_name, want[room][index], "a click on %s in the %s" % [letter, room])
 	_close(main)
 
 
@@ -100,6 +111,10 @@ func test_the_keys_of_the_hall_stay_in_the_hall() -> void:
 	equal(_where(main), ["hall", Site.HALL, "hall_1"], "the first rack")
 	_press(main, KEY_G)
 	equal(_where(main), ["office", Site.OFFICE, "office"], "the way to the office")
+	_press(main, KEY_H)
+	_press(main, KEY_A)
+	_press(main, KEY_H)
+	equal(_where(main), ["garage", Site.GARAGE, "garage"], "the way to the garage, also from the computer")
 	_close(main)
 
 
@@ -120,7 +135,7 @@ func test_a_path_goes_to_a_server_and_to_the_control_room() -> void:
 func test_the_letters_and_esc_follow_the_view() -> void:
 	var main: Main = _open()
 	main.go("hall")
-	equal([main.key_hints.letters, main.key_hints.word("g")], [["a", "w", "d", "g"] as Array[String], "Office"], "the hall")
+	equal([main.key_hints.letters, main.key_hints.word("g")], [["a", "w", "d", "g", "h"] as Array[String], "Office"], "the hall")
 	_hall(main).open("control")
 	equal(main.key_hints.letters, ["s"] as Array[String], "the control room has only the way back")
 	main.press_escape()

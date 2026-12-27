@@ -13,6 +13,7 @@ const ACTIONS: Dictionary[String, String] = {
 	"scene_workshop": "Go to the workshop",
 	"scene_garage": "Go back",
 	"scene_office": "Go between the garage and the office",
+	"scene_hall": "Go between the garage and the hall",
 	"speed_pause": "Pause and continue",
 	"speed_up": "Faster",
 	"speed_down": "Slower",
@@ -28,6 +29,10 @@ const RESERVED: Array[int] = [
 	KEY_DOWN, KEY_SHIFT, KEY_CTRL, KEY_ALT, KEY_META, KEY_CAPSLOCK, KEY_NUMLOCK, KEY_SCROLLLOCK,
 	KEY_UNKNOWN,
 ]
+## The hall came late, so a player can have its key for a different action. The hall then takes the next one
+## of these keys that is free.
+const HALL: String = "scene_hall"
+const HALL_KEYS: Array[int] = [KEY_H, KEY_J, KEY_K, KEY_L, KEY_N]
 
 
 ## The keys of the game with no change of the player.
@@ -44,6 +49,8 @@ static func codes(action: String, changes: Dictionary[String, int]) -> Array[int
 		found.append(changes[action])
 	for event: InputEventKey in standard(action):
 		var code: int = _code(event)
+		if action == HALL:
+			code = _hall_key(changes)
 		if not changes.has(action) or _is_keypad(code):
 			found.append(code)
 	return found
@@ -56,7 +63,7 @@ static func problem(action: String, code: int, changes: Dictionary[String, int])
 	if RESERVED.has(code) or code & KEY_MODIFIER_MASK != 0:
 		return "The menus use this key, so it cannot change."
 	for other: String in ACTIONS:
-		if other != action and codes(other, changes).has(code):
+		if other != action and (other != HALL or changes.has(HALL)) and codes(other, changes).has(code):
 			return "%s already has the work: %s." % [name_of(code), ACTIONS[other]]
 	return ""
 
@@ -65,10 +72,12 @@ static func problem(action: String, code: int, changes: Dictionary[String, int])
 static func use(changes: Dictionary[String, int]) -> void:
 	for action: String in ACTIONS:
 		InputMap.action_erase_events(action)
-		if changes.has(action):
+		if changes.has(action) or action == HALL:
 			var event: InputEventKey = InputEventKey.new()
-			event.keycode = changes[action] as Key
+			event.keycode = codes(action, changes)[0] as Key
 			InputMap.action_add_event(action, event)
+			if action == HALL:
+				continue
 		for event: InputEventKey in standard(action):
 			if not changes.has(action) or _is_keypad(_code(event)):
 				InputMap.action_add_event(action, event)
@@ -89,6 +98,13 @@ static func name_of(code: int) -> String:
 ## The key of an event of the keyboard, for a page that waits for a new key.
 static func code_of(event: InputEventKey) -> int:
 	return event.keycode
+
+
+static func _hall_key(changes: Dictionary[String, int]) -> int:
+	for code: int in HALL_KEYS:
+		if not changes.values().has(code):
+			return code
+	return HALL_KEYS[0]
 
 
 static func _code(event: InputEventKey) -> int:

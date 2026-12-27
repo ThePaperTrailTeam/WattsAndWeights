@@ -267,6 +267,21 @@ func test_the_standard_keys_have_no_conflict() -> void:
 		check(action.begins_with("ui_") or KeyMap.ACTIONS.has(action), "the page has %s" % action)
 
 
+## A player of an older game can have H for a different action. The hall does not take it away.
+func test_the_key_of_the_hall_gives_way_to_a_key_of_the_player() -> void:
+	var settings: GameSettings = GameSettings.new()
+	equal(KeyMap.codes("scene_hall", settings.keys), [KEY_H] as Array[int], "the usual key")
+	equal(settings.choose_key("scene_rack", KEY_H), "", "H for the rack")
+	equal(KeyMap.codes("scene_hall", settings.keys), [KEY_J] as Array[int], "the next one")
+	KeyMap.use(settings.keys)
+	var event: InputEventKey = _press(KEY_H)
+	check(event.is_action("scene_rack") and not event.is_action("scene_hall"), "H leads to the rack only")
+	check(_press(KEY_J).is_action("scene_hall"), "J leads to the hall")
+	KeyMap.use({} as Dictionary[String, int])
+	equal(settings.choose_key("scene_hall", KEY_U), "", "a choice of the player")
+	check(settings.choose_key("scene_garage", KEY_U) != "", "and it has one action")
+
+
 func test_a_new_key_works_at_once_and_the_old_one_does_not() -> void:
 	var main: Main = _open()
 	main.show_scene("garage")
