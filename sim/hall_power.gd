@@ -228,7 +228,7 @@ static func from_dict(entry: Variant, now: int) -> HallPower:
 	if not entry is Dictionary or (entry as Dictionary).is_empty():
 		return HallPower.new()
 	var d: Dictionary = entry
-	var read: GameState.Reader = GameState.Reader.new()
+	var read: SaveReader = SaveReader.new()
 	var made: HallPower = HallPower.new()
 	made.contract_w = read.number(d, "contract_w", SiteKind.HALL_LIMIT_W, MOST_W)
 	made.has_water = read.flag(d, "water")

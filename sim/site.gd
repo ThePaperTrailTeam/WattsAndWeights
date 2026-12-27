@@ -182,7 +182,7 @@ func to_dict() -> Dictionary:
 
 
 ## The values must also agree. `read.ok` is false if they do not.
-static func from_dict(d: Dictionary, now: int, read: GameState.Reader) -> Site:
+static func from_dict(d: Dictionary, now: int, read: SaveReader) -> Site:
 	var made: Site = Site.new()
 	var site_id: String = read.text(d, "id")
 	if not LATER.has(site_id):

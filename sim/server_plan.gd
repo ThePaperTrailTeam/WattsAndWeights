@@ -44,7 +44,7 @@ func to_dict() -> Dictionary:
 
 ## Null if a value is absent or has the wrong type. The rest of the save stays good.
 static func from_dict(d: Dictionary) -> ServerPlan:
-	var read: GameState.Reader = GameState.Reader.new()
+	var read: SaveReader = SaveReader.new()
 	var plan: ServerPlan = ServerPlan.new()
 	plan.id = read.integer(d, "id", 1, GameState.MAX_COUNT)
 	plan.name = clean(read.text(d, "name"))

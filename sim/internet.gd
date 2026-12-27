@@ -40,7 +40,7 @@ func to_dict() -> Dictionary:
 
 
 ## A bad value sets `read.ok` to false. A plan that the game does not have gives an empty `plan_id`.
-static func from_dict(d: Dictionary, now: int, read: GameState.Reader, lines: LineCatalog) -> Internet:
+static func from_dict(d: Dictionary, now: int, read: SaveReader, lines: LineCatalog) -> Internet:
 	var net: Internet = create(lines)
 	net.plan_id = read.text(d, "plan")
 	net.ordered_id = read.text(d, "ordered")

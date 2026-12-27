@@ -27,7 +27,7 @@ static func create(seed_value: int) -> Mailbox:
 
 
 ## A bad value sets `read.ok` to false. No mail is newer than the hour `now`.
-static func from_dict(d: Dictionary, now: int, read: GameState.Reader) -> Mailbox:
+static func from_dict(d: Dictionary, now: int, read: SaveReader) -> Mailbox:
 	var box: Mailbox = Mailbox.new()
 	box._rng.seed = read.big_integer(d, "seed")
 	box._rng.state = read.big_integer(d, "rng_state")

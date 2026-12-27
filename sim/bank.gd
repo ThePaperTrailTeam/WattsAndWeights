@@ -192,7 +192,7 @@ static func from_dict(entry: Variant, now: int) -> Bank:
 	if not entry is Dictionary or (entry as Dictionary).is_empty():
 		return Bank.new()
 	var d: Dictionary = entry
-	var read: GameState.Reader = GameState.Reader.new()
+	var read: SaveReader = SaveReader.new()
 	var made: Bank = Bank.new()
 	made.is_offered = read.flag(d, "offered")
 	made.amount = read.number(d, "amount", 0.0, MOST)

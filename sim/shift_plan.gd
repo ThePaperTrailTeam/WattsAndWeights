@@ -272,7 +272,7 @@ static func from_list(list: Variant, state: GameState) -> ShiftPlan:
 
 
 func _read(entry: Dictionary, state: GameState) -> void:
-	var read: GameState.Reader = GameState.Reader.new()
+	var read: SaveReader = SaveReader.new()
 	var rack: int = read.integer(entry, "rack", 1, SiteKind.HALL_RACKS)
 	var model_id: int = read.integer(entry, "model_id", 0, GameState.MAX_COUNT)
 	var waits: Dictionary = read.dictionary(entry, "waits")

@@ -28,7 +28,7 @@ func to_dict() -> Dictionary:
 
 ## Null if a value is absent or has the wrong type. The rest of the save stays good.
 static func from_dict(d: Dictionary) -> CopyOrder:
-	var read: GameState.Reader = GameState.Reader.new()
+	var read: SaveReader = SaveReader.new()
 	var order: CopyOrder = CopyOrder.new()
 	order.plan_name = ServerPlan.clean(read.text(d, "name"))
 	order.part_ids = read.texts(d, "parts")

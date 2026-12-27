@@ -74,7 +74,7 @@ func to_dict() -> Dictionary:
 
 
 ## `read.ok` is false after a value that is not possible.
-static func from_dict(d: Dictionary, read: GameState.Reader) -> Contract:
+static func from_dict(d: Dictionary, read: SaveReader) -> Contract:
 	var made: Contract = Contract.new()
 	made.id = read.integer(d, "id", 1, GameState.MAX_COUNT)
 	made.customer = read.text(d, "customer")

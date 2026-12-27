@@ -223,7 +223,7 @@ static func from_dict(d: Dictionary, parts: Catalog, shop: ItemCatalog = null,
 	var state: GameState = GameState.new()
 	state.catalog = parts
 	state.item_catalog = ItemCatalog.standard() if shop == null else shop
-	var read: Reader = Reader.new()
+	var read: SaveReader = SaveReader.new()
 	state.rng.seed = read.big_integer(d, "seed")
 	state.rng.state = read.big_integer(d, "rng_state")
 	state._next_id = read.integer(d, "next_id", 1, MAX_COUNT)
@@ -3107,7 +3107,7 @@ static func _run_to_dict(run: TrainingRun) -> Dictionary:
 	}
 
 
-static func _run_from_dict(entry: Dictionary, read: Reader) -> TrainingRun:
+static func _run_from_dict(entry: Dictionary, read: SaveReader) -> TrainingRun:
 	var run: TrainingRun = TrainingRun.new()
 	run.model = _model_from_dict(read.dictionary(entry, "model"), read)
 	run.machine_ids = read.integers(entry, "machines", 1, MAX_COUNT)
@@ -3116,7 +3116,7 @@ static func _run_from_dict(entry: Dictionary, read: Reader) -> TrainingRun:
 	return run
 
 
-static func _machine_from_dict(d: Dictionary, parts: Catalog, read: Reader) -> Machine:
+static func _machine_from_dict(d: Dictionary, parts: Catalog, read: SaveReader) -> Machine:
 	var machine: Machine = Machine.new()
 	machine.id = read.integer(d, "id", 1, MAX_COUNT)
 	machine.name = read.text(d, "name")
@@ -3134,7 +3134,7 @@ static func _machine_from_dict(d: Dictionary, parts: Catalog, read: Reader) -> M
 	return machine
 
 
-static func _ledger_from_list(list: Array[Dictionary], today: int, read: Reader) -> Ledger:
+static func _ledger_from_list(list: Array[Dictionary], today: int, read: SaveReader) -> Ledger:
 	var loaded: Ledger = Ledger.new()
 	var last: int = -1
 	for entry: Dictionary in list:
@@ -3150,7 +3150,7 @@ static func _ledger_from_list(list: Array[Dictionary], today: int, read: Reader)
 	return loaded
 
 
-static func _model_from_dict(d: Dictionary, read: Reader) -> AiModel:
+static func _model_from_dict(d: Dictionary, read: SaveReader) -> AiModel:
 	var model: AiModel = AiModel.new()
 	model.id = read.integer(d, "id", 1, MAX_COUNT)
 	model.name = read.text(d, "name")
@@ -3162,7 +3162,7 @@ static func _model_from_dict(d: Dictionary, read: Reader) -> AiModel:
 	return model
 
 
-func _read_repair(d: Dictionary, read: Reader) -> void:
+func _read_repair(d: Dictionary, read: SaveReader) -> void:
 	if d.is_empty():
 		return
 	if not RepairBook.problem(d).is_empty():
@@ -3173,7 +3173,7 @@ func _read_repair(d: Dictionary, read: Reader) -> void:
 		read.ok = false
 
 
-func _read_items(d: Dictionary, read: Reader) -> void:
+func _read_items(d: Dictionary, read: SaveReader) -> void:
 	for entry: Dictionary in read.dictionaries(d, "items"):
 		var id: String = read.text(entry, "id")
 		if items.has(id):
@@ -3386,86 +3386,3 @@ static func _build_from(ids: Array[String], parts: Catalog) -> PcBuild:
 			return null
 	# A second part in a slot that holds one part replaces the first one.
 	return build if build.all_parts().size() == ids.size() else null
-
-
-## Reads typed values from the data of a save. `ok` becomes false after any bad value.
-class Reader:
-	var ok: bool = true
-
-	## The limits are part of the range, but infinity is never valid.
-	func number(d: Dictionary, key: String, low: float, high: float) -> float:
-		var value: Variant = d.get(key)
-		if (value is float or value is int) and is_finite(value) and value >= low \
-				and value <= high:
-			return value
-		ok = false
-		return maxf(low, 0.0)
-
-	## JSON has no integers, so a float with no fraction is valid.
-	func integer(d: Dictionary, key: String, low: int, high: int) -> int:
-		var value: float = number(d, key, low, high)
-		if value != floorf(value):
-			ok = false
-		return int(value)
-
-	## An integer of 64 bits, as a text.
-	func big_integer(d: Dictionary, key: String) -> int:
-		var value: String = text(d, key)
-		# An integer that is too large for 64 bits gives a different text.
-		if value.is_valid_int() and absf(value.to_float()) < 9.3e18 \
-				and str(value.to_int()) == value:
-			return value.to_int()
-		ok = false
-		return 0
-
-	func text(d: Dictionary, key: String) -> String:
-		var value: Variant = d.get(key)
-		if value is String:
-			return value
-		ok = false
-		return ""
-
-	func flag(d: Dictionary, key: String) -> bool:
-		var value: Variant = d.get(key)
-		if value is bool:
-			return value
-		ok = false
-		return false
-
-	func dictionary(d: Dictionary, key: String) -> Dictionary:
-		var value: Variant = d.get(key)
-		if value is Dictionary:
-			return value
-		ok = false
-		return {}
-
-	func texts(d: Dictionary, key: String) -> Array[String]:
-		var result: Array[String] = []
-		for entry: Variant in _list(d, key):
-			if entry is String:
-				result.append(entry)
-			else:
-				ok = false
-		return result
-
-	func integers(d: Dictionary, key: String, low: int, high: int) -> Array[int]:
-		var result: Array[int] = []
-		for entry: Variant in _list(d, key):
-			result.append(integer({"value": entry}, "value", low, high))
-		return result
-
-	func dictionaries(d: Dictionary, key: String) -> Array[Dictionary]:
-		var result: Array[Dictionary] = []
-		for entry: Variant in _list(d, key):
-			if entry is Dictionary:
-				result.append(entry)
-			else:
-				ok = false
-		return result
-
-	func _list(d: Dictionary, key: String) -> Array:
-		var value: Variant = d.get(key)
-		if value is Array:
-			return value
-		ok = false
-		return []

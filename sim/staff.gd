@@ -60,7 +60,7 @@ static func applicant(seed_value: int, job: String, left: int) -> String:
 
 
 ## A bad value sets `read.ok` to false.
-static func person_from_dict(d: Dictionary, now: int, read: GameState.Reader) -> Person:
+static func person_from_dict(d: Dictionary, now: int, read: SaveReader) -> Person:
 	var made: Person = Person.new()
 	made.job = read.text(d, "job")
 	made.key = read.text(d, "key")

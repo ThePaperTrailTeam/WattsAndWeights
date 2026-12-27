@@ -154,7 +154,7 @@ static func from_dict(entry: Variant) -> ApiDesk:
 	if not entry is Dictionary or (entry as Dictionary).is_empty():
 		return ApiDesk.new()
 	var d: Dictionary = entry
-	var read: GameState.Reader = GameState.Reader.new()
+	var read: SaveReader = SaveReader.new()
 	var made: ApiDesk = ApiDesk.new()
 	made.is_open = read.flag(d, "open")
 	made.price = read.number(d, "price", 0.0, PRICE_MAX)
@@ -169,7 +169,7 @@ static func from_dict(entry: Variant) -> ApiDesk:
 	return made if read.ok else ApiDesk.new()
 
 
-static func _hours(d: Dictionary, key: String, read: GameState.Reader) -> PackedFloat64Array:
+static func _hours(d: Dictionary, key: String, read: SaveReader) -> PackedFloat64Array:
 	var list: PackedFloat64Array = _empty()
 	var value: Variant = d.get(key)
 	if not value is Array or (value as Array).size() != DAY:
