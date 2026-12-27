@@ -22,7 +22,7 @@
 	"cool_4": {
 		"name": "Four cool PCs",
 		"text": "Have 4 PCs at work, with none above 80 degrees C. The garage equipment in the store lowers the heat.",
-		"done": "Four PCs at work, and none above 80 degrees. You can touch them now. Do not."
+		"done": "Four PCs at work, and none above 80 degrees C. You can touch them now. Do not."
 	},
 	"day_50": {
 		"name": "$50 each day",
