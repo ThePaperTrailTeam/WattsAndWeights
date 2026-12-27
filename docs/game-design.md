@@ -233,6 +233,33 @@ last PCs, and no goal after the guide. These four things close them.
 - **The lights** of the servers are brighter in the hours with many requests. A rack that trains is orange.
 - **An old save** has no shifts.
 
+### The power of the hall
+
+- **The problem:** the hall starts with 50 kW, one line, and air cooling. A full hall of large servers draws
+  about 56 kW, and its air units draw about 22 kW more.
+- **The program Power** comes with the hall. It shows the load of each rack and of the cooling against the
+  contract, the last 24 hours as a chart, and the four works with their price, their effect, and the reason
+  when one is not possible.
+- **The power contract** goes up in steps of 25 kW to 100 kW. A step costs $15,000 and takes 10 days. It
+  then costs $2,400 each month, used or not. The contract goes down by one step at once when all servers and
+  their cooling fit in the smaller one. The game does not give the $15,000 back.
+- **The water cooling** costs $26,000 and $150 each month, and it takes 6 days. It draws 15 W for 100 W of
+  heat, and air draws 40 W. The reason for 15: a pump moves heat with less work than a fan, and the cooler
+  outside runs on cold sea air for most of the year. One loop takes 60 kW of heat from all eight racks.
+- **The leak** comes about one time in 120 days, and never in the first days. It stops the water for 3 to 8
+  hours, and the plumber costs $600. Air units that are still on the racks help with the power that is left.
+- **The choice:** air is better in a hall that is not more than half full. Water is better when it saves a step
+  of the contract.
+- **The second line** costs $2,000 and $150 each month, and it takes 8 days. The hall goes on when one line is
+  out. One of four cuts takes the whole harbor with both lines, and it is 8 hours longer.
+- **The generator** costs $7,500 and takes 4 days. It starts at the end of the first hour of a cut, and the UPS
+  of each rack covers that hour. The fuel costs $0.60 for each kWh, for 10 kW or more. A test run on the first
+  day of each month costs $40.
+- **The room** shows the generator between the cart and the bench. The pump of the water is beside the last
+  rack, and its two pipes are on the floor in front of the racks. A leak leaves water on the floor.
+- **An old save** with a hall has 50 kW, air, one line, and no generator. The garage and the office have none
+  of this.
+
 ### The internet of the garage
 
 The human decided that the garage has an internet connection that the player manages. It

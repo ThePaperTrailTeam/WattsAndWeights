@@ -70,7 +70,8 @@ goes on with its work.
 
 When the company makes 2,000 dollars a day, a second mail offers you an old
 cold store for fish. It has room for 32 servers in eight racks, and a power
-line of 50,000 W. The office stays too.
+line of 50,000 W. The office stays too. A full hall needs more: buy a larger
+contract, water cooling, a second line, or a generator in the program Power.
 
 The game is free, offline, and has no account. It sends nothing to anyone.
 
