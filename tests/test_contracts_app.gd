@@ -64,6 +64,31 @@ func test_an_offer_shows_its_words_and_what_is_missing() -> void:
 	app.free()
 
 
+## A contract that fits in the day only is down each night.
+func test_an_offer_says_that_the_night_has_no_room() -> void:
+	var state: GameState = _state()
+	state.hour = 10
+	state.open_hall()
+	var parts: Array[Part] = []
+	for type: String in PcBuild.SLOTS:
+		parts.append(TestParts.rack_case() if type == "case" else TestParts.make(type, {"id": type}))
+	var build: PcBuild = PcBuild.new()
+	for part: Part in parts:
+		state.catalog.add(part)
+		state.inventory.append(part.id)
+		build.place(part)
+	equal(state.assemble(build, "Bertha", Site.HALL), "", "a server")
+	state.start_shift(1)
+	_offer(state).users = 50
+	var app: ContractsApp = _app(state)
+	check(not app.reason_label.visible, "one server is enough")
+	equal(state.start_night_training(1, "Owl", 0.1, 20.0), "", "a training at night")
+	app.refresh()
+	check(app.reason_label.visible and app.reason_label.text.contains("At night") and app.reason_label.text.contains("serve 0"),
+			app.reason_label.text)
+	app.free()
+
+
 func test_a_weak_model_cannot_sign() -> void:
 	var state: GameState = _state(30.0)
 	_offer(state)

@@ -83,7 +83,7 @@ func refresh() -> void:
 	if not _state.has_office():
 		return
 	var rows: Array[OsList.Row] = []
-	var key: String = "%d %d %d" % [_state.hour / 24, floori(_state.office_capacity()), _state.live_model_id]
+	var key: String = "%d %d %s %d" % [_state.hour / 24, floori(_state.office_capacity()), _rooms(), _state.live_model_id]
 	for one: Contract in _state.offers() + _state.signed_contracts():
 		var row: OsList.Row = OsList.Row.make(str(one.id), PackedStringArray([
 			company(one), UiKit.count(one.users), str(one.quality),
@@ -175,11 +175,23 @@ func _state_text(one: Contract) -> String:
 ## What is missing if the PCs in racks serve this contract and all others, or an empty text.
 func _room_text(one: Contract) -> String:
 	var need: int = _state.promised_users() + (one.users if one.start == 0 else 0)
-	var room: int = floori(_state.office_capacity())
-	if need <= room:
-		return ""
-	return "%s your contracts need room for %s users, and your PCs in racks can serve %s. Let more of them serve." % [
-		"With this one," if one.start == 0 else "Now", UiKit.count(need), UiKit.count(room)]
+	var room: Vector2i = _rooms()
+	var who: String = "With this one," if one.start == 0 else "Now"
+	if need > room.x:
+		return "%s your contracts need room for %s users, and your PCs in racks can serve %s. Let more of them serve." % [
+			who, UiKit.count(need), UiKit.count(room.x)]
+	if need > room.y:
+		return "%s your contracts need room for %s users. At night, some of your racks train, and the others can serve %s." % [
+			who, UiKit.count(need), UiKit.count(room.y)]
+	return ""
+
+
+## The users that the PCs in racks can serve in the day, and the ones at night, when some racks can train.
+func _rooms() -> Vector2i:
+	if not _state.shift_plan.shifts.any(func(one: ShiftPlan.Shift) -> bool: return one.run != null):
+		return Vector2i.ONE * floori(_state.office_capacity())
+	var outlook: ShiftOutlook = ShiftOutlook.of(_state)
+	return Vector2i(floori(outlook.day_users), floori(outlook.night_users))
 
 
 func _ask_to_sign() -> void:
