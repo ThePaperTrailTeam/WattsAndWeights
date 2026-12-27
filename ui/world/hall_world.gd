@@ -159,7 +159,7 @@ func _glow_of(rack: int) -> Color:
 func _first_steps() -> Array[Callable]:
 	return [
 		_make_shell, _make_floor, _make_marks, _make_coolers, _make_store_things, _make_words, _make_window, _in_control.bind(_make_control_walls),
-		_in_control.bind(_make_counter), _in_control.bind(_make_control_computer), _make_bench, _make_bench_things, _make_bench_tools, _make_wall_things, _make_emergency, _make_lights,
+		_in_control.bind(_make_counter), _in_control.bind(_make_control_computer), _in_control.bind(_make_control_things), _make_bench, _make_bench_things, _make_bench_tools, _make_wall_things, _make_emergency, _make_lights,
 	]
 
 
@@ -398,6 +398,44 @@ func _make_control_computer() -> void:
 	for slit: int in 6:
 		b.box(Vector3(0.2 - 0.008 * float(slit), 0.012, 0.0075), OfficeProps.black(), Vector3(0.0, 0.0, -0.022 - 0.017 * float(slit)), 0.001, Vector3.ZERO, up)
 	b.node(self, false)
+
+
+func _make_control_things() -> void:
+	var b: WorldBatch = WorldBatch.new()
+	var top: float = HallLayout.DESK.y
+	var seat: Transform3D = Transform3D(Basis(Vector3.UP, deg_to_rad(HallLayout.SEAT_TURN)), HallLayout.SEAT_AT)
+	WorldProps.chair(b, seat)
+	OfficeProps.jacket(b, seat, Color(0.42, 0.26, 0.05))
+	WorldProps.mug(b, WorldBatch.place(Vector3(2.98, top, -0.66), Vector3(0.0, 100.0, 0.0)))
+	OfficeProps.papers(b, WorldBatch.place(Vector3(3.3, top, -0.62), Vector3(0.0, 170.0, 0.0)), 7)
+	b.rod(0.004, 0.14, WorldMats.paint(Color(0.05, 0.09, 0.3), 0.3), Vector3(3.34, top + 0.014, -0.6), Vector3(90.0, 40.0, 0.0), 8)
+	WorldProps.plant(b, WorldBatch.place(Vector3(4.12, top, -0.36), Vector3(0.0, 40.0, 0.0)))
+	OfficeProps.bin(b, Transform3D(Basis.IDENTITY, Vector3(4.55, 0.0, -0.5)))
+	OfficeProps.paper_ball(b, Vector3(4.34, 0.0, -0.86), 0.05)
+	OfficeProps.cooler(b, WorldBatch.place(Vector3(2.85, 2.44, HallLayout.CONTROL.end.z - 0.02), Vector3(0.0, 180.0, 0.0)), _lamp("cooler", Color(0.35, 1.0, 0.5), 3.0))
+	OfficeProps.socket(b, WorldBatch.place(Vector3(1.1, 0.3, HallLayout.CONTROL.end.z - 0.02), Vector3(0.0, 180.0, 0.0)))
+	# The radio, for a night with no other voice.
+	var radio: Transform3D = WorldBatch.place(Vector3(3.72, top, -0.36), Vector3(0.0, 168.0, 0.0))
+	b.box(Vector3(0.26, 0.15, 0.08), WorldMats.paint(Color(0.16, 0.05, 0.04), 0.45, 0.0, 5.0, 0.08, 8.0), Vector3(0.0, 0.078, 0.0), 0.012, Vector3.ZERO, radio)
+	b.box(Vector3(0.1, 0.1, 0.004), WorldMats.holes(Color(0.4, 0.39, 0.35), 0.006, 0.5, 0.4), Vector3(-0.06, 0.075, 0.0405), 0.002, Vector3.ZERO, radio)
+	b.box(Vector3(0.09, 0.026, 0.004), WorldMats.ink(Color(0.6, 0.56, 0.42)), Vector3(0.062, 0.11, 0.0405), 0.001, Vector3.ZERO, radio)
+	for knob: float in [0.035, 0.085]:
+		b.rod(0.014, 0.014, OfficeProps.chrome(), Vector3(knob, 0.055, 0.046), Vector3(90.0, 0.0, 0.0), 16, radio)
+	b.rod(0.002, 0.34, OfficeProps.chrome(), Vector3(0.1, 0.31, -0.02), Vector3(0.0, 0.0, -14.0), 6, radio)
+	# A box for fish holds the spare cables now.
+	var box: Transform3D = WorldBatch.place(Vector3(4.72, 0.0, -1.2), Vector3(0.0, 250.0, 0.0))
+	HallProps.fish_box(b, box, true)
+	for loop: int in 5:
+		b.add(OfficeProps.ring(0.085, 0.0042, 26), WorldMats.paint([Color(0.04, 0.17, 0.44), Color(0.5, 0.37, 0.04)][loop % 2], 0.5), box * WorldBatch.place(Vector3(-0.1 + 0.05 * float(loop), 0.17 + 0.012 * float(loop % 3), 0.0), Vector3(78.0 - 9.0 * float(loop), 24.0 * float(loop), 0.0)))
+	b.node(self)
+	_print(self, "COD  20 KG", box * Transform3D(Basis.IDENTITY, Vector3(-0.06, 0.15, 0.1812)), 0.0007, Color(0.05, 0.16, 0.36))
+	_text(self, "cables", box * WorldBatch.place(Vector3(0.1, 0.07, 0.1812), Vector3(0.0, 0.0, 5.0)), 0.0008, Color(0.05, 0.05, 0.06))
+	# One warm lamp in the middle of the ceiling.
+	var lamp: WorldBatch = WorldBatch.new()
+	var at: Vector3 = Vector3(HallLayout.CONTROL.get_center().x, HallLayout.CONTROL.end.y, -1.8)
+	lamp.rod(0.17, 0.03, OfficeProps.white_plastic(), at - Vector3(0.0, 0.015, 0.0), Vector3.ZERO, 32)
+	lamp.rod(0.15, 0.03, _lamp("control", Color(1.0, 0.8, 0.55), 2.2), at - Vector3(0.0, 0.04, 0.0), Vector3.ZERO, 32)
+	lamp.node(self, false)
 
 
 # ------------------------------------------------------------------- the work place
