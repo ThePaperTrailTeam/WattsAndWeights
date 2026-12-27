@@ -125,6 +125,8 @@ var is_unsaved: bool = false
 var _is_newer: bool = false
 ## True while the door opens and the player walks in. The game goes on when the player is there.
 var _is_walking_in: bool = false
+## True while the payment of the hall opens it, so that its first walk starts.
+var _is_first_walk: bool = false
 ## The breaker at the last look, and true after its reset until the time runs again.
 var _had_power: bool = true
 var _is_back: bool = false
@@ -361,6 +363,13 @@ func show_scene(name: String) -> void:
 	_open_scene(name, settings.has_motion())
 
 
+## The player has the key now, so the first walk into the hall starts. With less motion, the hall only shows.
+func _on_hall_rented() -> void:
+	_is_first_walk = true
+	show_scene(Site.HALL)
+	_is_first_walk = false
+
+
 ## False for the office or the hall while the company does not have it.
 func _is_there(name: String) -> bool:
 	return (name != Site.OFFICE or state.has_office()) and (name != Site.HALL or state.has_hall())
@@ -491,7 +500,7 @@ func _open_scene(name: String, has_move: bool) -> void:
 	# In a test with no tree, the stage has no size and no picture.
 	if stage.size.x > 0.0:
 		var racks: RackRoomScene = scenes[name] as RackRoomScene
-		stage.go_to(name if racks == null else racks.view(), not has_move or not is_inside_tree())
+		stage.go_to(name if racks == null else racks.view(), not has_move or not is_inside_tree(), _is_first_walk)
 	_show_place()
 	_clear_old_messages()
 	_refresh()
@@ -682,6 +691,7 @@ func _make_screens() -> void:
 	var empty: Dictionary = system.get("empty", {})
 	computer.store.lines = _read_texts(ITEM_FILE)
 	computer.mail.texts = _read_texts(MAIL_FILE)
+	computer.mail.hall_rented.connect(_on_hall_rented)
 	computer.mail.empty_text = empty.get("mail", "")
 	computer.news.entries.assign(_read_texts(NEWS_FILE, []))
 	computer.news.empty_text = empty.get("news", "")
@@ -724,6 +734,7 @@ func _make_screens() -> void:
 	stage.door_started.connect(func(is_opening: bool) -> void:
 		sound.play("door_open" if is_opening else "door_close"))
 	stage.door_cut.connect(sound.cut_door)
+	stage.lamps_lit.connect(sound.play.bind("breaker_reset"))
 	rack.stage = stage
 	office.stage = stage
 	hall.stage = stage

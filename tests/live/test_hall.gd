@@ -1,0 +1,57 @@
+extends LiveCase
+## The first walk into the hall in the full game: the payment starts it, and a key or a click ends it.
+
+
+## A game with an office. The player pays for the hall with the key in the mail.
+func _pay(less_motion: bool = false) -> Main:
+	var main: Main = await start()
+	main.settings.less_motion = less_motion
+	main.stage.use_settings(main.settings.has_motion(), true)
+	var s: GameState = main.state
+	s.open_office()
+	s.goals_done.append("day_2000")
+	s.cash = SiteKind.HALL_MOVE_PRICE + 100.0
+	s._offer_hall()
+	var mail: MailApp = computer(main).mail
+	mail.show_entry(str(s.mailbox.mails()[-1]["id"]))
+	equal(s.mailbox.mails()[-1]["key"], Mailbox.HALL_OFFER, "the mail of the offer")
+	mail.rent_button.pressed.emit()
+	equal([s.has_hall(), main.scene_name, main.stage.place], [true, "hall", "hall"], "the payment leads to the hall")
+	return main
+
+
+func _is_walking(main: Main) -> bool:
+	return main.stage.is_moving() and main.stage._is_first_walk
+
+
+func test_the_payment_starts_the_first_walk() -> void:
+	var main: Main = await _pay()
+	check(_is_walking(main), "the walk")
+	await arrive(main)
+	equal([main.scene_name, main.scenes["hall"].visible], ["hall", true], "the player stands in the hall")
+	main.go("garage")
+	await arrive(main)
+	main.go("hall")
+	check(not _is_walking(main), "only one time")
+	await close(main)
+
+
+func test_a_key_or_a_click_ends_the_first_walk() -> void:
+	for what: String in ["key", "click"]:
+		var main: Main = await _pay()
+		await frames(2)
+		check(_is_walking(main), "the walk before the " + what)
+		if what == "key":
+			await press(KEY_G, "g")
+		else:
+			await click_at(Vector2(640.0, 360.0))
+		equal([main.stage.is_moving(), main.scene_name], [false, "hall"], "the %s only ends the walk" % what)
+		await close(main)
+
+
+func test_with_less_motion_the_payment_shows_the_hall() -> void:
+	var main: Main = await _pay(true)
+	check(not _is_walking(main), "no walk")
+	await arrive(main)
+	equal(main.scene_name, "hall", "the hall")
+	await close(main)
