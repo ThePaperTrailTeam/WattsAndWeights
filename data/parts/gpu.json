@@ -1158,5 +1158,24 @@
 			"efficiency": 0.154,
 			"fans": 0
 		}
+	},
+	{
+		"id": "nvidia_a30_pcie",
+		"type": "gpu",
+		"name": "A30 PCIe",
+		"maker": "NVIDIA",
+		"launch": "2021-04-12",
+		"price": 4600,
+		"watts": 165,
+		"source": "https://www.nvidia.com/en-us/data-center/products/a30-gpu/",
+		"specs": {
+			"vram_gb": 24,
+			"tflops": 82,
+			"bandwidth_gbs": 933,
+			"length_mm": 267,
+			"slots": 2,
+			"efficiency": 0.154,
+			"fans": 0
+		}
 	}
 ]
