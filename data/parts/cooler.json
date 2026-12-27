@@ -493,5 +493,39 @@
 			],
 			"height_mm": 105
 		}
+	},
+	{
+		"id": "nh_u14s_tr4_sp3",
+		"type": "cooler",
+		"name": "NH-U14S TR4-SP3",
+		"maker": "Noctua",
+		"launch": "2017-08-31",
+		"price": 80,
+		"watts": 1.8,
+		"source": "https://noctua.at/en/products/nh-u14s-tr4-sp3/specifications",
+		"specs": {
+			"sockets": [
+				"TR4",
+				"sTRX4",
+				"SP3"
+			],
+			"height_mm": 165
+		}
+	},
+	{
+		"id": "nh_u14s_tr5_sp6",
+		"type": "cooler",
+		"name": "NH-U14S TR5-SP6",
+		"maker": "Noctua",
+		"launch": "2023-10-19",
+		"price": 130,
+		"watts": 3.6,
+		"source": "https://noctua.at/en/products/nh-u14s-tr5-sp6/specifications",
+		"specs": {
+			"sockets": [
+				"sTR5"
+			],
+			"height_mm": 165
+		}
 	}
 ]
