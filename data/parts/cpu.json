@@ -1284,5 +1284,61 @@
 			"socket": "LGA1200",
 			"cores": 8
 		}
+	},
+	{
+		"id": "core_i7_12700k",
+		"type": "cpu",
+		"name": "Core i7-12700K",
+		"maker": "Intel",
+		"launch": "2021-11-04",
+		"price": 409,
+		"watts": 125,
+		"source": "https://en.wikipedia.org/wiki/List_of_Intel_processors",
+		"specs": {
+			"socket": "LGA1700",
+			"cores": 12
+		}
+	},
+	{
+		"id": "core_i5_13400f",
+		"type": "cpu",
+		"name": "Core i5-13400F",
+		"maker": "Intel",
+		"launch": "2023-01-03",
+		"price": 196,
+		"watts": 65,
+		"source": "https://en.wikipedia.org/wiki/List_of_Intel_processors",
+		"specs": {
+			"socket": "LGA1700",
+			"cores": 10
+		}
+	},
+	{
+		"id": "core_i5_14600k",
+		"type": "cpu",
+		"name": "Core i5-14600K",
+		"maker": "Intel",
+		"launch": "2023-10-17",
+		"price": 319,
+		"watts": 125,
+		"source": "https://en.wikipedia.org/wiki/List_of_Intel_processors",
+		"specs": {
+			"socket": "LGA1700",
+			"cores": 14
+		}
+	},
+	{
+		"id": "core_i7_14700k",
+		"type": "cpu",
+		"name": "Core i7-14700K",
+		"maker": "Intel",
+		"launch": "2023-10-17",
+		"price": 409,
+		"watts": 125,
+		"source": "https://en.wikipedia.org/wiki/List_of_Intel_processors",
+		"specs": {
+			"socket": "LGA1700",
+			"cores": 20
+		}
 	}
 ]
