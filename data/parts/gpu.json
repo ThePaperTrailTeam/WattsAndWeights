@@ -2716,5 +2716,138 @@
 			"efficiency": 0.24,
 			"fans": 3
 		}
+	},
+	{
+		"id": "asus_rx_6800_xt_tuf",
+		"type": "gpu",
+		"name": "TUF Gaming Radeon RX 6800 XT OC",
+		"maker": "ASUS",
+		"launch": "2020-11-25",
+		"price": 799,
+		"watts": 300,
+		"source": "https://www.asus.com/motherboards-components/graphics-cards/tuf-gaming/tuf-rx6800xt-o16g-gaming/techspec/",
+		"specs": {
+			"vram_gb": 16,
+			"tflops": 21.29,
+			"bandwidth_gbs": 512,
+			"length_mm": 320,
+			"slots": 2.9,
+			"efficiency": 0.3,
+			"fans": 3
+		}
+	},
+	{
+		"id": "asus_rx_6700_xt_dual",
+		"type": "gpu",
+		"name": "Dual Radeon RX 6700 XT OC",
+		"maker": "ASUS",
+		"launch": "2021-03-18",
+		"price": 529,
+		"watts": 230,
+		"source": "https://www.asus.com/motherboards-components/graphics-cards/dual/dual-rx6700xt-o12g/techspec/",
+		"specs": {
+			"vram_gb": 12,
+			"tflops": 13.41,
+			"bandwidth_gbs": 384,
+			"length_mm": 295,
+			"slots": 2.7,
+			"efficiency": 0.3,
+			"fans": 2
+		}
+	},
+	{
+		"id": "asus_rx_6600_dual",
+		"type": "gpu",
+		"name": "Dual Radeon RX 6600",
+		"maker": "ASUS",
+		"launch": "2021-10-13",
+		"price": 329,
+		"watts": 132,
+		"source": "https://www.asus.com/motherboards-components/graphics-cards/dual/dual-rx6600-8g/techspec/",
+		"specs": {
+			"vram_gb": 8,
+			"tflops": 8.93,
+			"bandwidth_gbs": 224,
+			"length_mm": 243,
+			"slots": 2.5,
+			"efficiency": 0.3,
+			"fans": 2
+		}
+	},
+	{
+		"id": "asus_rx_7900_xtx_tuf",
+		"type": "gpu",
+		"name": "TUF Gaming Radeon RX 7900 XTX OC",
+		"maker": "ASUS",
+		"launch": "2022-12-13",
+		"price": 1099,
+		"watts": 355,
+		"source": "https://www.asus.com/motherboards-components/graphics-cards/tuf-gaming/tuf-rx7900xtx-o24g-gaming/techspec/",
+		"specs": {
+			"vram_gb": 24,
+			"tflops": 63.04,
+			"bandwidth_gbs": 960,
+			"length_mm": 353.1,
+			"slots": 3.63,
+			"efficiency": 0.18,
+			"fans": 3
+		}
+	},
+	{
+		"id": "asus_rx_7600_dual",
+		"type": "gpu",
+		"name": "Dual Radeon RX 7600 OC",
+		"maker": "ASUS",
+		"launch": "2023-05-25",
+		"price": 279,
+		"watts": 165,
+		"source": "https://www.asus.com/motherboards-components/graphics-cards/dual/dual-rx7600-o8g/techspec/",
+		"specs": {
+			"vram_gb": 8,
+			"tflops": 22.32,
+			"bandwidth_gbs": 288,
+			"length_mm": 245,
+			"slots": 2.5,
+			"efficiency": 0.18,
+			"fans": 2
+		}
+	},
+	{
+		"id": "asus_rx_7800_xt_dual",
+		"type": "gpu",
+		"name": "Dual Radeon RX 7800 XT OC",
+		"maker": "ASUS",
+		"launch": "2023-09-06",
+		"price": 519,
+		"watts": 263,
+		"source": "https://www.asus.com/motherboards-components/graphics-cards/dual/dual-rx7800xt-o16g/techspec/",
+		"specs": {
+			"vram_gb": 16,
+			"tflops": 38.02,
+			"bandwidth_gbs": 624,
+			"length_mm": 279.9,
+			"slots": 2.47,
+			"efficiency": 0.18,
+			"fans": 2
+		}
+	},
+	{
+		"id": "asus_rx_9070_xt_prime",
+		"type": "gpu",
+		"name": "PRIME Radeon RX 9070 XT OC",
+		"maker": "ASUS",
+		"launch": "2025-03-06",
+		"price": 649,
+		"watts": 304,
+		"source": "https://www.asus.com/motherboards-components/graphics-cards/prime/prime-rx9070xt-o16g/techspec/",
+		"specs": {
+			"vram_gb": 16,
+			"tflops": 49.32,
+			"bandwidth_gbs": 640,
+			"length_mm": 312,
+			"slots": 2.5,
+			"efficiency": 0.2,
+			"fans": 3
+		}
 	}
 ]
