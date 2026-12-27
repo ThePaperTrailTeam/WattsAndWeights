@@ -47,8 +47,6 @@ const SELL_SHARE: float = 0.6
 const MAX_MACHINES: int = 8
 ## Parts arrive each day at this hour.
 const DELIVERY_HOUR: int = 8
-## A delivery with more types of parts than this does not name each one.
-const MAX_DELIVERY_NAMES: int = 3
 ## The mail about new graphics cards names no more than this.
 const MAX_CARD_NAMES: int = 3
 ## The days on which a mail of the story comes. The first day of the game is day 1.
@@ -345,91 +343,6 @@ func find_run(machine_id: int) -> TrainingRun:
 	return null
 
 
-## Why the player cannot buy this part now, or an empty text.
-func buy_problem(part_id: String) -> String:
-	var part: Part = catalog.find(part_id)
-	if part == null:
-		return "The shop has no part with the id %s." % part_id
-	if not part.is_on_sale(iso_date()):
-		return "%s goes on sale on %s." % [part.name, _long_date(part.launch)]
-	if part.is_server() and not has_hall():
-		return "%s is a part for a server, and you have no hall." % part.name
-	if part.is_rack() and not has_office():
-		return "%s goes in a rack, and you have no rack." % part.name
-	if part.price > cash:
-		return _price_text(part.name, part.price)
-	return ""
-
-
-## The part arrives on the next morning. The money leaves now.
-func buy(part_id: String) -> String:
-	var problem: String = buy_problem(part_id)
-	if not problem.is_empty():
-		return problem
-	_order(part_id)
-	return _done()
-
-
-func _order(part_id: String) -> void:
-	_pay("parts", -catalog.find(part_id).price)
-	orders.append({"part_id": part_id, "hour": _next_morning()})
-
-
-## Why the player cannot buy these parts together, or an empty text.
-func buy_all_problem(part_ids: Array[String]) -> String:
-	if part_ids.is_empty():
-		return "There is no part to buy."
-	var sum: float = 0.0
-	for id: String in part_ids:
-		var problem: String = buy_problem(id)
-		if not problem.is_empty():
-			return problem
-		sum += catalog.find(id).price
-	if sum > cash:
-		return "The parts cost %s together. You need %s more." % [
-			Money.text(sum), Money.missing(sum, cash)]
-	return ""
-
-
-## Buys all of these parts, or none of them. An id can be there more than one time.
-func buy_all(part_ids: Array[String]) -> String:
-	var problem: String = buy_all_problem(part_ids)
-	if not problem.is_empty():
-		return problem
-	var arrival: int = _next_morning()
-	for id: String in part_ids:
-		_pay("parts", -catalog.find(id).price)
-		orders.append({"part_id": id, "hour": arrival})
-	return _done()
-
-
-## The hour in which the next parts arrive, or -1 if nothing is on the way.
-func next_delivery_hour() -> int:
-	return -1 if orders.is_empty() else int(orders[0]["hour"])
-
-
-## The number of parts with this id that are on the way.
-func ordered_count(part_id: String) -> int:
-	var count: int = 0
-	for order: Dictionary in orders:
-		if order["part_id"] == part_id:
-			count += 1
-	return count
-
-
-func sell_part(part_id: String) -> String:
-	var part: Part = catalog.find(part_id)
-	if part == null:
-		return "The shop has no part with the id %s." % part_id
-	if not inventory.has(part_id):
-		if ordered_count(part_id) > 0:
-			return _way_text(part)
-		return "You do not own a free %s." % part.name
-	inventory.erase(part_id)
-	_pay("sales", part.price * sell_share())
-	return _done()
-
-
 ## Why the player cannot order this internet plan now, or an empty text.
 func line_problem(id: String) -> String:
 	var plan: LinePlan = internet.plans.find(id)
@@ -719,7 +632,7 @@ func _parts_problem(build: PcBuild, ids: Array[String]) -> String:
 	for part: Part in build.all_parts():
 		if not left.has(part.id):
 			if ordered_count(part.id) > 0:
-				return _way_text(part)
+				return ShopRules._way_text(self, part)
 			return "You do not own enough of this part: %s." % part.name
 		left.erase(part.id)
 	return ""
@@ -828,7 +741,7 @@ func swap_problem(machine_id: int) -> String:
 	if inventory.has(machine.dead_part):
 		return ""
 	var part: Part = catalog.find(machine.dead_part)
-	return _way_text(part) if ordered_count(part.id) > 0 else "You have no spare %s." % part.name
+	return ShopRules._way_text(self, part) if ordered_count(part.id) > 0 else "You have no spare %s." % part.name
 
 
 ## Puts a spare part in the place of the dead one. The PC goes on with the job that it had. For a
@@ -1435,7 +1348,7 @@ func step_hour() -> void:
 		_offer_contract()
 		_offer_loan()
 	_step_bank()
-	_take_delivery()
+	ShopRules._take_delivery(self)
 	_take_copies()
 	# After the copies, so that the new ones of a rack with a shift start with the others.
 	if shift_plan.step(self):
@@ -1584,7 +1497,7 @@ func open_office() -> String:
 	if has_office():
 		return "You have an office already."
 	sites.append(Site.office(hour))
-	_next_offer = _next_morning() + (ContractBook.FIRST_DAYS - 1) * 24
+	_next_offer = ShopRules._next_morning(self) + (ContractBook.FIRST_DAYS - 1) * 24
 	return _done()
 
 
@@ -1623,7 +1536,7 @@ func order_power_work(work: String) -> String:
 	var problem: String = power_work_problem(work)
 	if not problem.is_empty():
 		return problem
-	hall_power().works[work] = _next_morning() + (HallPower.DAYS[work] - 1) * 24
+	hall_power().works[work] = ShopRules._next_morning(self) + (HallPower.DAYS[work] - 1) * 24
 	_pay("items", -HallPower.PRICES[work])
 	return _done()
 
@@ -1673,7 +1586,7 @@ func rack_problem(site_id: String = Site.OFFICE) -> String:
 		return _no_site(site_id)
 	if site.racks.size() >= site.kind.max_racks:
 		return "The %s has space for %d racks." % [site.kind.title, site.kind.max_racks]
-	return _price_problem("A rack", site.rack_price())
+	return ShopRules._price_problem(self, "A rack", site.rack_price())
 
 
 func buy_rack(site_id: String = Site.OFFICE) -> String:
@@ -1695,7 +1608,7 @@ func cooling_problem(rack: int, site_id: String = Site.OFFICE) -> String:
 		return "The %s has no rack with the number %d." % [site.kind.title, rack]
 	if site.rack(rack).has_cooling:
 		return "Rack %d has a cooling unit." % rack
-	return _price_problem("A cooling unit", Site.COOLING_PRICE)
+	return ShopRules._price_problem(self, "A cooling unit", Site.COOLING_PRICE)
 
 
 func buy_cooling(rack: int, site_id: String = Site.OFFICE) -> String:
@@ -1716,7 +1629,7 @@ func ups_problem(rack: int, site_id: String = Site.OFFICE) -> String:
 		return "The %s has no rack with the number %d." % [site.kind.title, rack]
 	if site.rack(rack).has_ups:
 		return "Rack %d has a UPS already." % rack
-	return _price_problem("A UPS", Site.UPS_PRICE)
+	return ShopRules._price_problem(self, "A UPS", Site.UPS_PRICE)
 
 
 ## Buys a UPS for one rack. In a power cut, it is empty.
@@ -1742,7 +1655,7 @@ func switch_problem(gb: int, site_id: String = Site.OFFICE) -> String:
 		return "The %s has this switch." % site.kind.title
 	if gb < site.switch_gb:
 		return "The %s has a faster switch." % site.kind.title
-	return _price_problem("The switch", site.switch_price(gb))
+	return ShopRules._price_problem(self, "The switch", site.switch_price(gb))
 
 
 func buy_switch(gb: int, site_id: String = Site.OFFICE) -> String:
@@ -1758,17 +1671,13 @@ func buy_switch(gb: int, site_id: String = Site.OFFICE) -> String:
 	return _done()
 
 
-func _price_problem(name: String, price: float) -> String:
-	return _price_text(name, price) if price > cash else ""
-
-
 ## Why the player cannot rent the office, or an empty text.
 func move_problem() -> String:
 	if has_office():
 		return "You have an office already."
 	if not is_office_offered:
 		return "Nobody offers you an office yet."
-	return _price_problem("The move", Site.MOVE_PRICE)
+	return ShopRules._price_problem(self, "The move", Site.MOVE_PRICE)
 
 
 ## Pays for the move and opens the office. All that is in the garage stays there.
@@ -1797,7 +1706,7 @@ func hall_problem() -> String:
 		return "You have a hall already."
 	if not is_hall_offered:
 		return "Nobody offers you a hall yet."
-	return _price_problem("The hall", SiteKind.HALL_MOVE_PRICE)
+	return ShopRules._price_problem(self, "The hall", SiteKind.HALL_MOVE_PRICE)
 
 
 ## Pays for the hall and opens it. The garage and the office stay as they are.
@@ -2143,7 +2052,7 @@ func sign_contract(id: int) -> String:
 		return problem
 	var one: Contract = find_contract(id)
 	one.until = 0
-	one.start = _next_morning() + (ContractBook.SETUP_DAYS - 1) * 24
+	one.start = ShopRules._next_morning(self) + (ContractBook.SETUP_DAYS - 1) * 24
 	one.end = one.start + Contract.TERM_DAYS * 24
 	return _done()
 
@@ -2454,7 +2363,7 @@ func let_go(job: String) -> String:
 func _step_repairs() -> void:
 	for id: String in RepairCrew.missing(self):
 		if buy_problem(id).is_empty():
-			_order(id)
+			ShopRules._order(self, id)
 	for one: Staff.Person in staff:
 		_step_repair(one)
 
@@ -2847,35 +2756,6 @@ func _finish_run(run: TrainingRun) -> void:
 	})
 
 
-## All orders have the same hour, because each one is for the next morning.
-func _take_delivery() -> void:
-	if orders.is_empty() or hour < next_delivery_hour():
-		return
-	var counts: Dictionary[String, int] = {}
-	for order: Dictionary in orders:
-		var part_id: String = order["part_id"]
-		inventory.append(part_id)
-		counts[part_id] = counts.get(part_id, 0) + 1
-	_events.append({
-		"type": "delivery", "count": orders.size(), "names": _delivery_names(counts),
-	})
-	orders.clear()
-
-
-## A text such as "2 x GTX 1060, Ryzen 5 3600". The names are in the order of the purchases.
-func _delivery_names(counts: Dictionary[String, int]) -> String:
-	var names: PackedStringArray = PackedStringArray()
-	var rest: int = 0
-	for part_id: String in counts:
-		var count: int = counts[part_id]
-		if names.size() == MAX_DELIVERY_NAMES:
-			rest += count
-			continue
-		var name: String = catalog.find(part_id).name
-		names.append(name if count == 1 else "%d x %s" % [count, name])
-	return ", ".join(names) + ("" if rest == 0 else ", and %d more" % rest)
-
-
 ## The power company writes on the first day of each month. The hours of the last month are
 ## already paid. The ledger of an older save can start in the middle of a month, and then the
 ## bill has only the days that the ledger knows.
@@ -2964,18 +2844,6 @@ func _mail_event(event: Dictionary) -> void:
 			mailbox.add("generator_test", {"cost": event["cost"]}, hour)
 		"goal_done":
 			mailbox.add("goal_" + event["goal"], {}, hour)
-
-
-## The first 08:00 after this hour.
-func _next_morning() -> int:
-	var today: int = hour - hour % 24 + DELIVERY_HOUR
-	return today if hour < today else today + 24
-
-
-## Why the player cannot use a part that is in delivery.
-func _way_text(part: Part) -> String:
-	return "%s is on its way. It arrives at %02d:00 on %s." % [
-		part.name, DELIVERY_HOUR, _long_date(_iso_date(next_delivery_hour()))]
 
 
 func _price_text(name: String, amount: float) -> String:
@@ -3295,7 +3163,7 @@ func _is_consistent() -> bool:
 		if catalog.find(part_id) == null:
 			return false
 	for order: Dictionary in orders:
-		if catalog.find(order["part_id"]) == null or order["hour"] != _next_morning():
+		if catalog.find(order["part_id"]) == null or order["hour"] != ShopRules._next_morning(self):
 			return false
 	if live_model_id != 0 and live_model() == null:
 		return false
@@ -3386,3 +3254,33 @@ static func _build_from(ids: Array[String], parts: Catalog) -> PcBuild:
 			return null
 	# A second part in a slot that holds one part replaces the first one.
 	return build if build.all_parts().size() == ids.size() else null
+
+
+# ---------------------------------------------------------------- the shop: `ShopRules`
+
+func buy_problem(part_id: String) -> String:
+	return ShopRules.buy_problem(self, part_id)
+
+
+func buy(part_id: String) -> String:
+	return ShopRules.buy(self, part_id)
+
+
+func buy_all_problem(part_ids: Array[String]) -> String:
+	return ShopRules.buy_all_problem(self, part_ids)
+
+
+func buy_all(part_ids: Array[String]) -> String:
+	return ShopRules.buy_all(self, part_ids)
+
+
+func next_delivery_hour() -> int:
+	return ShopRules.next_delivery_hour(self)
+
+
+func ordered_count(part_id: String) -> int:
+	return ShopRules.ordered_count(self, part_id)
+
+
+func sell_part(part_id: String) -> String:
+	return ShopRules.sell_part(self, part_id)
