@@ -1,0 +1,38 @@
+[
+	{
+		"id": "everdawn", "name": "Everdawn", "model": "Dawn", "leader": "Sterling Voss",
+		"about": "The famous leader. It builds large models, asks high prices, and announces superintelligence each quarter.",
+		"cash": 150, "tflops": 3.0, "sales": 0.56, "risk": 0.9, "price": 1.25, "boast": 0, "weeks": 9, "is_open": false, "is_friend": false,
+		"partner": {"key": "fair_price", "factor": 1.04, "fame": 40, "trust": 0, "text": "Your users find a higher price fair, because the name Everdawn is on your page."}
+	},
+	{
+		"id": "lantern", "name": "Lantern Research", "model": "Wick", "leader": "Dr. Ines Halloway",
+		"about": "The careful one. It is slow and safe, it wins company contracts, and each model comes with a 90-page warning.",
+		"cash": 120, "tflops": 2.0, "sales": 0.5, "risk": 0.75, "price": 1.1, "boast": 0, "weeks": 12, "is_open": false, "is_friend": false,
+		"partner": {"key": "contract_pay", "factor": 1.06, "fame": 0, "trust": 65, "text": "Companies pay more for a model that Lantern Research checked."}
+	},
+	{
+		"id": "omnivast", "name": "Omnivast", "model": "Omni Helper", "leader": "The Office of the President",
+		"about": "The giant. It has endless money, copies your products, and puts AI in things that do not need it.",
+		"cash": 400, "tflops": 2.2, "sales": 0.53, "risk": 0.9, "price": 1.0, "boast": 0, "weeks": 10, "is_open": false, "is_friend": false,
+		"partner": {"key": "api_demand", "factor": 1.15, "fame": 25, "trust": 0, "text": "The API of your hall is in the shop window of Omnivast."}
+	},
+	{
+		"id": "openfield", "name": "Openfield", "model": "Meadow", "leader": "Juniper Vale",
+		"about": "The idealists. Their free models lower all prices, and each release is a little less open than the last one.",
+		"cash": 80, "tflops": 1.6, "sales": 0.5, "risk": 0.85, "price": 0.7, "boast": 0, "weeks": 8, "is_open": true, "is_friend": false,
+		"partner": {"key": "train_speed", "factor": 1.08, "fame": 0, "trust": 62, "text": "The volunteers of Openfield make your training code faster."}
+	},
+	{
+		"id": "quickdraw", "name": "Quickdraw", "model": "Blaze", "leader": "Chip Dallaway",
+		"about": "The reckless one. It ships early, it buys on credit, and it reaches 104 percent on a test.",
+		"cash": 300, "tflops": 1.8, "sales": 0.56, "risk": 1.6, "price": 0.95, "boast": 14, "weeks": 5, "is_open": false, "is_friend": false,
+		"partner": {"key": "user_growth", "factor": 1.3, "fame": 0, "trust": 0, "text": "Quickdraw tells everybody about you, also people who did not ask."}
+	},
+	{
+		"id": "garage_2", "name": "Garage 2", "model": "Pebble", "leader": "Robin",
+		"about": "Your old friend across the street. Robin started one day after you, and still has your screwdriver.",
+		"cash": 60, "tflops": 1.2, "sales": 0.56, "risk": 0.9, "price": 0.95, "boast": 0, "weeks": 7, "is_open": false, "is_friend": true,
+		"partner": {"key": "train_speed", "factor": 1.05, "fame": 0, "trust": 0, "text": "Robin looks at your training code in the evening and brings snacks."}
+	}
+]
