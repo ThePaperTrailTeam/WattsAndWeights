@@ -1920,6 +1920,16 @@ func _pc_watts(site_id: String, rack: int = 0) -> float:
 	return total
 
 
+## The watts of the PCs of each rack of a place. It reads each PC one time, because the step needs all racks.
+func _watts_of_racks(site: Site) -> PackedFloat64Array:
+	var watts: PackedFloat64Array = PackedFloat64Array()
+	watts.resize(site.racks.size())
+	for machine: Machine in machines:
+		if machine.site_id == site.id:
+			watts[machine.rack - 1] += machine.watts()
+	return watts
+
+
 ## The watts of the whole company now.
 func _all_watts() -> float:
 	var total: float = 0.0
@@ -1969,8 +1979,9 @@ func _step_power() -> float:
 
 ## The watts of this hour in a place with racks. First each rack has its own breaker, then the room has one.
 func _step_racks_power(site: Site) -> float:
+	var of_racks: PackedFloat64Array = _watts_of_racks(site)
 	for number: int in range(1, site.racks.size() + 1):
-		var of_rack: float = _pc_watts(site.id, number)
+		var of_rack: float = of_racks[number - 1]
 		if site.is_cut():
 			_use_ups(site, number, of_rack)
 			of_rack = _pc_watts(site.id, number)
