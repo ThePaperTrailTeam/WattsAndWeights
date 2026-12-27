@@ -857,5 +857,39 @@
 			"pcie_slots": 3,
 			"memory_slots": 8
 		}
+	},
+	{
+		"id": "asrock_trx50_ws",
+		"type": "motherboard",
+		"name": "TRX50 WS",
+		"maker": "ASRock",
+		"launch": "2023-11-21",
+		"price": 900,
+		"watts": 0,
+		"source": "https://www.asrock.com/mb/AMD/TRX50%20WS/index.asp",
+		"specs": {
+			"socket": "sTR5",
+			"ddr": 5,
+			"form": "EATX",
+			"pcie_slots": 5,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "gigabyte_trx50_aero_d",
+		"type": "motherboard",
+		"name": "TRX50 AERO D",
+		"maker": "Gigabyte",
+		"launch": "2023-11-21",
+		"price": 700,
+		"watts": 0,
+		"source": "https://www.gigabyte.com/Motherboard/TRX50-AERO-D-rev-10/sp",
+		"specs": {
+			"socket": "sTR5",
+			"ddr": 5,
+			"form": "EATX",
+			"pcie_slots": 3,
+			"memory_slots": 4
+		}
 	}
 ]
