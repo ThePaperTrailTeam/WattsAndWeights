@@ -326,19 +326,27 @@ for each real part.
 | Family | Efficiency |
 |---|---|
 | GTX 10 and GTX 16 | 0.30 |
-| RTX 20 | 0.35 |
+| RTX 20 and T4 | 0.35 |
 | RTX 30, RTX 40 and RTX 50 | 0.24 |
 | RTX A and RTX Ada (workstation) | 0.24 |
 | RX 6000 | 0.30 |
 | RX 7000 | 0.18 |
-| A100 (server) | 0.154 |
+| A10, A40, L4, L40, L40S, and RTX PRO Blackwell (server) | 0.24 |
+| Instinct MI100 and MI210 (server) | 0.30 |
+| A100, A30, H100, and H200 (server) | 0.154 |
 
   From the RTX 30 and the RX 7000 on, the value is lower, because the makers count
   operations that a card seldom does at the same time.
-  A workstation card has the same chips as the RTX 30 and RTX 40 cards.
+  A workstation card has the same chips as the RTX 30 and RTX 40 cards. The server cards
+  with graphics chips also have these chips.
+  The Instinct cards have the 32-bit matrix number of the AMD page, 46.1 TFLOPS for the
+  MI100. Their software is less mature. Thus each one does about 60 percent of the work of
+  an A100.
   The A100 has special units for training, so its speed is the number for these units
   (TF32), 156 TFLOPS. Its usual number, 19.5 TFLOPS, is less than the 24 TFLOPS of work that
   the card does in the game, and no efficiency is more than 1.
+  The A30, the H100, and the H200 are chips of the same kind. They also use TF32 without
+  sparsity. A page that gives the number with sparsity gives two times this number.
 - **Server parts:** a server part is for the data center only. The shop of a company with
   no hall does not show it. A server case, a card with no fan, and each part with the field
   `server` are server parts.
@@ -349,8 +357,10 @@ for each real part.
 - **Drives of a server:** the page of the two server cases gives no holder for a drive. Two
   drives lie on the bottom sheet.
 - **Estimated prices:** the makers of server parts give few prices. These prices come from
-  shops and from the news: the A100, the two server cases, the ROMED8-2T, and the two RDIMM
-  kits of Samsung.
+  shops and from the news: each server card, each server board, the two server cases, each
+  server memory, the server coolers, and the Cannon Pro 2500W.
+- **Dates of server parts:** a server board has the launch day of its processor platform.
+  The J12 cooler has the date of its specification sheet.
 
 - **Start:** the shop shows the parts of the guide first until the player has a PC.
 - **On sale:** the shop hides a part before its launch date. A mail tells the player about
