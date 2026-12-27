@@ -11,6 +11,7 @@ const TEXT_FILE: String = "res://data/text/events.json"
 const CHAT_FILE: String = "res://data/text/chat.json"
 const MAIL_FILE: String = "res://data/text/mail.json"
 const NEWS_FILE: String = "res://data/text/news.json"
+const RIVAL_FILE: String = "res://data/text/rivals.json"
 const SYSTEM_FILE: String = "res://data/text/os.json"
 const ITEM_FILE: String = "res://data/text/items.json"
 const REPAIR_FILE: String = "res://data/text/repairs.json"
@@ -709,6 +710,7 @@ func _make_screens() -> void:
 	computer.mail.hall_rented.connect(_on_hall_rented)
 	computer.mail.empty_text = empty.get("mail", "")
 	computer.news.entries.assign(_read_texts(NEWS_FILE, []))
+	computer.news.rival_texts = _read_texts(RIVAL_FILE)
 	computer.news.empty_text = empty.get("news", "")
 	computer.jobs.texts = _read_texts(REPAIR_FILE)
 	computer.jobs.empty_text = empty.get("jobs", "")

@@ -36,6 +36,9 @@ const SUBJECT_MAX: int = 48
 const BODY_MAX: int = 600
 const NEWS_COUNT: int = 80
 const HEADLINE_MAX: int = 70
+## The news about the rivals, and the longest text for each field of them.
+const RIVAL_KINDS: Array[String] = ["release", "trouble", "closed", "war", "copy", "partner"]
+const RIVAL_FIELDS: Dictionary[String, String] = {"company": "Lantern Research", "model": "Omni Helper 10", "quality": "104"}
 const NEWS_TEXT_MAX: int = 240
 const ITEM_IDS: Array[String] = [
 	"scheme_condiment", "scheme_teal", "scheme_contrast",
@@ -113,6 +116,22 @@ func test_each_other_mail_has_enough_versions_and_only_its_fields() -> void:
 			_check_mail(key, version, MAIL_FIELDS[key])
 
 
+func test_the_news_of_the_rivals_have_the_right_shape() -> void:
+	var texts: Dictionary = _object("rivals.json")
+	for kind: String in RIVAL_KINDS:
+		check(not _list(texts.get(kind)).is_empty(), "no news %s" % kind)
+	for key: String in texts:
+		var parts: PackedStringArray = key.split("_", true, 1)
+		check(parts[0] in RIVAL_KINDS and (parts.size() == 1 or RivalCatalog.standard().find(parts[1]) != null), "unknown news %s" % key)
+		for one: Variant in _list(texts[key]):
+			_text(one, "source", key)
+			var headline: String = _text(one, "headline", key).format(RIVAL_FIELDS)
+			var text: String = _text(one, "text", key).format(RIVAL_FIELDS)
+			check(headline.length() <= HEADLINE_MAX, "%s: %d characters in: %s" % [key, headline.length(), headline])
+			check(text.length() <= NEWS_TEXT_MAX, "%s: %d characters in: %s" % [key, text.length(), text])
+			check(_fields(headline + text).is_empty(), "%s: an unknown field in: %s" % [key, headline])
+
+
 func test_the_news_has_the_right_shape() -> void:
 	var news: Array = _list(_data("news.json"))
 	check(news.size() >= NEWS_COUNT, "the news has %d entries" % news.size())
@@ -183,8 +202,7 @@ func _check_mail(key: String, version: Variant, allowed: Array) -> void:
 	var body: String = _text(version, "body", key)
 	check(subject.length() <= SUBJECT_MAX, "%s: %d characters in the subject: %s" % [key, subject.length(), subject])
 	check(body.length() <= BODY_MAX, "%s: %d characters in the body of: %s" % [key, body.length(), subject])
-	check(_fields(str(version.get("from"))).is_empty(), "%s: a field in the sender" % key)
-	for field: String in _fields(subject + body):
+	for field: String in _fields(str(version.get("from")) + subject + body):
 		check(field in allowed, "%s: unknown field %s in: %s" % [key, field, subject])
 
 

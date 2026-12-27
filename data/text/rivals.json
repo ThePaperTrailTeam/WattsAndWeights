@@ -1,0 +1,171 @@
+{
+	"release": [
+		{
+			"source": "Benchmark Gazette",
+			"headline": "{model} reaches a quality of {quality}",
+			"text": "{company} says that the model is its best one. This is true of most newest models."
+		},
+		{
+			"source": "The Daily Gradient",
+			"headline": "{company} releases {model}",
+			"text": "The company gives it a quality of {quality}. Early users ask if the old one can stay."
+		},
+		{
+			"source": "Venture Wire",
+			"headline": "{company} has a new model, and a new chart",
+			"text": "The chart shows {model} at {quality}. The line goes up, and the axis has no numbers."
+		}
+	],
+	"release_everdawn": [
+		{
+			"source": "The Daily Gradient",
+			"headline": "Everdawn unveils {model}, 'the last model you will need'",
+			"text": "Its quality is {quality}. The next one is planned for later this year."
+		},
+		{
+			"source": "Venture Wire",
+			"headline": "{model} is here, and Everdawn dims the lights for it",
+			"text": "Guests waited 90 minutes in the dark. The number {quality} then appeared, with a choir."
+		}
+	],
+	"release_lantern": [
+		{
+			"source": "The Daily Gradient",
+			"headline": "Lantern releases {model}, asks people to sit down first",
+			"text": "Its quality is {quality}. The warning has 90 pages, and page 12 is about the warning."
+		},
+		{
+			"source": "Benchmark Gazette",
+			"headline": "{model} tested with care, scores {quality}",
+			"text": "Lantern Research repeated each test nine times. It apologized to the test after each one."
+		}
+	],
+	"release_omnivast": [
+		{
+			"source": "The Daily Gradient",
+			"headline": "{model} is now in your doorbell, and in the store",
+			"text": "Omnivast gives it a quality of {quality}. Owners of the doorbell were not asked."
+		},
+		{
+			"source": "Venture Wire",
+			"headline": "Omnivast ships {model} with 400 products",
+			"text": "It scores {quality}. A kettle was the first customer, and it left one star."
+		}
+	],
+	"release_openfield": [
+		{
+			"source": "The Daily Gradient",
+			"headline": "Openfield gives {model} to everybody",
+			"text": "The model has a quality of {quality} and no price. The licence is one line longer than last time."
+		},
+		{
+			"source": "Benchmark Gazette",
+			"headline": "Free {model} scores {quality}, and prices look at the floor",
+			"text": "Openfield calls it a gift. Other companies call it other things."
+		}
+	],
+	"release_quickdraw": [
+		{
+			"source": "Benchmark Gazette",
+			"headline": "Quickdraw: {model} scores {quality}, 'or more'",
+			"text": "The company published the score before the test ended. The test ends on Thursday."
+		},
+		{
+			"source": "The Daily Gradient",
+			"headline": "Quickdraw ships {model} between two meetings",
+			"text": "It claims a quality of {quality}. A first update came before the first user."
+		}
+	],
+	"release_garage_2": [
+		{
+			"source": "The Street Gazette",
+			"headline": "Second garage in our street has a new model",
+			"text": "Robin calls it {model}, and its quality is {quality}. There was lemonade."
+		},
+		{
+			"source": "The Street Gazette",
+			"headline": "{model} runs, and so does the washing machine",
+			"text": "Robin of Garage 2 reports a quality of {quality}. The street had light for the full evening."
+		}
+	],
+	"trouble": [
+		{
+			"source": "The Daily Gradient",
+			"headline": "{model} gives 9,000 users the same birthday",
+			"text": "{company} said sorry to all of them, on the same day. Some have left."
+		},
+		{
+			"source": "Venture Wire",
+			"headline": "{company} loses users after 'a small Tuesday'",
+			"text": "The company does not say what happened. The internal name is 'the large Tuesday'."
+		},
+		{
+			"source": "The Daily Gradient",
+			"headline": "{model} tells users to try another company",
+			"text": "{company} calls it a fault. The users followed the advice."
+		},
+		{
+			"source": "Venture Wire",
+			"headline": "{company} switches off the wrong building",
+			"text": "The service came back after two days. The coffee machines never stopped."
+		},
+		{
+			"source": "The Daily Gradient",
+			"headline": "{company} finds its private data in its public model",
+			"text": "{model} could recite the lunch orders of the board. Trust is down, and soup is popular."
+		}
+	],
+	"closed": [
+		{
+			"source": "Venture Wire",
+			"headline": "{company} closes: 'We ran out of runway, and of plane'",
+			"text": "A richer company bought the cards. The slides are free to a good home."
+		},
+		{
+			"source": "The Daily Gradient",
+			"headline": "The lights go out at {company}",
+			"text": "The last person took the plant. {model} answers no more, which some users did not notice at once."
+		},
+		{
+			"source": "Venture Wire",
+			"headline": "{company} is gone, and its debts are fine",
+			"text": "Users look for a new model. The bank looks for the founder."
+		}
+	],
+	"war": [
+		{
+			"source": "Venture Wire",
+			"headline": "{company} starts a price war",
+			"text": "Its model costs nothing, and it now costs even less. The prices of all others follow for three weeks."
+		},
+		{
+			"source": "The Daily Gradient",
+			"headline": "Free is not low enough, says {company}",
+			"text": "The company now adds a sticker. Users find a lower price fair, and small companies find it sad."
+		}
+	],
+	"copy": [
+		{
+			"source": "The Daily Gradient",
+			"headline": "{company} shows a product that a small company knows well",
+			"text": "A spokesperson called it 'a warm greeting'. It has the same button in the same place."
+		},
+		{
+			"source": "Venture Wire",
+			"headline": "{company} invents a thing that exists",
+			"text": "The original is some weeks older and has more dust on it. Some users try the copy."
+		}
+	],
+	"partner": [
+		{
+			"source": "Venture Wire",
+			"headline": "{company} finds a partner in a small company",
+			"text": "Both logos are on one page. They needed two weeks for the space between them."
+		},
+		{
+			"source": "The Daily Gradient",
+			"headline": "{company} signs with a smaller company, and there was cake",
+			"text": "The partnership runs for 90 days. The cake did not."
+		}
+	]
+}

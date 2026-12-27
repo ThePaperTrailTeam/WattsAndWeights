@@ -115,7 +115,9 @@ func test_a_load_gives_the_same_news() -> void:
 	for hour: int in 40 * 24:
 		main.state.step_hour()
 	main.advance(0.0)
-	equal(news.list.rows.size(), 13, "one in each 3 days")
+	# The ones about a real act of a rival have a different id.
+	equal(news.list.ids().filter(func(id: String) -> bool: return id.is_valid_int()).size(), 13, "one in each 3 days")
+	equal(news.list.rows.size(), 13 + main.state.rivals().news.size(), "and each act of a rival")
 	var before: Array[PackedStringArray] = []
 	for row: OsList.Row in news.list.rows:
 		before.append(row.cells)
