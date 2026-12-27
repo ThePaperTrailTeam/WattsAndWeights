@@ -15,9 +15,9 @@ signal changed
 ## `training_done`: `name`, `quality`, `model_id`.
 ## `first_dollar`: `name` of the model.
 ## `cash_negative`: `cash`. It comes again only after the cash was above zero.
-## `pc_fault`: a part of a PC in the office died. `machine`, `machine_id`, `part`, and `has_spare`.
+## `pc_fault`: a part of a PC in a rack died. `machine`, `machine_id`, `part`, and `has_spare`.
 ## `pc_fixed`: the technician changed the dead part. `machine`, `machine_id`, `part`, and `person` as a key.
-## `power_cut`: `hours`, and `until` as a time of the day. `power_back` has no values.
+## `power_cut`: `hours`, `until` as a time of the day, and `site`. `power_back`: `site`.
 ## `ups_empty`: `rack` and `site`.
 ## `contract_offer`: `customer` as a key, `users`, `quality`. `contract_down`: `customer`, `free` as
 ## the free hours of this month. `contract_penalty`: `customer`, `cost` of each hour, one time in a
@@ -2006,37 +2006,37 @@ func _use_ups(site: Site, number: int, watts: float) -> void:
 	_events.append({"type": "ups_empty", "site": site.id, "rack": number})
 
 
-## The faults and the power cuts of the office, at the end of the hour.
+## The faults and the power cuts of the places with racks, at the end of the hour.
 func _step_faults() -> void:
-	var office: Site = find_site(Site.OFFICE)
-	if office == null:
-		return
 	var count: int = _events.size()
-	_step_cut(office)
-	for machine: Machine in machines:
-		if machine.site_id == Site.OFFICE and machine.is_on and FaultBook.is_fault(rng.seed, machine.id, hour):
-			_break_part(machine)
+	for site: Site in sites:
+		if not site.has_racks():
+			continue
+		_step_cut(site)
+		for machine: Machine in machines:
+			if machine.site_id == site.id and machine.is_on and FaultBook.is_fault(rng.seed, machine.id, hour):
+				_break_part(machine)
 	if _events.size() > count:
 		_set_rates(_all_watts(), _user_limit())
 
 
-func _step_cut(office: Site) -> void:
-	if office.is_cut() and hour >= office.cut_until:
-		office.cut_until = 0
-		for one: Site.Rack in office.racks:
+func _step_cut(site: Site) -> void:
+	if site.is_cut() and hour >= site.cut_until:
+		site.cut_until = 0
+		for one: Site.Rack in site.racks:
 			one.ups_wh = Site.UPS_WH if one.has_ups else 0.0
-		for machine: Machine in machines_in(Site.OFFICE):
+		for machine: Machine in machines_in(site.id):
 			machine.is_on = has_power(machine)
-		_events.append({"type": "power_back"})
-	if office.is_cut() or hour < office.since + FaultBook.QUIET_DAYS * 24:
+		_events.append({"type": "power_back", "site": site.id})
+	if site.is_cut() or hour < site.since + FaultBook.QUIET_DAYS * 24:
 		return
-	var time: Vector2i = FaultBook.cut(rng.seed, hour)
+	var time: Vector2i = FaultBook.cut(rng.seed, hour, site.id)
 	if time.x != hour:
 		return
-	office.cut_until = time.y
+	site.cut_until = time.y
 	_events.append({
-		"type": "power_cut", "hours": time.y - time.x, "until": "%02d:00" % (time.y % 24)})
-	for machine: Machine in machines_in(Site.OFFICE):
+		"type": "power_cut", "site": site.id, "hours": time.y - time.x, "until": "%02d:00" % (time.y % 24)})
+	for machine: Machine in machines_in(site.id):
 		if machine.is_on and not has_power(machine):
 			machine.is_on = false
 			if FaultBook.is_hurt(rng.seed, machine.id, hour):
@@ -2297,7 +2297,9 @@ func _mail_event(event: Dictionary) -> void:
 				"provider": event["provider"], "hours": event["hours"], "until": event["until"],
 			}, hour)
 		"power_cut":
-			mailbox.add("power_cut", {"hours": event["hours"], "until": event["until"]}, hour)
+			# The letters of the power company are only about the street of the office.
+			if event["site"] == Site.OFFICE:
+				mailbox.add("power_cut", {"hours": event["hours"], "until": event["until"]}, hour)
 		"goal_done":
 			mailbox.add("goal_" + event["goal"], {}, hour)
 

@@ -285,6 +285,52 @@ func test_the_servers_of_the_hall_carry_users_and_contracts() -> void:
 	check(not contract.is_down, "the office alone is too small, but both together are not")
 
 
+func test_a_part_of_a_server_can_die() -> void:
+	var s: GameState = _hall(1)
+	_add(s, Site.HALL)
+	for i: int in FaultBook.FAULT_DAYS * 48:
+		s.step_hour()
+	check(not s.machines[0].dead_part.is_empty(), "one fault in 120 days")
+	equal(_of("pc_fault").size(), 1, "one event")
+	s.hire(Staff.TECHNICIAN)
+	for i: int in 24 * 3:
+		s.step_hour()
+	equal(s.machines[0].dead_part, "", "the technician also repairs a server")
+
+
+func test_each_street_has_its_own_power_cut() -> void:
+	var s: GameState = _hall(2)
+	for site_id: String in [Site.OFFICE, Site.HALL, Site.HALL, Site.HALL, Site.HALL, Site.HALL]:
+		_add(s, site_id)
+	equal(s.buy_ups(1, Site.HALL), "", "a UPS for the first rack")
+	var length: int = FaultBook.CUT_DAYS * 24
+	var time: Vector2i = FaultBook.cut(s.rng.seed, length, Site.HALL)
+	check(time != FaultBook.cut(s.rng.seed, length), "two streets")
+	s.hour = time.x - 1
+	s.step_hour()
+	check(s.find_site(Site.HALL).is_cut() and not s.find_site(Site.OFFICE).is_cut(), "only the hall has no power")
+	check(s.machines[0].is_on, "the PC of the office is on")
+	check(s.machines[1].is_on and not s.machines[5].is_on, "the UPS holds the first rack")
+	equal([_of("power_cut").size(), _of("power_cut")[0]["site"]], [1, Site.HALL], "the event names the place")
+	check(s.mailbox.mails().all(func(mail: Dictionary) -> bool: return mail["key"] != "power_cut"), "no letter")
+	var again: GameState = _read(s, s.to_dict())
+	equal(again.to_dict()["sites"] if again else [], s.to_dict()["sites"], "a save in the cut")
+	s.machines[5].dead_part = ""
+	while s.hour < time.y:
+		s.step_hour()
+	check(s.machines[5].is_on and not s.find_site(Site.HALL).is_cut(), "the power is back")
+	equal(_of("power_back").size(), 1, "one event")
+
+
+func test_a_new_hall_has_no_cut_in_its_first_days() -> void:
+	var s: GameState = _hall(1)
+	var time: Vector2i = FaultBook.cut(s.rng.seed, FaultBook.CUT_DAYS * 24, Site.HALL)
+	s.hour = time.x - 1
+	s.find_site(Site.HALL).since = time.x - 24
+	s.step_hour()
+	check(not s.find_site(Site.HALL).is_cut(), "one day after the opening")
+
+
 # --------------------------------------------------------------------------------- helpers
 
 func _read(s: GameState, d: Dictionary) -> GameState:
