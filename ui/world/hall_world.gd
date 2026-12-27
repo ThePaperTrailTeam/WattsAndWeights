@@ -159,7 +159,7 @@ func _glow_of(rack: int) -> Color:
 func _first_steps() -> Array[Callable]:
 	return [
 		_make_shell, _make_floor, _make_marks, _make_coolers, _make_store_things, _make_words, _make_window, _in_control.bind(_make_control_walls),
-		_in_control.bind(_make_counter), _in_control.bind(_make_control_computer), _make_emergency, _make_lights,
+		_in_control.bind(_make_counter), _in_control.bind(_make_control_computer), _make_bench, _make_bench_things, _make_bench_tools, _make_emergency, _make_lights,
 	]
 
 
@@ -401,6 +401,32 @@ func _make_control_computer() -> void:
 
 
 # ------------------------------------------------------------------- the work place
+
+func _make_bench() -> void:
+	var b: WorldBatch = WorldBatch.new()
+	HallProps.bench(b)
+	HallProps.cart(b)
+	b.node(self)
+
+
+func _make_bench_things() -> void:
+	# The papers, the mat, and the switch box are those of the workshop in the garage.
+	var things: WorldBatch = WorldBatch.new()
+	WorldProps.bench_things(things)
+	things.node(self).position = HallLayout.BENCH_WAY
+
+
+func _make_bench_tools() -> void:
+	var bench: AABB = HallLayout.bench_box()
+	var top: float = bench.end.y
+	_model("flathead_screwdriver", Vector3(bench.end.x - 0.17, top + 0.018, bench.end.z - 0.2), Vector3(90.0, 60.0, 0.0))
+	_model("bench_vice_01", Vector3.ZERO).transform = BenchLayout.vise_place().translated(HallLayout.BENCH_WAY)
+	_model("wooden_stool_01", Vector3(3.3, 0.0, 1.9), Vector3(0.0, 24.0, 0.0))
+	var lamp: Node3D = _desk_lamp(self, Vector3(bench.end.x - 0.16, top, bench.end.z - 0.012), 190.0, 0.85)
+	var head: Vector3 = lamp.transform * Vector3(0.0, 0.72, -0.22)
+	_spot("power", head, head + Vector3(-0.12, -1.0, -0.12), WARM, 2.2, 60.0, 2.6, 0.05, self)
+	_omni("power", Vector3(bench.position.x + 0.1, top + 0.7, bench.get_center().z), Color(1.0, 0.93, 0.8), 0.4, 1.4, false, 0.0, self).light_specular = 0.2
+
 
 ## The emergency lamp has a battery. It shows the way to the breaker box when the power fails.
 func _make_emergency() -> void:
