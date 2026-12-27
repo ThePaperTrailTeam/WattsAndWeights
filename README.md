@@ -213,7 +213,7 @@ is slow, lower the light in the video options.
 - Shutters 99: shop, inventory, finances, models, chat, mail, news, store,
   odd jobs, internet, goals, and display settings. The office adds contracts,
   the network, and people
-- 28 things in the store, 92 news items, and 64 mails. Most jokes are dry
+- 28 things in the store, 92 news items, and 66 mails. Most jokes are dry
 - 7 speeds, from paused to 100 times
 - A garage door as the main menu. It rolls up, and you walk in. The light below
   it grows with the number of your PCs
@@ -245,6 +245,7 @@ godot --path .
 | `tools/check.sh` | Imports the project and runs all tests with no window |
 | `tools/release.sh` | Makes the three downloads and `SHA256SUMS` in `dist/` |
 | `tools/balance/run.sh FOLDER` | Plays 200 games of one year in five styles, and writes tables about the balance to `FOLDER/report.md`. `tools/check.sh` does not run it |
+| `tools/balance/run_hall.sh FOLDER` | Plays the hall with 16 styles, and measures each purchase. It writes the tables to `FOLDER/hall.md`. `tools/check.sh` does not run it |
 | `tools/balance/run_office.sh FOLDER` | Plays the office with different plans, and writes a table to `FOLDER/office.md`. `tools/check.sh` does not run it |
 
 `tools/check.sh` uses `/Applications/Godot.app/Contents/MacOS/Godot`. Set
