@@ -1340,5 +1340,47 @@
 			"socket": "LGA1700",
 			"cores": 20
 		}
+	},
+	{
+		"id": "core_ultra_5_245k",
+		"type": "cpu",
+		"name": "Core Ultra 5 245K",
+		"maker": "Intel",
+		"launch": "2024-10-24",
+		"price": 309,
+		"watts": 125,
+		"source": "https://en.wikipedia.org/wiki/List_of_Intel_processors",
+		"specs": {
+			"socket": "LGA1851",
+			"cores": 14
+		}
+	},
+	{
+		"id": "core_ultra_7_265k",
+		"type": "cpu",
+		"name": "Core Ultra 7 265K",
+		"maker": "Intel",
+		"launch": "2024-10-24",
+		"price": 394,
+		"watts": 125,
+		"source": "https://en.wikipedia.org/wiki/List_of_Intel_processors",
+		"specs": {
+			"socket": "LGA1851",
+			"cores": 20
+		}
+	},
+	{
+		"id": "core_ultra_9_285k",
+		"type": "cpu",
+		"name": "Core Ultra 9 285K",
+		"maker": "Intel",
+		"launch": "2024-10-24",
+		"price": 589,
+		"watts": 125,
+		"source": "https://en.wikipedia.org/wiki/List_of_Intel_processors",
+		"specs": {
+			"socket": "LGA1851",
+			"cores": 24
+		}
 	}
 ]
