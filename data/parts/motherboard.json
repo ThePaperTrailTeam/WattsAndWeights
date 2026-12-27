@@ -1010,5 +1010,73 @@
 			"pcie_slots": 3,
 			"memory_slots": 4
 		}
+	},
+	{
+		"id": "asrock_z690_taichi",
+		"type": "motherboard",
+		"name": "Z690 Taichi",
+		"maker": "ASRock",
+		"launch": "2021-11-04",
+		"price": 590,
+		"watts": 0,
+		"source": "https://www.asrock.com/mb/Intel/Z690%20Taichi/index.asp",
+		"specs": {
+			"socket": "LGA1700",
+			"ddr": 5,
+			"form": "ATX",
+			"pcie_slots": 3,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "asrock_h610m_hdv",
+		"type": "motherboard",
+		"name": "H610M-HDV",
+		"maker": "ASRock",
+		"launch": "2022-01-04",
+		"price": 80,
+		"watts": 0,
+		"source": "https://www.asrock.com/mb/Intel/H610M-HDV/index.asp",
+		"specs": {
+			"socket": "LGA1700",
+			"ddr": 4,
+			"form": "mATX",
+			"pcie_slots": 1,
+			"memory_slots": 2
+		}
+	},
+	{
+		"id": "asrock_z790_taichi",
+		"type": "motherboard",
+		"name": "Z790 Taichi",
+		"maker": "ASRock",
+		"launch": "2022-10-20",
+		"price": 500,
+		"watts": 0,
+		"source": "https://www.asrock.com/mb/Intel/Z790%20Taichi/index.asp",
+		"specs": {
+			"socket": "LGA1700",
+			"ddr": 5,
+			"form": "EATX",
+			"pcie_slots": 3,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "asrock_b760_pro_rs",
+		"type": "motherboard",
+		"name": "B760 Pro RS",
+		"maker": "ASRock",
+		"launch": "2023-01-03",
+		"price": 140,
+		"watts": 0,
+		"source": "https://www.asrock.com/mb/Intel/B760%20Pro%20RS/index.asp",
+		"specs": {
+			"socket": "LGA1700",
+			"ddr": 5,
+			"form": "ATX",
+			"pcie_slots": 3,
+			"memory_slots": 4
+		}
 	}
 ]
