@@ -31,8 +31,8 @@ func _init() -> void:
 	body.add_child(_card)
 	var rows: VBoxContainer = UiKit.column(Palette.S4)
 	_card.add_child(rows)
-	day_label = _row(rows, "%s to %s" % [_clock(ShiftPlan.night_end()), _clock(ShiftPlan.night_start())])
-	night_label = _row(rows, "%s to %s" % [_clock(ShiftPlan.night_start()), _clock(ShiftPlan.night_end())])
+	day_label = _part(rows, "Day, %s to %s" % [_clock(ShiftPlan.night_end()), _clock(ShiftPlan.night_start())])
+	night_label = _part(rows, "Night, %s to %s" % [_clock(ShiftPlan.night_start()), _clock(ShiftPlan.night_end())])
 	done_label = _row(rows, "Done")
 	left_label = _row(rows, "Time left")
 	help_label = UiKit.paragraph("", "SmallLabel")
@@ -135,16 +135,19 @@ func _write(label: Label, text: String) -> void:
 	UiKit.tip(label, text)
 
 
+## One part of the day: its hours, and the work below them, because the name of a model is long.
+func _part(rows: Container, hours: String) -> Label:
+	rows.add_child(UiKit.label(hours, "DimLabel"))
+	var label: Label = UiKit.label("", "NumberLabel")
+	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	rows.add_child(label)
+	return label
+
+
 func _row(rows: Container, name: String) -> Label:
 	var line: HBoxContainer = UiKit.value_row(name)
 	rows.add_child(line)
-	var label: Label = line.get_child(-1) as Label
-	# The words take all the room beside the hours, and the spring takes none.
-	(line.get_child(1) as Control).size_flags_stretch_ratio = 0.0
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	return label
+	return line.get_child(-1) as Label
 
 
 func _key(caption: String, action: Callable) -> PaperButton:
