@@ -43,15 +43,17 @@ func test_the_room_shows_the_racks_of_the_hall() -> void:
 	equal(shown.racks[0].switch_level, 1, "the switch")
 
 
-func test_the_room_shows_the_generator() -> void:
+func test_the_room_shows_the_generator_and_the_water() -> void:
 	var s: GameState = _state(1)
 	var shown: HallWorld.State = HallRoom.state_of(s)
-	equal([shown.has_generator, shown.generator_runs], [false, false], "nothing at the start")
+	equal([shown.has_generator, shown.generator_runs, shown.has_water, shown.is_leaking], [false, false, false, false], "nothing at the start")
 	var power: HallPower = s.hall_power()
 	power.has_generator = true
 	power.is_running = true
+	power.has_water = true
+	power.leak_until = s.hour + 3
 	shown = HallRoom.state_of(s)
-	equal([shown.has_generator, shown.generator_runs], [true, true], "it runs")
+	equal([shown.has_generator, shown.generator_runs, shown.has_water, shown.is_leaking], [true, true, true, true], "all of them")
 
 
 func test_the_first_day_ends_with_the_first_server() -> void:

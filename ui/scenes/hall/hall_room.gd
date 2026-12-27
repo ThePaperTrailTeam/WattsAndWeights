@@ -33,6 +33,8 @@ static func state_of(game: GameState, no_light: Array[int] = [], first_light: Ar
 	var other: Dictionary[int, HallWorld.Show] = _other_shift(game, hour)
 	out.has_generator = site.power.has_generator
 	out.generator_runs = site.power.is_running
+	out.has_water = site.power.has_water
+	out.is_leaking = site.power.leak_until > 0
 	for rack: Site.Rack in site.racks:
 		var shown: HallWorld.RackState = HallWorld.RackState.new()
 		shown.breaker_on = rack.breaker_on

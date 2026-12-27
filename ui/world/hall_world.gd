@@ -79,6 +79,9 @@ class State:
 	var is_power_cut: bool = false
 	var has_generator: bool = false
 	var generator_runs: bool = false
+	var has_water: bool = false
+	## True while a pipe of the water cooling leaks.
+	var is_leaking: bool = false
 	var racks: Array[RackState] = []
 	## How much work the customers give to the servers now: a step of `LOADS`.
 	var load_step: int = LOADS.size() - 1
@@ -154,6 +157,11 @@ func _wanted() -> Dictionary[String, String]:
 	out["boxes" if _state.is_first_day else "work"] = "/generator" if _state.has_generator else ""
 	if _state.has_generator:
 		out["generator"] = "runs" if _state.generator_runs else ("waits" if has_power() else "starts")
+	if _state.has_water:
+		out["pump"] = "leaks" if _state.is_leaking else str(has_power())
+		out["pipes"] = str(mini(_state.racks.size(), HallLayout.RACKS))
+		if _state.is_leaking:
+			out["leak"] = ""
 	out["tubes"] = ""
 	for rack: int in mini(_state.racks.size(), HallLayout.RACKS):
 		var it: RackState = _state.racks[rack]
@@ -209,6 +217,14 @@ func _make_piece(piece: Node3D, words: PackedStringArray) -> void:
 			_make_server(piece, words[1].to_int(), words[2].to_int())
 		"generator":
 			_make_generator(piece)
+		"pump":
+			_make_pump(piece)
+		"pipes":
+			_make_pipes(piece)
+		"leak":
+			var b: WorldBatch = WorldBatch.new()
+			PowerProps.leak(b)
+			b.node(piece, false)
 		"cooling":
 			_make_cooling(piece, words[1].to_int())
 		"dark":
@@ -808,6 +824,22 @@ func _make_generator(piece: Node3D) -> void:
 	b.node(piece)
 	_print(piece, "DRUMLIN 100", front * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.835, 0.0012)), 0.00052, Color(0.05, 0.045, 0.04))
 	_text(piece, "test run: day 1.\near plugs: in\nthe fuel tank.", side * Transform3D(Basis.IDENTITY, Vector3(0.0, -0.008, 0.0014)), 0.00031)
+
+
+func _make_pump(piece: Node3D) -> void:
+	var b: WorldBatch = WorldBatch.new()
+	PowerProps.pump(b, _led("fault" if _state.is_leaking else ("green" if has_power() else "none")))
+	var box: AABB = HallLayout.PUMP
+	var tape: Transform3D = WorldBatch.place(Vector3(box.get_center().x, box.end.y - 0.022, box.end.z + 0.0012), Vector3(0.0, 0.0, 1.0))
+	OfficeProps.sheet(b, Vector2(0.15, 0.03), WorldMats.masking_tape(), tape)
+	b.node(piece)
+	_text(piece, "not for tea", tape * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, 0.0009)), 0.00028)
+
+
+func _make_pipes(piece: Node3D) -> void:
+	var b: WorldBatch = WorldBatch.new()
+	PowerProps.floor_pipes(b, mini(_state.racks.size(), HallLayout.RACKS))
+	b.node(piece)
 
 
 ## The light of one rack on the floor at night. It starts at the front of the rack and goes away from it, so it

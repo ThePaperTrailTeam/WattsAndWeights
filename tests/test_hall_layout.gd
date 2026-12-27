@@ -6,7 +6,7 @@ const WINDOWS: Array[Vector2] = [Vector2(1280.0, 720.0), Vector2(1280.0, 800.0),
 
 func test_no_large_thing_overlaps_another_one() -> void:
 	var boxes: Dictionary[String, AABB] = {"bench": HallLayout.bench_box(), "breaker": HallLayout.BREAKER, "cart": HallLayout.CART,
-			"generator": HallLayout.GENERATOR}
+			"generator": HallLayout.GENERATOR, "pump": HallLayout.PUMP}
 	for rack: int in HallLayout.RACKS:
 		boxes["rack %d" % rack] = HallLayout.rack_box(rack)
 	for index: int in HallLayout.COOLERS:
@@ -36,6 +36,20 @@ func test_each_server_fits_between_the_ups_and_the_switch() -> void:
 			check(HallLayout.server_unit(place) + OfficeLayout.PC_UNITS <= HallLayout.SWITCH_UNIT, "the server %d is below the switch" % place)
 			if place > 0:
 				check(box.position.y >= HallLayout.server_box(rack, place - 1).end.y, "the server %d is above the server %d" % [place, place - 1])
+
+
+## The pipes of the water go up to the ceiling. Nothing of them is above a rack or in a cooler.
+func test_the_pipes_of_the_water_have_their_place() -> void:
+	var thick: float = 0.05
+	for x: float in PowerProps.RISER_X:
+		var pipe: AABB = AABB(Vector3(x - thick, 0.0, 0.0), Vector3(thick * 2.0, HallLayout.ROOM.end.y, PowerProps.RISER_Z + thick))
+		for rack: int in HallLayout.RACKS:
+			check(HallLayout.rack_box(rack).end.x < pipe.position.x, "the pipe at %.2f is beside the rack %d" % [x, rack])
+		for index: int in HallLayout.COOLERS:
+			check(not HallLayout.cooler_box(index).intersects(pipe), "the pipe at %.2f and the cooler %d do not overlap" % [x, index])
+	for z: float in PowerProps.PIPE_Z:
+		check(z - PowerProps.PIPE > HallLayout.RACK_FRONT, "the pipe on the floor is in front of the racks")
+		check(z + PowerProps.PIPE < HallLayout.DRAIN_Z - HallLayout.DRAIN_WIDE, "and behind the gutter")
 
 
 func test_the_gutter_does_not_go_below_a_rack() -> void:

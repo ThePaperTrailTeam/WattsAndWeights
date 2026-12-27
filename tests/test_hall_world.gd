@@ -217,6 +217,8 @@ func test_the_hall_adds_no_kind_of_material() -> void:
 	state.racks[2].servers[1] = HallWorld.Server.new(500, "PC", TestParts.rack_case(), HallWorld.Show.BAD)
 	state.racks[7].servers[3] = null
 	state.has_generator = true
+	state.has_water = true
+	state.is_leaking = true
 	var hall: HallWorld = _world(state)
 	var garage: GarageWorld = GarageWorld.new()
 	garage.build()
@@ -229,15 +231,45 @@ func test_the_hall_adds_no_kind_of_material() -> void:
 	garage.free()
 
 
-func test_the_generator_is_in_the_room_when_the_hall_has_it() -> void:
-	var world: HallWorld = _world(_state([4, 1]))
-	equal(_count(world, "generator"), 0, "not at the start")
+func test_the_generator_and_the_water_are_in_the_room_when_the_hall_has_them() -> void:
 	var state: HallWorld.State = _state([4, 1])
+	var world: HallWorld = _world(state)
+	for name: String in ["generator", "pump", "pipes", "leak"]:
+		equal(_count(world, name), 0, "not at the start: " + name)
+	state = _state([4, 1])
 	state.has_generator = true
+	state.has_water = true
 	world.set_state(state)
 	_finish(world)
-	equal(_count(world, "generator"), 1, "the generator")
+	equal([_count(world, "generator"), _count(world, "pump"), _count(world, "pipes"), _count(world, "leak")], [1, 1, 1, 0], "the new things")
+	state = _state([4, 1])
+	state.has_water = true
+	state.is_leaking = true
+	world.set_state(state)
+	_finish(world)
+	equal([_count(world, "generator"), _count(world, "leak")], [0, 1], "the water on the floor")
 	world.free()
+
+
+## The things stay in the boxes that the layout keeps free for them.
+func test_the_generator_and_the_pump_have_the_size_of_their_boxes() -> void:
+	for box: AABB in [HallLayout.GENERATOR, HallLayout.PUMP]:
+		var b: WorldBatch = WorldBatch.new()
+		if box == HallLayout.GENERATOR:
+			PowerProps.generator(b, OfficeProps.black(), OfficeProps.black())
+		else:
+			PowerProps.pump(b, OfficeProps.black())
+		var root: Node3D = Node3D.new()
+		b.node(root)
+		var low: float = INF
+		var left: float = INF
+		for node: Node in root.find_children("*", "MeshInstance3D", true, false):
+			var bounds: AABB = (node as MeshInstance3D).transform * (node as MeshInstance3D).get_aabb()
+			low = minf(low, bounds.position.y)
+			left = minf(left, bounds.position.x)
+		check(low > -0.001, "it stands on the floor: %.4f" % low)
+		check(left > box.position.x - 0.03, "it stays in its place: %.4f" % left)
+		root.free()
 
 
 ## The paper of the workshop is on the board behind the bench, so nothing can be in front of its low edge.
