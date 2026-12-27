@@ -7,12 +7,16 @@ extends OsApp
 signal line_chosen(is_on: bool)
 
 const STAMP: String = "DONE"
+## The line of a challenge needs this height.
+const CHALLENGE_LINE: float = 34.0
 
 ## The texts of each goal, by its id. `Main` reads them.
 var texts: Dictionary = {}
 ## The text after the last goal. `Main` reads it.
 var empty_text: String = ""
 
+## The challenge of this game with its goal. A game with no challenge does not show it.
+var challenge_label: Label
 var list: OsList
 var name_label: Label
 var text_label: Label
@@ -28,8 +32,7 @@ var _key: String = ""
 func _init() -> void:
 	app_id = "goals"
 	title = "Goals"
-	first_size = Vector2(560.0, 470.0)
-	smallest = Vector2(440.0, 462.0)
+	_set_sizes(0.0)
 	var margin: MarginContainer = MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side: String in ["left", "right", "top", "bottom"]:
@@ -37,6 +40,8 @@ func _init() -> void:
 	add_child(margin)
 	var body: VBoxContainer = UiKit.column(6)
 	margin.add_child(body)
+	challenge_label = UiKit.paragraph("", "HeadLabel")
+	body.add_child(challenge_label)
 	list = OsList.new()
 	list.columns = [
 		OsList.Column.make("Goal", 180.0, 1.0), OsList.Column.make("Progress", 166.0, 0.0, true),
@@ -72,6 +77,7 @@ func _init() -> void:
 func bind(state: GameState) -> void:
 	_state = state
 	_key = ""
+	_set_sizes(0.0 if state.rules().challenge.is_empty() else CHALLENGE_LINE)
 	list.selected = ""
 	refresh()
 	var id: String = GoalWords.next(state)
@@ -80,6 +86,7 @@ func bind(state: GameState) -> void:
 
 
 func refresh() -> void:
+	_show_challenge()
 	var rows: Array[OsList.Row] = []
 	var present: String = GoalWords.next(_state)
 	var key: String = present
@@ -97,6 +104,27 @@ func refresh() -> void:
 	_key = key
 	list.show_rows(rows)
 	_show_goal()
+
+
+func _set_sizes(more: float) -> void:
+	first_size = Vector2(560.0, 470.0 + more)
+	smallest = Vector2(440.0, 462.0 + more)
+
+
+func _show_challenge() -> void:
+	var rules: HouseRules = _state.rules()
+	challenge_label.visible = not rules.challenge.is_empty()
+	if not challenge_label.visible:
+		return
+	var name: String = NewGamePage.challenge_text(rules.challenge, "name")
+	match rules.result:
+		"won":
+			challenge_label.text = "%s: you won this challenge." % name
+		"lost":
+			challenge_label.text = "%s: the date is over." % name
+		_:
+			challenge_label.text = "%s: %s of %s a day, %d days remain." % [name, "$%s" % Money.count(roundi(_state.daily_profit())),
+					"$%s" % Money.count(roundi(rules.goal())), ceili((rules.until - _state.hour) / 24.0)]
 
 
 ## The list is longer than its window after the offer of the office or of the hall, so the present goal shows.

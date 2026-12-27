@@ -15,6 +15,15 @@ func _app(state: GameState) -> GoalsApp:
 	return app
 
 
+func test_a_challenge_shows_its_goal_above_the_list() -> void:
+	var app: GoalsApp = GoalsApp.new()
+	app.bind(GameState.create(Catalog.new(), 7, null, null, GameSetup.of_challenge("sun")))
+	check(app.challenge_label.visible and app.challenge_label.text.contains("$0 of $150 a day, 365 days"), app.challenge_label.text)
+	app.bind(GameState.create(Catalog.new(), 7))
+	check(not app.challenge_label.visible, "the story has no challenge")
+	app.free()
+
+
 func test_all_goals_show_with_their_progress() -> void:
 	var state: GameState = _state()
 	state.machines.append(Machine.new())
