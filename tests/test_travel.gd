@@ -139,3 +139,21 @@ func test_a_new_game_leaves_the_hall() -> void:
 	stage.bind(GameState.create(Catalog.new(), 2))
 	equal([stage.place, stage.site_id, stage.here == stage.room], ["garage", Site.GARAGE, true], "the garage")
 	stage.free()
+
+
+## A camera that moves holds back the pictures of the next place, so the screen stayed black for the full time limit.
+func test_the_black_way_ends_a_turn_of_the_camera() -> void:
+	var stage: WorldStage = _stage(true, true)
+	stage.go_to("computer", true)
+	stage.go_to("hall", true)
+	stage.go_to("computer", true)
+	stage.go_to("control")
+	var still: StillView = stage.here.still()
+	check(stage.is_moving() and still.is_live(), "the camera turns away from the computer")
+	# With no screen, the way to a rack is complete at once. So the test starts it here.
+	stage.place = "hall_1"
+	stage._move = WorldStage.Move.TRAVEL
+	stage._show_veil(1.0)
+	stage.advance(0.016)
+	check(not still.is_live(), "behind the black, the turn is over")
+	stage.free()

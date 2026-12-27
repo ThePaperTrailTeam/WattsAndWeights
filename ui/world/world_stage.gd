@@ -731,6 +731,9 @@ func _move_view(delta: float) -> void:
 				_show_place()
 				_time = 0.0
 				return
+			elif here.still().is_live():
+				# This way stopped a turn of the camera. The new pictures wait for a camera that moves.
+				here.still().set_live(false)
 			elif here.still().shown_place() != view_name():
 				# The goal changed behind the black.
 				_use_near()
