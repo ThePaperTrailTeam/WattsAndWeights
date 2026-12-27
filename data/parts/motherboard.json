@@ -1231,5 +1231,141 @@
 			"pcie_slots": 2,
 			"memory_slots": 4
 		}
+	},
+	{
+		"id": "prime_z590_p",
+		"type": "motherboard",
+		"name": "PRIME Z590-P",
+		"maker": "ASUS",
+		"launch": "2021-01-11",
+		"price": 180,
+		"watts": 0,
+		"source": "https://www.asus.com/motherboards-components/motherboards/prime/prime-z590-p/techspec/",
+		"specs": {
+			"socket": "LGA1200",
+			"ddr": 4,
+			"form": "ATX",
+			"pcie_slots": 2,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "prime_h510m_e",
+		"type": "motherboard",
+		"name": "PRIME H510M-E",
+		"maker": "ASUS",
+		"launch": "2021-01-11",
+		"price": 85,
+		"watts": 0,
+		"source": "https://www.asus.com/motherboards-components/motherboards/prime/prime-h510m-e/techspec/",
+		"specs": {
+			"socket": "LGA1200",
+			"ddr": 4,
+			"form": "mATX",
+			"pcie_slots": 1,
+			"memory_slots": 2
+		}
+	},
+	{
+		"id": "prime_h610m_e_d4",
+		"type": "motherboard",
+		"name": "PRIME H610M-E D4",
+		"maker": "ASUS",
+		"launch": "2022-01-04",
+		"price": 100,
+		"watts": 0,
+		"source": "https://www.asus.com/motherboards-components/motherboards/prime/prime-h610m-e-d4/techspec/",
+		"specs": {
+			"socket": "LGA1700",
+			"ddr": 4,
+			"form": "mATX",
+			"pcie_slots": 1,
+			"memory_slots": 2
+		}
+	},
+	{
+		"id": "prime_b660m_a_d4",
+		"type": "motherboard",
+		"name": "PRIME B660M-A D4",
+		"maker": "ASUS",
+		"launch": "2022-01-04",
+		"price": 130,
+		"watts": 0,
+		"source": "https://www.asus.com/motherboards-components/motherboards/prime/prime-b660m-a-d4/techspec/",
+		"specs": {
+			"socket": "LGA1700",
+			"ddr": 4,
+			"form": "mATX",
+			"pcie_slots": 2,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "prime_z790_p",
+		"type": "motherboard",
+		"name": "PRIME Z790-P",
+		"maker": "ASUS",
+		"launch": "2022-10-20",
+		"price": 240,
+		"watts": 0,
+		"source": "https://www.asus.com/motherboards-components/motherboards/prime/prime-z790-p/techspec/",
+		"specs": {
+			"socket": "LGA1700",
+			"ddr": 5,
+			"form": "ATX",
+			"pcie_slots": 4,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "prime_z790_a_wifi",
+		"type": "motherboard",
+		"name": "PRIME Z790-A WIFI",
+		"maker": "ASUS",
+		"launch": "2022-10-20",
+		"price": 300,
+		"watts": 0,
+		"source": "https://www.asus.com/motherboards-components/motherboards/prime/prime-z790-a-wifi/techspec/",
+		"specs": {
+			"socket": "LGA1700",
+			"ddr": 5,
+			"form": "ATX",
+			"pcie_slots": 2,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "prime_b760_plus",
+		"type": "motherboard",
+		"name": "PRIME B760-PLUS",
+		"maker": "ASUS",
+		"launch": "2023-01-03",
+		"price": 150,
+		"watts": 0,
+		"source": "https://www.asus.com/motherboards-components/motherboards/prime/prime-b760-plus/techspec/",
+		"specs": {
+			"socket": "LGA1700",
+			"ddr": 5,
+			"form": "ATX",
+			"pcie_slots": 2,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "prime_z890_p",
+		"type": "motherboard",
+		"name": "PRIME Z890-P",
+		"maker": "ASUS",
+		"launch": "2024-10-24",
+		"price": 220,
+		"watts": 0,
+		"source": "https://www.asus.com/motherboards-components/motherboards/prime/prime-z890-p/techspec/",
+		"specs": {
+			"socket": "LGA1851",
+			"ddr": 5,
+			"form": "ATX",
+			"pcie_slots": 4,
+			"memory_slots": 4
+		}
 	}
 ]
