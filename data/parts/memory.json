@@ -608,5 +608,80 @@
 			"size_gb": 64,
 			"sticks": 4
 		}
+	},
+	{
+		"id": "kingston_beast_16gb_2x8_5200",
+		"type": "memory",
+		"name": "16 GB (2 x 8 GB) DDR5-5200 FURY Beast",
+		"maker": "Kingston",
+		"launch": "2021-10-27",
+		"price": 160,
+		"watts": 0,
+		"source": "https://www.kingston.com/datasheets/KF552C40BBK2-16.pdf",
+		"specs": {
+			"ddr": 5,
+			"size_gb": 16,
+			"sticks": 2
+		}
+	},
+	{
+		"id": "kingston_beast_32gb_2x16_5200",
+		"type": "memory",
+		"name": "32 GB (2 x 16 GB) DDR5-5200 FURY Beast",
+		"maker": "Kingston",
+		"launch": "2021-10-27",
+		"price": 300,
+		"watts": 0,
+		"source": "https://www.kingston.com/datasheets/KF552C40BBK2-32.pdf",
+		"specs": {
+			"ddr": 5,
+			"size_gb": 32,
+			"sticks": 2
+		}
+	},
+	{
+		"id": "kingston_beast_8gb_1x8_5200",
+		"type": "memory",
+		"name": "8 GB (1 x 8 GB) DDR5-5200 FURY Beast",
+		"maker": "Kingston",
+		"launch": "2022-08-11",
+		"price": 60,
+		"watts": 0,
+		"source": "https://www.kingston.com/datasheets/KF552C40BB-8.pdf",
+		"specs": {
+			"ddr": 5,
+			"size_gb": 8,
+			"sticks": 1
+		}
+	},
+	{
+		"id": "kingston_beast_32gb_1x32_5600",
+		"type": "memory",
+		"name": "32 GB (1 x 32 GB) DDR5-5600 FURY Beast",
+		"maker": "Kingston",
+		"launch": "2022-08-11",
+		"price": 190,
+		"watts": 0,
+		"source": "https://www.kingston.com/datasheets/KF556C40BB-32.pdf",
+		"specs": {
+			"ddr": 5,
+			"size_gb": 32,
+			"sticks": 1
+		}
+	},
+	{
+		"id": "kingston_beast_64gb_2x32_5200",
+		"type": "memory",
+		"name": "64 GB (2 x 32 GB) DDR5-5200 FURY Beast",
+		"maker": "Kingston",
+		"launch": "2022-08-11",
+		"price": 350,
+		"watts": 0,
+		"source": "https://www.kingston.com/datasheets/KF552C40BBK2-64.pdf",
+		"specs": {
+			"ddr": 5,
+			"size_gb": 64,
+			"sticks": 2
+		}
 	}
 ]
