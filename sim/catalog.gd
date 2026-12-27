@@ -40,6 +40,8 @@ const RACK_SPECS: Dictionary = {
 const SERVER_SPECS: Dictionary = {"supply_places": Kind.POSITIVE, "drive_places": Kind.ZERO_OR_MORE}
 
 var errors: PackedStringArray = PackedStringArray()
+## The day and the effects that the prices are for. `PriceCurve` writes it.
+var priced_for: String = ""
 
 ## A dictionary keeps the order in which the parts came.
 var _parts: Dictionary[String, Part] = {}
@@ -87,6 +89,11 @@ func of_type(type: String, with_rack: bool = false) -> Array[Part]:
 	return found
 
 
+## All parts, in the order in which they came.
+func all() -> Array[Part]:
+	return _parts.values()
+
+
 ## The parts of a type for the data center: all of them, with the server parts.
 func for_hall(type: String) -> Array[Part]:
 	var found: Array[Part] = []
@@ -122,6 +129,7 @@ func _add(part: Part, place: String) -> void:
 	var problem: String = _value_problem(part)
 	if problem.is_empty():
 		_parts[part.id] = part
+		priced_for = ""
 	else:
 		errors.append("%spart %s: %s" % [place, part.id, problem])
 

@@ -31,6 +31,7 @@ func test_each_effect_changes_its_value() -> void:
 		"train_memory": s.train_memory_gb(1.0), "serve_memory": s.serve_memory_gb(s.models[0]),
 		"heat": s.temperature_at(1000.0) - RoomPower.ROOM_C, "network": _network(s),
 		"case_risk": Claims.case_chance(s, _risky()), "fault_rate": FaultRules.rate_of(s, Site.office()),
+		"part_price": _price(s, "case"), "card_price": _price(s, "gpu"), "memory_price": _price(s, "memory"),
 	}
 	var before: Dictionary = values.call()
 	equal(before.keys(), Array(GameState.EFFECTS), "each key has a test")
@@ -61,6 +62,18 @@ func test_the_contracts_pay_what_the_rate_says() -> void:
 func _customers(s: GameState) -> float:
 	var most: float = ApiDesk.goal(80.0, ApiDesk.market_price(80.0), s.effect("api_demand"))
 	return most
+
+
+## The price of a part with a half of the usual price, so that the doubled one is below the limit.
+func _price(s: GameState, id: String) -> float:
+	var part: Part = s.catalog.find(id)
+	part.base_price = 1000.0
+	part.launch = "2010-01-01"
+	s.hour = 24 * 365 * 8
+	s.catalog.priced_for = ""
+	PriceCurve.update(s)
+	s.hour = 0
+	return part.price
 
 
 ## The network of the first PC, as if it stood in the office.

@@ -14,6 +14,7 @@ const WORDS: Dictionary[String, String] = {
 	"quality": "quality of new models", "train_memory": "memory for a run", "serve_memory": "memory to serve a model",
 	"heat": "heat in the rooms", "network": "speed of the network", "case_risk": "risk of a case about text",
 	"fault_rate": "dead parts",
+	"part_price": "prices of parts", "card_price": "prices of graphics cards", "memory_price": "prices of memory and drives",
 }
 ## What a rule opens.
 const OPENED: Dictionary[String, String] = {

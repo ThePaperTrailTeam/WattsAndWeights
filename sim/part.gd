@@ -9,7 +9,9 @@ var maker: String
 ## The launch date as `YYYY-MM-DD`, so the order of the text is the order of time.
 var launch: String
 var source: String
+## The price in the shop today, and the price in the data file. `PriceCurve` moves the first one.
 var price: float
+var base_price: float
 var watts: float
 var specs: Dictionary
 ## True for a part of the first PC. The shop shows it first to a new player.
@@ -28,6 +30,7 @@ static func from_dict(d: Dictionary) -> Part:
 	part.launch = _to_text(d.get("launch"))
 	part.source = _to_text(d.get("source"))
 	part.price = _to_number(d.get("price"))
+	part.base_price = part.price
 	part.watts = _to_number(d.get("watts"))
 	part.is_starter = d.get("starter") == true
 	part.is_marked_server = d.get("server") == true
@@ -41,7 +44,7 @@ static func from_dict(d: Dictionary) -> Part:
 func copy(new_id: String) -> Part:
 	var part: Part = Part.new()
 	for field: String in [
-			"type", "name", "maker", "launch", "source", "price", "watts", "is_starter",
+			"type", "name", "maker", "launch", "source", "price", "base_price", "watts", "is_starter",
 			"is_marked_server"]:
 		part.set(field, get(field))
 	part.id = new_id

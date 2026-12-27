@@ -36,7 +36,7 @@ const PROFIT_KINDS: Array[String] = ["income", "rent", "electricity", "internet"
 const EFFECTS: Array[String] = [
 	"train_speed", "serve_users", "user_growth", "users_wanted", "fair_price", "contract_pay", "power_price",
 	"api_demand", "data_quality", "quality", "train_memory", "serve_memory", "heat", "network", "case_risk",
-	"fault_rate",
+	"fault_rate", "part_price", "card_price", "memory_price",
 ]
 ## All areas together leave at least this part of the memory that a model needs.
 const LEAST_MEMORY: float = 0.5
@@ -166,6 +166,7 @@ static func create(parts: Catalog, seed_value: int, shop: ItemCatalog = null,
 	MailRules._send_story(state)
 	for area: GameArea in state.areas:
 		area.begin(state)
+	PriceCurve.update(state)
 	return state
 
 
@@ -279,6 +280,7 @@ func step_hour() -> void:
 	users = Market.next_users(users, limit, user_growth())
 	_step_money(watts, limit, JobRules._rent_now(self))
 	hour += 1
+	PriceCurve.update(self)
 	if hour % 24 == 0:
 		MailRules._send_bill(self)
 		MailRules._send_story(self)

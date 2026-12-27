@@ -123,6 +123,7 @@ static func from_dict(d: Dictionary, parts: Catalog, shop: ItemCatalog = null,
 		# The line is a gift, so there is no mail for its goal.
 		state.goals_done.append("fast_line")
 	MailRules._send_story(state)
+	PriceCurve.update(state)
 	return state
 
 

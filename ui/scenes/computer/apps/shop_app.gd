@@ -32,6 +32,8 @@ var name_label: Label
 var fit_label: Label
 var reason_label: Label
 var after_label: Label
+## How the price of today differs from the first price.
+var market_label: Label
 var owned_label: Label
 var buy_button: Button
 var count_label: Label
@@ -314,6 +316,8 @@ func _show_side() -> void:
 	reason_label.visible = not problem.is_empty()
 	after_label.text = "Cash after: %s" % UiKit.cash(_state.cash - each.price)
 	after_label.visible = problem.is_empty()
+	market_label.text = PriceCurve.text(each)
+	market_label.visible = not market_label.text.is_empty()
 	fit_label.text = _misfits.get(each.id, "")
 	fit_label.visible = not fit_label.text.is_empty()
 	var notes: PackedStringArray = PackedStringArray()
@@ -504,9 +508,10 @@ func _make_side(parent: Container) -> void:
 	buy_button = UiKit.button("", "", "PrimaryButton")
 	buy_button.pressed.connect(buy)
 	after_label = UiKit.label("")
+	market_label = UiKit.paragraph("", "DimLabel")
 	for label: Label in [after_label, owned_label]:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	for item: Control in [fit_label, reason_label, buy_button, after_label, owned_label]:
+	for item: Control in [fit_label, reason_label, buy_button, market_label, after_label, owned_label]:
 		_side.add_child(item)
 
 
