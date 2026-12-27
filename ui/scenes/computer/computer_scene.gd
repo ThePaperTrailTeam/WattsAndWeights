@@ -6,7 +6,7 @@ extends GameScene
 ##
 ## A topic is the id of a program, and then a topic of this program: `shop`, `shop/<type of
 ## part>`, `models`, `models/<id of a model>`, `chat/<id of a model>`,
-## `mail`, `mail/<id of a mail>`, `news`, `store`, `jobs`, `goals`, `internet`, `display`, or the id of a program
+## `mail`, `mail/<id of a mail>`, `news`, `store`, `jobs`, `goals`, `internet`, `display`, `power/<id of a work>`, or the id of a program
 ## that the player bought.
 
 ## The player opened a shop, or bought a thing.
@@ -44,6 +44,7 @@ var people: PeopleApp
 var plans: PlansApp
 var api: ApiApp
 var bank: BankApp
+var power: PowerApp
 var goals: GoalsApp
 var display: DisplayApp
 ## The programs of the store, by the id of the item.
@@ -123,6 +124,9 @@ func _init() -> void:
 	_add_app(api)
 	bank = BankApp.new()
 	_add_app(bank)
+	power = PowerApp.new()
+	power.ordered.connect(func() -> void: shopping.emit())
+	_add_app(power)
 	goals = GoalsApp.new()
 	_add_app(goals)
 	desktop.saver.ended.connect(_on_saver_ended)
@@ -303,7 +307,7 @@ func _show_looks() -> void:
 func _use_items() -> void:
 	for app: OsApp in [network, contracts, people] as Array[OsApp]:
 		desktop.set_installed(app.app_id, _state.has_office())
-	for app: OsApp in [plans, api] as Array[OsApp]:
+	for app: OsApp in [plans, api, power] as Array[OsApp]:
 		desktop.set_installed(app.app_id, _state.has_hall())
 	desktop.set_installed(bank.app_id, _state.bank.is_offered)
 	for id: String in programs:
