@@ -337,10 +337,14 @@ func _show_step(model: AiModel, is_live: bool) -> void:
 	var is_served: bool = false
 	var can_hold: bool = false
 	var problem: String = ""
+	# Why a PC that can hold the model has no power, if no PC with power can serve it.
+	var dark: String = ""
 	for machine: Machine in _state.machines:
 		is_served = is_served or machine.job == Machine.Job.SERVE
 		can_hold = can_hold or (
 				machine.has_card() and machine.usable_memory_gb() >= ModelMath.serve_memory_gb(model.params_b))
+		if dark.is_empty() and machine.has_card() and machine.job == Machine.Job.IDLE:
+			dark = PowerWords.long(_state, machine)
 		if machine.has_card() and machine.job == Machine.Job.IDLE:
 			problem = _state.serve_problem(machine.id)
 		if _state.serve_problem(machine.id).is_empty() and (
@@ -358,8 +362,8 @@ func _show_step(model: AiModel, is_live: bool) -> void:
 		serve_button.text = "Serve it on %s" % best.name
 		serve_button.tooltip_text = "This PC can serve %s users. While it serves, it cannot train." % \
 				UiKit.count(floori(Market.capacity(best.bandwidth_gbs, model.params_b)))
-	elif not _state.breaker_on:
-		step_label.text = start + "The breaker is off. Reset it in the garage."
+	elif not dark.is_empty():
+		step_label.text = start + dark
 	elif can_hold:
 		step_label.text = start + "A PC must serve it, but your PCs are busy with training. " \
 				+ "Wait until a run ends, or build one more PC."

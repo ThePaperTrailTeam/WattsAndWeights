@@ -249,3 +249,24 @@ func test_the_paper_of_a_server_saves_a_plan() -> void:
 	paper.plan_key.pressed.emit()
 	equal([wanted, s.plan_book.plans.size()], [[s.plan_book.plans[0].id], 1], "the way to the plan")
 	paper.free()
+
+
+func test_the_models_program_names_the_breaker_that_is_off() -> void:
+	var s: GameState = _state(1)
+	# Only the server of the hall can serve, because the PC of the garage has a job.
+	s.machines[0].job = Machine.Job.RENT
+	s.machines[1].job = Machine.Job.IDLE
+	var model: AiModel = AiModel.new()
+	model.id = s._take_id()
+	model.name = "Kevin"
+	model.params_b = 0.1
+	model.tokens_b = 2.0
+	model.quality = 40.0
+	s.models.append(model)
+	equal(s.release(model.id), "", "release")
+	s.find_site(Site.HALL).breaker_on = false
+	s.machines[1].is_on = false
+	var app: ModelsApp = ModelsApp.new()
+	app.bind(s)
+	check(app.step_label.text.ends_with("The main breaker of the hall is off."), app.step_label.text)
+	app.free()
