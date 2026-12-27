@@ -526,8 +526,12 @@ func _on_mark(id: String) -> void:
 
 func _on_changed(id: String, value: Variant) -> void:
 	if id == "name":
-		# Enter ends the writing. It starts no game and changes no name yet.
-		_take_line(_lines().find(field) + 1)
+		# Enter ends the writing, and goes to the button below the other lines. It starts no game and changes no name yet.
+		var lines: Array[Control] = _lines()
+		var next: int = lines.find(field) + 1
+		while next < lines.size() - 1 and not (lines[next] is PaperChoice and (lines[next] as PaperChoice).tick < 0):
+			next += 1
+		_take_line(next)
 		return
 	_drop_trial()
 	if not value is bool:
