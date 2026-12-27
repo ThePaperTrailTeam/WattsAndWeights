@@ -737,6 +737,7 @@ func _make_screens() -> void:
 		sound.play("door_open" if is_opening else "door_close"))
 	stage.door_cut.connect(sound.cut_door)
 	stage.lamps_lit.connect(sound.play.bind("breaker_reset"))
+	stage.servers_lit.connect(sound.play.bind("button"))
 	rack.stage = stage
 	office.stage = stage
 	hall.stage = stage
@@ -934,6 +935,8 @@ func _on_happened(event: Dictionary) -> void:
 	var type: String = event["type"]
 	var is_important: bool = IMPORTANT.has(type) or (type == "pc_fault" and _is_first_fault())
 	var values: Dictionary = event
+	if type == "copies_here":
+		stage.add_servers(event["machine_ids"])
 	if type == "goal_done":
 		var goal: Dictionary = _goals.get(event["goal"], {})
 		values = event.merged({"name": goal.get("name", event["goal"])})

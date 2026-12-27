@@ -64,6 +64,44 @@ func test_a_server_shows_its_job() -> void:
 			HallWorld.Show.OFF, HallWorld.Show.BAD], "the jobs, off, and dead")
 
 
+func test_a_new_server_is_dark_until_the_stage_lights_it() -> void:
+	var s: GameState = _state(2)
+	var shown: HallWorld.RackState = HallRoom.state_of(s, [s.machines[1].id]).racks[0]
+	equal([shown.servers[0].show, shown.servers[1].show], [HallWorld.Show.IDLE, HallWorld.Show.OFF], "only the new one is dark")
+
+
+func test_the_new_servers_get_their_light_in_steps_while_the_player_looks() -> void:
+	var s: GameState = _state(12, 3)
+	var stage: WorldStage = WorldStage.new()
+	stage.bind(s)
+	var steps: Array[int] = [0]
+	stage.servers_lit.connect(func() -> void: steps[0] += 1)
+	var ids: Array[int] = []
+	for machine: Machine in s.machines:
+		ids.append(machine.id)
+	stage.add_servers(ids)
+	for place: String in ["garage", "control"]:
+		stage.go_to(place, true)
+		stage.advance(1.0)
+		equal(stage.dark_servers(), 12, "all wait while the player is at: " + place)
+	stage.go_to("hall_3", true)
+	equal(stage.hall.dark.size(), 12, "the room knows them")
+	stage.advance(1.0)
+	equal([stage.dark_servers(), steps[0]], [10, 1], "one step")
+	check(not stage.hall.dark.has(s.machines[8].id) and not stage.hall.dark.has(s.machines[9].id), "the rack that shows is first")
+	for step: int in 20:
+		stage.advance(0.3)
+	equal([stage.dark_servers(), steps[0]], [0, 6], "all have light")
+	stage.add_servers(ids)
+	stage.use_settings(false, true)
+	stage.advance(0.01)
+	equal(stage.dark_servers(), 0, "with less motion, all at once")
+	stage.add_servers(ids)
+	stage.bind(s)
+	equal(stage.dark_servers(), 0, "a loaded game has no new server")
+	stage.free()
+
+
 func test_the_power_of_the_room_is_the_power_of_the_hall() -> void:
 	var s: GameState = _state(1)
 	var room: HallRoom = HallRoom.new()

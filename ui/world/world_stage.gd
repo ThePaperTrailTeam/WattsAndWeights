@@ -29,6 +29,8 @@ signal door_started(is_opening: bool)
 signal door_cut
 ## A row of lamps in the hall goes on, on the first walk into it.
 signal lamps_lit
+## Some new servers of the hall got their light.
+signal servers_lit
 
 const PLACES: Array[String] = ["garage", "computer", "rack", "workshop", "door"]
 ## The places of the office. The places `computer` and `workshop` are in each of the two rooms.
@@ -61,6 +63,9 @@ const LAMP_SECONDS: float = 0.12
 ## The longest time that the last picture of the camera stays while the still pictures
 ## of a new place come.
 const WAIT_SECONDS: float = 2.0
+## The new servers of the hall get their light in at most so many steps, and one step takes at least so long.
+const LIGHT_STEPS: int = 8
+const LIGHT_SECONDS: float = 0.25
 
 ## The seconds in which the picture goes to black before the way to the other room, and comes back after it.
 const VEIL_OUT: float = 0.22
@@ -147,6 +152,10 @@ var _warm_seen: int = 0
 ## While a short fade shows: 1 if the ink of the door comes with it, -1 if it goes, or 0.
 var _sheet_fade: int = 0
 ## The black above the stage, and how much of it shows.
+## The numbers of the new servers of the hall that the player did not see yet. They are dark.
+var _new_servers: Array[int] = []
+var _light_count: int = 1
+var _light_wait: float = 0.0
 var _veil: ColorRect
 var _veil_alpha: float = 0.0
 var _speed: float = 1.0
@@ -228,6 +237,7 @@ func bind(state: GameState) -> void:
 		_move = Move.NONE
 		_end_first_walk()
 		_swap()
+	_new_servers.clear()
 	_show_veil(0.0)
 	fit()
 	room.bind(state)
@@ -240,6 +250,46 @@ func bind(state: GameState) -> void:
 ## Shows the state again.
 func refresh() -> void:
 	here.refresh()
+
+
+## New servers stand in the hall. They stay dark until the player sees them.
+func add_servers(ids: Array[int]) -> void:
+	_new_servers.append_array(ids)
+	_light_count = ceili(_new_servers.size() / float(LIGHT_STEPS))
+	_light_wait = 0.0
+
+
+## The number of the new servers that have no light yet.
+func dark_servers() -> int:
+	return _new_servers.size()
+
+
+## Gives the next new servers their light, while the player looks at the racks. Each step waits for the
+## pictures of the last one.
+func _light_servers(delta: float) -> void:
+	if _new_servers.is_empty() or here != hall or _move != Move.NONE or _veil_alpha > 0.0 or not HALL_PLACES.has(place) or place == "control":
+		return
+	var still: StillView = here.still()
+	if still.can_draw() and (not still.has_view(still.shown_place()) or still.cover_alpha() > 0.0):
+		return
+	_light_wait += delta
+	if _light_wait < LIGHT_SECONDS and here.motion:
+		return
+	_light_wait = 0.0
+	for index: int in _light_count if here.motion else _new_servers.size():
+		if not _new_servers.is_empty():
+			_new_servers.remove_at(_next_server())
+	here.refresh()
+	servers_lit.emit()
+
+
+## The place in the list of the next server that gets its light: first the ones of the rack that shows.
+func _next_server() -> int:
+	for index: int in _new_servers.size():
+		var machine: Machine = _state.find_machine(_new_servers[index])
+		if machine != null and place == "hall_%d" % machine.rack:
+			return index
+	return 0
 
 
 ## The rooms that are made.
@@ -422,6 +472,7 @@ func _swap() -> void:
 		_join(office)
 	elif site_id == Site.HALL and hall == null:
 		hall = HallRoom.new()
+		hall.dark = _new_servers
 		_join(hall)
 	here.has_system = false
 	here.still().rest()
@@ -710,6 +761,7 @@ func advance(delta: float) -> void:
 	elif _warm_left > 0 and bench.pictures > _warm_seen:
 		_warm_seen = bench.pictures
 		_warm_left -= 1
+	_light_servers(delta)
 	_show_bench()
 
 
