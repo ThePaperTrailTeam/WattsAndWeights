@@ -23,9 +23,11 @@ func test_a_change_of_the_server_does_not_change_the_plan() -> void:
 	var machine: Machine = _add(s)
 	s.save_plan(machine.build, "Bertha")
 	var before: Array[String] = s.plan_book.plans[0].part_ids.duplicate()
+	equal(s.copies_of(s.plan_book.plans[0]), [machine], "the first server is one of the plan")
 	machine.build.remove("gpu", 0)
 	machine.build.place(s.catalog.find("gpu_big"))
 	equal(s.plan_book.plans[0].part_ids, before, "the plan is the same")
+	equal(s.copies_of(s.plan_book.plans[0]), [], "the changed server is not one of the plan")
 
 
 func test_a_plan_says_why_it_cannot_be_saved() -> void:
@@ -167,6 +169,25 @@ func test_copies_are_off_while_the_breaker_is_open() -> void:
 	check(not s.machines[0].is_on, "no power in the rack")
 
 
+func test_all_copies_serve_and_stop_with_one_command() -> void:
+	var s: GameState = _hall(2)
+	var id: int = _plan(s)
+	check(s.serve_copies(id).contains("free"), "no copy: " + s.serve_copies(id))
+	s.order_copies(id, 6)
+	_go_to(s, 42 * 24 + 8)
+	check(not s.serve_copies(id).is_empty(), "no model")
+	_model(s)
+	s.rent_out(s.machines[0].id)
+	s.machines[1].dead_part = "gpu"
+	equal(s.serve_copies(id), "", "serve")
+	equal(_jobs(s), [Machine.Job.RENT, Machine.Job.IDLE, Machine.Job.SERVE, Machine.Job.SERVE, Machine.Job.SERVE,
+			Machine.Job.SERVE], "each free copy that is in good order")
+	equal(s.stop_copies(id), "", "stop")
+	equal(_jobs(s).count(Machine.Job.SERVE), 0, "none serves")
+	equal(s.machines[0].job, Machine.Job.RENT, "the rental goes on")
+	check(not s.stop_copies(id).is_empty(), "nothing to stop")
+
+
 func test_a_save_keeps_plans_and_orders() -> void:
 	var s: GameState = _hall(2)
 	var id: int = _plan(s)
@@ -268,9 +289,24 @@ func _add(s: GameState) -> Machine:
 	return s.machines[-1]
 
 
+func _model(s: GameState) -> void:
+	var model: AiModel = AiModel.new()
+	model.id = s._take_id()
+	model.name = "Test"
+	model.params_b = 0.1
+	model.tokens_b = 1.0
+	model.quality = 50.0
+	s.models.append(model)
+	s.live_model_id = model.id
+
+
 func _go_to(s: GameState, hour: int) -> void:
 	while s.hour < hour:
 		s.step_hour()
+
+
+func _jobs(s: GameState) -> Array:
+	return s.machines.map(func(machine: Machine) -> Machine.Job: return machine.job)
 
 
 ## The state as a file gives it: JSON has only floats.

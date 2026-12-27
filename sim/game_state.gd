@@ -1809,6 +1809,63 @@ func _take_copies() -> void:
 		_check_goals()
 
 
+## The servers of the hall with exactly the parts of a plan: its copies, and the server that it came from.
+## A server that the player changed is not one of them.
+func copies_of(plan: ServerPlan) -> Array[Machine]:
+	var key: String = plan.key()
+	return machines_in(Site.HALL).filter(func(machine: Machine) -> bool:
+		return ServerPlan.key_of(ServerPlan.ids_of(machine.build)) == key)
+
+
+## Why no free copy of a plan can serve now, or an empty text if at least one can.
+func serve_copies_problem(plan_id: int) -> String:
+	var plan: ServerPlan = plan_book.find(plan_id)
+	if plan == null:
+		return _no_plan(plan_id)
+	var reason: String = ""
+	for machine: Machine in copies_of(plan):
+		if machine.job != Machine.Job.IDLE:
+			continue
+		var problem: String = serve_problem(machine.id)
+		if problem.is_empty():
+			return ""
+		if reason.is_empty():
+			reason = problem
+	return reason if not reason.is_empty() else "No copy of %s is free." % plan.name
+
+
+## Lets each free copy of a plan serve the model. A copy that cannot do it stays free.
+func serve_copies(plan_id: int) -> String:
+	var problem: String = serve_copies_problem(plan_id)
+	if not problem.is_empty():
+		return problem
+	for machine: Machine in copies_of(plan_book.find(plan_id)):
+		if machine.job == Machine.Job.IDLE and serve_problem(machine.id).is_empty():
+			_start_job(machine, Machine.Job.SERVE)
+	return _done()
+
+
+## Why there is nothing to stop, or an empty text.
+func stop_copies_problem(plan_id: int) -> String:
+	var plan: ServerPlan = plan_book.find(plan_id)
+	if plan == null:
+		return _no_plan(plan_id)
+	if copies_of(plan).any(func(machine: Machine) -> bool: return machine.job == Machine.Job.SERVE):
+		return ""
+	return "No copy of %s serves a model." % plan.name
+
+
+## Stops each copy of a plan that serves. A copy that trains or that somebody rents goes on.
+func stop_copies(plan_id: int) -> String:
+	var problem: String = stop_copies_problem(plan_id)
+	if not problem.is_empty():
+		return problem
+	for machine: Machine in copies_of(plan_book.find(plan_id)):
+		if machine.job == Machine.Job.SERVE:
+			_end_job(machine)
+	return _done()
+
+
 # ---------------------------------------------------------------- the contracts
 
 func offers() -> Array[Contract]:
