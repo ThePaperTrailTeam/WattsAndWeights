@@ -1074,5 +1074,89 @@
 			"socket": "AM4",
 			"cores": 16
 		}
+	},
+	{
+		"id": "ryzen_9_7900x",
+		"type": "cpu",
+		"name": "Ryzen 9 7900X",
+		"maker": "AMD",
+		"launch": "2022-09-27",
+		"price": 549,
+		"watts": 170,
+		"source": "https://en.wikipedia.org/wiki/List_of_AMD_Ryzen_processors",
+		"specs": {
+			"socket": "AM5",
+			"cores": 12
+		}
+	},
+	{
+		"id": "ryzen_9_7950x3d",
+		"type": "cpu",
+		"name": "Ryzen 9 7950X3D",
+		"maker": "AMD",
+		"launch": "2023-02-28",
+		"price": 699,
+		"watts": 120,
+		"source": "https://en.wikipedia.org/wiki/List_of_AMD_Ryzen_processors",
+		"specs": {
+			"socket": "AM5",
+			"cores": 16
+		}
+	},
+	{
+		"id": "ryzen_7_8700g",
+		"type": "cpu",
+		"name": "Ryzen 7 8700G",
+		"maker": "AMD",
+		"launch": "2024-01-31",
+		"price": 329,
+		"watts": 65,
+		"source": "https://en.wikipedia.org/wiki/List_of_AMD_Ryzen_processors",
+		"specs": {
+			"socket": "AM5",
+			"cores": 8
+		}
+	},
+	{
+		"id": "ryzen_7_9700x",
+		"type": "cpu",
+		"name": "Ryzen 7 9700X",
+		"maker": "AMD",
+		"launch": "2024-08-08",
+		"price": 359,
+		"watts": 65,
+		"source": "https://en.wikipedia.org/wiki/List_of_AMD_Ryzen_processors",
+		"specs": {
+			"socket": "AM5",
+			"cores": 8
+		}
+	},
+	{
+		"id": "ryzen_9_9900x",
+		"type": "cpu",
+		"name": "Ryzen 9 9900X",
+		"maker": "AMD",
+		"launch": "2024-08-15",
+		"price": 499,
+		"watts": 120,
+		"source": "https://en.wikipedia.org/wiki/List_of_AMD_Ryzen_processors",
+		"specs": {
+			"socket": "AM5",
+			"cores": 12
+		}
+	},
+	{
+		"id": "ryzen_9_9950x3d",
+		"type": "cpu",
+		"name": "Ryzen 9 9950X3D",
+		"maker": "AMD",
+		"launch": "2025-03-12",
+		"price": 699,
+		"watts": 170,
+		"source": "https://en.wikipedia.org/wiki/List_of_AMD_Ryzen_processors",
+		"specs": {
+			"socket": "AM5",
+			"cores": 16
+		}
 	}
 ]
