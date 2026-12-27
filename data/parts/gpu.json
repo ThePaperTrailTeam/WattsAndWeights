@@ -2393,5 +2393,24 @@
 			"efficiency": 0.2,
 			"fans": 3
 		}
+	},
+	{
+		"id": "asrock_arc_b580_sl",
+		"type": "gpu",
+		"name": "Arc B580 Steel Legend",
+		"maker": "ASRock",
+		"launch": "2024-12-13",
+		"price": 289,
+		"watts": 190,
+		"source": "https://www.asrock.com/Graphics-Card/Intel/Intel%20Arc%20B580%20Steel%20Legend%2012GB%20OC/",
+		"specs": {
+			"vram_gb": 12,
+			"tflops": 14.34,
+			"bandwidth_gbs": 456,
+			"length_mm": 298,
+			"slots": 2.6,
+			"efficiency": 0.18,
+			"fans": 3
+		}
 	}
 ]
