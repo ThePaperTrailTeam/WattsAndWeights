@@ -249,8 +249,9 @@ func _show(name: String, text: String) -> void:
 
 
 func _power_tip() -> String:
-	if site_id == Site.OFFICE and _state.has_office():
-		return _office_tip()
+	var site: Site = _state.find_site(site_id)
+	if site != null and site.has_racks():
+		return _racks_tip(site)
 	# The equipment draws power, but it does not heat the room.
 	var watts: float = _state.power_watts() - _state.equipment_watts()
 	var room_c: float = _state.temperature()
@@ -276,19 +277,18 @@ func _power_tip() -> String:
 	return "\n".join(lines)
 
 
-## The office can have many PCs, so each rack has one line.
-func _office_tip() -> String:
-	var office: Site = _state.find_site(Site.OFFICE)
+## A place with racks can have many PCs, so each rack has one line.
+func _racks_tip(site: Site) -> String:
 	var lines: PackedStringArray = PackedStringArray()
 	var watts: float = 0.0
-	for number: int in range(1, office.racks.size() + 1):
-		var own: float = _state.rack_watts(number)
+	for number: int in range(1, site.racks.size() + 1):
+		var own: float = _state.rack_watts(number, site.id)
 		watts += own
 		lines.append("Rack %d: %s of %s W%s" % [number, UiKit.count(roundi(own)),
-				UiKit.count(roundi(Site.RACK_LIMIT_W)), "" if office.rack(number).breaker_on else " (breaker off)"])
-	lines.append("The cooling: %s W" % UiKit.count(roundi(office.cooling_watts(watts))))
-	lines.append("Above %s W the main breaker trips." % UiKit.count(roundi(Site.OFFICE_LIMIT_W)))
-	lines.append("The room: %d °C" % roundi(_state.temperature(Site.OFFICE)))
+				UiKit.count(roundi(site.kind.rack_limit_w)), "" if site.rack(number).breaker_on else " (breaker off)"])
+	lines.append("The cooling: %s W" % UiKit.count(roundi(site.cooling_watts(watts))))
+	lines.append("Above %s W the main breaker trips." % UiKit.count(roundi(site.kind.limit_w)))
+	lines.append("The room: %d °C" % roundi(_state.temperature(site.id)))
 	lines.append("A PC above %d °C slows down." % roundi(RoomPower.HOT_C))
 	return "\n".join(lines)
 

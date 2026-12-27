@@ -109,3 +109,17 @@ func test_the_form_of_a_server_uses_the_limits_of_the_hall() -> void:
 	form.refresh()
 	check(form.warning_label.text.contains("above 7,360 W"), form.warning_label.text)
 	form.free()
+
+
+func test_the_power_value_on_the_pc_of_the_hall() -> void:
+	var s: GameState = _state(1)
+	s.find_site(Site.HALL).racks.append(Site.Rack.new())
+	s.find_site(Site.HALL).rack(2).breaker_on = false
+	var bar: StatusBar = StatusBar.new()
+	bar.bind(s)
+	bar.site_id = Site.HALL
+	var lines: PackedStringArray = bar.value_tip("power").split("\n")
+	equal(lines[0], "Rack 1: %s of 7,360 W" % UiKit.count(roundi(s.rack_watts(1, Site.HALL))), "the rack")
+	equal(lines[1], "Rack 2: 0 of 7,360 W (breaker off)", "the second rack")
+	equal(lines[3], "Above 50,000 W the main breaker trips.", "the limit")
+	bar.free()
