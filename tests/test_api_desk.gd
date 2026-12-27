@@ -17,18 +17,19 @@ func test_the_day_has_a_hill_and_the_night_a_hole() -> void:
 func test_a_user_costs_as_much_as_in_a_contract() -> void:
 	var one: Contract = Contract.new()
 	one.users = 500
-	one.quality = 60
 	for quality: float in [60.0, 70.0]:
-		near(ApiDesk.income(500.0, ApiDesk.market_price(quality)), one.pay_per_hour(quality), 1e-6, "quality %d" % quality)
+		one.quality = roundi(quality)
+		near(ApiDesk.income(500.0, ApiDesk.market_price(quality)), one.pay_per_hour(), 1e-6, "quality %d" % quality)
 
 
 func test_the_market_price_earns_the_most_of_all_customers() -> void:
 	var market: float = ApiDesk.market_price(QUALITY)
-	near(ApiDesk.goal(QUALITY, market), 5000.0, 1e-6, "the customers at the market price")
+	var all: float = ApiDesk.USERS_PER_POINT * (QUALITY - ApiDesk.ZERO)
+	near(ApiDesk.goal(QUALITY, market), all, 1e-6, "the customers at the market price")
 	var best: float = ApiDesk.income(ApiDesk.goal(QUALITY, market), market)
 	for part: float in [0.5, 0.8, 1.1, 1.5]:
 		check(ApiDesk.income(ApiDesk.goal(QUALITY, market * part), market * part) < best, "%.1f of it" % part)
-	check(ApiDesk.goal(QUALITY, market * 0.5) > 5000.0, "a low price brings more customers")
+	check(ApiDesk.goal(QUALITY, market * 0.5) > all, "a low price brings more customers")
 
 
 func test_nobody_wants_a_bad_model() -> void:
@@ -51,13 +52,13 @@ func test_it_opens_at_the_market_price() -> void:
 
 func test_answered_requests_bring_customers() -> void:
 	var desk: ApiDesk = _desk()
-	near(desk.next_reach(QUALITY, 1.0), 300.0 * 1.012, 0.01, "the market price")
+	near(desk.next_reach(QUALITY, 1.0), 300.0 * (1.0 + ApiDesk.GROWTH), 0.01, "the market price")
 	desk.price = ApiDesk.market_price(QUALITY) * 0.8
-	near(desk.next_reach(QUALITY, 1.0), 300.0 * (1.0 + 0.012 / 0.64), 0.01, "a low price brings them faster")
+	near(desk.next_reach(QUALITY, 1.0), 300.0 * (1.0 + ApiDesk.GROWTH / 0.64), 0.01, "a low price brings them faster")
 	desk.price = ApiDesk.market_price(QUALITY) * 0.1
-	near(desk.next_reach(QUALITY, 1.0), 300.0 * 1.036, 0.01, "but not faster than this")
+	near(desk.next_reach(QUALITY, 1.0), 300.0 * (1.0 + ApiDesk.GROWTH * ApiDesk.FASTEST), 0.01, "but not faster than this")
 	desk.price = ApiDesk.market_price(QUALITY) * 1.25
-	near(desk.next_reach(QUALITY, 1.0), 300.0 * (1.0 + 0.012 / 1.5625), 0.01, "a high price slower")
+	near(desk.next_reach(QUALITY, 1.0), 300.0 * (1.0 + ApiDesk.GROWTH / 1.5625), 0.01, "a high price slower")
 
 
 func test_requests_with_no_answer_stop_and_then_lose_customers() -> void:
@@ -75,7 +76,8 @@ func test_requests_with_no_answer_stop_and_then_lose_customers() -> void:
 func test_too_many_customers_for_the_price_go_away() -> void:
 	var desk: ApiDesk = _desk()
 	desk.reach = 6000.0
-	near(desk.next_reach(QUALITY, 1.0), 5800.0, 1.0, "a part of the gap")
+	var goal: float = ApiDesk.goal(QUALITY, desk.price)
+	near(desk.next_reach(QUALITY, 1.0), 6000.0 - (6000.0 - goal) * ApiDesk.FALL, 1.0, "a part of the gap")
 	desk.is_open = false
 	near(desk.next_reach(QUALITY, 1.0), 4800.0, 1e-6, "a closed API")
 	for day: int in 60:
@@ -87,7 +89,7 @@ func test_too_many_customers_for_the_price_go_away() -> void:
 
 func test_the_customers_never_pass_the_goal() -> void:
 	var desk: ApiDesk = _desk()
-	for day: int in 600:
+	for day: int in 1200:
 		desk.reach = desk.next_reach(QUALITY, 1.0)
 	near(desk.reach, ApiDesk.goal(QUALITY, desk.price), 0.01, "all that want it")
 

@@ -19,6 +19,9 @@ const BASE: float = 40.0
 const HIGH: float = 60.0
 const STEP: float = 10.0
 const STEP_PAY: float = 2.5
+## A model above `HIGH` earns more only up to this many points above the quality of the contract. A company
+## that wants a dentist bot does not pay for a professor.
+const MORE: float = 5.0
 
 var id: int = 0
 ## The key of the texts in `contracts.json`.
@@ -39,10 +42,15 @@ var is_down: bool = false
 ## The money of one hour. A better model must pay more, because it needs more cards. `live` is the
 ## quality of the model that serves. The company pays for it if it is better than the contract asks.
 func pay_per_hour(live: float = 0.0) -> float:
-	var paid: float = maxf(float(quality), roundf(live))
+	var paid: float = maxf(float(quality), minf(roundf(live), best_paid()))
 	var low: float = minf(paid, HIGH)
 	return float(users) * SHARE * Market.fair_price(low) * pow(low / BASE, 3.0) / Market.HOURS_PER_MONTH \
 			* pow(STEP_PAY, (paid - low) / STEP)
+
+
+## The best quality that the company pays for.
+func best_paid() -> float:
+	return maxf(HIGH, float(quality) + MORE)
 
 
 ## The penalty never grows with the model, so the player knows it before the signature.

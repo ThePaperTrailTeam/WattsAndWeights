@@ -59,8 +59,8 @@ static func curve(hour: int) -> float:
 static func market_price(quality: float) -> float:
 	var one: Contract = Contract.new()
 	one.users = 1
-	one.quality = 1
-	return one.pay_per_hour(quality) * Market.HOURS_PER_MONTH / TOKENS_PER_USER
+	one.quality = maxi(roundi(quality), 1)
+	return one.pay_per_hour() * Market.HOURS_PER_MONTH / TOKENS_PER_USER
 
 
 ## The dollars of one hour for this many users.

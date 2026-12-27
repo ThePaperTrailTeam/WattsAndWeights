@@ -84,8 +84,8 @@ func test_the_pay_grows_with_the_quality() -> void:
 func _pay(quality: float) -> float:
 	var one: Contract = Contract.new()
 	one.users = 400
-	one.quality = 45
-	return one.pay_per_hour(quality)
+	one.quality = roundi(quality)
+	return one.pay_per_hour()
 
 
 func test_ten_points_above_the_quality_60_give_two_and_a_half_times_the_pay() -> void:
@@ -109,8 +109,19 @@ func test_the_penalty_follows_the_quality_of_the_contract_above_60() -> void:
 	one.users = 400
 	one.quality = 70
 	near(one.penalty_per_hour(), _pay(70.0) * 3.0, 1e-9, "three times the pay that it asks for")
-	near(one.pay_per_hour(80.0), _pay(80.0), 1e-9, "a better model earns more")
+	near(one.pay_per_hour(74.0), _pay(74.0), 1e-9, "a better model earns more")
 	near(one.penalty_per_hour(), _pay(70.0) * 3.0, 1e-9, "and the penalty stays")
+
+
+func test_a_company_pays_for_a_few_points_more_than_it_asked_for() -> void:
+	var one: Contract = Contract.new()
+	one.users = 400
+	for asked: int in [45, 55, 60, 70]:
+		one.quality = asked
+		var most: float = maxf(Contract.HIGH, float(asked) + Contract.MORE)
+		near(one.best_paid(), most, 1e-9, "the best quality for %d" % asked)
+		near(one.pay_per_hour(most), _pay(most), 1e-9, "the full pay for %d" % asked)
+		near(one.pay_per_hour(100.0), _pay(most), 1e-9, "and no more for %d" % asked)
 
 
 func test_the_first_offer_comes_after_the_move_and_stays() -> void:
