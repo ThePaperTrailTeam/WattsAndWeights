@@ -115,6 +115,36 @@ func test_it_sells_a_ups_and_shows_the_battery_in_a_power_cut() -> void:
 	app.free()
 
 
+func test_it_sells_the_things_of_the_hall_on_its_own_tab() -> void:
+	var state: GameState = _state()
+	var app: NetworkApp = _app(state)
+	check(not app.tabs.visible, "one place needs no tab")
+	app.show_place(Site.HALL)
+	equal(app.site_id, Site.OFFICE, "there is no hall")
+	state.open_hall()
+	state.cash = 100000.0
+	_add_pc(state, Site.HALL, 1, 17.08)
+	app.refresh()
+	check(app.tabs.visible, "a tab for each place")
+	app.tabs.current_tab = 1
+	equal(app.site_id, Site.HALL, "the tab")
+	equal(app.racks.rows[0].cells, PackedStringArray(["Rack 1", "1 of 4", "0 of 7,360", "None", "None", "On"]), "the rack")
+	equal([app.power_label.text, app._power_head.text], ["0 of 50,000 W", "Power of the hall, with the cooling"], "the power")
+	app.button.pressed.emit()
+	app.ups_button.pressed.emit()
+	app.select("rack_2")
+	app.button.pressed.emit()
+	app.select("switch_10")
+	app.button.pressed.emit()
+	var hall: Site = state.find_site(Site.HALL)
+	var office: Site = state.find_site(Site.OFFICE)
+	equal([hall.rack(1).has_cooling, hall.rack(1).has_ups, hall.racks.size(), hall.switch_gb], [true, true, 2, 10], "the hall has all")
+	equal([office.rack(1).has_cooling, office.rack(1).has_ups, office.racks.size(), office.switch_gb], [false, false, 1, 1], "the office has nothing new")
+	app.bind(_state())
+	equal([app.site_id, app.tabs.visible], [Site.OFFICE, false], "a save with no hall")
+	app.free()
+
+
 func test_the_program_comes_with_the_office() -> void:
 	var main: Main = (load("res://ui/main.tscn") as PackedScene).instantiate() as Main
 	main.catalog = Catalog.new()
@@ -128,5 +158,9 @@ func test_the_program_comes_with_the_office() -> void:
 	main.state.open_office()
 	scene.refresh()
 	check(scene.desktop.icons["network"].visible, "after the move")
+	main.state.open_hall()
+	main.go("hall")
+	main.go("computer")
+	equal(scene.network.site_id, Site.HALL, "the PC of the hall shows the racks of the hall")
 	main.free()
 	remove_folder(SAVES)
