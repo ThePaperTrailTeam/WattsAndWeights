@@ -2,7 +2,7 @@ class_name TrainForm
 extends VBoxContainer
 ## The choices before a training run: the name, the size, and the tokens. It shows the
 ## memory, the time, the cost, and the expected quality before the start. Its look comes from
-## `PaperTheme`.
+## `PaperTheme`. The form is for one machine and its helpers, or for a rack of the hall that trains at night.
 
 signal started
 
@@ -17,6 +17,7 @@ const RACK_TOKENS_MAX: float = 100.0
 ## The first run takes about two minutes at 1x. A later run can take five minutes.
 const FIRST_HOURS: float = 288.0
 const LATER_HOURS: float = 720.0
+const NIGHTS: int = 14
 ## A model with this many tokens for each parameter gets the most from its training time.
 const TOKENS_FOR_SIZE: float = 20.0
 ## The expected quality is this much below or above the real one.
@@ -50,6 +51,8 @@ var start_button: Button
 
 var _state: GameState
 var _machine_id: int = 0
+## The rack that trains at night, or 0.
+var _rack: int = 0
 var _size_label: Label
 var _tokens_label: Label
 var _next_name: int = 0
@@ -104,7 +107,9 @@ func _init() -> void:
 ## Shows this machine with good first values.
 func show_machine(state: GameState, machine_id: int) -> void:
 	_state = state
+	_rack = 0
 	_machine_id = machine_id
+	start_button.text = "Start training"
 	var machine: Machine = state.find_machine(machine_id)
 	var hours: float = FIRST_HOURS if state.models.is_empty() else LATER_HOURS
 	var is_in_rack: bool = machine.site_id != Site.GARAGE
@@ -114,6 +119,26 @@ func show_machine(state: GameState, machine_id: int) -> void:
 	var start: Vector2 = first_values(machine, hours)
 	size_slider.set_value_no_signal(start.x)
 	tokens_slider.set_value_no_signal(start.y)
+	_suggest_name()
+	refresh()
+
+
+## Shows the servers of a rack in the hall, which train together at night. The values give a model in about
+## `NIGHTS`.
+func show_rack(state: GameState, rack: int) -> void:
+	_state = state
+	_rack = rack
+	start_button.text = "Train at night"
+	size_slider.max_value = RACK_SIZE_MAX
+	tokens_slider.max_value = RACK_TOKENS_MAX
+	size_slider.set_value_no_signal(SIZE_MIN)
+	tokens_slider.set_value_no_signal(TOKENS_MIN)
+	var machine: Machine = _shown_machine()
+	if machine != null:
+		var hours: float = float(NIGHTS * ShiftPlan.night_hours()) * _state.team_tflops(_ids()) / machine.work_tflops()
+		var start: Vector2 = first_values(machine, hours)
+		size_slider.set_value_no_signal(start.x)
+		tokens_slider.set_value_no_signal(start.y)
 	_suggest_name()
 	refresh()
 
@@ -139,7 +164,7 @@ static func quality_range(params_b: float, tokens_b: float) -> Vector2i:
 
 
 func refresh() -> void:
-	var machine: Machine = null if _state == null else _state.find_machine(_machine_id)
+	var machine: Machine = null if _state == null else _shown_machine()
 	if machine == null:
 		return
 	var size: float = size_slider.value
@@ -158,11 +183,40 @@ func refresh() -> void:
 	_show_best(ModelMath.quality(ModelMath.loss(size, tokens, 1.0)))
 	UiKit.tip(quality_label, "A guess from the size and the text of the model.\n"
 			+ "The run shows the exact quality at its end.")
-	var problem: String = _state.training_problem(_machine_id, name_field.text, size, tokens, others())
+	var problem: String = _state.night_problem(_rack, name_field.text, size, tokens) if _rack > 0 \
+			else _state.training_problem(_machine_id, name_field.text, size, tokens, others())
 	reason_label.text = problem
 	reason_label.visible = not problem.is_empty()
 	start_button.disabled = not problem.is_empty()
 	start_button.tooltip_text = problem
+
+
+## The machine whose memory the form shows. For a rack, it is the first server that can train this model, or
+## the first one with work for the shift. Null if there is none.
+func _shown_machine() -> Machine:
+	if _rack == 0:
+		return _state.find_machine(_machine_id)
+	var ids: Array[int] = _crew()
+	if not ids.is_empty():
+		return _state.find_machine(ids[0])
+	for machine: Machine in ShiftPlan.servers(_state, _rack):
+		if _state.shift_plan.is_on_shift(_state, machine):
+			return machine
+	return null
+
+
+func _crew() -> Array[int]:
+	return _state.shift_plan.crew(_state, _rack, size_slider.value, tokens_slider.value)
+
+
+## All machines of the run.
+func _ids() -> Array[int]:
+	if _rack > 0:
+		var crew: Array[int] = _crew()
+		return crew if not crew.is_empty() else [_shown_machine().id] as Array[int]
+	var ids: Array[int] = [_machine_id]
+	ids.append_array(others())
+	return ids
 
 
 ## The PCs that work with this one, as the slider says.
@@ -171,15 +225,16 @@ func others() -> Array[int]:
 
 
 func _show_team(machine: Machine) -> void:
-	var mates: Array[int] = _state.team_mates(_machine_id)
+	var mates: Array[int] = []
+	if _rack == 0:
+		mates = _state.team_mates(_machine_id)
 	team_slider.visible = not mates.is_empty()
-	(team_label.get_parent() as Control).visible = team_slider.visible
+	(team_label.get_parent() as Control).visible = team_slider.visible or _rack > 0
 	# A range of one value is no choice, so the slider then keeps its last range and is hidden.
 	team_slider.max_value = maxf(float(mates.size() + 1), 2.0)
 	if mates.is_empty():
 		team_slider.set_value_no_signal(1.0)
-	var ids: Array[int] = [_machine_id]
-	ids.append_array(others())
+	var ids: Array[int] = _ids()
 	var like: float = _state.team_tflops(ids) / machine.work_tflops() if machine.has_card() else 1.0
 	team_label.text = "1 PC" if ids.size() == 1 else "%d PCs work like %.1f" % [ids.size(), like]
 	var names: PackedStringArray = PackedStringArray()
@@ -269,23 +324,26 @@ func _show_time(machine: Machine, size: float, tokens: float) -> void:
 ## The time in a place with racks, with the heat and the network of all PCs of the run.
 func _show_rack_time(machine: Machine, size: float, tokens: float) -> void:
 	var kind: SiteKind = SiteKind.of(machine.site_id)
-	var ids: Array[int] = [machine.id]
-	ids.append_array(others())
+	var ids: Array[int] = _ids()
 	var look: Dictionary = _state.team_outlook(ids)
 	var speed: float = look["speed"]
 	var tflops: float = _state.team_tflops(ids)
 	var hours: float = ModelMath.train_hours(size, tokens, tflops) / speed
-	time_label.text = UiKit.game_time(hours)
+	# The run waits in the day, so its time on the clock is longer than its work.
+	var clock: float = ShiftPlan.clock_hours(_state.hour, hours) if _rack > 0 else hours
+	time_label.text = UiKit.game_time(clock)
 	var help: String = "6 x %.2f billion x %.1f billion operations\n/ %s TFLOPS = %s" % [
 		size, tokens, UiKit.number(tflops), UiKit.game_time(hours * speed)]
 	if RoomPower.speed_factor(look["hottest_c"]) < 1.0:
 		help += "\nThe hottest PC gets %d °C at work, so it is slower." % roundi(look["hottest_c"])
 	if speed != 1.0:
 		help += "\n= %s" % UiKit.game_time(hours)
+	if _rack > 0:
+		help += "\nThey work %d hours each night, so it takes %s." % [ShiftPlan.night_hours(), UiKit.game_time(clock)]
 	UiKit.tip(time_label, help)
-	real_label.text = UiKit.real_time(hours)
+	real_label.text = UiKit.real_time(clock)
 	UiKit.tip(real_label, "One game day is 10 seconds at 1x.\nAt 10x: %s. At 100x: %s." % [
-		UiKit.real_time(hours, 10.0), UiKit.real_time(hours, 100.0)])
+		UiKit.real_time(clock, 10.0), UiKit.real_time(clock, 100.0)])
 	var cost: float = Market.electricity(look["watts"]) * hours
 	cost_label.text = UiKit.money(cost)
 	UiKit.tip(cost_label, "%d W x %d hours x $%.2f for each kWh = %s\nThe cooling is not in it." % [
@@ -302,11 +360,17 @@ func _show_rack_time(machine: Machine, size: float, tokens: float) -> void:
 	elif warning.is_empty() and look["room_watts"] > kind.limit_w:
 		warning = "The %s then needs %s W. The breaker trips above %s W." % [
 			kind.title, UiKit.count(roundi(look["room_watts"])), UiKit.count(roundi(kind.limit_w))]
+	if _rack > 0:
+		warning = "\n".join(([warning] if not warning.is_empty() else []) + ShiftOutlook.warnings(_state, _rack, ids))
 	warning_label.text = warning
 	warning_label.visible = not warning.is_empty()
 
 
 func _start() -> void:
+	if _rack > 0:
+		if _state.start_night_training(_rack, name_field.text, size_slider.value, tokens_slider.value).is_empty():
+			started.emit()
+		return
 	if _state.start_training(
 			_machine_id, name_field.text, size_slider.value, tokens_slider.value, others()).is_empty():
 		started.emit()
@@ -317,7 +381,7 @@ func _suggest_name() -> void:
 	var used: Array[String] = []
 	for model: AiModel in _state.models:
 		used.append(model.name)
-	for run: TrainingRun in _state.runs:
+	for run: TrainingRun in _state.runs + _state.shift_plan.waiting_runs(_state):
 		used.append(run.model.name)
 	for step: int in NAMES.size():
 		var name: String = NAMES[_next_name % NAMES.size()]
