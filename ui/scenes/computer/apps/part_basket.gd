@@ -141,10 +141,8 @@ func full_build() -> PcBuild:
 ## The first thing that is wrong with the full PC, or an empty text.
 func warning() -> String:
 	var build: PcBuild = full_build()
-	for part: Part in build.parts_in("psu"):
-		if build.load_watts() > part.num("capacity_w"):
-			return "%s gives %d W, but the PC needs %d W at work." % [
-				part.name, floori(part.num("capacity_w")), ceili(build.load_watts())]
+	if not _has_power(build):
+		return "%s, but the PC needs %d W at work." % [build.supply_text(), ceili(build.load_watts())]
 	for line: Line in lines:
 		if line.source == Source.NONE:
 			return "The shop has no %s that fits." % PartFacts.NAMES[line.type].to_lower()
@@ -161,12 +159,10 @@ func _build_without(skipped: Line) -> PcBuild:
 	return build
 
 
-## False if the PC has a power supply that is too weak for its parts.
+## False if the power supplies of the PC are too weak for its parts. A PC with no supply is not
+## weak.
 func _has_power(build: PcBuild) -> bool:
-	for supply: Part in build.parts_in("psu"):
-		if build.load_watts() > supply.num("capacity_w"):
-			return false
-	return true
+	return build.parts_in("psu").is_empty() or build.load_watts() <= build.supply_watts()
 
 
 ## Tries each part for the next type. The lists start with the cheapest part, so a branch ends

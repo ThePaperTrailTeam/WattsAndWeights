@@ -116,6 +116,6 @@ static func misfits(build: PcBuild, parts: Array[Part]) -> Dictionary[String, St
 		var issue: BuildIssue = place.place(part)
 		if issue != null:
 			found[part.id] = issue.message
-		elif PcBuild.MANY.has(part.type):
+		elif place.is_many(part.type):
 			place.remove(part.type, place.parts_in(part.type).size() - 1)
 	return found

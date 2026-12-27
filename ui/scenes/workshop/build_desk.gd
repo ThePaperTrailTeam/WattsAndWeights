@@ -124,6 +124,8 @@ func places(slot: String) -> int:
 		return 0
 	if slot == "storage":
 		return mini(build.parts_in("storage").size() + 1, PartSizes.BAYS)
+	if slot == "psu":
+		return build.supply_places()
 	var board: Part = _one("motherboard")
 	if not ON_BOARD.has(slot):
 		return 1
@@ -247,7 +249,7 @@ func drop_problem(part: Part, slot: String, index: int = 0) -> String:
 		return "The customer did not ask for %s." % PartFacts.NAMES[slot].to_lower()
 	if ON_BOARD.has(part.type) and _one("motherboard") == null:
 		return "Put the motherboard into the case first. This part goes on it."
-	var is_many: bool = PcBuild.MANY.has(part.type)
+	var is_many: bool = build.is_many(part.type)
 	if not is_many and _one(part.type) != null:
 		var cover: String = cover_problem(part.type)
 		if not cover.is_empty():

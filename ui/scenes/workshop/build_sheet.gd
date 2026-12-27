@@ -244,8 +244,7 @@ func _mark(name: String, is_bad: bool) -> void:
 func _show_power(build: PcBuild, plan: PcBuild) -> void:
 	var now: float = 0.0 if build.all_parts().is_empty() else build.load_watts()
 	var full: float = maxf(plan.load_watts(), now) if not plan.all_parts().is_empty() else 0.0
-	var supplies: Array[Part] = plan.parts_in("psu")
-	var capacity: float = 0.0 if supplies.is_empty() else supplies[0].num("capacity_w")
+	var capacity: float = plan.supply_watts()
 	_mark("full", capacity > 0.0 and full > capacity)
 	_show("now", UiKit.count(ceili(now)), "The parts in place at full load.\n" + _watts(build))
 	var text: String = UiKit.count(ceili(full))
@@ -253,7 +252,8 @@ func _show_power(build: PcBuild, plan: PcBuild) -> void:
 		text = "%s of %s" % [UiKit.count(ceili(full)), UiKit.count(floori(capacity))]
 	var tip: String = "The full PC at work, with a free part for each type that is not in place.\n" \
 			+ _watts(plan)
-	tip += "\nNo power supply yet." if capacity <= 0.0 else "\nThe power supply gives %s W.%s" % [
+	tip += "\nNo power supply yet." if capacity <= 0.0 else "\nThe %s %s W.%s" % [
+		"power supply gives" if plan.parts_in("psu").size() == 1 else "power supplies together give",
 		UiKit.count(floori(capacity)), "" if full <= capacity else " The PC turns off when it works."]
 	_show("full", text, tip)
 

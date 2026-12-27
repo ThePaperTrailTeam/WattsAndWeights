@@ -141,3 +141,45 @@ func test_a_case_holds_no_more_supplies_than_its_places() -> void:
 		small.place(_supply("first", 600))
 		equal(_code(small.place(_supply("second", 600))), "", "a new supply")
 		equal(_ids(small.parts_in("psu")), ["second"] as Array[String], "takes the place of the old one")
+
+
+func test_the_workshop_has_a_place_for_each_supply_of_a_server() -> void:
+	var parts: Array[Part] = [TestParts.server_case(), _supply("first", 300), _supply("second", 300), _supply("third", 300)]
+	for type: String in ["motherboard", "cpu", "cooler", "memory", "storage", "gpu"]:
+		parts.append(TestParts.make(type))
+	var state: GameState = GameState.create(_catalog(parts), 1)
+	var desk: BuildDesk = BuildDesk.new()
+	desk.bind(state)
+	for part: Part in parts:
+		state.inventory.append(part.id)
+	desk.take("case_server")
+	equal(desk.drop("case"), "", "the case")
+	equal(desk.places("psu"), 2, "two places")
+	desk.take("first")
+	equal(desk.drop("psu"), "", "the first supply")
+	desk.take("second")
+	check(not desk.fits("psu", 0) and desk.fits("psu", 1), "only the second place is free")
+	equal(desk.drop("psu", 0), "first is in this place. Use a free place.", "the first supply stays")
+	desk.take("second")
+	equal(desk.drop("psu", 1), "", "the second supply")
+	desk.take("third")
+	check(not desk.fits("psu", 0) and not desk.fits("psu", 1), "no place for a third one")
+	desk.put_back()
+	var sheet: BuildSheet = BuildSheet.new()
+	sheet._show_power(desk.build, desk.plan())
+	check(sheet.text_of("full").ends_with(" of 600"), "the sheet adds the watts: %s" % sheet.text_of("full"))
+	check(sheet.tip_of("full").contains("The power supplies together give 600 W."), sheet.tip_of("full"))
+	sheet.free()
+
+
+func test_the_shop_adds_the_watts_of_two_supplies() -> void:
+	var build: PcBuild = _build(TestParts.server_case())
+	build.place(TestParts.make("gpu", {"watts": 400}))
+	build.place(_supply("first", 400))
+	equal(PartPicks.misfits(build, [_supply("second", 400), _supply("third", 400)]).size(), 0, "each supply fits the free place")
+	var state: GameState = GameState.create(_catalog([]), 1)
+	var basket: PartBasket = PartBasket.new(state, build, func(_id: String) -> int: return 0)
+	check(basket.warning().begins_with("first gives 400 W, but the PC needs"), basket.warning())
+	build.place(_supply("second", 400))
+	equal(PartBasket.new(state, build, func(_id: String) -> int: return 0).warning(), "", "two supplies are strong enough")
+	equal(PartPicks.misfits(build, [_supply("third", 400)]).size(), 1, "no place for a third supply")
