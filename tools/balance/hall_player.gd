@@ -270,6 +270,9 @@ func _grow(hall: Site) -> void:
 		return
 	var price: float = best["server"]["price"]
 	if state.free_places().is_empty():
+		# A new rack has its own rent.
+		if best["gain"] * float(SiteKind.HALL_RACK_PLACES) <= hall.kind.rack_rent_per_day:
+			return
 		if state.cash < price + hall.rack_price() + _reserve():
 			return
 		if hall.racks.size() >= SiteKind.HALL_RACKS or not must(state.buy_rack(Site.HALL)):
