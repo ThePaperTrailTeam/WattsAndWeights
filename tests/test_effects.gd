@@ -32,6 +32,7 @@ func test_each_effect_changes_its_value() -> void:
 		"heat": s.temperature_at(1000.0) - RoomPower.ROOM_C, "network": _network(s),
 		"case_risk": Claims.case_chance(s, _risky()), "fault_rate": FaultRules.rate_of(s, Site.office()),
 		"part_price": _price(s, "case"), "card_price": _price(s, "gpu"), "memory_price": _price(s, "memory"),
+		"attack_risk": WorldEvents.weight_of(s, EventBook.standard().find("attack")),
 	}
 	var before: Dictionary = values.call()
 	equal(before.keys(), Array(GameState.EFFECTS), "each key has a test")

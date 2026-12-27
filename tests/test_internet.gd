@@ -245,6 +245,7 @@ func test_the_line_is_in_the_save_data() -> void:
 	equal(again.to_dict() if again else {}, s.to_dict(), "all values")
 	if again == null:
 		return
+	TestParts.no_events(again)
 	for i: int in 40 * DAY:
 		s.step_hour()
 		again.step_hour()
@@ -358,7 +359,7 @@ func _run_to_outage(s: GameState) -> void:
 
 ## The first hour of each outage, and the first hour after it.
 func _outages(seed_value: int, days: int) -> Array[Vector2i]:
-	var s: GameState = GameState.create(_catalog(), seed_value, _items(), TestLines.three())
+	var s: GameState = TestParts.no_events(GameState.create(_catalog(), seed_value, _items(), TestLines.three()))
 	var found: Array[Vector2i] = []
 	for i: int in days * DAY:
 		s.step_hour()
@@ -379,7 +380,7 @@ func _load_old(s: GameState) -> GameState:
 
 
 func _game() -> GameState:
-	return GameState.create(_catalog(), SEED, _items(), TestLines.three())
+	return TestParts.no_events(GameState.create(_catalog(), SEED, _items(), TestLines.three()))
 
 
 func _items() -> ItemCatalog:

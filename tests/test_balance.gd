@@ -44,7 +44,7 @@ func _add_model(state: GameState, quality: float, params_b: float) -> void:
 
 
 func test_the_sum_is_the_money_of_the_game() -> void:
-	var state: GameState = _state(3)
+	var state: GameState = TestParts.no_events(_state(3))
 	_add_model(state, 40.0, 0.01)
 	var sum: GarageSum = GarageSum.of(state)
 	var net: float = sum.net()

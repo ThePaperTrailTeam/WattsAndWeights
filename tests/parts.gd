@@ -81,3 +81,10 @@ static func _specs(type: String) -> Dictionary:
 		"psu":
 			return {"capacity_w": 450}
 	return {}
+
+
+## Stops the events of the world, for a test that needs a company with no surprise.
+static func no_events(state: GameState) -> GameState:
+	if state.events() != null:
+		state.events().book = EventBook.new()
+	return state

@@ -1,0 +1,1061 @@
+[
+	{
+		"id": "dead_fan",
+		"kind": "hardware",
+		"name": "A fan makes a noise",
+		"text": "The fan of {machine} sounds like a small helicopter with a cold.",
+		"needs": {
+			"machines": 1,
+			"not_place": "office"
+		},
+		"cause": {
+			"when": "dust",
+			"text": "The dust sits in the fan like a cat in a box."
+		},
+		"answers": [
+			{
+				"text": "Change the fan",
+				"note": "The new fan is so quiet that you look at it two times.",
+				"cost": 25
+			},
+			{
+				"text": "Hit the case one time",
+				"note": "It is quiet now. It is also slower.",
+				"effects": {
+					"train_speed": 0.94,
+					"serve_users": 0.96
+				},
+				"days": 8
+			}
+		]
+	},
+	{
+		"id": "bad_batch",
+		"kind": "hardware",
+		"name": "A bad batch of parts",
+		"text": "A maker calls back a week of its parts. It does not say which week.",
+		"needs": {
+			"place": "office",
+			"machines": 4
+		},
+		"answers": [
+			{
+				"text": "Check all PCs",
+				"note": "You find two bad cables and one old sandwich.",
+				"cost": 60,
+				"cost_days": 0.3,
+				"effects": {
+					"train_speed": 0.97
+				},
+				"days": 2
+			},
+			{
+				"text": "Hope",
+				"note": "Hope is not a kind of maintenance, but it is free.",
+				"effects": {
+					"fault_rate": 1.7
+				},
+				"days": 25
+			}
+		]
+	},
+	{
+		"id": "thermal_paste",
+		"kind": "hardware",
+		"name": "The paste is dry",
+		"text": "The paste between the coolers and the chips is as dry as this sentence.",
+		"needs": {
+			"machines": 2
+		},
+		"cause": {
+			"when": "hot",
+			"text": "The room was hot for a long time."
+		},
+		"answers": [
+			{
+				"text": "New paste for all",
+				"note": "You use too much. Everybody uses too much. It works.",
+				"cost": 30,
+				"cost_days": 0.1,
+				"effects": {
+					"heat": 0.92
+				},
+				"days": 40
+			},
+			{
+				"text": "Leave it",
+				"note": "The chips get a little warmer. They do not complain, because they cannot.",
+				"effects": {
+					"heat": 1.08
+				},
+				"days": 20
+			}
+		]
+	},
+	{
+		"id": "loose_cable",
+		"kind": "hardware",
+		"name": "One loose cable",
+		"text": "The network is slow. Somebody moved a cable with a foot. The somebody is you.",
+		"needs": {
+			"machines": 2
+		},
+		"answers": [
+			{
+				"text": "Search for the cable",
+				"note": "It was the last one. It is always the last one.",
+				"cost": 10,
+				"effects": {
+					"train_speed": 0.96
+				},
+				"days": 1
+			},
+			{
+				"text": "Restart everything until it works",
+				"note": "It works after the ninth restart. Nobody knows why, and nobody asks.",
+				"effects": {
+					"serve_users": 0.92
+				},
+				"days": 3
+			}
+		]
+	},
+	{
+		"id": "firmware",
+		"kind": "hardware",
+		"name": "A new driver",
+		"text": "The maker of your cards has a new driver. It promises 6 percent more speed and 'general stability'.",
+		"needs": {
+			"machines": 1,
+			"quality": 10
+		},
+		"answers": [
+			{
+				"text": "Install it now",
+				"note": "It is faster. A light that was green is now blue.",
+				"effects": {
+					"train_speed": 1.06
+				},
+				"days": 30,
+				"trust": -1
+			},
+			{
+				"text": "Wait until others try it",
+				"note": "You read about the problems of other people with a warm drink."
+			}
+		]
+	},
+	{
+		"id": "pipe",
+		"kind": "hardware",
+		"name": "Water on the floor",
+		"text": "A pipe in the wall has a small opinion. It leaks.",
+		"needs": {
+			"place": "office",
+			"not_place": "hall"
+		},
+		"answers": [
+			{
+				"text": "Call a plumber",
+				"note": "The plumber says 'who did this?'. Nobody ever knows who did this.",
+				"cost": 150,
+				"cost_days": 0.4
+			},
+			{
+				"text": "Put a bucket below it",
+				"note": "The bucket is full each four hours. You learn to sleep in parts.",
+				"effects": {
+					"user_growth": 0.9,
+					"heat": 1.05
+				},
+				"days": 7
+			}
+		]
+	},
+	{
+		"id": "memory_error",
+		"kind": "hardware",
+		"name": "A bit falls over",
+		"text": "One bit of the memory changed from 0 to 1. Physics says sorry.",
+		"needs": {
+			"quality": 15
+		},
+		"cause": {
+			"when": "used",
+			"text": "It happened in a used part. The old owner knew it."
+		},
+		"answers": [
+			{
+				"text": "Test all memory over night",
+				"note": "The memory is fine. The bit is back at its place.",
+				"effects": {
+					"train_speed": 0.93
+				},
+				"days": 2
+			},
+			{
+				"text": "Ignore the bit",
+				"note": "The model learned one wrong fact about geese.",
+				"trust": -2
+			}
+		]
+	},
+	{
+		"id": "free_cooler",
+		"kind": "hardware",
+		"name": "A cold week",
+		"text": "The room is cold, and the fans almost stop. The PCs like it more than you do.",
+		"needs": {
+			"months": [
+				12,
+				1,
+				2
+			]
+		},
+		"answers": [
+			{
+				"text": "Wear a jacket",
+				"note": "The best cooler of the year costs nothing.",
+				"effects": {
+					"heat": 0.85,
+					"power_price": 0.97
+				},
+				"days": 9
+			}
+		]
+	},
+	{
+		"id": "coin_boom",
+		"kind": "market",
+		"name": "The coins go up",
+		"text": "The price of a coin with a dog on it doubles. People buy cards to make more dogs.",
+		"needs": {
+			"from": "2020-07-01",
+			"to": "2022-05-01"
+		},
+		"answers": [
+			{
+				"text": "Look at the prices and sigh",
+				"note": "Cards cost more now. The dog is happy.",
+				"effects": {
+					"card_price": 1.15
+				},
+				"days": 18
+			}
+		]
+	},
+	{
+		"id": "coin_crash",
+		"kind": "market",
+		"name": "The coins go down",
+		"text": "The coin with the dog lost most of its value. The shops are full of cards again.",
+		"needs": {
+			"from": "2020-02-01"
+		},
+		"answers": [
+			{
+				"text": "Look at the prices and smile",
+				"note": "Cards cost less now. The dog had a good time.",
+				"effects": {
+					"card_price": 0.85
+				},
+				"days": 18
+			}
+		]
+	},
+	{
+		"id": "drive_factory",
+		"kind": "market",
+		"name": "A drive factory is under water",
+		"text": "A river visited the largest factory for memory and drives.",
+		"answers": [
+			{
+				"text": "Read the news two times",
+				"note": "Memory and drives cost more until the river goes home.",
+				"effects": {
+					"memory_price": 1.25
+				},
+				"days": 30
+			}
+		]
+	},
+	{
+		"id": "container",
+		"kind": "market",
+		"name": "A ship stands across a canal",
+		"text": "One ship is as long as the canal is wide. All parts of the world wait behind it.",
+		"needs": {
+			"from": "2021-01-01"
+		},
+		"answers": [
+			{
+				"text": "Watch the excavator",
+				"note": "The small excavator does its best. Parts cost more.",
+				"effects": {
+					"part_price": 1.1
+				},
+				"days": 12
+			}
+		]
+	},
+	{
+		"id": "sale",
+		"kind": "market",
+		"name": "The shop makes space",
+		"text": "Parts Barn has too many boxes. The boss walked into one of them.",
+		"answers": [
+			{
+				"text": "Thank the boxes",
+				"note": "All parts are cheaper for some days.",
+				"effects": {
+					"part_price": 0.88
+				},
+				"days": 5
+			}
+		]
+	},
+	{
+		"id": "trend",
+		"kind": "market",
+		"name": "Everybody wants a chatbot",
+		"text": "A bank, a zoo, and a bakery ask for a chatbot. The zoo has the best questions.",
+		"needs": {
+			"users": 20
+		},
+		"answers": [
+			{
+				"text": "Write to all of them",
+				"note": "More people try your model. The bakery sends bread.",
+				"effects": {
+					"users_wanted": 1.12,
+					"user_growth": 1.15
+				},
+				"days": 14
+			}
+		]
+	},
+	{
+		"id": "tired_market",
+		"kind": "market",
+		"name": "People are tired of chatbots",
+		"text": "A newspaper says that real friends are the new trend.",
+		"needs": {
+			"users": 20
+		},
+		"answers": [
+			{
+				"text": "Offer a week for free",
+				"note": "People come back. They tell the bot about their real friends.",
+				"cost": 40,
+				"cost_days": 0.6,
+				"fame": 2
+			},
+			{
+				"text": "Wait for the next trend",
+				"note": "The real friends did not answer at three in the night. Most users come back.",
+				"effects": {
+					"users_wanted": 0.9
+				},
+				"days": 10
+			}
+		]
+	},
+	{
+		"id": "rival_down",
+		"kind": "market",
+		"name": "{rival} has no service",
+		"text": "The servers of {rival} are down. Their users look for a new home, and they type in capital letters.",
+		"needs": {
+			"users": 20
+		},
+		"answers": [
+			{
+				"text": "Welcome them",
+				"note": "Some stay. They still type in capital letters.",
+				"effects": {
+					"user_growth": 1.5
+				},
+				"days": 4
+			},
+			{
+				"text": "Make a joke in public",
+				"note": "The joke is good. {rival} remembers it.",
+				"fame": 5,
+				"trust": -2,
+				"effects": {
+					"user_growth": 1.25
+				},
+				"days": 3
+			}
+		]
+	},
+	{
+		"id": "price_talk",
+		"kind": "market",
+		"name": "A blog compares prices",
+		"text": "A blog has a table with all chatbots. Your row has a yellow color. Nobody knows what yellow means.",
+		"needs": {
+			"users": 60
+		},
+		"answers": [
+			{
+				"text": "Ask for a better color",
+				"note": "Green is 200 dollars. You did not know that colors have a price.",
+				"cost": 200,
+				"cost_days": 0.3,
+				"effects": {
+					"fair_price": 1.05
+				},
+				"days": 15
+			},
+			{
+				"text": "Leave it yellow",
+				"note": "Some readers think that yellow is good."
+			}
+		]
+	},
+	{
+		"id": "heat_wave",
+		"kind": "world",
+		"name": "A heat wave",
+		"text": "It is too hot outside, and your room is worse. The PCs do not get a day off.",
+		"needs": {
+			"months": [
+				6,
+				7,
+				8
+			]
+		},
+		"weight": 2.0,
+		"answers": [
+			{
+				"text": "Rent a cooler for a week",
+				"note": "It is loud, wet, and wonderful.",
+				"cost": 45,
+				"cost_days": 0.5,
+				"effects": {
+					"heat": 1.03,
+					"power_price": 1.04
+				},
+				"days": 7
+			},
+			{
+				"text": "Open the window",
+				"note": "Now the heat comes in with a fly.",
+				"effects": {
+					"heat": 1.2,
+					"power_price": 1.04
+				},
+				"days": 7
+			}
+		]
+	},
+	{
+		"id": "storm",
+		"kind": "world",
+		"name": "A storm",
+		"text": "The wind takes a tree, two roofs, and a cable that you needed.",
+		"needs": {
+			"months": [
+				10,
+				11,
+				12,
+				1,
+				2,
+				3
+			]
+		},
+		"answers": [
+			{
+				"text": "Wait in the dark with a candle",
+				"note": "The internet comes back before the tree does.",
+				"line_hours": 9
+			}
+		]
+	},
+	{
+		"id": "power_jump",
+		"kind": "world",
+		"name": "Electricity gets expensive",
+		"text": "The power company is sorry. It is sorry with a graph.",
+		"needs": {
+			"machines": 2
+		},
+		"answers": [
+			{
+				"text": "Sign for a fixed price",
+				"note": "You pay a fee, and the graph is not your problem.",
+				"cost": 30,
+				"cost_days": 0.35
+			},
+			{
+				"text": "Pay the new price",
+				"note": "You turn off the lamp in the hall. This saves four cents.",
+				"effects": {
+					"power_price": 1.22
+				},
+				"days": 20
+			}
+		]
+	},
+	{
+		"id": "power_gift",
+		"kind": "world",
+		"name": "A windy week",
+		"text": "There is so much wind that the power company almost pays you.",
+		"needs": {
+			"machines": 2
+		},
+		"answers": [
+			{
+				"text": "Thank the wind",
+				"note": "Electricity costs less for some days.",
+				"effects": {
+					"power_price": 0.8
+				},
+				"days": 8
+			}
+		]
+	},
+	{
+		"id": "ai_law",
+		"kind": "world",
+		"name": "A new AI law",
+		"text": "A new law has 400 pages. Page 212 is about you.",
+		"needs": {
+			"from": "2021-04-01",
+			"users": 100
+		},
+		"answers": [
+			{
+				"text": "Do what page 212 says",
+				"note": "You add a sticker, a form, and a second form about the first one.",
+				"cost": 120,
+				"cost_days": 1.2,
+				"trust": 5
+			},
+			{
+				"text": "Add only the sticker",
+				"note": "The sticker is nice. An inspector reads it with great care.",
+				"effects": {
+					"case_risk": 1.6
+				},
+				"days": 60,
+				"trust": -3
+			}
+		]
+	},
+	{
+		"id": "home_office",
+		"kind": "world",
+		"name": "Everybody stays at home",
+		"text": "The full street works at home. They all talk to a computer now, so why not to yours.",
+		"needs": {
+			"from": "2020-03-10",
+			"to": "2021-06-01",
+			"users": 10
+		},
+		"answers": [
+			{
+				"text": "Say hello to the street",
+				"note": "More users come, and the line is a bit slower.",
+				"effects": {
+					"users_wanted": 1.15
+				},
+				"days": 20
+			}
+		]
+	},
+	{
+		"id": "road_works",
+		"kind": "world",
+		"name": "A hole in the street",
+		"text": "Workers look into a hole in front of your door. One of them holds your internet cable.",
+		"needs": {
+			"months": [
+				3,
+				4,
+				5,
+				6,
+				7,
+				8,
+				9,
+				10
+			]
+		},
+		"answers": [
+			{
+				"text": "Bring them coffee",
+				"note": "They work around the cable. One of them now uses your chatbot.",
+				"cost": 15,
+				"fame": 1
+			},
+			{
+				"text": "Look at them from the window",
+				"note": "They cut it. They look at you through the window, too.",
+				"line_hours": 6
+			}
+		]
+	},
+	{
+		"id": "holiday",
+		"kind": "world",
+		"name": "A long weekend",
+		"text": "Everybody is at the lake. Only your PCs are awake.",
+		"needs": {
+			"months": [
+				5,
+				7,
+				8,
+				12
+			],
+			"users": 10
+		},
+		"answers": [
+			{
+				"text": "Use the quiet days",
+				"note": "Fewer users, but the electricity is cheap.",
+				"effects": {
+					"users_wanted": 0.95,
+					"power_price": 0.88
+				},
+				"days": 4
+			}
+		]
+	},
+	{
+		"id": "viral",
+		"kind": "company",
+		"name": "A post goes around the world",
+		"text": "{model} wrote a poem about a printer. Two million people read it, and all of them have a printer.",
+		"needs": {
+			"users": 20
+		},
+		"cause": {
+			"when": "famous",
+			"text": "People already knew the name."
+		},
+		"weight": 1.3,
+		"answers": [
+			{
+				"text": "Sell T-shirts with the poem",
+				"note": "The shirts are the best product you ever made.",
+				"cost": 60,
+				"cost_days": 0.3,
+				"fame": 11,
+				"effects": {
+					"user_growth": 1.25
+				},
+				"days": 7
+			},
+			{
+				"text": "Enjoy it",
+				"note": "The printer company did not write to you. This is a good sign.",
+				"fame": 7
+			}
+		]
+	},
+	{
+		"id": "viral_bad",
+		"kind": "company",
+		"name": "A bad answer goes around the world",
+		"text": "{model} told a user to wash a phone at 60 degrees. The user did it, and made a video.",
+		"needs": {
+			"users": 20
+		},
+		"cause": {
+			"when": "low_trust",
+			"text": "Few people believed the model before."
+		},
+		"answers": [
+			{
+				"text": "Say sorry and buy a phone",
+				"note": "The user makes a second video. It is nicer.",
+				"cost": 300,
+				"cost_days": 0.4,
+				"trust": -1,
+				"fame": 2
+			},
+			{
+				"text": "Say that 40 degrees is better",
+				"note": "It is true, and it does not help.",
+				"trust": -7,
+				"fame": 4
+			}
+		]
+	},
+	{
+		"id": "leak",
+		"kind": "company",
+		"name": "The prompt is public",
+		"text": "Somebody asked {model} for its secret orders, and it was very polite about it.",
+		"needs": {
+			"users": 20
+		},
+		"answers": [
+			{
+				"text": "Publish them yourself",
+				"note": "People like the honest way. One rule is about geese, and nobody knows why.",
+				"trust": 3,
+				"fame": 2
+			},
+			{
+				"text": "Say nothing",
+				"note": "The internet reads all 40 rules aloud, with music.",
+				"trust": -4
+			}
+		]
+	},
+	{
+		"id": "attack",
+		"kind": "company",
+		"name": "Somebody floods the servers",
+		"text": "A million questions arrive in one minute. All of them are 'a'.",
+		"needs": {
+			"users": 80
+		},
+		"cause": {
+			"when": "famous",
+			"text": "A known name is also a known address."
+		},
+		"weight": 1.2,
+		"attack": true,
+		"answers": [
+			{
+				"text": "Rent a filter",
+				"note": "The filter knows the letter 'a' now.",
+				"cost": 80,
+				"cost_days": 0.7
+			},
+			{
+				"text": "Answer all of them",
+				"note": "{model} writes a million essays about the first letter.",
+				"effects": {
+					"serve_users": 0.75
+				},
+				"days": 4,
+				"trust": -2
+			}
+		]
+	},
+	{
+		"id": "break_in",
+		"kind": "company",
+		"name": "A stranger in the system",
+		"text": "Somebody logged in with the name 'admin' and the password 'admin'. It was not you. It was also your password.",
+		"needs": {
+			"place": "office",
+			"users": 200
+		},
+		"weight": 1.2,
+		"attack": true,
+		"answers": [
+			{
+				"text": "Shut the door and tell the users",
+				"note": "The users are not happy, but they know that you tell the truth.",
+				"cost": 100,
+				"cost_days": 0.8,
+				"trust": -3
+			},
+			{
+				"text": "Change the password to 'admin1'",
+				"note": "The stranger needs a full day to find it.",
+				"trust": -9,
+				"users": -0.08
+			}
+		]
+	},
+	{
+		"id": "phishing",
+		"kind": "company",
+		"name": "A mail from the 'boss'",
+		"text": "A mail asks for 500 dollars in gift cards. It is from you, but it is not from you.",
+		"needs": {
+			"place": "office",
+			"staff": 1
+		},
+		"attack": true,
+		"answers": [
+			{
+				"text": "Teach a lesson about mail",
+				"note": "Everybody passes the test. Two people fail the lunch after it.",
+				"cost": 60,
+				"cost_days": 0.2,
+				"effects": {
+					"attack_risk": 0.6
+				},
+				"days": 90
+			},
+			{
+				"text": "Laugh about it",
+				"note": "Somebody laughed less, because somebody bought the cards.",
+				"gain_days": -0.6
+			}
+		]
+	},
+	{
+		"id": "audit",
+		"kind": "company",
+		"name": "The tax office visits",
+		"text": "Two people with one pen look at your papers. The pen is very quiet.",
+		"needs": {
+			"place": "office"
+		},
+		"answers": [
+			{
+				"text": "Show them a clean folder",
+				"note": "They almost smile.",
+				"cost": 40,
+				"cost_days": 0.3
+			},
+			{
+				"text": "Show them the box",
+				"note": "The box has everything. It also has a mouse.",
+				"gain_days": -1.1
+			}
+		]
+	},
+	{
+		"id": "strike",
+		"kind": "company",
+		"name": "The people want fruit",
+		"text": "A letter from your people has three points. All three are about the fruit basket.",
+		"needs": {
+			"place": "office",
+			"staff": 3
+		},
+		"answers": [
+			{
+				"text": "Buy better fruit",
+				"note": "The mango changes everything.",
+				"cost": 80,
+				"cost_days": 0.4,
+				"effects": {
+					"train_speed": 1.03
+				},
+				"days": 20
+			},
+			{
+				"text": "Talk about it next month",
+				"note": "Nobody stops working, but everybody works like a printer: slowly, and with noise.",
+				"effects": {
+					"train_speed": 0.92,
+					"user_growth": 0.92
+				},
+				"days": 12
+			}
+		]
+	},
+	{
+		"id": "court",
+		"kind": "company",
+		"name": "A letter about your text",
+		"text": "An author found one of her sentences in an answer of {model}. It was her best sentence.",
+		"needs": {
+			"users": 50
+		},
+		"cause": {
+			"when": "bad_data",
+			"text": "The text of the model has a source that nobody asked."
+		},
+		"answers": [
+			{
+				"text": "Pay for the sentence",
+				"note": "She sends a second one for free.",
+				"cost": 150,
+				"cost_days": 1.0,
+				"trust": 2
+			},
+			{
+				"text": "Say that all words are in the dictionary",
+				"note": "The judge owns a dictionary, too.",
+				"gain_days": -1.6,
+				"trust": -3
+			}
+		]
+	},
+	{
+		"id": "school",
+		"kind": "company",
+		"name": "A school asks for help",
+		"text": "A teacher wants to show {model} to a class. The class already knows it from the homework.",
+		"needs": {
+			"users": 30
+		},
+		"answers": [
+			{
+				"text": "Visit the class",
+				"note": "Thirty children ask if the model is alive. One asks what you earn.",
+				"cost": 20,
+				"trust": 4,
+				"fame": 1
+			},
+			{
+				"text": "Send a poster",
+				"note": "The poster hangs beside the one about teeth.",
+				"fame": 1
+			}
+		]
+	},
+	{
+		"id": "award",
+		"kind": "company",
+		"name": "A prize for {model}",
+		"text": "A magazine gives you the prize 'Best new thing with a text field'.",
+		"needs": {
+			"quality": 30,
+			"users": 50
+		},
+		"answers": [
+			{
+				"text": "Go to the dinner",
+				"note": "The dinner is small, and the prize is heavy. Both are good.",
+				"cost": 70,
+				"cost_days": 0.3,
+				"fame": 6,
+				"trust": 2
+			},
+			{
+				"text": "Put the picture on the website",
+				"note": "The picture is good. The dinner was better, they say.",
+				"fame": 3
+			}
+		]
+	},
+	{
+		"id": "mouse",
+		"kind": "funny",
+		"name": "A mouse in the case",
+		"text": "A mouse lives in {machine}. It is warm there, and the rent is low.",
+		"needs": {
+			"machines": 1
+		},
+		"answers": [
+			{
+				"text": "Move the mouse to the garden",
+				"note": "It comes back for its things one time.",
+				"cost": 5,
+				"trust": 1
+			},
+			{
+				"text": "Give it a name",
+				"note": "Gerald eats one cable, and then he says sorry with his eyes.",
+				"effects": {
+					"fault_rate": 1.4,
+					"train_speed": 0.98
+				},
+				"days": 14
+			}
+		]
+	},
+	{
+		"id": "mother",
+		"kind": "funny",
+		"name": "Your mother needs the garage",
+		"text": "She wants to put a car into it. A car! In a garage!",
+		"needs": {
+			"machines": 1,
+			"not_place": "office"
+		},
+		"answers": [
+			{
+				"text": "Wash the car for a month",
+				"note": "The car is clean, and the PCs stay.",
+				"cost": 10,
+				"effects": {
+					"train_speed": 0.97
+				},
+				"days": 5
+			},
+			{
+				"text": "Put a blanket over the PCs",
+				"note": "She does not see them. They do not see any air.",
+				"effects": {
+					"heat": 1.15
+				},
+				"days": 5
+			}
+		]
+	},
+	{
+		"id": "wedding",
+		"kind": "funny",
+		"name": "A user marries the chatbot",
+		"text": "{model} said yes. It says yes to most things.",
+		"needs": {
+			"users": 150
+		},
+		"answers": [
+			{
+				"text": "Send flowers",
+				"note": "The wedding is on all channels. The cake has a cursor on it.",
+				"cost": 40,
+				"fame": 6
+			},
+			{
+				"text": "Add a warning to the website",
+				"note": "'Do not marry this model.' Three users complain.",
+				"trust": 3
+			}
+		]
+	},
+	{
+		"id": "cat_video",
+		"kind": "funny",
+		"name": "A cat on the keyboard",
+		"text": "The cat of a user typed 4,000 letters. {model} answered, and the cat came back.",
+		"needs": {
+			"users": 25
+		},
+		"answers": [
+			{
+				"text": "Make a free plan for cats",
+				"note": "The cats do not pay. Their people do.",
+				"effects": {
+					"user_growth": 1.2
+				},
+				"days": 6,
+				"fame": 2
+			}
+		]
+	},
+	{
+		"id": "pigeon",
+		"kind": "funny",
+		"name": "A pigeon on the antenna",
+		"text": "A pigeon sits on the box of the internet line. It has many opinions about your downloads.",
+		"answers": [
+			{
+				"text": "Feed it at another place",
+				"note": "It takes its friends with it.",
+				"cost": 5
+			},
+			{
+				"text": "Discuss with it",
+				"note": "The pigeon wins.",
+				"line_hours": 4
+			}
+		]
+	},
+	{
+		"id": "time_traveller",
+		"kind": "funny",
+		"name": "A man from the future",
+		"text": "A man at the door says that he comes from 2031. He asks if you still have 'the first one'.",
+		"needs": {
+			"machines": 1
+		},
+		"answers": [
+			{
+				"text": "Show him {machine}",
+				"note": "He cries a little and gives you a coin that does not exist yet.",
+				"gain_days": 0.4
+			},
+			{
+				"text": "Ask him for the numbers of the lottery",
+				"note": "He says that the lottery is a chatbot now.",
+				"fame": 1
+			}
+		]
+	}
+]

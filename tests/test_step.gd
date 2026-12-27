@@ -517,7 +517,7 @@ func test_a_tripped_breaker_pays_and_costs_nothing() -> void:
 
 
 func test_the_first_dollar_comes_one_time() -> void:
-	var s: GameState = _serving(10.0)
+	var s: GameState = TestParts.no_events(_serving(10.0))
 	var earned: float = 0.0
 	while earned < 1.0 and s.hour < 1000:
 		equal(_events.size(), 0, "no event before one dollar")
@@ -531,7 +531,7 @@ func test_the_first_dollar_comes_one_time() -> void:
 
 
 func test_the_game_continues_with_negative_cash() -> void:
-	var s: GameState = _state()
+	var s: GameState = TestParts.no_events(_state())
 	s.catalog.add(TestParts.make("gpu", {"id": "cheap", "price": 1, "launch": "2019-01-01"}))
 	_add(s)
 	s.cash = 0.01

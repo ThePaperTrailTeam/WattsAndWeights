@@ -499,6 +499,7 @@ func test_a_save_of_version_2_loses_nothing() -> void:
 	want["internet"] = NEW_IN_5.merged({"plan": "large", "since": s.hour}, true)
 	_add_places(want, s)
 	equal(s.to_dict(), want, "all values")
+	TestParts.no_events(s)
 	while s.hour < 69 * 24:
 		s.step_hour()
 	equal(s.mailbox.mails().map(func(m: Dictionary) -> String: return m["key"]),
@@ -552,6 +553,7 @@ func test_a_save_of_version_4_stays_a_good_game() -> void:
 	var gifts: Array = s.mailbox.mails().filter(
 			func(m: Dictionary) -> bool: return m["key"].begins_with("line_"))
 	equal(gifts.map(func(m: Dictionary) -> String: return m["key"]), ["line_gift_switch"], "one mail")
+	TestParts.no_events(s)
 	for i: int in 29 * 24:
 		s.step_hour()
 	check(s.user_limit() != "line", "the line is no limit after 29 days")

@@ -108,6 +108,14 @@ static func outage(line: LinePlan, seed_value: int, hour: int) -> Vector2i:
 	return Vector2i(start, start + hours)
 
 
+## Stops the line for this many hours. A line that is out already stays out for the longer time.
+func cut(hour: int, hours: int, events: Array[Dictionary]) -> void:
+	if is_out():
+		out_until = maxi(out_until, hour + hours)
+	else:
+		_stop_line(Vector2i(hour, hour + hours), events)
+
+
 func _change(events: Array[Dictionary]) -> void:
 	if not ordered_id.is_empty():
 		plan_id = ordered_id
@@ -131,6 +139,10 @@ func _start_outage(hour: int, seed_value: int, events: Array[Dictionary]) -> voi
 	var time: Vector2i = outage(plan(), seed_value, hour)
 	if time.x != hour or time.y <= hour:
 		return
+	_stop_line(time, events)
+
+
+func _stop_line(time: Vector2i, events: Array[Dictionary]) -> void:
 	out_until = time.y
 	events.append({
 		"type": "line_second" if has_second else "line_out", "provider": plan().provider,

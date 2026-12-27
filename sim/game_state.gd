@@ -36,7 +36,7 @@ const PROFIT_KINDS: Array[String] = ["income", "rent", "electricity", "internet"
 const EFFECTS: Array[String] = [
 	"train_speed", "serve_users", "user_growth", "users_wanted", "fair_price", "contract_pay", "power_price",
 	"api_demand", "data_quality", "quality", "train_memory", "serve_memory", "heat", "network", "case_risk",
-	"fault_rate", "part_price", "card_price", "memory_price",
+	"fault_rate", "part_price", "card_price", "memory_price", "attack_risk",
 ]
 ## All areas together leave at least this part of the memory that a model needs.
 const LEAST_MEMORY: float = 0.5
@@ -370,6 +370,14 @@ func products() -> Products:
 func claims() -> Claims:
 	for area: GameArea in areas:
 		if area is Claims:
+			return area
+	return null
+
+
+## The events of the world.
+func events() -> WorldEvents:
+	for area: GameArea in areas:
+		if area is WorldEvents:
 			return area
 	return null
 

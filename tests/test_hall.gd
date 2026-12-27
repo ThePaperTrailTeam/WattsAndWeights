@@ -190,8 +190,8 @@ func test_a_rack_of_the_hall_has_four_network_cards() -> void:
 
 
 func test_an_empty_hall_does_not_change_the_office() -> void:
-	var alone: GameState = _busy_office()
-	var both: GameState = _busy_office()
+	var alone: GameState = TestParts.no_events(_busy_office())
+	var both: GameState = TestParts.no_events(_busy_office())
 	both.open_hall()
 	for i: int in 24 * 100:
 		alone.step_hour()
