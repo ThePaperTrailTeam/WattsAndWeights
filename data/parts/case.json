@@ -656,5 +656,56 @@
 			"gpu_max_mm": 341,
 			"cooler_max_mm": 169
 		}
+	},
+	{
+		"id": "fractal_node_304",
+		"type": "case",
+		"name": "Node 304",
+		"maker": "Fractal Design",
+		"launch": "2012-09-01",
+		"price": 90,
+		"watts": 0,
+		"source": "https://www.fractal-design.com/products/cases/node-series/node-304/black/",
+		"specs": {
+			"forms": [
+				"ITX"
+			],
+			"gpu_max_mm": 310,
+			"cooler_max_mm": 165
+		}
+	},
+	{
+		"id": "fractal_ridge",
+		"type": "case",
+		"name": "Ridge",
+		"maker": "Fractal Design",
+		"launch": "2023-04-01",
+		"price": 130,
+		"watts": 0,
+		"source": "https://www.fractal-design.com/products/cases/ridge/ridge/ridge-black/",
+		"specs": {
+			"forms": [
+				"ITX"
+			],
+			"gpu_max_mm": 335,
+			"cooler_max_mm": 70
+		}
+	},
+	{
+		"id": "fractal_terra",
+		"type": "case",
+		"name": "Terra",
+		"maker": "Fractal Design",
+		"launch": "2023-07-01",
+		"price": 180,
+		"watts": 0,
+		"source": "https://www.fractal-design.com/products/cases/terra/terra/terra-graphite/",
+		"specs": {
+			"forms": [
+				"ITX"
+			],
+			"gpu_max_mm": 322,
+			"cooler_max_mm": 48
+		}
 	}
 ]
