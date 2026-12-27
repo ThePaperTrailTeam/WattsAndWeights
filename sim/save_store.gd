@@ -13,8 +13,9 @@ extends RefCounted
 
 ## Version 2 added the orders and the ledger. Version 3 added the items and
 ## the mail. Version 4 added the repairs and the goals. Version 5 added the internet.
-## Version 6 added the places of the company.
-const VERSION: int = 6
+## Version 6 added the places of the company. Version 7 added the hall. An older game does not know this
+## place, and it must say that the save is newer, not that it is damaged.
+const VERSION: int = 7
 const FILE: String = "save.json"
 const BACKUP: String = "save.bak"
 const TEMPORARY: String = "save.tmp"

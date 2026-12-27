@@ -438,7 +438,7 @@ func test_a_game_of_version_1_continues() -> void:
 
 
 func test_the_first_save_keeps_the_old_save() -> void:
-	for version: int in [1, 2, 3, 4, 5]:
+	for version: int in [1, 2, 3, 4, 5, 6]:
 		var s: GameState = _load_old(version)
 		if s == null:
 			return
@@ -449,12 +449,12 @@ func test_the_first_save_keeps_the_old_save() -> void:
 			equal(_read(copy), _old(version), "%s after save %d" % [copy, i + 1])
 		for file: String in ["save.json", "save.bak"]:
 			var saved: Dictionary = JSON.parse_string(_read(file))
-			equal(saved["version"], 6, file)
+			equal(saved["version"], 7, file)
 
 
 ## The newest save is damaged, so the only good save of the old version is the backup.
 func test_an_old_backup_is_also_kept() -> void:
-	for version: int in [1, 2, 3, 4, 5]:
+	for version: int in [1, 2, 3, 4, 5, 6]:
 		_write("save.bak", _old(version))
 		_write("save.json", "{")
 		var s: GameState = _store.load_latest(_old_catalog(), _old_items())
@@ -467,7 +467,7 @@ func test_an_old_backup_is_also_kept() -> void:
 
 
 func test_a_damaged_copy_of_an_old_save_is_written_again() -> void:
-	for version: int in [1, 2, 3, 4, 5]:
+	for version: int in [1, 2, 3, 4, 5, 6]:
 		var s: GameState = _load_old(version)
 		_write("save.v%d.bak" % version, "{")
 		equal(_store.save(s), "", "save")
@@ -575,6 +575,24 @@ func test_a_save_of_version_5_loses_nothing() -> void:
 	equal(s.machines_in(Site.GARAGE).size(), s.machines.size(), "each PC stands in the garage")
 
 
+## This save has an office with a run of two PCs, a contract, a technician, and a dead part.
+func test_a_save_of_version_6_loses_nothing() -> void:
+	var s: GameState = _load_old(6)
+	if s == null:
+		return
+	equal(_store.notice, "", "no notice")
+	var old: Dictionary = JSON.parse_string(_old(6))
+	equal(s.to_dict(), _store._decode(old["state"]), "all values")
+	check(s.has_office() and not s.has_hall(), "an office and no hall")
+	equal(s.machines_in(Site.OFFICE).size(), 8, "the PCs in the racks")
+	for i: int in 24 * 30:
+		s.step_hour()
+	equal(s.open_hall(), "", "the hall can open")
+	equal(_store.save(s), "", "save")
+	var again: GameState = _store.load_latest(s.catalog, s.item_catalog)
+	equal(again.to_dict() if again else {}, s.to_dict(), "the new save")
+
+
 func test_a_new_game_has_no_copy_of_an_old_save() -> void:
 	_two_saves()
 	for file: String in DirAccess.get_files_at(_folder):
@@ -652,6 +670,7 @@ func _old_catalog() -> Catalog:
 	for type: String in TYPES:
 		c.add(TestParts.make(type, {"launch": "2019-01-01", "price": 33.3}))
 	c.add(TestParts.make("gpu", {"id": "gpu_2", "launch": "2019-01-01", "price": 55.5}))
+	c.add(TestParts.rack_case())
 	return c
 
 
