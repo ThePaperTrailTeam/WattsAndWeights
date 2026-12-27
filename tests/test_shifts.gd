@@ -197,7 +197,7 @@ func test_a_rack_with_no_power_loses_nothing() -> void:
 	_go_to(s, EVENING + 3)
 	var before: float = _run(s).done_hours
 	s.find_site(Site.HALL).rack(1).breaker_on = false
-	s._turn_off(Site.HALL, 1)
+	PowerRules._turn_off(s, Site.HALL, 1)
 	_go_to(s, MORNING + 2)
 	equal([_run(s).done_hours, _jobs(s)], [before, [SERVE, SERVE]], "it waits, and the shift changes")
 	check(not s.machines[0].is_on, "no power")

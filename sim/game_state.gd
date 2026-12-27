@@ -369,12 +369,6 @@ func equipment_watts() -> float:
 	return _equipment.watts if breaker_on else 0.0
 
 
-## Above this many watts, the breaker of this place trips.
-func power_limit(site_id: String = Site.GARAGE) -> float:
-	var site: Site = find_site(site_id)
-	return (SiteKind.of(site_id).limit_w if site == null else site.limit_w()) + (_equipment.limit_w if site_id == Site.GARAGE else 0.0)
-
-
 func _no_site(site_id: String) -> String:
 	var kind: SiteKind = SiteKind.of(site_id)
 	return "There is no place with the name %s." % site_id if kind == null else "You do not have %s." % kind.a_title
@@ -424,27 +418,6 @@ func set_api_price(value: float) -> String:
 	return _done()
 
 
-## Turns the power on again. Each machine keeps the job that it had. `rack` is the number of a
-## rack in the office, or 0 for the main breaker of the place.
-func reset_breaker(site_id: String = Site.GARAGE, rack: int = 0) -> String:
-	var site: Site = find_site(site_id)
-	if site == null:
-		return _no_site(site_id)
-	var one: Site.Rack = site.rack(rack)
-	if rack != 0 and one == null:
-		return "The %s has no rack with the number %d." % [site.kind.title, rack]
-	if one.breaker_on if one != null else site.breaker_on:
-		return "The breaker is already on."
-	if one != null:
-		one.breaker_on = true
-	else:
-		site.breaker_on = true
-	for machine: Machine in machines:
-		if machine.site_id == site_id and (rack == 0 or machine.rack == rack):
-			machine.is_on = has_power(machine)
-	return _done()
-
-
 ## Moves the game by one hour.
 func step_hour() -> void:
 	# A run that ends in this hour used its power for the full hour.
@@ -452,7 +425,7 @@ func step_hour() -> void:
 		JobRules._check_supply(self, machine)
 	var watts: float = 0.0
 	for site: Site in sites:
-		watts += _step_racks_power(site) if site.has_racks() else _step_power()
+		watts += PowerRules._step_racks_power(self, site) if site.has_racks() else PowerRules._step_power(self)
 	TrainingRules._step_training(self)
 	# The rooms are the same for the users and for the rentals, so the step reads them one time.
 	_read_rooms()
@@ -620,70 +593,6 @@ func has_office() -> bool:
 
 func has_hall() -> bool:
 	return find_site(Site.HALL) != null
-
-
-## The power of the hall, or null with no hall.
-func hall_power() -> HallPower:
-	return find_site(Site.HALL).power if has_hall() else null
-
-
-## The contract, the second line, the plumber, and the fuel of one hour. The electricity is not in it.
-func hall_power_per_hour() -> float:
-	var power: HallPower = hall_power()
-	return 0.0 if power == null else power.fee_per_hour() + power.fuel_per_hour(power_watts(Site.HALL))
-
-
-## Why the player cannot order this work of `HallPower.WORKS`, or an empty text.
-func power_work_problem(work: String) -> String:
-	return hall_power().problem(work, cash) if has_hall() else _no_site(Site.HALL)
-
-
-## Orders one work for the power of the hall. It is ready at 08:00 after some days.
-func order_power_work(work: String) -> String:
-	var problem: String = power_work_problem(work)
-	if not problem.is_empty():
-		return problem
-	hall_power().works[work] = ShopRules._next_morning(self) + (HallPower.DAYS[work] - 1) * 24
-	_pay("items", -HallPower.PRICES[work])
-	return _done()
-
-
-## The watts that the hall draws when each server in it works.
-func full_hall_watts() -> float:
-	var watts: float = 0.0
-	for machine: Machine in machines_in(Site.HALL):
-		watts += machine.load_watts
-	return hall_power().full_watts(watts, find_site(Site.HALL).air_watts()) if has_hall() else 0.0
-
-
-## Why the contract of the hall cannot go down by one step, or an empty text.
-func lower_contract_problem() -> String:
-	return hall_power().lower_problem(full_hall_watts()) if has_hall() else _no_site(Site.HALL)
-
-
-func lower_contract() -> String:
-	var problem: String = lower_contract_problem()
-	if not problem.is_empty():
-		return problem
-	hall_power().contract_w -= HallPower.STEP_W
-	return _done()
-
-
-## Why the player cannot give the second line of the hall back, or an empty text.
-func end_power_line_problem() -> String:
-	if not has_hall():
-		return _no_site(Site.HALL)
-	if not hall_power().has_line:
-		return "The hall has one line."
-	return "The second line carries the hall now." if hall_power().line_out_until > 0 else ""
-
-
-func end_power_line() -> String:
-	var problem: String = end_power_line_problem()
-	if not problem.is_empty():
-		return problem
-	hall_power().has_line = false
-	return _done()
 
 
 # ---------------------------------------------------------------- the server plans
@@ -1368,16 +1277,6 @@ func _pc_watts(site_id: String, rack: int = 0) -> float:
 	return total
 
 
-## The watts of the PCs of each rack of a place. It reads each PC one time, because the step needs all racks.
-func _watts_of_racks(site: Site) -> PackedFloat64Array:
-	var watts: PackedFloat64Array = PackedFloat64Array()
-	watts.resize(site.racks.size())
-	for machine: Machine in machines:
-		if machine.site_id == site.id:
-			watts[machine.rack - 1] += machine.watts()
-	return watts
-
-
 ## The watts that the whole company takes from the street now.
 func _all_watts() -> float:
 	var total: float = 0.0
@@ -1408,66 +1307,6 @@ func _read_rooms() -> void:
 ## No more users than this can pay.
 func _user_limit() -> float:
 	return minf(minf(target_users(), capacity()), line_users())
-
-
-## The watts of this hour. A garage that needs too many of them gets none.
-func _step_power() -> float:
-	var watts: float = power_watts()
-	var limit: float = power_limit()
-	sites[0].room_c = temperature_at(watts)
-	if watts <= limit:
-		return watts
-	breaker_on = false
-	_turn_off(Site.GARAGE)
-	sites[0].room_c = temperature_at(0.0)
-	_events.append({
-		"type": "breaker_tripped", "watts": ceili(watts), "limit": floori(limit),
-	})
-	return 0.0
-
-
-## The watts of this hour in a place with racks. First each rack has its own breaker, then the room has one.
-func _step_racks_power(site: Site) -> float:
-	var of_racks: PackedFloat64Array = _watts_of_racks(site)
-	for number: int in range(1, site.racks.size() + 1):
-		var of_rack: float = of_racks[number - 1]
-		if site.is_cut():
-			_use_ups(site, number, of_rack)
-			of_rack = _pc_watts(site.id, number)
-		if of_rack > site.kind.rack_limit_w:
-			site.rack(number).breaker_on = false
-			_turn_off(site.id, number)
-			_events.append({
-				"type": "office_tripped", "site": site.id, "rack": number,
-				"watts": ceili(of_rack), "limit": floori(site.kind.rack_limit_w),
-			})
-	var watts: float = power_watts(site.id)
-	if site.power != null:
-		site.power.record(hour, _pc_watts(site.id), watts)
-	if watts > site.limit_w():
-		site.breaker_on = false
-		_turn_off(site.id)
-		_events.append({
-			"type": "office_tripped", "site": site.id, "rack": 0,
-			"watts": ceili(watts), "limit": floori(site.limit_w()),
-		})
-		watts = 0.0
-	site.room_c = temperature(site.id)
-	return watts if site.power == null or not site.power.is_running else 0.0
-
-
-## A UPS that cannot hold its PCs for the full hour is empty. The electricity that it used is on
-## the bill of the same hour, because the UPS takes it back from the line later.
-func _use_ups(site: Site, number: int, watts: float) -> void:
-	var one: Site.Rack = site.rack(number)
-	if one.ups_wh <= 0.0:
-		return
-	if one.ups_wh > watts:
-		one.ups_wh -= watts
-		return
-	one.ups_wh = 0.0
-	_turn_off(site.id, number)
-	_events.append({"type": "ups_empty", "site": site.id, "rack": number})
 
 
 ## The faults and the power cuts of the places with racks, at the end of the hour.
@@ -1544,12 +1383,6 @@ func _break_part(machine: Machine) -> void:
 		"type": "pc_fault", "machine": machine.name, "machine_id": machine.id, "part": part.name,
 		"has_spare": inventory.has(part.id),
 	})
-
-
-func _turn_off(site_id: String, rack: int = 0) -> void:
-	for machine: Machine in machines:
-		if machine.site_id == site_id and (rack == 0 or machine.rack == rack):
-			machine.is_on = false
 
 
 func _step_money(watts: float, limit: float, rent: float) -> void:
@@ -2354,3 +2187,49 @@ func rent_hall() -> String:
 
 func office_rent_per_hour() -> float:
 	return SiteRules.office_rent_per_hour(self)
+
+
+# ---------------------------------------------------------------- the power: `PowerRules`
+
+func power_limit(site_id: String = Site.GARAGE) -> float:
+	return PowerRules.power_limit(self, site_id)
+
+
+func reset_breaker(site_id: String = Site.GARAGE, rack: int = 0) -> String:
+	return PowerRules.reset_breaker(self, site_id, rack)
+
+
+func hall_power() -> HallPower:
+	return PowerRules.hall_power(self)
+
+
+func hall_power_per_hour() -> float:
+	return PowerRules.hall_power_per_hour(self)
+
+
+func power_work_problem(work: String) -> String:
+	return PowerRules.power_work_problem(self, work)
+
+
+func order_power_work(work: String) -> String:
+	return PowerRules.order_power_work(self, work)
+
+
+func full_hall_watts() -> float:
+	return PowerRules.full_hall_watts(self)
+
+
+func lower_contract_problem() -> String:
+	return PowerRules.lower_contract_problem(self)
+
+
+func lower_contract() -> String:
+	return PowerRules.lower_contract(self)
+
+
+func end_power_line_problem() -> String:
+	return PowerRules.end_power_line_problem(self)
+
+
+func end_power_line() -> String:
+	return PowerRules.end_power_line(self)

@@ -74,7 +74,7 @@ func test_a_breaker_does_not_start_a_pc_with_a_dead_part() -> void:
 	var s: GameState = _office(2)
 	s._break_part(s.machines[0])
 	s.find_site(Site.OFFICE).breaker_on = false
-	s._turn_off(Site.OFFICE)
+	PowerRules._turn_off(s, Site.OFFICE)
 	equal(s.reset_breaker(Site.OFFICE), "", "reset")
 	check(not s.machines[0].is_on and s.machines[1].is_on, "only the good PC")
 	check(s.rent_problem(s.machines[0].id).contains("dead"), s.rent_problem(s.machines[0].id))
