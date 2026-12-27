@@ -2640,5 +2640,81 @@
 			"efficiency": 0.24,
 			"fans": 3
 		}
+	},
+	{
+		"id": "asus_rtx_5090_tuf",
+		"type": "gpu",
+		"name": "TUF Gaming GeForce RTX 5090",
+		"maker": "ASUS",
+		"launch": "2025-01-30",
+		"price": 2199,
+		"watts": 575,
+		"source": "https://www.asus.com/motherboards-components/graphics-cards/tuf-gaming/tuf-rtx5090-32g-gaming/techspec/",
+		"specs": {
+			"vram_gb": 32,
+			"tflops": 104.75,
+			"bandwidth_gbs": 1792,
+			"length_mm": 348,
+			"slots": 3.6,
+			"efficiency": 0.24,
+			"fans": 3
+		}
+	},
+	{
+		"id": "asus_rtx_5080_tuf",
+		"type": "gpu",
+		"name": "TUF Gaming GeForce RTX 5080",
+		"maker": "ASUS",
+		"launch": "2025-01-30",
+		"price": 1199,
+		"watts": 360,
+		"source": "https://www.asus.com/motherboards-components/graphics-cards/tuf-gaming/tuf-rtx5080-16g-gaming/techspec/",
+		"specs": {
+			"vram_gb": 16,
+			"tflops": 56.28,
+			"bandwidth_gbs": 960,
+			"length_mm": 348,
+			"slots": 3.6,
+			"efficiency": 0.24,
+			"fans": 3
+		}
+	},
+	{
+		"id": "asus_rtx_5070_ti_prime",
+		"type": "gpu",
+		"name": "PRIME GeForce RTX 5070 Ti",
+		"maker": "ASUS",
+		"launch": "2025-02-20",
+		"price": 749,
+		"watts": 300,
+		"source": "https://www.asus.com/motherboards-components/graphics-cards/prime/prime-rtx5070ti-16g/techspec/",
+		"specs": {
+			"vram_gb": 16,
+			"tflops": 43.94,
+			"bandwidth_gbs": 896,
+			"length_mm": 304,
+			"slots": 2.5,
+			"efficiency": 0.24,
+			"fans": 3
+		}
+	},
+	{
+		"id": "asus_rtx_5070_prime",
+		"type": "gpu",
+		"name": "PRIME GeForce RTX 5070",
+		"maker": "ASUS",
+		"launch": "2025-03-05",
+		"price": 549,
+		"watts": 250,
+		"source": "https://www.asus.com/motherboards-components/graphics-cards/prime/prime-rtx5070-12g/techspec/",
+		"specs": {
+			"vram_gb": 12,
+			"tflops": 30.87,
+			"bandwidth_gbs": 672,
+			"length_mm": 304,
+			"slots": 2.5,
+			"efficiency": 0.24,
+			"fans": 3
+		}
 	}
 ]
