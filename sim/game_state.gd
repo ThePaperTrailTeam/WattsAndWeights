@@ -2175,11 +2175,23 @@ func api_money_per_hour() -> float:
 func api_money_per_day() -> float:
 	if not api.is_open:
 		return 0.0
-	var room: float = api_room()
+	var rooms: PackedFloat64Array = api_rooms()
 	var total: float = 0.0
-	for of_day: int in 24:
-		total += ApiDesk.income(minf(api.demand(of_day), room), api.price)
+	for of_day: int in ApiDesk.DAY:
+		total += ApiDesk.income(minf(api.demand(of_day), rooms[of_day]), api.price)
 	return total
+
+
+## The users of the API that the hall can serve in each hour of a day. At night, some racks can train.
+func api_rooms() -> PackedFloat64Array:
+	var rooms: PackedFloat64Array = PackedFloat64Array()
+	rooms.resize(ApiDesk.DAY)
+	rooms.fill(api_room())
+	if shift_plan.shifts.any(func(one: ShiftPlan.Shift) -> bool: return one.run != null):
+		var outlook: ShiftOutlook = ShiftOutlook.of(self)
+		for of_day: int in ApiDesk.DAY:
+			rooms[of_day] = outlook.api_room(of_day)
+	return rooms
 
 
 func _api_room_now() -> float:

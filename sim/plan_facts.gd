@@ -71,7 +71,9 @@ func _read_serving(state: GameState, copy: Machine, power: float) -> void:
 	if not serve_note.is_empty():
 		return
 	# The requests of the API change with the hour, and this number must not. So they are not in it.
-	var free: float = minf(state.target_users(), state.line_users()) - maxf(state.capacity() + state.api_users(), 0.0)
+	# The servers that train at night are not in it too, because they serve in the day.
+	var room: float = state.capacity() + state.api_users() + ShiftOutlook.missing_now(state)
+	var free: float = minf(state.target_users(), state.line_users()) - maxf(room, 0.0)
 	if free < 1.0:
 		serve_note = "The PCs of now can serve each user of %s who comes." % model.name if state.target_users() <= state.line_users() \
 				else "The internet line is full, so one more server gets no users."
@@ -87,11 +89,11 @@ func _read_api(state: GameState, copy: Machine, power: float) -> void:
 		api_note = "No model is live, so there is no number." if model == null else state.fit_problem(model, copy)
 	if not api_note.is_empty():
 		return
-	var room: float = state.api_room()
+	var rooms: PackedFloat64Array = state.api_rooms()
 	var more: float = Market.capacity(copy.bandwidth_gbs * speed, model.params_b)
 	var money: float = 0.0
 	for hour: int in ApiDesk.DAY:
-		var open_requests: float = maxf(state.api.demand(hour) - room, 0.0)
+		var open_requests: float = maxf(state.api.demand(hour) - rooms[hour], 0.0)
 		money += ApiDesk.income(minf(open_requests, more), state.api.price)
 	if money <= 0.0:
 		api_note = "Each request of the API gets an answer now."
