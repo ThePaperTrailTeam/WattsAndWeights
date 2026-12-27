@@ -11,9 +11,9 @@ const SIZE_MAX: float = 1.0
 const TOKENS_MIN: float = 1.0
 const TOKENS_MAX: float = 50.0
 const TOKENS_STEP: float = 0.5
-## A PC in the office can have more memory and help, so it can make a larger model.
-const OFFICE_SIZE_MAX: float = 3.0
-const OFFICE_TOKENS_MAX: float = 100.0
+## A PC in a rack can have more memory and help, so it can make a larger model.
+const RACK_SIZE_MAX: float = 3.0
+const RACK_TOKENS_MAX: float = 100.0
 ## The first run takes about two minutes at 1x. A later run can take five minutes.
 const FIRST_HOURS: float = 288.0
 const LATER_HOURS: float = 720.0
@@ -31,7 +31,7 @@ const NAMES: Array[String] = [
 var name_field: LineEdit
 var size_slider: HSlider
 var tokens_slider: HSlider
-## The PCs of the office for this run. The line and the slider show only if another PC is free.
+## The PCs in the same place for this run. The line and the slider show only if another PC is free.
 var team_slider: HSlider
 var team_label: Label
 var memory_label: Label
@@ -107,9 +107,9 @@ func show_machine(state: GameState, machine_id: int) -> void:
 	_machine_id = machine_id
 	var machine: Machine = state.find_machine(machine_id)
 	var hours: float = FIRST_HOURS if state.models.is_empty() else LATER_HOURS
-	var is_office: bool = machine.site_id == Site.OFFICE
-	size_slider.max_value = OFFICE_SIZE_MAX if is_office else SIZE_MAX
-	tokens_slider.max_value = OFFICE_TOKENS_MAX if is_office else TOKENS_MAX
+	var is_in_rack: bool = machine.site_id != Site.GARAGE
+	size_slider.max_value = RACK_SIZE_MAX if is_in_rack else SIZE_MAX
+	tokens_slider.max_value = RACK_TOKENS_MAX if is_in_rack else TOKENS_MAX
 	team_slider.set_value_no_signal(1.0)
 	var start: Vector2 = first_values(machine, hours)
 	size_slider.set_value_no_signal(start.x)
@@ -148,8 +148,8 @@ func refresh() -> void:
 	_tokens_label.text = "%.1f billion tokens" % tokens
 	_show_team(machine)
 	_show_memory(machine, size)
-	if machine.site_id == Site.OFFICE:
-		_show_office_time(machine, size, tokens)
+	if machine.site_id != Site.GARAGE:
+		_show_rack_time(machine, size, tokens)
 	else:
 		_show_time(machine, size, tokens)
 	_show_slow(machine)
@@ -188,7 +188,7 @@ func _show_team(machine: Machine) -> void:
 	UiKit.tip(team_label, "This run uses: %s.\nEach PC holds the full model and all of its text." % ", ".join(names))
 	network_label.visible = ids.size() > 1 and like < 0.9 * float(ids.size())
 	if network_label.visible:
-		var gbit: int = _state.find_site(Site.OFFICE).switch_gb
+		var gbit: int = _state.find_site(machine.site_id).switch_gb
 		network_label.text = "The PCs wait for the switch of %d Gbit/s.%s" % [gbit,
 			" This PC alone is faster." if like <= 1.0 else ""]
 		if gbit < Site.SWITCH_SPEEDS[-1]:
@@ -266,8 +266,9 @@ func _show_time(machine: Machine, size: float, tokens: float) -> void:
 	warning_label.visible = not warning.is_empty()
 
 
-## The time in the office, with the heat and the network of all PCs of the run.
-func _show_office_time(machine: Machine, size: float, tokens: float) -> void:
+## The time in a place with racks, with the heat and the network of all PCs of the run.
+func _show_rack_time(machine: Machine, size: float, tokens: float) -> void:
+	var kind: SiteKind = SiteKind.of(machine.site_id)
 	var ids: Array[int] = [machine.id]
 	ids.append_array(others())
 	var look: Dictionary = _state.team_outlook(ids)
@@ -297,10 +298,10 @@ func _show_office_time(machine: Machine, size: float, tokens: float) -> void:
 				one.name, roundi(one.supply_watts), roundi(one.load_watts)]
 	if warning.is_empty() and look["rack"] > 0:
 		warning = "Rack %d then needs too many watts. Its breaker trips above %s W." % [
-			look["rack"], UiKit.count(roundi(Site.RACK_LIMIT_W))]
-	elif warning.is_empty() and look["room_watts"] > Site.OFFICE_LIMIT_W:
-		warning = "The office then needs %s W. The breaker trips above %s W." % [
-			UiKit.count(roundi(look["room_watts"])), UiKit.count(roundi(Site.OFFICE_LIMIT_W))]
+			look["rack"], UiKit.count(roundi(kind.rack_limit_w))]
+	elif warning.is_empty() and look["room_watts"] > kind.limit_w:
+		warning = "The %s then needs %s W. The breaker trips above %s W." % [
+			kind.title, UiKit.count(roundi(look["room_watts"])), UiKit.count(roundi(kind.limit_w))]
 	warning_label.text = warning
 	warning_label.visible = not warning.is_empty()
 

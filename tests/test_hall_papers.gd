@@ -87,3 +87,25 @@ func test_the_paper_of_a_server_shows_its_rack() -> void:
 	paper.refresh()
 	equal(paper.power_label.text, "The breaker of rack 1 is off.", "no power")
 	paper.free()
+
+
+func test_the_form_of_a_server_uses_the_limits_of_the_hall() -> void:
+	var s: GameState = _state(4, 10)
+	var form: TrainForm = TrainForm.new()
+	form.show_machine(s, s.machines[1].id)
+	equal([form.size_slider.max_value, form.tokens_slider.max_value],
+			[TrainForm.RACK_SIZE_MAX, TrainForm.RACK_TOKENS_MAX], "a large model")
+	form.team_slider.value = 4.0
+	form.refresh()
+	check(form.network_label.text.contains("10 Gbit/s"), form.network_label.text)
+	# Between the limit of a rack in the office and the one of a rack in the hall.
+	for machine: Machine in s.machines:
+		machine.load_watts = 1830.0
+		machine.supply_watts = 9000.0
+	form.refresh()
+	check(not form.warning_label.visible, form.warning_label.text)
+	for machine: Machine in s.machines:
+		machine.load_watts = 1850.0
+	form.refresh()
+	check(form.warning_label.text.contains("above 7,360 W"), form.warning_label.text)
+	form.free()

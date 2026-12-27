@@ -102,7 +102,7 @@ func test_a_larger_model_fits_in_the_office() -> void:
 	var form: TrainForm = _form(s, 1)
 	equal(form.size_slider.max_value, TrainForm.SIZE_MAX, "the garage")
 	form.show_machine(s, s.machines[0].id)
-	equal(form.size_slider.max_value, TrainForm.OFFICE_SIZE_MAX, "the office")
+	equal(form.size_slider.max_value, TrainForm.RACK_SIZE_MAX, "the office")
 	form.free()
 
 
