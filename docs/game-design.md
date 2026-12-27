@@ -145,8 +145,24 @@ last PCs, and no goal after the guide. These four things close them.
 - **The ways:** G goes between the garage and the office, and H goes to the hall. In the hall, G goes
   to the office and H goes to the garage. A, W, D, and S work as in each other room.
 - **The shop** sells server parts only to a company with a hall.
-- **The goals** after the offer: the hall, the first server, one full rack, $3,000 a day, two full
+- **The goals** after the offer: the hall, the first server, the first order of copies, one full rack, $3,000 a day, two full
   racks, $5,000 a day, and $10,000 a day.
+
+### The server plans
+
+- **Build one, order copies.** The player builds the first server by hand. The workbench and the paper
+  of a server save its parts as a plan. The book holds 8 plans.
+- **The program Server plans** shows what one copy costs, draws, and earns, and what the order does to
+  the racks and to the main breaker. It warns before the player pays.
+- **The price** of a copy is the price of its parts on that day and $250 for the builder. The player
+  pays for the clicks that they do not make.
+- **The delivery** is on the morning of the second day after the order. Each copy has its place from
+  the moment of the payment, and nothing else can take this place.
+- **The arrival:** a message tells it, and the new servers get their light one after another when the
+  player looks at the racks. With less motion, all of them have light at once.
+- **One command** starts or stops the service on all copies of a plan. A copy with a dead part stays out.
+- **An old save** has no plans, and it works as before. If a part of an order is gone from the catalog,
+  the order goes away and the player gets the money back.
 
 ### The internet of the garage
 
