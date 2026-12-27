@@ -481,5 +481,61 @@
 			"gpu_max_mm": 413,
 			"cooler_max_mm": 185
 		}
+	},
+	{
+		"id": "fractal_pop_air",
+		"type": "case",
+		"name": "Pop Air",
+		"maker": "Fractal Design",
+		"launch": "2022-04-01",
+		"price": 90,
+		"watts": 0,
+		"source": "https://www.fractal-design.com/products/cases/pop-series/pop-air/pop-air-black-tg-clear-tint/",
+		"specs": {
+			"forms": [
+				"ATX",
+				"mATX",
+				"ITX"
+			],
+			"gpu_max_mm": 405,
+			"cooler_max_mm": 170
+		}
+	},
+	{
+		"id": "fractal_pop_mini_air",
+		"type": "case",
+		"name": "Pop Mini Air",
+		"maker": "Fractal Design",
+		"launch": "2022-04-01",
+		"price": 85,
+		"watts": 0,
+		"source": "https://www.fractal-design.com/products/cases/pop-series/pop-mini-air/pop-mini-air-black-tg-clear-tint/",
+		"specs": {
+			"forms": [
+				"mATX",
+				"ITX"
+			],
+			"gpu_max_mm": 365,
+			"cooler_max_mm": 170
+		}
+	},
+	{
+		"id": "fractal_focus_2",
+		"type": "case",
+		"name": "Focus 2",
+		"maker": "Fractal Design",
+		"launch": "2022-06-01",
+		"price": 70,
+		"watts": 0,
+		"source": "https://www.fractal-design.com/products/cases/focus-series/focus-2/focus-2-black-tg-clear-tint/",
+		"specs": {
+			"forms": [
+				"ATX",
+				"mATX",
+				"ITX"
+			],
+			"gpu_max_mm": 405,
+			"cooler_max_mm": 170
+		}
 	}
 ]
