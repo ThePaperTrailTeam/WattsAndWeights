@@ -2412,5 +2412,43 @@
 			"efficiency": 0.18,
 			"fans": 3
 		}
+	},
+	{
+		"id": "asus_gtx_1650_phoenix",
+		"type": "gpu",
+		"name": "Phoenix GeForce GTX 1650 OC",
+		"maker": "ASUS",
+		"launch": "2019-04-23",
+		"price": 155,
+		"watts": 75,
+		"source": "https://www.asus.com/motherboards-components/graphics-cards/phoenix/ph-gtx1650-o4g/techspec/",
+		"specs": {
+			"vram_gb": 4,
+			"tflops": 3.01,
+			"bandwidth_gbs": 128,
+			"length_mm": 190,
+			"slots": 2,
+			"efficiency": 0.3,
+			"fans": 1
+		}
+	},
+	{
+		"id": "asus_gtx_1660_super_tuf",
+		"type": "gpu",
+		"name": "TUF Gaming GeForce GTX 1660 SUPER OC",
+		"maker": "ASUS",
+		"launch": "2019-10-29",
+		"price": 240,
+		"watts": 125,
+		"source": "https://www.asus.com/motherboards-components/graphics-cards/tuf-gaming/tuf-gtx1660s-o6g-gaming/techspec/",
+		"specs": {
+			"vram_gb": 6,
+			"tflops": 5.11,
+			"bandwidth_gbs": 336,
+			"length_mm": 205.7,
+			"slots": 2.3,
+			"efficiency": 0.3,
+			"fans": 2
+		}
 	}
 ]
