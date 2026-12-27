@@ -2096,13 +2096,17 @@ func _speed_now(run: TrainingRun) -> float:
 	if run.machine_ids.size() == 1:
 		var machine: Machine = find_machine(run.machine_id)
 		return training_speed(machine.temperature(find_site(machine.site_id).room_c)) if machine.is_on else 0.0
+	# All PCs of a run stand in one place. `full` is the same as `team_tflops`, with no second search.
+	var room_c: float = find_site(find_machine(run.machine_id).site_id).room_c
 	var speeds: Array[float] = []
+	var full: Array[float] = []
 	for id: int in run.machine_ids:
 		var machine: Machine = find_machine(id)
+		full.append(machine.work_tflops())
 		if machine.is_on:
-			speeds.append(machine.work_tflops() * RoomPower.speed_factor(
-					machine.temperature(find_site(machine.site_id).room_c)))
-	return ModelMath.joint_tflops(speeds, _network_gbit(run.machine_ids)) / team_tflops(run.machine_ids) \
+			speeds.append(full[-1] * RoomPower.speed_factor(machine.temperature(room_c)))
+	var gbit: float = _network_gbit(run.machine_ids)
+	return ModelMath.joint_tflops(speeds, gbit) / ModelMath.joint_tflops(full, gbit) \
 			* (1.0 + buff("training_speed"))
 
 
