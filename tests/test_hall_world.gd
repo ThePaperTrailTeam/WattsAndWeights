@@ -70,11 +70,11 @@ func test_the_first_day_has_boxes_and_one_empty_rack() -> void:
 	var names: Array[String] = world.pieces()
 	names.sort()
 	equal(names, ["boxes", "rack 0", "tubes"] as Array[String], "the parts of the first day")
-	var few: int = _lights_on(world, "day")[0]
+	var lit: int = _lights_on(world, "day")[0]
 	world.set_state(_state([1]))
 	_finish(world)
 	check(world.pieces().has("work") and not world.pieces().has("boxes"), "the boxes are open")
-	check(_lights_on(world, "day")[0] > few, "more tubes are lit than on the first day")
+	equal(_lights_on(world, "day")[0], lit, "all tubes are lit from the first day")
 	world.free()
 
 

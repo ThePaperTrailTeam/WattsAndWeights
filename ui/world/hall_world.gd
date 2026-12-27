@@ -67,7 +67,7 @@ class RackState:
 
 ## All that the room needs to know.
 class State:
-	## True while the hall has one rack and no server. One tube is lit, and the boxes are closed.
+	## True while the hall has no server. The boxes are closed.
 	var is_first_day: bool = false
 	## The main breaker.
 	var breaker_on: bool = true
@@ -125,7 +125,7 @@ func shown(rack: int, place: int) -> Show:
 func _wanted() -> Dictionary[String, String]:
 	var out: Dictionary[String, String] = {}
 	out["boxes" if _state.is_first_day else "work"] = ""
-	out["tubes"] = str(_state.is_first_day)
+	out["tubes"] = ""
 	for rack: int in mini(_state.racks.size(), HallLayout.RACKS):
 		var it: RackState = _state.racks[rack]
 		for place: int in HallLayout.PLACES:
@@ -613,30 +613,25 @@ func _make_work(piece: Node3D) -> void:
 	_model("handsaw_wood", tools + Vector3(0.0, 0.05, 0.55), Vector3.ZERO, piece)
 
 
-## The tubes of the ceiling. On the first day, one of them works.
+## The tubes of the ceiling. Each row has its own switch.
 func _make_tubes(piece: Node3D) -> void:
 	var b: WorldBatch = WorldBatch.new()
-	var lit: StandardMaterial3D = _lamp("tube", Color(0.88, 0.95, 1.0), 4.5)
-	lit.set_meta("layer", "day")
-	var late: StandardMaterial3D = _lamp("tube late", Color(0.88, 0.95, 1.0), 4.5)
-	late.set_meta("layer", "dusk")
-	var off: StandardMaterial3D = WorldMats.paint(Color(0.5, 0.52, 0.52), 0.4)
 	for row: int in HallLayout.TUBE_Z.size():
+		var lit: StandardMaterial3D = _lamp("tube %d" % row, Color(0.88, 0.95, 1.0), 4.5)
+		lit.set_meta("layer", "day")
 		for column: int in HallLayout.TUBE_X.size():
 			var at: Vector3 = Vector3(HallLayout.TUBE_X[column], HallLayout.ROOM.end.y - 0.2, HallLayout.TUBE_Z[row])
-			var is_lit: bool = not _state.is_first_day or (row == 1 and column == 1)
-			HallProps.tube_lamp(b, at, lit if is_lit else off)
-			if is_lit:
-				_tube_light("day", at, 5.0 if not _state.is_first_day else 16.0, piece)
-			if is_lit and column == 1:
+			HallProps.tube_lamp(b, at, lit)
+			_tube_light("day", at, 5.0, piece).set_meta("row", row)
+			if column == 1:
 				_tube_light("dusk", at, 3.0, piece)
 	b.node(piece, false)
 	# The light that the floor and the walls give back.
 	for at: Vector3 in [Vector3(-2.0, 0.9, 4.2), Vector3(2.2, 0.9, 4.2)]:
-		_fill("day", at, Color(0.9, 0.95, 0.97), 1.0 if _state.is_first_day else 1.5, 9.0, piece)
+		_fill("day", at, Color(0.9, 0.95, 0.97), 1.5, 9.0, piece)
 
 
-func _tube_light(layer: String, at: Vector3, energy: float, parent: Node3D) -> void:
+func _tube_light(layer: String, at: Vector3, energy: float, parent: Node3D) -> Light3D:
 	var light: AreaLight3D = AreaLight3D.new()
 	light.area_size = Vector2(0.14, HallLayout.TUBE_LONG)
 	light.area_range = 10.0
@@ -649,6 +644,7 @@ func _tube_light(layer: String, at: Vector3, energy: float, parent: Node3D) -> v
 	_light(layer, light, from, Color(0.88, 0.95, 1.0), energy, true, parent)
 	light.light_cull_mask &= ~WALL_LAYER
 	light.look_at_from_position(from, from + Vector3.DOWN, Vector3.BACK)
+	return light
 
 
 func _make_rack(piece: Node3D, rack: int) -> void:
