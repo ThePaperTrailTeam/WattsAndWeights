@@ -867,5 +867,80 @@
 			"socket": "SP5",
 			"cores": 96
 		}
+	},
+	{
+		"id": "epyc_9355p",
+		"type": "cpu",
+		"name": "EPYC 9355P",
+		"maker": "AMD",
+		"launch": "2024-10-10",
+		"price": 2998,
+		"watts": 280,
+		"source": "https://en.wikipedia.org/wiki/Epyc",
+		"server": true,
+		"specs": {
+			"socket": "SP5",
+			"cores": 32
+		}
+	},
+	{
+		"id": "epyc_9555p",
+		"type": "cpu",
+		"name": "EPYC 9555P",
+		"maker": "AMD",
+		"launch": "2024-10-10",
+		"price": 7983,
+		"watts": 360,
+		"source": "https://en.wikipedia.org/wiki/Epyc",
+		"server": true,
+		"specs": {
+			"socket": "SP5",
+			"cores": 64
+		}
+	},
+	{
+		"id": "epyc_9655p",
+		"type": "cpu",
+		"name": "EPYC 9655P",
+		"maker": "AMD",
+		"launch": "2024-10-10",
+		"price": 10811,
+		"watts": 400,
+		"source": "https://en.wikipedia.org/wiki/Epyc",
+		"server": true,
+		"specs": {
+			"socket": "SP5",
+			"cores": 96
+		}
+	},
+	{
+		"id": "epyc_9755",
+		"type": "cpu",
+		"name": "EPYC 9755",
+		"maker": "AMD",
+		"launch": "2024-10-10",
+		"price": 12984,
+		"watts": 500,
+		"source": "https://en.wikipedia.org/wiki/Epyc",
+		"server": true,
+		"specs": {
+			"socket": "SP5",
+			"cores": 128
+		}
+	},
+	{
+		"id": "epyc_9965",
+		"type": "cpu",
+		"name": "EPYC 9965",
+		"maker": "AMD",
+		"launch": "2024-10-10",
+		"price": 14813,
+		"watts": 500,
+		"source": "https://en.wikipedia.org/wiki/Epyc",
+		"server": true,
+		"specs": {
+			"socket": "SP5",
+			"cores": 192
+		}
 	}
 ]
