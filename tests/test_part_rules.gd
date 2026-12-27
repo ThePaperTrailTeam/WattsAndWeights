@@ -87,7 +87,7 @@ func test_a_customer_does_not_ask_for_cores() -> void:
 	s.repair = RepairJob.new()
 	s.repair.min_tflops = 9.0
 	s.repair.min_vram_gb = 1.0
-	equal(s._wish_problem(s.machines[0].build), "", "the cards are enough")
+	equal(RepairRules._wish_problem(s, s.machines[0].build), "", "the cards are enough")
 
 
 func test_the_first_pc_has_no_limit() -> void:
@@ -185,7 +185,7 @@ func test_a_customer_does_not_ask_for_pc_memory() -> void:
 	var s: GameState = _state(_memories(24.0, 8.0))
 	s.repair = RepairJob.new()
 	s.repair.min_vram_gb = 24.0
-	equal(s._wish_problem(s.machines[0].build), "", "the cards are enough")
+	equal(RepairRules._wish_problem(s, s.machines[0].build), "", "the cards are enough")
 
 
 func test_the_first_values_fit_in_the_pc_memory() -> void:

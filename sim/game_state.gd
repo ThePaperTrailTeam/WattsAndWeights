@@ -424,158 +424,6 @@ func set_api_price(value: float) -> String:
 	return _done()
 
 
-## The broken PC that a customer offers now. Null if there is none, if the player took or
-## refused it, or if the player has no PC.
-func repair_offer() -> RepairJob:
-	var start: int = RepairBook.start_day(hour / 24)
-	if machines.is_empty() or start == 0 or start <= _repair_day:
-		return null
-	var job: RepairJob = repair_book.offer(rng.seed, start)
-	return null if job == null or job.build(catalog) == null else job
-
-
-## The days until the offer of now goes away, with today, or 0 with no offer.
-func repair_days_left() -> int:
-	return 0 if repair_offer() == null else RepairBook.DAYS - hour / 24 % RepairBook.DAYS
-
-
-## Why the player cannot take the offer now, or an empty text.
-func take_repair_problem() -> String:
-	if repair_offer() == null:
-		return "There is no repair on offer."
-	if repair != null:
-		return "The workbench has a repair. Finish it first, or give it back."
-	return ""
-
-
-## The repair has no limit of time.
-func take_repair() -> String:
-	var problem: String = take_repair_problem()
-	if not problem.is_empty():
-		return problem
-	repair = repair_offer()
-	_repair_day = RepairBook.start_day(hour / 24)
-	return _done()
-
-
-func refuse_repair() -> String:
-	if repair_offer() == null:
-		return "There is no repair on offer."
-	_repair_day = RepairBook.start_day(hour / 24)
-	return _done()
-
-
-## Gives the PC back as it was. The new parts of the player stay in the inventory.
-func give_back_repair() -> String:
-	if repair == null:
-		return "There is no repair on the workbench."
-	repair = null
-	return _done()
-
-
-## Why the customer does not take this PC, or an empty text. `build` starts as `RepairJob.build`,
-## and each new part must be in the inventory. The heat is no problem for a customer.
-func repair_finish_problem(build: PcBuild) -> String:
-	if repair == null:
-		return "There is no repair on the workbench."
-	var old: PcBuild = repair.build(catalog)
-	for slot: String in PcBuild.SLOTS:
-		if not repair.open.has(slot):
-			var problem: String = _closed_slot_problem(old.parts_in(slot), build.parts_in(slot))
-			if not problem.is_empty():
-				return problem
-	var ids: Array[String] = _ids(old)
-	ids.append_array(inventory)
-	var problem: String = MachineRules._parts_problem(self, build, ids)
-	if not problem.is_empty():
-		return problem
-	for issue: BuildIssue in BenchTest.run(build, RoomPower.ROOM_C, 0.0, 0.0, repair.dead_ids()):
-		if issue.code == "dead_part":
-			# Only the bench tells the player which part it is.
-			return "The PC does not work yet. The bench finds the fault."
-		if issue.code != "too_hot":
-			return issue.message
-	return _wish_problem(build)
-
-
-## The type of the part that a customer needs a better one of, for a PC that has all parts, or an
-## empty text. The slot must be open.
-func repair_wanted_type(build: PcBuild) -> String:
-	if repair == null or build.parts_in("motherboard").is_empty():
-		return ""
-	var machine: Machine = Machine.new()
-	machine.build = build
-	var type: String = ""
-	if not _wish_problem(build).is_empty():
-		type = "gpu"
-	elif build.load_watts() > machine.supply_watts:
-		type = "psu"
-	return type if repair.open.has(type) else ""
-
-
-## The new parts go to the customer, who also keeps each old part.
-func finish_repair(build: PcBuild) -> String:
-	var problem: String = repair_finish_problem(build)
-	if not problem.is_empty():
-		return problem
-	var old: Array[String] = _ids(repair.build(catalog))
-	for id: String in _ids(build):
-		if old.has(id):
-			old.erase(id)
-		else:
-			inventory.erase(id)
-	_pay("repairs", repair.pay)
-	repairs_done += 1
-	repair = null
-	return _done()
-
-
-## Why the parts in a slot that the customer does not want to change are not correct.
-func _closed_slot_problem(old: Array[Part], now: Array[Part]) -> String:
-	var left: Array[Part] = now.duplicate()
-	for part: Part in old:
-		var same: int = left.find_custom(func(other: Part) -> bool: return other.id == part.id)
-		if same < 0:
-			return "%s belongs to the customer. Put it back." % part.name
-		left.remove_at(same)
-	return "" if left.is_empty() else "The customer did not ask for %s. Take it out." % left[0].name
-
-
-## Why the cards are not good enough for the customer, or an empty text.
-func _wish_problem(build: PcBuild) -> String:
-	var machine: Machine = Machine.new()
-	machine.build = build
-	var is_slow: bool = machine.speed_tflops < repair.min_tflops
-	if not is_slow and machine.memory_gb >= repair.min_vram_gb:
-		return ""
-	if not machine.has_card():
-		return "The PC has no graphics card, but the customer needs one."
-	var names: PackedStringArray = PackedStringArray()
-	for card: Part in build.parts_in("gpu"):
-		names.append(card.name)
-	if is_slow:
-		return "%s: %.1f TFLOPS in training. The customer needs %.1f.%s" % [" + ".join(names),
-			floorf(machine.speed_tflops * 10.0) / 10.0, repair.min_tflops, _second_card(build, "speed")]
-	return "%s: %d GB of memory. The customer needs %d GB.%s" % [" + ".join(names),
-		floori(machine.memory_gb), ceili(repair.min_vram_gb), _second_card(build, "memory")]
-
-
-## A new player does not know that two cards work together. Empty if the board has no free slot.
-func _second_card(build: PcBuild, what: String) -> String:
-	var boards: Array[Part] = build.parts_in("motherboard")
-	if boards.is_empty() or build.parts_in("gpu").size() >= roundi(boards[0].num("pcie_slots")) \
-			or not repair.open.has("gpu"):
-		return ""
-	return " A second card adds its %s." % what
-
-
-static func _ids(build: PcBuild) -> Array[String]:
-	var ids: Array[String] = []
-	for part: Part in build.all_parts():
-		ids.append(part.id)
-	return ids
-
-
 ## Turns the power on again. Each machine keeps the job that it had. `rack` is the number of a
 ## rack in the office, or 0 for the main breaker of the place.
 func reset_breaker(site_id: String = Site.GARAGE, rack: int = 0) -> String:
@@ -2583,3 +2431,41 @@ func stop(machine_id: int) -> String:
 
 func fit_problem(model: AiModel, machine: Machine) -> String:
 	return JobRules.fit_problem(self, model, machine)
+
+
+# ---------------------------------------------------------------- the repairs for customers: `RepairRules`
+
+func repair_offer() -> RepairJob:
+	return RepairRules.repair_offer(self)
+
+
+func repair_days_left() -> int:
+	return RepairRules.repair_days_left(self)
+
+
+func take_repair_problem() -> String:
+	return RepairRules.take_repair_problem(self)
+
+
+func take_repair() -> String:
+	return RepairRules.take_repair(self)
+
+
+func refuse_repair() -> String:
+	return RepairRules.refuse_repair(self)
+
+
+func give_back_repair() -> String:
+	return RepairRules.give_back_repair(self)
+
+
+func repair_finish_problem(build: PcBuild) -> String:
+	return RepairRules.repair_finish_problem(self, build)
+
+
+func repair_wanted_type(build: PcBuild) -> String:
+	return RepairRules.repair_wanted_type(self, build)
+
+
+func finish_repair(build: PcBuild) -> String:
+	return RepairRules.finish_repair(self, build)
