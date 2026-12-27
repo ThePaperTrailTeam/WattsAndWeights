@@ -129,7 +129,8 @@ func test_a_load_gives_the_same_news() -> void:
 		equal(news.list.rows[index].cells, before[index], "line %d" % index)
 	equal(news.head_label.text, before[0][0], "the newest one shows")
 	news.list.picked.emit("0")
-	equal(news.head_label.text, before[-1][0], "the first one")
+	# An act of a rival can be older than the first news of the world.
+	equal(news.head_label.text, before[news.list.index_of("0")][0], "the first one")
 	_close(main)
 
 
