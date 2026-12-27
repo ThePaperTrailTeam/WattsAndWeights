@@ -129,6 +129,7 @@ func refresh() -> void:
 	_show_rent(machine)
 	stop_key.caption = "Leave the training" if run != null and run.machine_ids.size() > 1 else "Stop the training" if run != null else (
 			"Stop the rental" if machine.job == Machine.Job.RENT else "Stop serving")
+	stop_key.tooltip_text = _shift_help(machine)
 	if models_key.visible and _state.live_model() != null:
 		var paying: String = UiKit.count(floori(_state.paying_users()))
 		models_key.detail = "%s users" % paying
@@ -269,6 +270,15 @@ static func rent_help(machine: Machine) -> String:
 	return help
 
 
+## Says when the shift of the rack gives this server work again, or an empty text.
+func _shift_help(machine: Machine) -> String:
+	if machine.site_id != Site.HALL or _state.shift_plan.find(machine.rack) == null \
+			or not _state.shift_plan.is_on_shift(_state, machine):
+		return ""
+	return "Rack %d has a day and a night shift. The next shift starts at %02d:00, and it gives this server work again." % [
+		machine.rack, ShiftPlan.next_change(_state.hour)]
+
+
 ## The key for a dead part: the spare part from the inventory, or a new one from the shop.
 func _show_repair(machine: Machine) -> void:
 	repair_key.visible = not machine.dead_part.is_empty()
@@ -380,8 +390,8 @@ func _on_stop() -> void:
 	if run == null:
 		_state.stop(machine_id)
 		return
-	if run.machine_ids.size() > 1:
-		# The run goes on with the others, so there is nothing to lose.
+	if run.machine_ids.size() > 1 or _state.shift_plan.of_model(run.model.id) != null:
+		# The run goes on with the others or in the next night, so there is nothing to lose.
 		_state.stop(machine_id)
 		return
 	ask.ask("Stop the training of %s? You lose this model and its progress." % run.model.name,

@@ -152,3 +152,23 @@ func test_the_paper_says_why_there_is_no_shift() -> void:
 	scene.shift_paper.start_key.pressed.emit()
 	check(scene.shift_paper.night_key.disabled, "an empty rack has nothing to train")
 	scene.free()
+
+
+func test_a_server_leaves_its_night_with_no_question() -> void:
+	var scene: HallScene = _scene(1)
+	var s: GameState = scene._state
+	_with_training(scene)
+	for hour: int in 12:
+		s.step_hour()
+	scene.refresh()
+	scene.places[0].pressed.emit()
+	var run: TrainingRun = s.find_run(s.machines[0].id)
+	check(run != null, "it is 22:00, so the server trains")
+	check(scene.keys.stop_key.tooltip_text.contains("at 08:00"), scene.keys.stop_key.tooltip_text)
+	scene.keys.run_key.pressed.emit()
+	equal(scene.run_paper.left_label.text, UiKit.game_time(s.shift_plan.hours_left(s, s.shift_plan.find(1))), "the time has the days in it")
+	scene.go_back()
+	scene.keys.stop_key.pressed.emit()
+	check(not scene.keys.ask.is_asking() and s.machines[0].job == Machine.Job.IDLE, "nothing is lost, so there is no question")
+	check(s.shift_plan.find(1).run == run, "the run waits")
+	scene.free()

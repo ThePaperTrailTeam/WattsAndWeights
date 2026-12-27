@@ -43,6 +43,11 @@ static func is_change(hour: int) -> bool:
 	return is_night(hour) != is_night(hour + ApiDesk.DAY - 1)
 
 
+## The hour of the day at which the next shift starts.
+static func next_change(hour: int) -> int:
+	return night_end() if is_night(hour) else night_start()
+
+
 ## The hours of the clock, from this one, that a training at night needs for its hours of work.
 static func clock_hours(hour: int, work_hours: float) -> float:
 	if not is_finite(work_hours):

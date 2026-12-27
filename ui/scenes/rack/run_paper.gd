@@ -57,11 +57,16 @@ func show_run(state: GameState, machine: Machine, run: TrainingRun) -> void:
 		_show_tape(run)
 		return
 	var hours: float = (run.total_hours - run.done_hours) / speed
+	var shift: ShiftPlan.Shift = state.shift_plan.of_model(run.model.id)
+	if shift != null:
+		# The run waits in the day, so the clock needs more hours than the work.
+		hours = state.shift_plan.hours_left(state, shift)
 	left_label.text = UiKit.game_time(hours)
 	wait_label.text = UiKit.real_time(hours)
 	UiKit.tip(left_label,
-			"%d hours of work / %d percent speed of the cards = %s\nAt 10x you wait %s." % [
+			"%d hours of work / %d percent speed of the cards%s = %s\nAt 10x you wait %s." % [
 				roundi(run.total_hours - run.done_hours), roundi(speed * 100.0),
+				"" if shift == null else ", %d hours each night" % ShiftPlan.night_hours(),
 				UiKit.game_time(hours), UiKit.real_time(hours, 10.0)])
 	_show_tape(run)
 
