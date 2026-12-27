@@ -29,6 +29,20 @@ func test_an_area_has_its_place_in_the_hour() -> void:
 	equal(with.ledger.day_total(0, "api"), 2.0, "the ledger has it")
 
 
+func test_an_area_is_in_the_profit() -> void:
+	var s: GameState = _state()
+	var before: float = s.net_per_hour()
+	s.areas.append(Stand.new())
+	equal(s.net_per_hour() - before, 2.0, "the hour of now")
+	var without: GameState = _state()
+	s.areas = [Stand.new()]
+	without.areas.clear()
+	for i: int in 24:
+		s.step_hour()
+		without.step_hour()
+	near(s.daily_profit() - without.daily_profit(), 6.0 / GameState.PROFIT_DAYS, 0.0001, "three cups of the first day")
+
+
 func _state() -> GameState:
 	var parts: Catalog = Catalog.new()
 	for type: String in PcBuild.SLOTS:

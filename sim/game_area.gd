@@ -14,3 +14,8 @@ static func all() -> Array[GameArea]:
 ## The hour of this area. It comes after the contracts and the API, and before the users.
 func step(_state: GameState) -> void:
 	pass
+
+
+## Its income minus its cost in one hour, with all rates of now. `step` pays the same money.
+func profit_per_hour(_state: GameState) -> float:
+	return 0.0

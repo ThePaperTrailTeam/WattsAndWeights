@@ -334,9 +334,12 @@ func net_per_second() -> float:
 
 ## The profit of one hour with all rates of now.
 func net_per_hour() -> float:
+	var of_areas: float = 0.0
+	for area: GameArea in areas:
+		of_areas += area.profit_per_hour(self)
 	return income_per_hour + rent_per_hour() + contract_money_per_hour() + api_money_per_hour() - cost_per_hour \
 			- internet.fee_per_hour() - office_rent_per_hour() - wages_per_hour() \
-			- bank.interest_per_hour() - hall_power_per_hour()
+			- bank.interest_per_hour() - hall_power_per_hour() + of_areas
 
 
 ## The mean profit of the last seven full days: users, rental, contracts, and the API, minus the
