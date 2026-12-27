@@ -55,8 +55,6 @@ const STORY_DAYS: Array[int] = [1, 10, 25, 45, 70, 100, 130, 165, 200, 240, 290,
 ## parts comes again.
 const BILL_PARTS: int = 9
 const LAST_BILL_PARTS: int = 3
-## The letters of the bank about missed payments in a row.
-const LOAN_LETTERS: int = 4
 ## `daily_profit` uses this many days and these kinds of `Ledger.KINDS`. The pay of a repair is not
 ## one of them, because most of it is the price of the parts.
 const PROFIT_DAYS: int = 7
@@ -401,8 +399,8 @@ func step_hour() -> void:
 		SiteRules._offer_office(self)
 		SiteRules._offer_hall(self)
 		ContractRules._offer_contract(self)
-		_offer_loan()
-	_step_bank()
+		BankRules._offer_loan(self)
+	BankRules._step_bank(self)
 	ShopRules._take_delivery(self)
 	PlanRules._take_copies(self)
 	# After the copies, so that the new ones of a rack with a shift start with the others.
@@ -553,93 +551,6 @@ func has_hall() -> bool:
 
 func _live_quality() -> float:
 	return 0.0 if live_model() == null else live_model().quality
-
-
-# ---------------------------------------------------------------- the bank
-
-## The bank writes on the first morning after the hall opens. A save with a hall gets the mail too.
-func _offer_loan() -> void:
-	if bank.is_offered or not has_hall():
-		return
-	bank.is_offered = true
-	mailbox.add("loan_offer", {
-		"most": roundi(Bank.MOST), "rate": roundi(Bank.RATE * 100.0), "months": Bank.PAYMENTS}, hour)
-	_events.append({"type": "loan_offer"})
-
-
-## The largest loan that the bank gives to the company of now, or 0.
-func loan_most() -> float:
-	return Bank.most_for(daily_profit())
-
-
-## Why the player cannot take this loan, or an empty text.
-func loan_problem(amount: float) -> String:
-	if not has_hall():
-		return _no_site(Site.HALL)
-	if not bank.is_offered:
-		return "The bank did not write to you yet."
-	if bank.has_loan():
-		return "You have a loan already. The bank gives one at a time."
-	var most: float = loan_most()
-	if most <= 0.0:
-		return "The bank wants to see more profit before it gives you a loan."
-	if not (amount >= Bank.STEP and amount <= most and fmod(amount, Bank.STEP) == 0.0):
-		return "The bank gives you %s to %s, in steps of %s." % [
-			Money.text(Bank.STEP), Money.text(most), Money.text(Bank.STEP)]
-	return ""
-
-
-## The money is here at once. It is no income.
-func take_loan(amount: float) -> String:
-	var problem: String = loan_problem(amount)
-	if not problem.is_empty():
-		return problem
-	bank.sign_loan(amount, hour)
-	_pay("capital", amount)
-	return _done()
-
-
-## Why the player cannot pay all of the loan back now, or an empty text.
-func pay_back_problem() -> String:
-	if not bank.has_loan():
-		return "You have no loan."
-	var price: float = bank.payoff(hour).total()
-	return "" if price <= cash else "You owe %s with the interest of today. You need %s more." % [
-			Money.text(price), Money.missing(price, cash)]
-
-
-func pay_back_loan() -> String:
-	var problem: String = pay_back_problem()
-	if not problem.is_empty():
-		return problem
-	var now: Bank.Bill = bank.payoff(hour)
-	bank.close(hour)
-	_pay_bank(now)
-	return _done()
-
-
-## The bank takes its payment. With too little cash, it takes nothing, writes a letter, and comes again.
-func _step_bank() -> void:
-	if not bank.has_loan() or hour < bank.due:
-		return
-	var now: Bank.Bill = bank.bill(hour)
-	if now.total() <= cash:
-		bank.pay(hour)
-		_pay_bank(now)
-		return
-	bank.miss()
-	var event: Dictionary = {
-		"payment": roundi(bank.bill(bank.due).total()), "fee": roundi(bank.late_fee()), "until": date_of(bank.due)}
-	# The letters get less polite. After the last one, it comes again.
-	mailbox.add("loan_late", event, hour, mini(bank.missed, LOAN_LETTERS) - 1)
-	_events.append(event.merged({"type": "loan_late", "times": bank.missed}))
-
-
-func _pay_bank(now: Bank.Bill) -> void:
-	_pay("capital", -now.back)
-	_pay("interest", -now.cost())
-	if not bank.has_loan():
-		_events.append({"type": "loan_done", "cost": roundi(bank.paid_cost)})
 
 
 # ---------------------------------------------------------------- the people
@@ -1800,3 +1711,25 @@ func api_money_per_day() -> float:
 
 func api_rooms() -> PackedFloat64Array:
 	return ApiRules.api_rooms(self)
+
+
+# ---------------------------------------------------------------- the bank: `BankRules`
+
+func loan_most() -> float:
+	return BankRules.loan_most(self)
+
+
+func loan_problem(amount: float) -> String:
+	return BankRules.loan_problem(self, amount)
+
+
+func take_loan(amount: float) -> String:
+	return BankRules.take_loan(self, amount)
+
+
+func pay_back_problem() -> String:
+	return BankRules.pay_back_problem(self)
+
+
+func pay_back_loan() -> String:
+	return BankRules.pay_back_loan(self)

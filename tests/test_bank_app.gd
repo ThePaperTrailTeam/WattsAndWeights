@@ -21,7 +21,7 @@ func test_the_program_comes_with_the_letter_of_the_bank() -> void:
 	var scene: ComputerScene = main.scenes["computer"] as ComputerScene
 	scene.refresh()
 	check(not scene.desktop.icons["bank"].visible, "not before the letter")
-	main.state._offer_loan()
+	BankRules._offer_loan(main.state)
 	scene.refresh()
 	check(scene.desktop.icons["bank"].visible, "with the letter")
 	main.free()
@@ -86,7 +86,7 @@ func test_a_missed_payment_shows() -> void:
 	s.take_loan(50000.0)
 	s.cash = 0.0
 	s.hour = s.bank.due
-	s._step_bank()
+	BankRules._step_bank(s)
 	var app: BankApp = _app(s)
 	check(app.state_label.text.contains("one time"), app.state_label.text)
 	check(app.names[1].text.contains(GameState.date_of(s.bank.due)), app.names[1].text)
@@ -106,7 +106,7 @@ func test_an_alert_tells_about_a_payment_that_the_cash_cannot_pay() -> void:
 	check(not has_alert.call(), "not with enough cash")
 	s.cash = 0.0
 	s.hour = s.bank.due
-	s._step_bank()
+	BankRules._step_bank(s)
 	check(has_alert.call(), "always after a missed payment")
 
 
