@@ -880,6 +880,15 @@ The page for a new game asks for one of three kinds (`sim/game_setup.gd`, `ui/fr
 | Empty shelf | February 2021, $1,000 | None. The shortage is the rule |
 | Serious cards | December 2021, $3,000 | No cards for players |
 
+### The records
+
+- **A record is an achievement.** There are 51 (`sim/records.gd`). An event gives some of them at once, and a look at
+  the state on each midnight gives the others. No record gives money.
+- **The file `records.json`** beside the saves keeps the records of all games with their dates
+  (`sim/record_store.gd`), so a record stays when a game goes away.
+- **The page Records** is on the door and on the clipboard. It shows each record and what it needs.
+- **A free game gives none.** A challenge and each world of the story give all of them.
+
 ### What the story does now
 
 - **The question of Robin** (`sim/story.gd`): the last mail of the first year has a key for each of three answers.
