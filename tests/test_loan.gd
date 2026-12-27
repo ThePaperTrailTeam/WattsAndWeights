@@ -78,6 +78,8 @@ func test_a_payment_each_month_until_the_end() -> void:
 ## The clock gives many hours in one frame.
 func test_the_payment_day_at_100x() -> void:
 	var first: GameState = _borrowed(Bank.MOST)
+	# Enough for the rent and the payments of all these days.
+	first.cash = 1000000.0
 	var s: GameState = _copy(first, first.to_dict())
 	var slow: GameState = _copy(first, first.to_dict())
 	var clock: SimClock = SimClock.new()
