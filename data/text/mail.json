@@ -1017,5 +1017,56 @@
 			"subject": "The result of the vote",
 			"body": "The board voted today. It took less time than the sandwiches.\n\nThe company gets a new boss. He brought his own chair. Thank you for the servers, the models, and the plant.\n\nNobody wanted the garage. It is not in the papers, and so it is still yours. The light in it works.\n\n{name}"
 		}
+	],
+	"rescue_start": [
+		{
+			"from": "Gerald, Brickwall Savings Bank",
+			"subject": "Your account is below zero",
+			"body": "Your account is below zero for more than a day. The bank allows this for some time, because the bank also has bad months.\n\nThe time ends on {until}. If the cash is not back by then, the company closes.\n\nSell a part that you do not use. Turn off a PC that costs more than it earns. A loan helps too, if there is a profit. People with fast money will write to you. Read their paper two times.\n\nGerald"
+		},
+		{
+			"from": "Tax Office, Small Business Desk",
+			"subject": "Form 30: a company with no money",
+			"body": "We received a note that your company has less than no money. There is a form for this. It is short, because the people who need it have no time.\n\nYour date is {until}. After it, we close the file, and the company is in the file.\n\nEach part that you sell counts. Each hour above zero gives you an hour back.\n\nThe Small Business Desk wishes you luck. This is not on the form."
+		},
+		{
+			"from": "Gerald, Brickwall Savings Bank",
+			"subject": "About the minus",
+			"body": "The number of your account has a small line in front of it. I looked for dust on the screen first. It is a minus.\n\nYou have until {until}. Then I must close the company, and I am bad at this. I was away on the day of the training.\n\nPlease sell something, or let fewer PCs run, or raise your price a little.\n\nGerald"
+		},
+		{
+			"from": "Dale, Voltwell Power",
+			"subject": "I should not write this",
+			"body": "Our system says that your payment came from an account with nothing in it. It marks such customers with a small candle.\n\nThe bank gives you until {until}. I looked at your meter. Some of those PCs work at night for nobody. I would start there.\n\nWe do not cut the power before the date. After it, there is no company to send the bill to.\n\nDale"
+		}
+	],
+	"rescue_garage": [
+		{
+			"from": "Mom",
+			"subject": "Are you out of money?",
+			"body": "The bank called. They have our number from when you were nine and had the savings book with the duck.\n\nYou are below zero, and they say that it must be fine again until {until}. Sell one of the machines, or do a repair for somebody. Mr. from number 14 has a PC that makes a noise.\n\nThere is soup. It costs nothing.\n\nMom"
+		},
+		{
+			"from": "Mom",
+			"subject": "The duck account",
+			"body": "The account with the duck is below zero again. The duck looks the same, but I know him.\n\nThey give you until {until}. You always found something to sell at school, so you will find something now.\n\nTurn off the light in the garage when you leave. And the machines that do nothing.\n\nMom"
+		},
+		{
+			"from": "Gerald, Brickwall Savings Bank",
+			"subject": "Your account is below zero",
+			"body": "Your account is below zero for more than a day. For a company in a garage, this is almost a tradition.\n\nIt must be above zero until {until}. An odd job helps, or a part that you can sell. Renting out a card also brings a little each hour.\n\nI put a plant beside your file, so that it looks better.\n\nGerald"
+		},
+		{
+			"from": "Dad",
+			"subject": "Money",
+			"body": "The bank wrote. Below zero. Date: {until}.\n\nSell the thing that you do not use. There is always one. I have a boat motor in the cellar and no boat.\n\nYour mother says there is soup.\n\nDad"
+		}
+	],
+	"rescue_mom": [
+		{
+			"from": "Mom",
+			"subject": "It is paid. We do not talk about it.",
+			"body": "I went to the bank. I paid the {cash} dollars, and I left some for you on the workbench, under the tape.\n\nGerald is a nice man. He looks thin.\n\nThis is one time. I tell you this in writing, so that nobody can say later that it was not clear. Next time the company closes, and you get a job with a chair.\n\nNow eat something, and then sell more of the answers than they cost.\n\nMom"
+		}
 	]
 }

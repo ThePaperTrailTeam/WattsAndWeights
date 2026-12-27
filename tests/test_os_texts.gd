@@ -39,6 +39,9 @@ const MAIL_FIELDS: Dictionary = {
 	"share_missed": ["name", "until"],
 	"share_warning": ["name", "until"],
 	"board_vote": ["name"],
+	"rescue_start": ["until"],
+	"rescue_garage": ["until"],
+	"rescue_mom": ["cash"],
 	"data_case": ["name", "source", "cost"],
 	"test_cheat": ["name", "score"],
 	"person_unhappy": ["job", "days"],
@@ -47,7 +50,7 @@ const MAIL_FIELDS: Dictionary = {
 }
 const MAIL_VERSIONS: int = 4
 ## These mails come one time in a game, so one version is enough.
-const ONE_TIME: Array[String] = ["office_offer", "office_open", "hall_offer", "hall_open", "loan_offer", "board_vote",
+const ONE_TIME: Array[String] = ["office_offer", "office_open", "hall_offer", "hall_open", "loan_offer", "board_vote", "rescue_mom",
 	"share_offer_aunt", "share_offer_angel", "share_offer_seed", "share_offer_growth", "share_offer_fund", "share_offer_hard"]
 const SUBJECT_MAX: int = 48
 const BODY_MAX: int = 600

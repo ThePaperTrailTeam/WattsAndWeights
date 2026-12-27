@@ -398,6 +398,14 @@ func investors() -> Investors:
 	return null
 
 
+## The 30 days of a company with less than no cash.
+func rescue() -> Rescue:
+	for area: GameArea in areas:
+		if area is Rescue:
+			return area
+	return null
+
+
 ## The product of the effects of all areas on one value of `EFFECTS`. It is 1.0 with no effect.
 func effect(key: String) -> float:
 	assert(EFFECTS.has(key), "no effect has the key %s" % key)

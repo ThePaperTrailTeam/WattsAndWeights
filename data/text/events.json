@@ -926,5 +926,57 @@
 			"The plant voted against it. It is not in the protocol.",
 			"Your badge still opens the door of the kitchen. Nobody knows why."
 		]
+	},
+	"rescue_start": {
+		"fact": "The cash is below zero for a day. The company closes on {until} if this does not change.",
+		"dry": [
+			"Money is not everything. The bank is sure that it is a lot of it.",
+			"Thirty days. Most of the great plans started with less, and most of them ended there.",
+			"Each PC with no work now has an opinion about the others.",
+			"A part that you do not use is money with a fan."
+		],
+		"absurd": [
+			"The calculator asked for a day off.",
+			"The minus sign moved in, and it brought a lamp."
+		]
+	},
+	"rescue_done": {
+		"fact": "The cash is above zero again. The company stays open.",
+		"dry": [
+			"The bank took your file out of the sad drawer.",
+			"You are back at nothing. It never looked this good.",
+			"The minus is gone. It said that it will write.",
+			"Nobody noticed it outside. That is the best kind of rescue."
+		],
+		"absurd": [
+			"Gerald ate a full sandwich today, out of joy.",
+			"The fans turn a little faster. They knew."
+		]
+	},
+	"rescue_mom": {
+		"fact": "Your mother paid the ${cash}. She does this one time.",
+		"dry": [
+			"It is the best round of money that you will ever get. It has no board.",
+			"She does not want shares. She wants you to call on Sunday.",
+			"There is some cash on the workbench, under the tape.",
+			"No contract, no goal, no date. Only a look."
+		],
+		"absurd": [
+			"The soup came with an invoice of zero dollars. It is signed.",
+			"The duck on the savings book smiles again."
+		]
+	},
+	"company_closed": {
+		"fact": "The company is closed. ${cash} were missing.",
+		"dry": [
+			"The models are quiet. They were never this correct.",
+			"The last bill came on time. It was the only one.",
+			"Somebody else's name is on the door now. It is also spelled wrong.",
+			"The idea was good. The electricity was also good, and it had a price."
+		],
+		"absurd": [
+			"The cactus took the elevator alone.",
+			"The servers were sold as very warm furniture."
+		]
 	}
 }

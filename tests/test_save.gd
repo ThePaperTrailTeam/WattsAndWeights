@@ -134,7 +134,7 @@ func test_events_do_not_come_again_after_a_load() -> void:
 	loaded.happened.connect(func(event: Dictionary) -> void: events.append(event))
 	for i: int in 24:
 		loaded.step_hour()
-	equal(events.size(), 0, "no second cash_negative")
+	equal(events.filter(func(event: Dictionary) -> bool: return event["type"] == "cash_negative").size(), 0, "no second cash_negative")
 
 
 func test_text_memory_is_kept_as_it_is() -> void:

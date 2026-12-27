@@ -45,7 +45,8 @@ static func list(state: GameState) -> Array[Alert]:
 				machine.name, roundi(celsius), roundi(RoomPower.speed_factor(celsius) * 100.0)],
 				PowerWords.path(machine), "Go to the rack", true, machine.id))
 	if state.cash < 0.0:
-		found.append(_make("cash", "The cash is below zero: %s." % UiKit.cash(state.cash),
+		var end: String = " The company closes on %s if it stays there." % state.rescue().until_text(state) if state.rescue().is_on else ""
+		found.append(_make("cash", "The cash is below zero: %s.%s" % [UiKit.cash(state.cash), end],
 				"computer/models", "Go to the models", true))
 	if state.bank.has_loan():
 		_add_loan(found, state)
