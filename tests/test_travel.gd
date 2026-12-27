@@ -1,13 +1,15 @@
 extends TestCase
-## Tests of the way between the garage and the office on the stage.
+## Tests of the ways between the garage, the office, and the hall on the stage.
 
 const SIZE: Vector2 = Vector2(1280.0, 720.0)
 
 
-func _stage(has_office: bool = true) -> WorldStage:
+func _stage(has_office: bool = true, has_hall: bool = false) -> WorldStage:
 	var s: GameState = GameState.create(Catalog.new(), 1)
 	if has_office:
 		s.open_office()
+	if has_hall:
+		s.open_hall()
 	var stage: WorldStage = WorldStage.new()
 	stage.size = SIZE
 	stage.bind(s)
@@ -88,4 +90,52 @@ func test_each_room_gets_the_settings_and_the_message() -> void:
 	stage.is_waiting = false
 	stage.use_settings(true, false)
 	equal([stage.room.motion, stage.room.still().is_low, stage.room.is_waiting], [true, false, false], "and the garage that is away")
+	stage.free()
+
+
+func test_the_hall_is_a_third_room() -> void:
+	var stage: WorldStage = _stage(true, true)
+	stage.go_to("office", true)
+	check(stage.hall == null, "the game makes the hall only when somebody goes there")
+	stage.go_to("hall", true)
+	equal([stage.place, stage.site_id, stage.here == stage.hall], ["hall", Site.HALL, true], "the hall shows")
+	equal([stage.office.get_parent() == null, stage.hall.get_parent() == stage, stage.rooms().size()], [true, true, 3], "and the office is away")
+	equal([stage.hall.still().shown_place(), stage.bench.way], ["hall", HallLayout.BENCH_WAY], "with its own picture and bench")
+	stage.go_to("computer", true)
+	equal([stage.here == stage.hall, stage.hall.has_system], [true, true], "the computer of the control room")
+	stage.go_to("garage", true)
+	equal([stage.here == stage.room, stage.site_id, stage.bench.way], [true, Site.GARAGE, Vector3.ZERO], "and back")
+	stage.free()
+
+
+func test_the_hall_has_only_the_racks_that_are_there() -> void:
+	var stage: WorldStage = _stage()
+	for place: String in WorldStage.HALL_PLACES:
+		check(not stage.has_place(place), "no hall, no %s" % place)
+	stage.free()
+	stage = _stage(true, true)
+	for place: String in ["hall", "control", "hall_1"]:
+		check(stage.has_place(place), "%s on the first day" % place)
+	check(not stage.has_place("hall_2"), "one rack only")
+	stage._state.find_site(Site.HALL).racks.append(Site.Rack.new())
+	check(stage.has_place("hall_2") and not stage.has_place("rack_2"), "the second rack of the hall is not in the office")
+	stage.free()
+
+
+func test_the_view_does_not_go_through_the_wall_of_the_control_room() -> void:
+	var stage: WorldStage = _stage(true, true)
+	stage.go_to("hall", true)
+	for pair: Array in [["hall", "control", true], ["hall_1", "computer", true], ["hall", "hall_1", false],
+			["control", "computer", false], ["workshop", "hall", false]]:
+		equal(stage._has_wall(pair[0], pair[1]), pair[2], "%s to %s" % [pair[0], pair[1]])
+	stage.go_to("office", true)
+	check(not stage._has_wall("office", "computer"), "the office has one room")
+	stage.free()
+
+
+func test_a_new_game_leaves_the_hall() -> void:
+	var stage: WorldStage = _stage(true, true)
+	stage.go_to("control", true)
+	stage.bind(GameState.create(Catalog.new(), 2))
+	equal([stage.place, stage.site_id, stage.here == stage.room], ["garage", Site.GARAGE, true], "the garage")
 	stage.free()

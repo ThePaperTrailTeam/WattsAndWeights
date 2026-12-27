@@ -31,8 +31,10 @@ signal door_cut
 const PLACES: Array[String] = ["garage", "computer", "rack", "workshop", "door"]
 ## The places of the office. The places `computer` and `workshop` are in each of the two rooms.
 const OFFICE_PLACES: Array[String] = ["office", "rack_1", "rack_2", "rack_3"]
+## The places of the hall. `control` is its control room, and the place `computer` of the hall is there too.
+const HALL_PLACES: Array[String] = ["hall", "control", "hall_1", "hall_2", "hall_3", "hall_4", "hall_5", "hall_6", "hall_7", "hall_8"]
 ## The places, apart from the workshop, whose pictures show the top of the bench.
-const BENCH_PLACES: Array[String] = ["garage", "rack", "near", "office", "rack_1", "rack_2", "rack_3"]
+const BENCH_PLACES: Array[String] = ["garage", "rack", "near", "office", "rack_1", "rack_2", "rack_3", "hall"]
 ## The seconds of the opening, from `door_started`: when the door moves, and when the
 ## player walks in. They match the sound `door_open`: latch 0.00, motion from 0.18, stop
 ## at 1.58. The still picture of the goal comes in `FADE_SECONDS` after the walk.
@@ -61,7 +63,7 @@ const TRAVEL_SECONDS: float = 8.0
 const WARM_PICTURES: int = 2
 
 ## READY: the door waits for the pictures of the goal. DOOR: the door and the player move.
-## SOFT: with less motion, the goal comes with a short fade. TRAVEL: the way to the other room, behind black.
+## SOFT: with less motion, the goal comes with a short fade. TRAVEL: the way to a different room, behind black.
 enum Move { NONE, TURN, WAIT, FADE, CUT, READY, DOOR, SOFT, TRAVEL }
 
 ## The place where the player is. During a move, it is the goal of the move.
@@ -70,9 +72,11 @@ var place: String = "garage"
 var room: GarageRoom
 ## The office. It is null until the player goes there for the first time.
 var office: OfficeRoom
-## The room that shows. Only this room is in the tree, so that the other one uses no video memory.
+## The hall. It is null until the player goes there for the first time.
+var hall: HallRoom
+## The room that shows. Only this room is in the tree, so that the others use no video memory.
 var here: StillRoom
-## The room of `place`: `Site.GARAGE` or `Site.OFFICE`. During the way to the other room, it is the goal.
+## The room of `place`: a name of `Site`. During the way to a different room, it is the goal.
 var site_id: String = Site.GARAGE
 ## True while a message waits for the player on the computer. Then a small light on the
 ## monitor pulses slowly, and a letter shows on its screen.
@@ -202,7 +206,7 @@ func bind(state: GameState) -> void:
 	_state = state
 	if site_id != Site.GARAGE or here != room:
 		# The new game starts in the garage.
-		if OFFICE_PLACES.has(place):
+		if OFFICE_PLACES.has(place) or HALL_PLACES.has(place):
 			place = "garage"
 		site_id = Site.GARAGE
 		_move = Move.NONE
@@ -210,8 +214,9 @@ func bind(state: GameState) -> void:
 	_show_veil(0.0)
 	fit()
 	room.bind(state)
-	if office != null:
-		office.bind(state)
+	for one: StillRoom in [office, hall]:
+		if one != null:
+			one.bind(state)
 	shelf.bind(state)
 
 
@@ -223,7 +228,7 @@ func refresh() -> void:
 ## The rooms that are made.
 func rooms() -> Array[StillRoom]:
 	var out: Array[StillRoom] = []
-	for one: StillRoom in [room, office]:
+	for one: StillRoom in [room, office, hall]:
 		if one != null:
 			out.append(one)
 	return out
@@ -247,18 +252,31 @@ func set_clock_speed(speed: float) -> void:
 func site_of(new_place: String) -> String:
 	if OFFICE_PLACES.has(new_place):
 		return Site.OFFICE
+	if HALL_PLACES.has(new_place):
+		return Site.HALL
 	return site_id if new_place == "computer" or new_place == "workshop" else Site.GARAGE
 
 
-## True if the player can go to a place now. A rack that the office does not have is no place.
+## True if the player can go to a place now. A rack that the office or the hall does not have is no place.
 func has_place(new_place: String) -> bool:
 	if PLACES.has(new_place):
 		return true
-	var found: Site = _state.find_site(Site.OFFICE) if _state != null else null
-	return found != null and OFFICE_PLACES.has(new_place) and OfficeLayout.rack_of(new_place) < found.racks.size()
+	if not OFFICE_PLACES.has(new_place) and not HALL_PLACES.has(new_place):
+		return false
+	var found: Site = _state.find_site(site_of(new_place)) if _state != null else null
+	return found != null and maxi(OfficeLayout.rack_of(new_place), HallLayout.rack_of(new_place)) < found.racks.size()
 
 
-## Goes to a place of `PLACES` or of `OFFICE_PLACES`. A call during a move changes the goal at once. With
+## True if a wall is between two places of the hall: one of them is in the control room, and the other is not.
+func _has_wall(from: String, to: String) -> bool:
+	return site_id == Site.HALL and _is_in_control(from) != _is_in_control(to)
+
+
+static func _is_in_control(one: String) -> bool:
+	return one == "control" or one == "computer"
+
+
+## Goes to a place of `PLACES`, `OFFICE_PLACES`, or `HALL_PLACES`. A call during a move changes the goal at once. With
 ## `at_once`, or with the setting for less motion, there is no move. A name that is not a
 ## place does nothing.
 ##
@@ -275,7 +293,7 @@ func go_to(new_place: String, at_once: bool = false) -> void:
 		return
 	# The scene of the place goes now, and the system on the monitor with it.
 	here.has_system = false
-	var is_far: bool = _move == Move.TRAVEL or site_of(new_place) != site_id
+	var is_far: bool = _move == Move.TRAVEL or site_of(new_place) != site_id or _has_wall(place, new_place)
 	if is_far:
 		site_id = site_of(new_place)
 		place = new_place
@@ -297,7 +315,7 @@ func go_to(new_place: String, at_once: bool = false) -> void:
 		_turn()
 
 
-## Starts the way to the other room. The camera cannot walk there, so the picture goes to black.
+## Starts the way to a different room. The camera cannot walk there, so the picture goes to black.
 func _travel() -> void:
 	here.set_active(false)
 	here.set_note_active(false)
@@ -314,25 +332,43 @@ func _travel() -> void:
 
 ## True until the room of `place` is in the tree.
 func _needs_swap() -> bool:
-	return (site_id == Site.OFFICE) != (here != room)
+	return here != _room_of(site_id)
 
 
-## Puts the other room into the tree, and takes this one out.
+## The room of a place of the company, or null if the game did not make it.
+func _room_of(id: String) -> StillRoom:
+	match id:
+		Site.OFFICE:
+			return office
+		Site.HALL:
+			return hall
+	return room
+
+
+## Gives a new room what the garage has: the settings, the message, the speed, and the game.
+func _join(made: StillRoom) -> void:
+	made.motion = room.motion
+	made.is_waiting = is_waiting
+	made.still().is_low = room.still().is_low
+	made.set_clock_speed(_speed)
+	if _state != null:
+		made.bind(_state)
+
+
+## Puts the room of `place` into the tree, and takes this one out.
 func _swap() -> void:
 	if not _needs_swap():
 		return
 	if site_id == Site.OFFICE and office == null:
 		office = OfficeRoom.new()
-		office.motion = room.motion
-		office.is_waiting = is_waiting
-		office.still().is_low = room.still().is_low
-		office.set_clock_speed(_speed)
-		if _state != null:
-			office.bind(_state)
+		_join(office)
+	elif site_id == Site.HALL and hall == null:
+		hall = HallRoom.new()
+		_join(hall)
 	here.has_system = false
 	here.still().rest()
 	remove_child(here)
-	here = office if site_id == Site.OFFICE else room
+	here = _room_of(site_id)
 	add_child(here)
 	move_child(here, 0)
 	here.position = Vector2.ZERO
@@ -634,7 +670,7 @@ func _show_bench() -> void:
 	bench.modulate.a = alpha
 	bench.light_source = still
 	bench.lamp_power = here.lamp_power()
-	bench.way = OfficeLayout.BENCH_WAY if here != room else Vector3.ZERO
+	bench.way = _bench_way()
 	bench.motion = here.motion
 	# From the outside, the wall and the door hide the bench.
 	bench.window = _opening_rect(still.eye(), still.fov()) if _move == Move.DOOR else Rect2(Vector2.ZERO, size)
@@ -652,6 +688,13 @@ func _show_bench() -> void:
 		bench.follow(still.cover_eye(), still.cover_fov())
 	else:
 		bench.follow(still.eye(), still.fov())
+
+
+## The way from the bench of the garage to the bench of the room that shows.
+func _bench_way() -> Vector3:
+	if here == room:
+		return Vector3.ZERO
+	return HallLayout.BENCH_WAY if here == hall else OfficeLayout.BENCH_WAY
 
 
 ## True if the picture of a place shows the bench, and the bench has something to show there.
