@@ -925,5 +925,90 @@
 			"pcie_slots": 4,
 			"memory_slots": 8
 		}
+	},
+	{
+		"id": "asrock_b460m_pro4",
+		"type": "motherboard",
+		"name": "B460M Pro4",
+		"maker": "ASRock",
+		"launch": "2020-05-20",
+		"price": 95,
+		"watts": 0,
+		"source": "https://www.asrock.com/mb/Intel/B460M%20Pro4/index.asp",
+		"specs": {
+			"socket": "LGA1200",
+			"ddr": 4,
+			"form": "mATX",
+			"pcie_slots": 2,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "asrock_z490_taichi",
+		"type": "motherboard",
+		"name": "Z490 Taichi",
+		"maker": "ASRock",
+		"launch": "2020-05-20",
+		"price": 370,
+		"watts": 0,
+		"source": "https://www.asrock.com/mb/Intel/Z490%20Taichi/index.asp",
+		"specs": {
+			"socket": "LGA1200",
+			"ddr": 4,
+			"form": "ATX",
+			"pcie_slots": 3,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "asrock_h510m_hdv",
+		"type": "motherboard",
+		"name": "H510M-HDV",
+		"maker": "ASRock",
+		"launch": "2021-01-11",
+		"price": 70,
+		"watts": 0,
+		"source": "https://www.asrock.com/mb/Intel/H510M-HDV/index.asp",
+		"specs": {
+			"socket": "LGA1200",
+			"ddr": 4,
+			"form": "mATX",
+			"pcie_slots": 1,
+			"memory_slots": 2
+		}
+	},
+	{
+		"id": "asrock_b560m_pro4",
+		"type": "motherboard",
+		"name": "B560M Pro4",
+		"maker": "ASRock",
+		"launch": "2021-01-11",
+		"price": 110,
+		"watts": 0,
+		"source": "https://www.asrock.com/mb/Intel/B560M%20Pro4/index.asp",
+		"specs": {
+			"socket": "LGA1200",
+			"ddr": 4,
+			"form": "mATX",
+			"pcie_slots": 2,
+			"memory_slots": 4
+		}
+	},
+	{
+		"id": "asrock_z590_taichi",
+		"type": "motherboard",
+		"name": "Z590 Taichi",
+		"maker": "ASRock",
+		"launch": "2021-01-11",
+		"price": 440,
+		"watts": 0,
+		"source": "https://www.asrock.com/mb/Intel/Z590%20Taichi/index.asp",
+		"specs": {
+			"socket": "LGA1200",
+			"ddr": 4,
+			"form": "ATX",
+			"pcie_slots": 3,
+			"memory_slots": 4
+		}
 	}
 ]
