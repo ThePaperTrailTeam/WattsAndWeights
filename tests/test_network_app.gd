@@ -129,6 +129,14 @@ func test_it_sells_the_things_of_the_hall_on_its_own_tab() -> void:
 	app.tabs.current_tab = 1
 	equal(app.site_id, Site.HALL, "the tab")
 	equal(app.racks.rows[0].cells, PackedStringArray(["Rack 1", "1 of 4", "0 of 7,360", "None", "None", "On"]), "the rack")
+	app.select("rack_2")
+	var rent: String = "adds %s to the rent" % UiKit.money(SiteKind.HALL_RACK_RENT_PER_DAY)
+	check(app.detail_label.text.contains(rent), "the rent of one more rack: " + app.detail_label.text)
+	app.tabs.current_tab = 0
+	app.select("rack_2")
+	check(not app.detail_label.text.contains("rent"), "a rack of the office adds none: " + app.detail_label.text)
+	app.tabs.current_tab = 1
+	app.select("rack_1")
 	equal([app.power_label.text, app._power_head.text], ["0 of 50,000 W", "Power of the hall, with the cooling"], "the power")
 	app.button.pressed.emit()
 	app.ups_button.pressed.emit()

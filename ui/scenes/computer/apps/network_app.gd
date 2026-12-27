@@ -247,6 +247,9 @@ func _show_item() -> void:
 	elif site.rack(number) == null:
 		detail_label.text = "A rack holds %d PCs in rack cases. It has its own breaker of %s W, and a network card for each place." % [
 			site.kind.rack_places, UiKit.count(roundi(site.kind.rack_limit_w))]
+		if site.kind.rack_rent_per_day > 0.0:
+			detail_label.text += "\nIt adds %s to the rent of each day. You pay %s now." % [
+				UiKit.money(site.kind.rack_rent_per_day), UiKit.money(site.rent_per_day())]
 		_offer("Buy for %s" % UiKit.money(site.rack_price()), _state.rack_problem(site_id))
 	else:
 		_show_rack(number, site.rack(number))
