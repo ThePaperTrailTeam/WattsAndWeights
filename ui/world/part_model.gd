@@ -225,9 +225,8 @@ static func slot_mesh(pc: PcModel, slot: String, index: int = 0) -> ArrayMesh:
 			if index < mini(parts.size(), 2):
 				add_drive(batch, pc, index, parts[index])
 		"psu":
-			if not parts.is_empty():
-				add_supply(batch, parts[0], Transform3D(Basis(Vector3.RIGHT, PI), pc.slot_box("psu").get_center()
-						- Vector3((0.165 - PartSizes.supply_depth(parts[0]) / 1000.0) / 2.0, 0.0, 0.0)))
+			if index < parts.size():
+				add_supply(batch, parts[index], pc.supply_place(parts[index], index))
 		"cables":
 			if pc.part("motherboard") != null and pc.part("psu") != null:
 				add_cables(batch, pc, board)
@@ -273,11 +272,9 @@ static func add_step(batch: WorldBatch, pc: PcModel, step: int) -> void:
 			var drives: Array[Part] = pc.build.parts_in("storage")
 			for index: int in mini(drives.size(), 2):
 				add_drive(batch, pc, index, drives[index], false)
-			var supply: Part = pc.part("psu")
-			if supply != null:
-				# In a case, the fan of the supply looks down.
-				add_supply(batch, supply, Transform3D(Basis(Vector3.RIGHT, PI), pc.slot_box("psu").get_center()
-						- Vector3((0.165 - PartSizes.supply_depth(supply) / 1000.0) / 2.0, 0.0, 0.0)), false)
+			var supplies: Array[Part] = pc.build.parts_in("psu")
+			for index: int in supplies.size():
+				add_supply(batch, supplies[index], pc.supply_place(supplies[index], index), false)
 
 
 # ------------------------------------------------------------------- the things of each part

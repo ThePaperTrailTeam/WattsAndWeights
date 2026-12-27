@@ -773,9 +773,9 @@ func _sync() -> void:
 	var body: Vector3 = _model.size_m()
 	_case_node.transform = BenchLayout.case_place(body)
 	var wanted: Dictionary[String, ArrayMesh] = {}
-	for slot: String in ["case", "motherboard", "cpu", "cooler", "memory", "psu", "cables"]:
+	for slot: String in ["case", "motherboard", "cpu", "cooler", "memory", "cables"]:
 		wanted[slot + "/0"] = PartModel.slot_mesh(_model, slot)
-	for slot: String in ["gpu", "storage"]:
+	for slot: String in ["gpu", "storage", "psu"]:
 		for index: int in (_build.parts_in(slot).size() if _build != null else 0):
 			wanted["%s/%d" % [slot, index]] = PartModel.slot_mesh(_model, slot, index)
 	for name: String in _slot_nodes.keys():

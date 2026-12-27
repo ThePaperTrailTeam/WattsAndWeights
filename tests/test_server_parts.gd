@@ -183,3 +183,82 @@ func test_the_shop_adds_the_watts_of_two_supplies() -> void:
 	build.place(_supply("second", 400))
 	equal(PartBasket.new(state, build, func(_id: String) -> int: return 0).warning(), "", "two supplies are strong enough")
 	equal(PartPicks.misfits(build, [_supply("third", 400)]).size(), 1, "no place for a third supply")
+
+
+## A full server with four cards of two slots and these supplies.
+func _server(depth: int, supplies: Array[int]) -> PcModel:
+	var build: PcBuild = PcBuild.new()
+	build.place(TestParts.server_case({"id": "server_%d" % depth, "depth_mm": depth}))
+	build.place(TestParts.make("motherboard", {"id": "server_board", "pcie_slots": 7, "memory_slots": 8}))
+	build.place(TestParts.make("cooler", {"height_mm": 125}))
+	for type: String in ["cpu", "memory", "storage"]:
+		build.place(TestParts.make(type))
+	build.place(TestParts.make("storage", {"id": "second_drive"}))
+	for card: int in 4:
+		equal(build.place(TestParts.make("gpu", {"id": "bare_%d" % card, "length_mm": 267, "fans": 0})), null, "card %d fits" % card)
+	for watts: int in supplies:
+		build.place(_supply("supply_%d" % watts, watts))
+	var pc: PcModel = PcModel.new()
+	pc.set_build(build)
+	return pc
+
+
+func test_the_shapes_of_a_server_do_not_touch() -> void:
+	for depth: int in [600, 705]:
+		for watts: int in [450, 1000, 1600]:
+			var pc: PcModel = _server(depth, [watts, watts + 10])
+			var body: AABB = AABB(Vector3(-pc.depth / 2.0, pc.base_y, -pc.width / 2.0), Vector3(pc.depth, pc.height, pc.width))
+			equal(pc.slot_count("psu"), 2, "two places")
+			var others: Dictionary[String, AABB] = {}
+			for slot: String in ["motherboard", "cooler", "memory", "gpu", "storage"]:
+				for index: int in {"gpu": 4, "storage": 2}.get(slot, 1):
+					others["%s %d" % [slot, index]] = PartModel.slot_mesh(pc, slot, index).get_aabb()
+			for index: int in 2:
+				var mesh: ArrayMesh = PartModel.slot_mesh(pc, "psu", index)
+				check(mesh != null and body.encloses(mesh.get_aabb()), "supply %d is in the case" % index)
+				check(pc.slot_box("psu", index).grow(0.02).intersects(mesh.get_aabb()), "and at its place")
+				# The bracket of the last card is less than 1 mm behind the edge of the supply.
+				for name: String in others:
+					check(not mesh.get_aabb().grow(-0.001).intersects(others[name]), "supply %d does not go through the %s: %s and %s" % [index, name, mesh.get_aabb(), others[name]])
+			check(not PartModel.slot_mesh(pc, "psu", 0).get_aabb().intersects(PartModel.slot_mesh(pc, "psu", 1).get_aabb()), "the two supplies do not touch")
+			check(not pc.slot_box("psu", 0).intersects(pc.slot_box("psu", 1)), "and their places do not touch")
+			PartModel.tally = {}
+			var cables: WorldBatch = WorldBatch.new()
+			PartModel.add_cables(cables, pc, pc.part("motherboard"))
+			var wires: AABB = cables.commit().get_aabb()
+			check(body.encloses(wires), "the cables are in the case: %s in %s" % [wires, body])
+			equal(PartModel.tally.get("card_cable", 0), 4, "each card has its cable")
+			PartModel.tally = {}
+			PartModel.add_build(WorldBatch.new(), pc)
+			equal(PartModel.tally.get("supply", 0), 2, "the full server shows its two supplies")
+			pc.free()
+
+
+func test_a_server_with_one_supply_has_a_free_place() -> void:
+	var pc: PcModel = _server(705, [1600])
+	equal(pc.slot_count("psu"), 2, "two places")
+	check(PartModel.slot_mesh(pc, "psu", 0) != null, "the supply")
+	equal(PartModel.slot_mesh(pc, "psu", 1), null, "nothing in the free place")
+	pc.free()
+	var tower: PcModel = PcModel.new()
+	equal(tower.slot_count("psu"), 1, "a PC with no build has one place")
+	tower.free()
+
+
+func test_the_picture_places_of_two_supplies_agree() -> void:
+	var box: Part = TestParts.server_case()
+	var shell: Rect2 = Rect2(Vector2.ZERO, PartSizes.size_mm(box, PartSizes.View.FREE))
+	var first: Rect2 = PartSizes.place_in_case(box, "psu", 0)
+	var second: Rect2 = PartSizes.place_in_case(box, "psu", 1)
+	check(shell.encloses(first) and shell.encloses(second) and not first.intersects(second), "%s and %s" % [first, second])
+
+
+func test_the_facts_of_a_server_case_have_words() -> void:
+	var found: Dictionary[String, PartFacts.Fact] = {}
+	for fact: PartFacts.Fact in PartFacts.all(TestParts.server_case()):
+		found[fact.key] = fact
+	equal([found["supply_places"].name, found["supply_places"].value], ["Places for power supplies", "2"], "the supplies")
+	equal([found["kind"].value, found["kind"].help], ["Server", "A server case goes in a rack of 19 inches. It blows air through cards with no fan."], "the kind")
+	for fact: PartFacts.Fact in PartFacts.all(TestParts.make("gpu", {"fans": 0})):
+		if fact.key == "fans":
+			equal(fact.help, "This card has no fan. It needs the air of a server case.", "the fans of a card with none")

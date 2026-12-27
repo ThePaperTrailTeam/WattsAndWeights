@@ -145,13 +145,13 @@ func slot_center(slot: String, index: int = 0) -> Vector3:
 			return Vector3(depth / 2.0 - 0.07, Y0 + height - 0.15 - float(index) * 0.12, tray_z() + 0.006)
 		"psu":
 			if is_rack():
-				return slot_box("psu").get_center()
+				return slot_box("psu", index).get_center()
 			return Vector3(-depth / 2.0 + 0.1, Y0 + PartSizes.BASEMENT / 2000.0, 0.0)
 	return Vector3(0.0, base_y + height / 2.0, 0.0)
 
 
 ## The number of places of one slot: the memory slots and the card places of the board,
-## two drives, and one of each other part.
+## two drives, the power supplies of the case, and one of each other part.
 func slot_count(slot: String) -> int:
 	match slot:
 		"memory":
@@ -160,6 +160,8 @@ func slot_count(slot: String) -> int:
 			return maxi(PartSizes.card_count(_board()), 1)
 		"storage":
 			return 2
+		"psu":
+			return build.supply_places() if build != null and part("case") != null else 1
 	return 1 if PcBuild.SLOTS.has(slot) else 0
 
 
@@ -199,9 +201,23 @@ func slot_box(slot: String, index: int = 0) -> AABB:
 			return AABB(middle - Vector3(0.035, 0.05, 0.004), Vector3(0.07, 0.1, 0.012))
 		"psu":
 			if is_rack():
-				return AABB(Vector3(-depth / 2.0 + 0.003, base_y + 0.0065, -width / 2.0 + 0.0035), Vector3(0.165, PartSizes.SUPPLY_HIGH / 1000.0, 0.15))
+				var back: float = -depth / 2.0 + 0.003
+				if index > 0:
+					back = depth / 2.0 - PartSizes.FRONT_SUPPLY_GAP / 1000.0 - 0.165
+				return AABB(Vector3(back, base_y + 0.0065, -width / 2.0 + 0.0035), Vector3(0.165, PartSizes.SUPPLY_HIGH / 1000.0, 0.15))
 			return AABB(Vector3(-depth / 2.0 + 0.014, Y0 + 0.008, -width / 2.0 + 0.01), Vector3(0.165, PartSizes.SUPPLY_HIGH / 1000.0, width - 0.03))
 	return AABB()
+
+
+## The way from the space of one power supply to the space of this PC. Its fan looks down, or
+## to the side of a rack case. The back of the first supply is at the rear of the case. The
+## back of a second one is at the front, so the plugs of the two look to each other.
+func supply_place(supply: Part, index: int = 0) -> Transform3D:
+	var middle: Vector3 = slot_box("psu", index).get_center()
+	var more: float = (PartSizes.supply_depth(supply) / 1000.0 - 0.165) / 2.0
+	if index == 0:
+		return Transform3D(Basis(Vector3.RIGHT, PI), middle + Vector3(more, 0.0, 0.0))
+	return Transform3D(Basis(Vector3.BACK, PI), middle - Vector3(more, 0.0, 0.0))
 
 
 ## The board of the build, or a usual board if the build has none.

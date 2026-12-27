@@ -141,7 +141,9 @@ static func _spec(part: Part, key: String) -> Fact:
 			return Fact.make(key, "Tallest cooler", _mm(value),
 					"A taller cooler does not fit in this case.")
 		"kind":
-			return Fact.make(key, "Kind", part.text(key).capitalize(), "A rack case goes in a rack of 19 inches.")
+			return Fact.make(key, "Kind", part.text(key).capitalize(),
+					"A server case goes in a rack of 19 inches. It blows air through cards with no fan."
+					if part.is_server() else "A rack case goes in a rack of 19 inches.")
 		"rack_units":
 			return Fact.make(key, "Height in the rack", "%s units" % UiKit.number(value), "One unit is 44.45 mm high.")
 		"depth_mm":
@@ -153,6 +155,9 @@ static func _spec(part: Part, key: String) -> Fact:
 			return Fact.make(key, "Places for drives", UiKit.number(value), "The number of 2.5-inch drives that the case holds.")
 		"front_fans":
 			return Fact.make(key, "Fans in the front", UiKit.number(value), "The places for fans of 120 mm.")
+		"supply_places":
+			return Fact.make(key, "Places for power supplies", UiKit.number(value),
+					"The watts of all power supplies add up.")
 		"front_bays":
 			return Fact.make(key, "Front bays", UiKit.number(value), "The places for 5.25-inch devices.")
 		"sockets":
@@ -186,7 +191,8 @@ static func _spec(part: Part, key: String) -> Fact:
 			return Fact.make(key, "Efficiency", _percent(value),
 					"The share of the peak speed that training uses.")
 		"fans":
-			return Fact.make(key, "Fans", UiKit.number(value), "The number of fans on the card.")
+			return Fact.make(key, "Fans", UiKit.number(value), "The number of fans on the card." if value > 0.0
+					else "This card has no fan. It needs the air of a server case.")
 		"capacity_w":
 			return Fact.make(key, "Capacity", "%s W" % UiKit.count(int(value)),
 					"The PC turns off if its parts need more watts under load.")

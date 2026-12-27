@@ -54,6 +54,9 @@ const RACK_BODY: float = 430.0
 ## the board and not below a floor. This part of the body is for the supply.
 const RACK_BOARD_AT: Vector2 = Vector2(26.0, 8.0)
 const RACK_SUPPLY: float = 93.0
+## A second power supply of a server is near the front, with this space for its cable and the
+## fans.
+const FRONT_SUPPLY_GAP: float = 55.0
 
 
 ## The size of the picture of a part in one view.
@@ -219,7 +222,8 @@ static func place_in_case(box: Part, type: String, index: int) -> Rect2:
 			"motherboard":
 				return Rect2(RACK_BOARD_AT, case_board(box))
 			"psu":
-				return Rect2(3.0, floor_y + 0.5, 206.0, SUPPLY_HIGH)
+				# The second supply looks to the first one, so its cables are at the left.
+				return Rect2(3.0 if index == 0 else size.x - FRONT_SUPPLY_GAP - 206.0, floor_y + 0.5, 206.0, SUPPLY_HIGH)
 			"storage":
 				return Rect2(Vector2(size.x - 138.0, 30.0 + float(clampi(index, 0, BAYS - 1)) * BAY_PITCH), DRIVE_EDGE)
 	match type:

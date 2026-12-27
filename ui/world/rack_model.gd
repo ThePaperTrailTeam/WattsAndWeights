@@ -259,7 +259,7 @@ static func _body(batch: WorldBatch, pc: PcModel, is_near: bool) -> void:
 
 
 ## The outer side of the rear: the ports of the board, the slots of the cards, the power
-## supply, and two sheets of holes for the air.
+## supply, the socket of a second supply in the front, and two sheets of holes for the air.
 static func _rear(batch: WorldBatch, pc: PcModel, slots: int) -> void:
 	var x: float = -pc.depth / 2.0
 	var low: float = pc.board_z()
@@ -284,6 +284,8 @@ static func _rear(batch: WorldBatch, pc: PcModel, slots: int) -> void:
 	batch.box(Vector3(0.0008, 0.068, 0.07), PartModel.mesh_sheet(), Vector3(x - 0.0004, supply.y, supply.z + 0.03), 0.0)
 	batch.box(Vector3(0.0022, 0.03, 0.024), PartModel.plastic(), Vector3(x - 0.0011, supply.y - 0.008, supply.z - 0.04), 0.0005)
 	batch.box(Vector3(0.0022, 0.012, 0.018), PartModel.plastic(), Vector3(x - 0.0011, supply.y + 0.024, supply.z - 0.04), 0.0005)
+	if pc.slot_count("psu") > 1:
+		batch.box(Vector3(0.0022, 0.03, 0.02), PartModel.plastic(), _second_socket(pc) - Vector3(0.0011, 0.0, 0.0), 0.0005)
 
 
 ## The lid: a sheet with a sheet of holes above the cards, a hollow for the hand, and
@@ -299,6 +301,11 @@ static func _lid(batch: WorldBatch, pc: PcModel) -> void:
 	for y: float in [-0.19, 0.0, 0.19]:
 		PartModel.tally["thumb_screw"] = PartModel.tally.get("thumb_screw", 0) + 1
 		batch.rod(0.0045, 0.007, PartModel.bright(), Vector3(-d / 2.0 - 0.0035, mid + y, top - 0.007), Vector3(0.0, 0.0, 90.0), 12)
+
+
+## The socket at the rear for a second supply, which has its back at the front of the case.
+static func _second_socket(pc: PcModel) -> Vector3:
+	return Vector3(-pc.depth / 2.0, pc.slot_center("psu").y, pc.width / 2.0 - 0.0145)
 
 
 # ------------------------------------------------------------------- the cables
@@ -347,15 +354,21 @@ static func add_cables(batch: WorldBatch, pc: PcModel, board: Part, is_near: boo
 			Vector3(x - 0.004, end.y + 0.045, low + 0.007),
 			Vector3(maxf(end.x + 0.036, x - 0.05), end.y + 0.01, lerpf(low, end.z, 0.5)), end + Vector3(0.02, step * 0.0066, 0.0), end + Vector3(0.0, step * 0.0066, 0.0),
 		]), wide, 5, 0.015), sleeve)
-	# The cable of each card goes over the cards that are nearer to the supply.
+	# The cable of each card goes over the cards that are nearer to the supply. Two supplies
+	# feed the cards in turn.
 	var cards: Array[Part] = pc.build.parts_in("gpu")
+	var supplies: int = maxi(pc.build.parts_in("psu").size(), 1)
 	for index: int in cards.size():
 		PartModel.tally["card_cable"] = PartModel.tally.get("card_cable", 0) + 1
 		var length: float = PartSizes.size_mm(cards[index], PartSizes.View.INSTALLED).x
 		var at: Vector2 = PartSizes.card_slot(board, index)
 		var plug: Vector3 = pc.from_board(at.x + length * 0.8, at.y + 6.0, 0.12)
 		batch.box(Vector3(0.019, 0.0105, 0.012), PartModel.plastic(), plug + Vector3(0.0, -0.004, 0.006), 0.001)
-		var end: Vector3 = _supply_plug(pc, index % 4)
+		var from: int = index % supplies
+		@warning_ignore("integer_division")
+		var end: Vector3 = _supply_plug(pc, index / supplies % 4, from)
+		# The plugs of the second supply look to the rear.
+		var out: float = 0.03 if from == 0 else -0.03
 		var over: float = minf(plug.z + 0.023, pc.width / 2.0 - 0.009)
 		# The cables lie side by side, so the cable of the first card is not on the plug of the next one.
 		var shift: float = 0.026 * float(cards.size() - 1 - index)
@@ -366,9 +379,20 @@ static func add_cables(batch: WorldBatch, pc: PcModel, board: Part, is_near: boo
 			batch.add(WorldKit.tube(PackedVector3Array([
 				plug + move + Vector3(0.0, -0.004, 0.01), plug + move + Vector3(shift * 0.2, -0.007, over - plug.z - 0.003),
 				Vector3(plug.x + shift + move.x, plug.y - 0.028, over), Vector3(plug.x + shift + move.x, minf(plug.y - 0.04, down + 0.012), over),
-				Vector3(lerpf(plug.x + shift, end.x + 0.03, 0.5) + move.x, down - 0.02, lerpf(over, end.z, 0.3)),
-				end + Vector3(0.03, step * 0.0066, (over - end.z) * 0.12), end + Vector3(0.0, step * 0.0066, 0.0),
+				Vector3(lerpf(plug.x + shift, end.x + out, 0.5) + move.x, down - 0.02, lerpf(over, end.z, 0.3)),
+				end + Vector3(out, step * 0.0066, (over - end.z) * 0.12), end + Vector3(0.0, step * 0.0066, 0.0),
 			]), wide, 5, 0.015), sleeve)
+	if supplies > 1:
+		# The cable from the socket at the rear goes over the two supplies to the back of the second one.
+		var socket_at: Vector3 = _second_socket(pc) + Vector3(T, 0.0, 0.0)
+		var place: AABB = pc.slot_box("psu", 1)
+		var back: Vector3 = Vector3(place.end.x, socket_at.y, place.get_center().z + 0.037)
+		var points: PackedVector3Array = PackedVector3Array()
+		# Equal steps, because the tube bends too far beside a step that is much longer.
+		for step: int in 13:
+			points.append(socket_at.lerp(Vector3(back.x - 0.02, socket_at.y, socket_at.z), float(step) / 12.0))
+		points.append_array([Vector3(back.x + 0.01, socket_at.y, socket_at.z - 0.008), back + Vector3(0.014, 0.0, 0.012), back + Vector3(0.008, 0.0, 0.0), back])
+		batch.add(WorldKit.tube(points, 0.004, 6 if is_near else 5, 0.015), sleeve)
 	# The thin cable of each drive goes to a port at the edge of the board.
 	var data: StandardMaterial3D = WorldMats.paint(Color(0.32, 0.05, 0.04), 0.6, 0.0, 8.0, 0.2, 60.0)
 	for index: int in mini(pc.build.parts_in("storage").size(), 2):
@@ -399,8 +423,16 @@ static func add_cables(batch: WorldBatch, pc: PcModel, board: Part, is_near: boo
 
 ## The place of one cable at the front of the power supply. A strong supply has eight
 ## plugs in two rows, and a weak one has three fixed cables.
-static func _supply_plug(pc: PcModel, index: int) -> Vector3:
-	var supply: Part = pc.part("psu")
+static func _supply_plug(pc: PcModel, index: int, number: int = 0) -> Vector3:
+	if number > 0:
+		# The second supply is the first one with its back to the front of the case.
+		var second: Part = pc.build.parts_in("psu")[number]
+		return pc.supply_place(second, number) * pc.supply_place(second).affine_inverse() * _plug_of(pc, second, index)
+	return _plug_of(pc, pc.part("psu"), index)
+
+
+## The same for this supply at the first place.
+static func _plug_of(pc: PcModel, supply: Part, index: int) -> Vector3:
 	var box: AABB = pc.slot_box("psu")
 	var middle: Vector3 = box.get_center()
 	var front: float = box.position.x + (PartSizes.supply_depth(supply) if supply != null else 160.0) / 1000.0
