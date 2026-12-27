@@ -200,7 +200,8 @@ func test_an_empty_hall_does_not_change_the_office() -> void:
 	var got: Dictionary = both.to_dict()
 	near(both.cash, alone.cash - 400.0 * 100.0, 0.001, "only the rent is new")
 	for key: String in want:
-		if not key in ["cash", "sites", "ledger", "mailbox"]:
+		# The bank makes its offer with the hall.
+		if not key in ["cash", "sites", "ledger", "mailbox", "bank"]:
 			equal(got[key], want[key], key)
 	equal(got["sites"][0], want["sites"][0], "the office")
 
