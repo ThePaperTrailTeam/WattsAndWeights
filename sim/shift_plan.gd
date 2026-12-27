@@ -94,6 +94,23 @@ func waiting_runs(state: GameState) -> Array[TrainingRun]:
 	return found
 
 
+## The hours of the clock until the model of a night is ready. In the day it uses the servers that train next
+## night. INF if no server can work on it.
+func hours_left(state: GameState, shift: Shift) -> float:
+	var model: AiModel = shift.run.model
+	var ids: Array[int] = shift.run.machine_ids
+	var speed: float = 0.0
+	if state.runs.has(shift.run):
+		speed = state.run_speed(shift.run)
+	else:
+		ids = crew(state, shift.rack, model.params_b, model.tokens_b)
+		speed = 0.0 if ids.is_empty() else state.team_outlook(ids)["speed"]
+	if speed <= 0.0:
+		return INF
+	var work_hours: float = ModelMath.train_hours(model.params_b, model.tokens_b, state.team_tflops(ids))
+	return clock_hours(state.hour, work_hours * (1.0 - shift.run.progress()) / speed)
+
+
 # ---------------------------------------------------------------- the servers
 
 static func servers(state: GameState, rack: int) -> Array[Machine]:

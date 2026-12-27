@@ -41,6 +41,20 @@ func test_the_clock_of_a_training_at_night() -> void:
 	check(_run(s) == null, "at this hour")
 
 
+func test_the_time_left_has_the_waiting_in_it() -> void:
+	var s: GameState = _hall(1, 2)
+	_shift(s)
+	var shift: ShiftPlan.Shift = s.shift_plan.find(1)
+	shift.run.done_hours = shift.run.total_hours - 15.0
+	# From 10:00: 11 hours to the evening, a night with 11 hours, a day with 13, and 4 hours more.
+	near(s.shift_plan.hours_left(s, shift), 39.0, 0.01, "in the day")
+	_go_to(s, EVENING + 1)
+	near(s.shift_plan.hours_left(s, shift), 27.0, 0.01, "after one hour of the night")
+	for machine: Machine in s.machines:
+		_break(machine)
+	equal(s.shift_plan.hours_left(s, shift), INF, "no server works, so there is no end")
+
+
 func test_a_rack_says_why_it_has_no_shift() -> void:
 	var s: GameState = _state()
 	check(s.start_shift(1).contains("hall"), "no hall")
