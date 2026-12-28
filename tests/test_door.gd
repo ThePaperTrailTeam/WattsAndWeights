@@ -321,6 +321,22 @@ func test_no_ink_on_the_papers_of_the_door_touches_the_tape() -> void:
 				check(Geometry2D.intersect_polygons(strip, Ink.corners(area)).is_empty(), "the ink %s is beside the tape %s" % [area, strip])
 
 
+func test_the_papers_hold_the_words_of_each_language() -> void:
+	var was_large: bool = TextSize.is_large
+	for code: String in Language.codes():
+		Language.use(code)
+		for area: Rect2 in DoorSheet.sheet_ink(DoorSheet.usual_choices(true)):
+			check(area.end.x <= DoorSheet.SHEET.x - 20.0, "the choice is on the sheet (%s): %.0f of %.0f" % [code, area.end.x, DoorSheet.SHEET.x])
+		check(DoorSheet.note_ink()[1].end.x <= DoorSheet.NOTE.x - 12.0, "the version is on the note (%s)" % code)
+		for is_large: bool in [false, true]:
+			TextSize.is_large = is_large
+			var letter: float = DoorSheet.note_letter()
+			var low: float = 154.0 + float(DoorSheet.note_lines(letter).size() - 1) * letter * 1.24 + letter * 0.3
+			check(low <= DoorSheet.NOTE.y - 12.0, "the last line is on the note (%s, large text %s)" % [code, is_large])
+	TextSize.is_large = was_large
+	Language.use(Language.ENGLISH)
+
+
 func test_the_note_about_the_game_says_the_version() -> void:
 	equal(DoorSheet.version(), str(ProjectSettings.get_setting("application/config/version")), "the version comes from the project")
 	check(not DoorSheet.version().is_empty(), "the project has a version")

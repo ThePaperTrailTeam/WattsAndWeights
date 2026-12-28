@@ -570,7 +570,7 @@
 		"The new game goes into slot %d. Its name:": "Loja e re shkon në vendin {1}. Emri i saj:",
 		"The new game takes the place of %s in slot %d. Its name:": "Loja e re zë vendin e {1} në vendin {2}. Emri i saj:",
 		"Start": "Nis",
-		"Credits": "Falënderime",
+		"Credits": "Autorët",
 		"%s, day %s.": "{1}, dita {2}.",
 		"Saved %s.": "U ruajt {1}.",
 		"This game is in play.": "Kjo lojë është hapur.",
