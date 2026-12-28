@@ -40,11 +40,12 @@ world around it is not.
 ---
 
 > [!NOTE]
-> **Version 0.5.1 is an early demo.** Expect faults.
-> The **garage**, the **office**, and the **hall** exist, and saves of the demo can stop working in a later version.
+> **Version 1.0.0 is the full game**: the **garage**, the **office**, the
+> **hall**, and a story with seven ends.
+> Scripts test the game on all three systems, and they play companies from the
+> first day to an end of the story. Nobody has finished a long play by hand yet.
 > GitHub starts the Windows and Linux files before each release and takes a
-> picture of the menu. Nobody has played them by hand yet. Scripts test the
-> game on all three systems, and nobody has finished a long play by hand yet.
+> picture of the menu. Nobody has played these two by hand yet.
 
 ---
 
@@ -77,7 +78,7 @@ The game is free, offline, and has no account. It sends nothing to anyone.
 
 ## Gallery
 
-![The closed garage door at night, with the name of the game on it, a sheet with the menu, a yellow demo note, and light below the door](docs/media/door.png)
+![The closed garage door at night, with the name of the game on it, a sheet with the menu, a yellow note, and light below the door](docs/media/door.png)
 
 ![The lit garage: the PC on the left, the router and the switch above the window, the rack of 8 PCs ahead, and the workshop on the right, with the keys A, W, and D](docs/media/garage-night.png)
 
@@ -97,6 +98,8 @@ The game is free, offline, and has no account. It sends nothing to anyone.
 ![The near view of the racks in the hall: servers with blue lights and name tapes, a switch at the top of each rack, and a paper with the values of one server](docs/media/hall-rack.png)
 
 ![The program Blueprint on the PC: one drawing of the hall with the street power, the main breaker, eight racks, the cooling, and the network, and a line that says what stops if the street fails](docs/media/blueprint.png)
+
+![The front page of a newspaper at one end of the story: the headline says that the best model in the world lives in a cold store, with a gray photo of the hall and the numbers of the company](docs/media/ending.png)
 
 ## How to play
 
