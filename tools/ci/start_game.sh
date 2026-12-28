@@ -13,7 +13,8 @@ OUT="$(cd "$3" && pwd)"
 SECONDS_TO_DRAW="${SECONDS_TO_DRAW:-180}"
 
 WORK="$(mktemp -d)"
-trap 'rm -rf "$WORK"' EXIT
+# Windows can hold the files of a game that just stopped. The runner goes away, so this is no error.
+trap 'rm -rf "$WORK" || true' EXIT
 
 case "$SYSTEM" in
 linux)
