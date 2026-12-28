@@ -11,7 +11,7 @@ extends Control
 ## The player pushed the button of a box that leads to this place.
 signal go_wanted(path: String)
 
-const WIDTH: float = 340.0
+const WIDTH: float = 320.0
 const GAP: float = 6.0
 const MAX_CARDS: int = 2
 ## A person reads this many letters in one second.

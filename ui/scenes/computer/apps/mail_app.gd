@@ -45,6 +45,8 @@ func _init() -> void:
 		made.visible = false
 		list.get_parent().add_child(made)
 	answer_line = UiKit.row(6)
+	# The messages of the desktop stand at the left side.
+	answer_line.alignment = BoxContainer.ALIGNMENT_END
 	answer_line.visible = false
 	list.get_parent().add_child(answer_line)
 	for index: int in ANSWERS.size():
