@@ -1,7 +1,7 @@
 class_name DoorSheet
 extends Control
 ## The ink on the two papers of the garage door: the sheet with the choices of the main
-## menu, and the smaller note about the demo. The papers are shapes of the world. The ink
+## menu, and the smaller note about the game. The papers are shapes of the world. The ink
 ## draws in 2D above them and follows their corners, so the text is sharp at each size, and
 ## it goes up with the door.
 ##
@@ -27,7 +27,7 @@ const LINE_X: float = 80.0
 const LINE_FIRST: float = 118.0
 const LINE_STEP: float = 80.0
 const LETTER: float = 60.0
-## The note about the demo, in its own units.
+## The note about the game, in its own units.
 const NOTE: Vector2 = Vector2(480.0, 370.0)
 const NOTE_MARGIN: float = 34.0
 const NOTE_HEAD: float = 70.0
@@ -35,8 +35,8 @@ const NOTE_LETTER: float = 44.0
 const NOTE_HEAD_LINE: float = 92.0
 const VERSION_LINE: float = 88.0
 const VERSION_LETTER: float = 50.0
-const NOTE_WORD: String = "DEMO"
-const NOTE_TEXT: String = "Not complete. Saves of the demo can stop working in a later version."
+const NOTE_WORD: String = "FREE"
+const NOTE_TEXT: String = "No account and no adverts. The power bill is still yours."
 const INK_COLOR: Color = Color(0.09, 0.09, 0.13)
 ## The largest letters in pixels, and the size of one unit of a paper for the pen while
 ## the camera moves.
@@ -171,7 +171,7 @@ func choice_rect(id: String) -> Rect2:
 	return out if unit > 0.0 else Rect2()
 
 
-## The area of the note about the demo on the screen.
+## The area of the note about the game on the screen.
 func note_rect() -> Rect2:
 	if not _is_outside():
 		return Rect2()
@@ -350,7 +350,7 @@ static func sheet_ink(choices: Array[Array]) -> Array[Rect2]:
 	return out
 
 
-## The areas of the ink on the note about the demo, in units of the note.
+## The areas of the ink on the note about the game, in units of the note.
 static func note_ink() -> Array[Rect2]:
 	var hand: Vector2 = ArtFonts.HAND_INK * NOTE_HEAD
 	var typed: Vector2 = ArtFonts.TYPED_INK * VERSION_LETTER

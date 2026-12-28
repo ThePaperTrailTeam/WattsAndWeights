@@ -321,12 +321,11 @@ func test_no_ink_on_the_papers_of_the_door_touches_the_tape() -> void:
 				check(Geometry2D.intersect_polygons(strip, Ink.corners(area)).is_empty(), "the ink %s is beside the tape %s" % [area, strip])
 
 
-func test_the_note_about_the_demo_says_the_version() -> void:
+func test_the_note_about_the_game_says_the_version() -> void:
 	equal(DoorSheet.version(), str(ProjectSettings.get_setting("application/config/version")), "the version comes from the project")
 	check(not DoorSheet.version().is_empty(), "the project has a version")
-	check(DoorSheet.NOTE_WORD == "DEMO", "the note says that this is a demo")
-	var text: String = DoorSheet.NOTE_TEXT.to_lower()
-	check(text.contains("not complete") and text.contains("saves") and text.contains("later version"), "the note says what the demo holds, and what can occur with its saves")
+	check(DoorSheet.NOTE_WORD == "FREE", "the note says that the game is free")
+	check(DoorSheet.NOTE_TEXT.to_lower().contains("no account"), "the note says that the game has no account")
 	check(DoorSheet.NOTE.x < DoorSheet.SHEET.x and DoorSheet.NOTE.y < DoorSheet.SHEET.y, "the note is smaller than the sheet")
 	equal(DoorSheet.NOTE, WorldDoor.NOTE * 1000.0, "one unit of the note is one millimeter of its paper")
 	equal(DoorSheet.SHEET, WorldDoor.SHEET * 1000.0, "and of the sheet")

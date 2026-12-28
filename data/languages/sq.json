@@ -2099,7 +2099,7 @@
 		"A dull knock: the part does not fit": "Një trokitje e mbytur: pjesa nuk përshtatet",
 		"The garage door goes up": "Dera e garazhit ngrihet",
 		"The garage door comes down": "Dera e garazhit ulet",
-		"Not complete. Saves of the demo can stop working in a later version.": "Jo e plotë. Lojërat e ruajtura të demos mund të mos punojnë në një version të mëvonshëm.",
+		"No account and no adverts. The power bill is still yours.": "Pa llogari dhe pa reklama. Fatura e rrymës mbetet e jotja.",
 		"Title": "Titulli",
 		"IOU\none screwdriver": "BORXH\nnjë kaçavidë",
 		"to do:\nless heat\nmore money": "për të bërë:\nmë pak nxehtësi\nmë shumë para",
@@ -4707,6 +4707,7 @@
 		"A DOLLAR": "NJË DOLLAR",
 		"below": "nën",
 		"above": "mbi",
-		"Rack %d in the %s needs %s W. Its breaker trips above %s W.": "Rafti {1} ({2}) kërkon {3} W. Siguresa e tij bie mbi {4} W."
+		"Rack %d in the %s needs %s W. Its breaker trips above %s W.": "Rafti {1} ({2}) kërkon {3} W. Siguresa e tij bie mbi {4} W.",
+		"FREE": "FALAS"
 	}
 }
