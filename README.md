@@ -42,9 +42,9 @@ world around it is not.
 > [!NOTE]
 > **Version 0.5.1 is an early demo.** Expect faults.
 > The **garage**, the **office**, and the **hall** exist, and saves of the demo can stop working in a later version.
-> The Windows and Linux files were made on a Mac and
-> have **never run** on Windows or Linux. Scripts tested the game on macOS,
-> and nobody has finished a long play by hand yet.
+> GitHub starts the Windows and Linux files before each release and takes a
+> picture of the menu. Nobody has played them by hand yet. Scripts test the
+> game on all three systems, and nobody has finished a long play by hand yet.
 
 ---
 
@@ -261,7 +261,7 @@ is slow, lower the light in the video options.
 ## What is not there yet
 
 - Fans as parts of their own
-- A run on Windows and Linux. We only checked the files
+- A long play by hand on Windows and Linux. We only saw the menu there
 
 ## Build from source
 
@@ -290,13 +290,16 @@ Found a fault? Open an issue and use the form.
 
 ## Make a release
 
-GitHub Actions checks the game and makes the downloads. Two files in
+GitHub Actions checks the game and makes the downloads. Three files in
 `.github/workflows/` do this.
 
 - `check.yml` runs `tools/check.sh` on Linux, Windows, and macOS. It runs on
   each push to `main` and on each pull request. If one system fails, the
   other two continue.
 - `release.yml` makes the downloads. It never publishes a release.
+- `start.yml` starts the packed Linux and Windows files and takes a picture of
+  the menu. `release.yml` uses it before it makes the draft. You can also start
+  it by hand with the tag of a release.
 
 To make a release:
 
