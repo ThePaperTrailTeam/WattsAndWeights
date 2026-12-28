@@ -719,6 +719,8 @@ func _notification(what: int) -> void:
 func _exit_tree() -> void:
 	get_tree().auto_accept_quit = true
 	ProgramEnd.empty_queue()
+	# The engine crashes at its end if it still holds a translation with a script.
+	Language.use(Language.ENGLISH)
 
 
 ## The keys come here before a button gets them, because Space also pushes a button.

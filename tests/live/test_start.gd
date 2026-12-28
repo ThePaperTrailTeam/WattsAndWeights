@@ -23,3 +23,13 @@ func test_the_game_takes_the_place_of_the_first_scene_in_one_step() -> void:
 	tree.current_scene = before
 	made.queue_free()
 	await frames(1)
+
+
+## The engine crashes at its end if it still holds a translation with a script.
+func test_the_end_of_the_game_gives_the_language_back() -> void:
+	var main: Main = await start()
+	check(main.settings.choose("language", "sq"), "the game changes its language")
+	check(Language.active != null, "and shows it")
+	await close(main)
+	check(Language.active == null, "the game holds no translation after its end")
+	equal(TranslationServer.get_locale().left(2), Language.ENGLISH, "and the engine is in English")
