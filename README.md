@@ -22,6 +22,7 @@ world around it is not.
 ![Linux](https://img.shields.io/badge/linux-64--bit-18222d?style=for-the-badge&logo=linux&logoColor=ffffff)
 [![GPL-3.0 licence](https://img.shields.io/badge/gpl--3.0_licence-3a3f47?style=for-the-badge)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/ThePaperTrailTeam/WattsAndWeights?style=for-the-badge&label=release&color=b3261a&include_prereleases)](https://github.com/ThePaperTrailTeam/WattsAndWeights/releases)
+[![itch.io](https://img.shields.io/badge/itch.io-get_the_game-fa5c5c?style=for-the-badge&logo=itchdotio&logoColor=ffffff)](https://thepapertrailteam.itch.io/watts-and-weights)
 [![Ko-fi](https://img.shields.io/badge/ko--fi-support_this_project-f26a1b?style=for-the-badge&logo=ko-fi&logoColor=ffffff)](https://ko-fi.com/stivengjekaj)
 
 <p align="center">
@@ -145,9 +146,12 @@ options can change each key of this table, but not Escape.
 
 ## Download
 
-Get the file from the [release page][releases]. Each download holds the game,
-the license, the credits, and `FIRST-START.txt`. `SHA256SUMS` lists the
-checksum of each file.
+**[Get the game on itch.io][itch].** This is the official way to install it.
+The game is free, and a donation is optional.
+
+The [release page][releases] on GitHub has the same files, and `SHA256SUMS`
+with the checksum of each file. Each download holds the game, the license, the
+credits, and `FIRST-START.txt`.
 
 | System | File |
 |---|---|
@@ -354,4 +358,5 @@ Names of parts are the names of real products. No maker of a part sponsors
 or approves this game. The game uses no logo and no picture of a product.
 The companies, people, and news in the game are invented.
 
+[itch]: https://thepapertrailteam.itch.io/watts-and-weights
 [releases]: https://github.com/ThePaperTrailTeam/WattsAndWeights/releases
