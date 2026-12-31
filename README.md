@@ -15,6 +15,7 @@ world around it is not.
 |:---:|:---:|:---:|:---:|:---:|:---:|
 | real parts | PCs in the garage | PCs in the office | servers in the hall | repair jobs | goals |
 
+[![Downloads](https://img.shields.io/github/downloads/ThePaperTrailTeam/WattsAndWeights/total?style=for-the-badge&label=github%20downloads&labelColor=18222d&color=b3261a&logo=github&logoColor=ffffff)](https://github.com/ThePaperTrailTeam/WattsAndWeights/releases)
 ![Godot](https://img.shields.io/badge/godot-4.7.2-5f8a83?style=for-the-badge&logo=godotengine&logoColor=ffffff)
 ![GDScript](https://img.shields.io/badge/gdscript-typed-f4b223?style=for-the-badge&logoColor=ffffff)
 ![Windows](https://img.shields.io/badge/windows-64--bit-1f4f70?style=for-the-badge&logoColor=ffffff)
